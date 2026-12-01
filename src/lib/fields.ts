@@ -20,14 +20,32 @@ export interface FieldDef {
 }
 
 export const MATERIAL_FAMILIES = [
-  "PLA", "PLA+", "PETG", "PCTG", "ABS", "ASA", "TPU", "TPE", "PA/Nylon", "PC", "PP", "PVA", "HIPS", "PVB", "PET", "PPS", "Kompozit", "Egyéb",
+  "PLA",
+  "PLA+",
+  "PETG",
+  "PCTG",
+  "ABS",
+  "ASA",
+  "TPU",
+  "TPE",
+  "PA/Nylon",
+  "PC",
+  "PP",
+  "PVA",
+  "HIPS",
+  "PVB",
+  "PET",
+  "PPS",
+  "Kompozit",
+  "Egyéb",
 ] as const;
 
 export const ORIGINS = ["manufacturer", "seller", "email", "secondary", "own", "estimate"] as const;
 export type Origin = (typeof ORIGINS)[number];
 
 /** Az anyagcsalád megjelenített neve. A tárolt érték („Kompozit”, „Egyéb”) nem változik, csak a megjelenítés fordul. */
-export const familyLabel = (t: (key: string) => string, family: string): string => (family === "Kompozit" ? t("family.composite") : family === "Egyéb" ? t("family.other") : family);
+export const familyLabel = (t: (key: string) => string, family: string): string =>
+  family === "Kompozit" ? t("family.composite") : family === "Egyéb" ? t("family.other") : family;
 
 /** Fordítási kulcsok: a megjelenített szöveg mindig t(kulcs). */
 export const fieldLabelKey = (key: string) => `field.${key}`;
@@ -51,7 +69,9 @@ export const FIELD_GROUPS = [
 ] as const;
 export type FieldGroupKey = (typeof FIELD_GROUPS)[number]["key"];
 
-const T = "text", TA = "textarea", N = "number";
+const T = "text",
+  TA = "textarea",
+  N = "number";
 
 export const PROFILE_FIELDS = [
   { key: "manufacturer", group: "identity", type: T, required: true },
@@ -130,8 +150,17 @@ export const PROFILE_FIELDS = [
   { key: "tdsUrl", group: "links", type: "url" },
   { key: "sdsUrl", group: "links", type: "url" },
 ] as const satisfies readonly {
-  key: string; group: FieldGroupKey; type: FieldType; unit?: string; required?: boolean;
-  options?: readonly string[]; min?: number; max?: number; step?: number; hint?: boolean; print?: boolean;
+  key: string;
+  group: FieldGroupKey;
+  type: FieldType;
+  unit?: string;
+  required?: boolean;
+  options?: readonly string[];
+  min?: number;
+  max?: number;
+  step?: number;
+  hint?: boolean;
+  print?: boolean;
 }[];
 
 export type ProfileFieldKey = (typeof PROFILE_FIELDS)[number]["key"];

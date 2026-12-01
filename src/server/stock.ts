@@ -14,13 +14,29 @@ const optText = (max: number) => z.preprocess(emptyToNull, z.string().trim().max
 const optNum = (min: number, max: number, labelKey?: string) => {
   const field = labelKey ? tk(labelKey) : null;
   const num = z.number(field ? { error: appMsg("validation.number", { field }) } : undefined).finite();
-  const ranged = num.min(min, field ? appMsg("validation.min", { field, min }) : undefined).max(max, field ? appMsg("validation.max", { field, max }) : undefined);
-  return z.preprocess((v) => (emptyToNull(v) === null ? null : typeof v === "string" ? Number(v.trim().replace(",", ".")) : v), ranged.nullable());
+  const ranged = num
+    .min(min, field ? appMsg("validation.min", { field, min }) : undefined)
+    .max(max, field ? appMsg("validation.max", { field, max }) : undefined);
+  return z.preprocess(
+    (v) => (emptyToNull(v) === null ? null : typeof v === "string" ? Number(v.trim().replace(",", ".")) : v),
+    ranged.nullable(),
+  );
 };
-const optDate = z.preprocess(emptyToNull, z.string().trim().max(40).refine((v) => !Number.isNaN(Date.parse(v)), appMsg("validation.invalidDate")).nullable());
+const optDate = z.preprocess(
+  emptyToNull,
+  z
+    .string()
+    .trim()
+    .max(40)
+    .refine((v) => !Number.isNaN(Date.parse(v)), appMsg("validation.invalidDate"))
+    .nullable(),
+);
 
 export function nextSpoolCode(db: DBX): string {
-  const row = db.select({ max: sql<number>`coalesce(max(${schema.spools.id}), 0)` }).from(schema.spools).get();
+  const row = db
+    .select({ max: sql<number>`coalesce(max(${schema.spools.id}), 0)` })
+    .from(schema.spools)
+    .get();
   let n = (row?.max ?? 0) + 1;
   for (;;) {
     const code = `FC-${String(n).padStart(4, "0")}`;
@@ -44,7 +60,12 @@ export const purchaseInput = z.object({
   purchasedAt: optDate,
   seller: optText(200),
   orderReference: optText(200),
-  currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, appMsg("validation.currencyCode")).default("HUF"),
+  currency: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{3}$/, appMsg("validation.currencyCode"))
+    .default("HUF"),
   shippingTotal: optNum(0, 1e9),
   discountTotal: optNum(0, 1e9),
   orderTotal: optNum(0, 1e9),
@@ -65,38 +86,83 @@ export interface PurchaseCreated {
 }
 
 /** Vásárlás rögzítése: tranzakció + tételek + tételenként `quantity` darab fizikai tekercs. */
-export function createPurchase(input: PurchaseInput, opts: { importId?: number | null; isDemo?: boolean } = {}, db: DBX = getDb()): PurchaseCreated {
+export function createPurchase(
+  input: PurchaseInput,
+  opts: { importId?: number | null; isDemo?: boolean } = {},
+  db: DBX = getDb(),
+): PurchaseCreated {
   const v = purchaseInput.parse(input);
   const S = schema;
   const run = (tx: DBX): PurchaseCreated => {
-    const purchase = tx.insert(S.purchases).values({
-      purchasedAt: v.purchasedAt, seller: v.seller, orderReference: v.orderReference, currency: v.currency,
-      shippingTotal: v.shippingTotal, discountTotal: v.discountTotal, orderTotal: v.orderTotal,
-      sourceKind: v.sourceKind, sourceReference: v.sourceReference, notes: v.notes,
-      importId: opts.importId ?? null, isDemo: opts.isDemo ?? false,
-    }).returning({ id: S.purchases.id }).get();
+    const purchase = tx
+      .insert(S.purchases)
+      .values({
+        purchasedAt: v.purchasedAt,
+        seller: v.seller,
+        orderReference: v.orderReference,
+        currency: v.currency,
+        shippingTotal: v.shippingTotal,
+        discountTotal: v.discountTotal,
+        orderTotal: v.orderTotal,
+        sourceKind: v.sourceKind,
+        sourceReference: v.sourceReference,
+        notes: v.notes,
+        importId: opts.importId ?? null,
+        isDemo: opts.isDemo ?? false,
+      })
+      .returning({ id: S.purchases.id })
+      .get();
     const out: PurchaseCreated = { purchaseId: purchase.id, purchaseItemIds: [], spoolIds: [], spoolCodes: [] };
     for (const it of v.items) {
       const profile = tx.select().from(S.materialProfiles).where(eq(S.materialProfiles.id, it.profileId)).get();
       if (!profile) throw new AppError("stock.error.unknownProfile", { id: it.profileId });
-      const item = tx.insert(S.purchaseItems).values({
-        purchaseId: purchase.id, profileId: it.profileId, variant: it.variant, quantity: it.quantity,
-        unitPrice: it.unitPrice, shippingShare: it.shippingShare, discountShare: it.discountShare,
-      }).returning({ id: S.purchaseItems.id }).get();
+      const item = tx
+        .insert(S.purchaseItems)
+        .values({
+          purchaseId: purchase.id,
+          profileId: it.profileId,
+          variant: it.variant,
+          quantity: it.quantity,
+          unitPrice: it.unitPrice,
+          shippingShare: it.shippingShare,
+          discountShare: it.discountShare,
+        })
+        .returning({ id: S.purchaseItems.id })
+        .get();
       out.purchaseItemIds.push(item.id);
       for (let i = 0; i < it.quantity; i++) {
         const code = nextSpoolCode(tx);
-        const spool = tx.insert(S.spools).values({
-          code, profileId: it.profileId, purchaseItemId: item.id, status: "sealed",
-          initialWeightG: profile.netWeightG, remainingG: null, remainingOrigin: null,
-          receivedAt: v.receivedAt, location: v.location, isDemo: opts.isDemo ?? false,
-        }).returning({ id: S.spools.id }).get();
+        const spool = tx
+          .insert(S.spools)
+          .values({
+            code,
+            profileId: it.profileId,
+            purchaseItemId: item.id,
+            status: "sealed",
+            initialWeightG: profile.netWeightG,
+            remainingG: null,
+            remainingOrigin: null,
+            receivedAt: v.receivedAt,
+            location: v.location,
+            isDemo: opts.isDemo ?? false,
+          })
+          .returning({ id: S.spools.id })
+          .get();
         out.spoolIds.push(spool.id);
         out.spoolCodes.push(code);
       }
       reindexProfile(it.profileId, tx);
     }
-    audit("purchase", purchase.id, "create", (() => { const st = storedT(tx); return st("audit.purchase.create", { seller: v.seller ?? st("audit.purchase.unknownSeller"), count: out.spoolIds.length }); })(), tx);
+    audit(
+      "purchase",
+      purchase.id,
+      "create",
+      (() => {
+        const st = storedT(tx);
+        return st("audit.purchase.create", { seller: v.seller ?? st("audit.purchase.unknownSeller"), count: out.spoolIds.length });
+      })(),
+      tx,
+    );
     return out;
   };
   // ha már tranzakcióban vagyunk (import), abban futunk tovább
@@ -107,7 +173,15 @@ export function deletePurchase(id: number, db: DBX = getDb()) {
   const S = schema;
   const items = db.select().from(S.purchaseItems).where(eq(S.purchaseItems.purchaseId, id)).all();
   const run = (tx: DBX) => {
-    if (items.length) tx.delete(S.spools).where(inArray(S.spools.purchaseItemId, items.map((i) => i.id))).run();
+    if (items.length)
+      tx.delete(S.spools)
+        .where(
+          inArray(
+            S.spools.purchaseItemId,
+            items.map((i) => i.id),
+          ),
+        )
+        .run();
     tx.delete(S.purchases).where(eq(S.purchases.id, id)).run();
     for (const pid of new Set(items.map((i) => i.profileId))) reindexProfile(pid, tx);
     audit("purchase", id, "delete", storedT(tx)("audit.purchase.delete"), tx);
@@ -131,12 +205,21 @@ export const spoolInput = z.object({
   notes: optText(4000),
 });
 
-export function addSpool(profileId: number, input: z.input<typeof spoolInput>, opts: { isDemo?: boolean } = {}, db: DBX = getDb()): { id: number; code: string } {
+export function addSpool(
+  profileId: number,
+  input: z.input<typeof spoolInput>,
+  opts: { isDemo?: boolean } = {},
+  db: DBX = getDb(),
+): { id: number; code: string } {
   const v = spoolInput.parse(input);
   if (v.remainingG !== null && !v.remainingOrigin) v.remainingOrigin = "estimate";
   if (v.remainingG === null) v.remainingOrigin = null;
   const code = nextSpoolCode(db);
-  const row = db.insert(schema.spools).values({ ...v, code, profileId, isDemo: opts.isDemo ?? false }).returning({ id: schema.spools.id }).get();
+  const row = db
+    .insert(schema.spools)
+    .values({ ...v, code, profileId, isDemo: opts.isDemo ?? false })
+    .returning({ id: schema.spools.id })
+    .get();
   audit("spool", row.id, "create", storedT(db)("audit.spool.create", { code }), db);
   reindexProfile(profileId, db);
   return { id: row.id, code };
@@ -149,10 +232,19 @@ export function updateSpool(spoolId: number, input: z.input<typeof spoolInput>, 
   if (v.remainingG === null) v.remainingOrigin = null;
   else if (!v.remainingOrigin) v.remainingOrigin = "estimate";
   if (v.status === "open" && !v.openedAt && before.status === "sealed") v.openedAt = new Date().toISOString().slice(0, 10);
-  db.update(schema.spools).set({ ...v, updatedAt: new Date().toISOString() }).where(eq(schema.spools.id, spoolId)).run();
+  db.update(schema.spools)
+    .set({ ...v, updatedAt: new Date().toISOString() })
+    .where(eq(schema.spools.id, spoolId))
+    .run();
   if (before.status !== v.status) {
     const st = storedT(db);
-    audit("spool", spoolId, "status", st("audit.spool.status", { code: before.code, from: st(spoolStatusKey(before.status)), to: st(spoolStatusKey(v.status)) }), db);
+    audit(
+      "spool",
+      spoolId,
+      "status",
+      st("audit.spool.status", { code: before.code, from: st(spoolStatusKey(before.status)), to: st(spoolStatusKey(v.status)) }),
+      db,
+    );
   }
   reindexProfile(before.profileId, db);
 }
@@ -168,7 +260,12 @@ export function deleteSpool(spoolId: number, db: DBX = getDb()) {
 export const spoolEventInput = z
   .object({
     type: z.enum(SPOOL_EVENT_TYPES),
-    at: z.string().trim().min(8).max(40).refine((v) => !Number.isNaN(Date.parse(v)), appMsg("validation.invalidDate")),
+    at: z
+      .string()
+      .trim()
+      .min(8)
+      .max(40)
+      .refine((v) => !Number.isNaN(Date.parse(v)), appMsg("validation.invalidDate")),
     /** mérésnél: a mért maradék (g) */
     remainingG: optNum(0, 20000, "spool.event.remaining"),
     /** nyomtatásnál: felhasznált mennyiség (g) */
@@ -180,9 +277,12 @@ export const spoolEventInput = z
     note: optText(2000),
   })
   .superRefine((v, ctx) => {
-    if (v.type === "measure" && v.remainingG === null) ctx.addIssue({ code: "custom", message: appMsg("validation.needRemaining"), path: ["remainingG"] });
-    if (v.type === "print_use" && v.usedG === null) ctx.addIssue({ code: "custom", message: appMsg("validation.needUsed"), path: ["usedG"] });
-    if (v.type === "status" && v.newStatus === null) ctx.addIssue({ code: "custom", message: appMsg("validation.needStatus"), path: ["newStatus"] });
+    if (v.type === "measure" && v.remainingG === null)
+      ctx.addIssue({ code: "custom", message: appMsg("validation.needRemaining"), path: ["remainingG"] });
+    if (v.type === "print_use" && v.usedG === null)
+      ctx.addIssue({ code: "custom", message: appMsg("validation.needUsed"), path: ["usedG"] });
+    if (v.type === "status" && v.newStatus === null)
+      ctx.addIssue({ code: "custom", message: appMsg("validation.needStatus"), path: ["newStatus"] });
   });
 
 /**
@@ -227,16 +327,30 @@ export function addSpoolEvent(spoolId: number, input: z.input<typeof spoolEventI
       set.remainingOrigin = "measured";
       remainingAfter = 0;
     }
-    audit("spool", spoolId, "status", st("audit.spool.status", { code: s.code, from: st(spoolStatusKey(s.status)), to: st(spoolStatusKey(v.newStatus)) }), db);
+    audit(
+      "spool",
+      spoolId,
+      "status",
+      st("audit.spool.status", { code: s.code, from: st(spoolStatusKey(s.status)), to: st(spoolStatusKey(v.newStatus)) }),
+      db,
+    );
   } else if (v.type === "dry") {
     set.moistureState = st("stock.moistureDried", { date: v.at.slice(0, 10) });
   }
 
-  db.insert(schema.spoolEvents).values({
-    spoolId, type: v.type, at: v.at, deltaG: delta, remainingG: remainingAfter, isEstimate: estimate,
-    dryTempC: v.dryTempC, dryHours: v.dryHours,
-    note: v.type === "status" && v.newStatus ? [st(spoolStatusKey(v.newStatus)), v.note].filter(Boolean).join(" – ") : v.note,
-  }).run();
+  db.insert(schema.spoolEvents)
+    .values({
+      spoolId,
+      type: v.type,
+      at: v.at,
+      deltaG: delta,
+      remainingG: remainingAfter,
+      isEstimate: estimate,
+      dryTempC: v.dryTempC,
+      dryHours: v.dryHours,
+      note: v.type === "status" && v.newStatus ? [st(spoolStatusKey(v.newStatus)), v.note].filter(Boolean).join(" – ") : v.note,
+    })
+    .run();
   db.update(schema.spools).set(set).where(eq(schema.spools.id, spoolId)).run();
   reindexProfile(s.profileId, db);
 }
@@ -276,12 +390,30 @@ export function spoolCost(
     }
   }
   const effective = item.unitPrice === null ? null : item.unitPrice + (ship ?? 0) - (disc ?? 0);
-  return { unitPrice: item.unitPrice, shippingPerSpool: ship, discountPerSpool: disc, effective, computed: effective !== null && computed, currency: purchase.currency };
+  return {
+    unitPrice: item.unitPrice,
+    shippingPerSpool: ship,
+    discountPerSpool: disc,
+    effective,
+    computed: effective !== null && computed,
+    currency: purchase.currency,
+  };
 }
 
 export function listPurchases(limit = 100, db: DBX = getDb()) {
   const S = schema;
   const purchases = db.select().from(S.purchases).orderBy(desc(S.purchases.purchasedAt), desc(S.purchases.id)).limit(limit).all();
-  const items = purchases.length ? db.select().from(S.purchaseItems).where(inArray(S.purchaseItems.purchaseId, purchases.map((p) => p.id))).all() : [];
+  const items = purchases.length
+    ? db
+        .select()
+        .from(S.purchaseItems)
+        .where(
+          inArray(
+            S.purchaseItems.purchaseId,
+            purchases.map((p) => p.id),
+          ),
+        )
+        .all()
+    : [];
   return purchases.map((p) => ({ ...p, items: items.filter((i) => i.purchaseId === p.id) }));
 }

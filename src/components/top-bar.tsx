@@ -9,8 +9,13 @@ export async function TopBar() {
   return (
     <div className="mb-4 flex flex-wrap items-center justify-end gap-x-2 gap-y-2 no-print md:grid md:grid-cols-[1fr_auto_1fr]">
       <div className="hidden md:block" />
-      <a href={KOFI_URL} target="_blank" rel="noopener noreferrer" aria-label={t("kofi.aria")}
-        className="btn btn-sm order-last w-full justify-center text-center md:order-none md:w-auto">
+      <a
+        href={KOFI_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={t("kofi.aria")}
+        className="btn btn-sm order-last w-full justify-center text-center md:order-none md:w-auto"
+      >
         {t("kofi.button")}
       </a>
       <div className="flex items-center gap-2 md:justify-self-end">

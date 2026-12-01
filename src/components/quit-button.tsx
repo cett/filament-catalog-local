@@ -34,7 +34,9 @@ export function QuitButton() {
 
   return (
     <>
-      <button type="button" onClick={quit} className="btn w-full">{t("nav.quit")}</button>
+      <button type="button" onClick={quit} className="btn w-full">
+        {t("nav.quit")}
+      </button>
       {stopped && (
         <div role="alert" className="fixed inset-0 z-50 flex items-center justify-center bg-bg/95 p-6 text-center">
           <div>

@@ -4,7 +4,13 @@
 // Minden adat elhagyható: null = ismeretlen – soha nem találunk ki értéket.
 
 export type EquipFieldType = "text" | "number" | "int" | "tristate";
-export interface EquipFieldDef { key: string; type: EquipFieldType; unit?: string; min?: number; max?: number }
+export interface EquipFieldDef {
+  key: string;
+  type: EquipFieldType;
+  unit?: string;
+  min?: number;
+  max?: number;
+}
 
 export const PRINTER_FIELDS = [
   { key: "name", type: "text" },
@@ -52,7 +58,10 @@ export interface DryerProfile {
   powerW: number | null;
 }
 
-export interface Equipment { printer: PrinterProfile | null; dryer: DryerProfile | null }
+export interface Equipment {
+  printer: PrinterProfile | null;
+  dryer: DryerProfile | null;
+}
 export type EquipmentKind = keyof Equipment;
 
 export const equipmentLabelKey = (kind: EquipmentKind, key: string) => `equipment.${kind}.${key}`;

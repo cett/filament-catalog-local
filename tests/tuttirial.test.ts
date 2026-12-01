@@ -29,7 +29,15 @@ describe("Tuttirial adatok", () => {
   });
 
   it("requirementsOf: a szárítás nélküli bejegyzésnél nincs szárítási követelmény", () => {
-    expect(requirementsOf(byId("abs"))).toEqual({ nozzle: [240, 270], bed: [90, 110], chamber: [55, 65], chamberMode: "required", hardened: false, dryTempC: 80, ease: 3 });
+    expect(requirementsOf(byId("abs"))).toEqual({
+      nozzle: [240, 270],
+      bed: [90, 110],
+      chamber: [55, 65],
+      chamberMode: "required",
+      hardened: false,
+      dryTempC: 80,
+      ease: 3,
+    });
     expect(requirementsOf(byId("cleaning")).dryTempC).toBeNull();
   });
 

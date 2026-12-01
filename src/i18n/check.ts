@@ -11,7 +11,11 @@
 //               egyeznek a számok; `full` módban hiányzó kulcs sem lehet
 
 export type Messages = Record<string, string>;
-export interface Issue { rule: "parity" | "plural" | "placeholder" | "number" | "url" | "missing" | "unused" | "overlay"; key: string; detail: string }
+export interface Issue {
+  rule: "parity" | "plural" | "placeholder" | "number" | "url" | "missing" | "unused" | "overlay";
+  key: string;
+  detail: string;
+}
 export interface Exceptions {
   /** kulcsok, ahol a számok szándékosan eltérnek a két nyelvben */
   numbers?: string[];
@@ -35,12 +39,17 @@ export function checkDictionaries(hu: Messages, en: Messages, ex: Exceptions = {
   const out: Issue[] = [];
   for (const k of Object.keys(hu)) if (!(k in en)) out.push({ rule: "parity", key: k, detail: "hiányzik az en.json-ból" });
   for (const k of Object.keys(en)) if (!(k in hu)) out.push({ rule: "parity", key: k, detail: "hiányzik a hu.json-ból" });
-  for (const [name, d] of [["hu", hu], ["en", en]] as const) {
+  for (const [name, d] of [
+    ["hu", hu],
+    ["en", en],
+  ] as const) {
     for (const k of Object.keys(d)) {
       if (!KEY_RE.test(k)) out.push({ rule: "parity", key: k, detail: `${name}.json: a kulcs nem „névtér.név” alakú` });
       const m = k.match(PLURAL_RE);
-      if (m && m[1] !== "other" && !(`${pluralBase(k)}_other` in d)) out.push({ rule: "plural", key: k, detail: `${name}.json: hiányzik a(z) ${pluralBase(k)}_other` });
-      if (m && m[1] === "other" && !(`${pluralBase(k)}_one` in d)) out.push({ rule: "plural", key: k, detail: `${name}.json: hiányzik a(z) ${pluralBase(k)}_one` });
+      if (m && m[1] !== "other" && !(`${pluralBase(k)}_other` in d))
+        out.push({ rule: "plural", key: k, detail: `${name}.json: hiányzik a(z) ${pluralBase(k)}_other` });
+      if (m && m[1] === "other" && !(`${pluralBase(k)}_one` in d))
+        out.push({ rule: "plural", key: k, detail: `${name}.json: hiányzik a(z) ${pluralBase(k)}_one` });
     }
   }
   for (const k of Object.keys(hu)) {
@@ -52,9 +61,11 @@ export function checkDictionaries(hu: Messages, en: Messages, ex: Exceptions = {
 
 function compareValues(key: string, hu: string, en: string, numberExceptions: string[]): Issue[] {
   const out: Issue[] = [];
-  if (placeholders(hu) !== placeholders(en)) out.push({ rule: "placeholder", key, detail: `hu: [${placeholders(hu)}]  en: [${placeholders(en)}]` });
+  if (placeholders(hu) !== placeholders(en))
+    out.push({ rule: "placeholder", key, detail: `hu: [${placeholders(hu)}]  en: [${placeholders(en)}]` });
   if (urls(hu) !== urls(en)) out.push({ rule: "url", key, detail: `hu: [${urls(hu)}]  en: [${urls(en)}]` });
-  if (!numberExceptions.includes(key) && digits(hu) !== digits(en)) out.push({ rule: "number", key, detail: `hu: [${digits(hu)}]  en: [${digits(en)}]` });
+  if (!numberExceptions.includes(key) && digits(hu) !== digits(en))
+    out.push({ rule: "number", key, detail: `hu: [${digits(hu)}]  en: [${digits(en)}]` });
   return out;
 }
 
@@ -85,11 +96,13 @@ export function checkUsage(keys: string[], scan: Scan, ex: Exceptions = {}): Iss
   const notKeys = new Set(ex.notKeys ?? []);
   for (const [lit, file] of scan.literals) {
     if (!namespaces.has(lit.split(".")[0]) || notKeys.has(lit)) continue;
-    if (!keySet.has(lit) && !bases.has(lit)) out.push({ rule: "missing", key: lit, detail: `a kód hivatkozik rá (${file}), de nincs a szótárban` });
+    if (!keySet.has(lit) && !bases.has(lit))
+      out.push({ rule: "missing", key: lit, detail: `a kód hivatkozik rá (${file}), de nincs a szótárban` });
   }
   for (const [prefix, file] of scan.prefixes) {
     if (!namespaces.has(prefix.split(".")[0])) continue;
-    if (!keys.some((k) => k.startsWith(prefix))) out.push({ rule: "missing", key: `${prefix}*`, detail: `sablon-előtag (${file}), amelyhez egyetlen kulcs sem tartozik` });
+    if (!keys.some((k) => k.startsWith(prefix)))
+      out.push({ rule: "missing", key: `${prefix}*`, detail: `sablon-előtag (${file}), amelyhez egyetlen kulcs sem tartozik` });
   }
   const prefixList = [...scan.prefixes.keys()];
   const allowed = new Set(ex.unused ?? []);
@@ -102,11 +115,21 @@ export function checkUsage(keys: string[], scan: Scan, ex: Exceptions = {}): Iss
 }
 
 /** Overlay-ellenőrzés: `source` a magyar forrás lapos alakja, `overlay` a fordítás (ugyanazokkal a kulcsokkal). */
-export function checkOverlay(source: Messages, overlay: Messages, opts: { full?: boolean; numberExceptions?: string[] } = {}): { issues: Issue[]; missing: string[] } {
+export function checkOverlay(
+  source: Messages,
+  overlay: Messages,
+  opts: { full?: boolean; numberExceptions?: string[] } = {},
+): { issues: Issue[]; missing: string[] } {
   const issues: Issue[] = [];
   for (const k of Object.keys(overlay)) {
-    if (!(k in source)) { issues.push({ rule: "overlay", key: k, detail: "nincs ilyen kulcs a magyar forrásban" }); continue; }
-    if (typeof overlay[k] !== "string" || !overlay[k].trim()) { issues.push({ rule: "overlay", key: k, detail: "üres érték" }); continue; }
+    if (!(k in source)) {
+      issues.push({ rule: "overlay", key: k, detail: "nincs ilyen kulcs a magyar forrásban" });
+      continue;
+    }
+    if (typeof overlay[k] !== "string" || !overlay[k].trim()) {
+      issues.push({ rule: "overlay", key: k, detail: "üres érték" });
+      continue;
+    }
     issues.push(...compareValues(k, source[k], overlay[k], opts.numberExceptions ?? []));
   }
   const missing = Object.keys(source).filter((k) => !(k in overlay));

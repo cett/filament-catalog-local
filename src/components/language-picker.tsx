@@ -8,9 +8,16 @@ import { LOCALES, tFor } from "@/i18n/core";
 export function LanguagePicker() {
   const tt = LOCALES.map((l) => ({ l, t: tFor(l) }));
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="fr-title" className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-bg p-6">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="fr-title"
+      className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-bg p-6"
+    >
       <div className="w-full max-w-xl text-center">
-        <h1 id="fr-title" className="text-3xl font-semibold tracking-tight">{tt.map((x) => x.t("firstRun.title")).join(" / ")}</h1>
+        <h1 id="fr-title" className="text-3xl font-semibold tracking-tight">
+          {tt.map((x) => x.t("firstRun.title")).join(" / ")}
+        </h1>
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           {tt.map(({ l, t }) => (
             <form key={l} action={setLanguageAction.bind(null, l)}>
@@ -22,7 +29,11 @@ export function LanguagePicker() {
           ))}
         </div>
         <div className="mt-8 space-y-3 text-sm text-muted">
-          {tt.map(({ l, t }) => <p key={l} lang={l}>{t("firstRun.body")}</p>)}
+          {tt.map(({ l, t }) => (
+            <p key={l} lang={l}>
+              {t("firstRun.body")}
+            </p>
+          ))}
         </div>
       </div>
     </div>

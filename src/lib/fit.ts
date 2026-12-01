@@ -78,8 +78,14 @@ export interface FitPrinter {
   maxChamberC?: number | null;
   hardenedNozzle?: boolean | null;
 }
-export interface FitDryer { minC?: number | null; maxC?: number | null }
-export interface FitEquipment { printer?: FitPrinter | null; dryer?: FitDryer | null }
+export interface FitDryer {
+  minC?: number | null;
+  maxC?: number | null;
+}
+export interface FitEquipment {
+  printer?: FitPrinter | null;
+  dryer?: FitDryer | null;
+}
 
 export interface FitReason {
   /** i18n kulcs: fit.reason.* */
@@ -90,7 +96,11 @@ export interface FitReason {
   /** az ítélet egy ismeretlen (meg nem adott) gépadaton múlik */
   unknown: boolean;
 }
-export interface FitResult { fit: Fit | null; reasons: FitReason[]; dryerWarnings: FitReason[] }
+export interface FitResult {
+  fit: Fit | null;
+  reasons: FitReason[];
+  dryerWarnings: FitReason[];
+}
 
 /** Ennyi tartalék kell a gép maximuma és a tartomány teteje között az „ideális”-hoz. */
 export const RESERVE_C = 10;
@@ -100,7 +110,12 @@ export const HARD_EASE = 2;
 export const FIT_ORDER: readonly Fit[] = ["ideal", "ok", "limit", "no"];
 const worst = (a: Fit, b: Fit): Fit => (FIT_ORDER.indexOf(a) >= FIT_ORDER.indexOf(b) ? a : b);
 const known = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
-const reason = (key: string, fit: Fit, params: Record<string, number> = {}, unknown = false): FitReason => ({ key: `fit.reason.${key}`, params, fit, unknown });
+const reason = (key: string, fit: Fit, params: Record<string, number> = {}, unknown = false): FitReason => ({
+  key: `fit.reason.${key}`,
+  params,
+  fit,
+  unknown,
+});
 
 function heat(part: "nozzle" | "bed", need: Range, max: number | null | undefined): FitReason {
   const [lo, hi] = need;
@@ -162,8 +177,10 @@ export function computeFit(req: FitRequirements, equipment: FitEquipment | null 
   if (ch) reasons.push(ch);
   if (req.hardened) {
     reasons.push(
-      p.hardenedNozzle === true ? reason("hardened.ok", "ideal")
-        : p.hardenedNozzle === false ? reason("hardened.missing", "limit")
+      p.hardenedNozzle === true
+        ? reason("hardened.ok", "ideal")
+        : p.hardenedNozzle === false
+          ? reason("hardened.missing", "limit")
           : reason("hardened.unknown", "limit", {}, true),
     );
   }

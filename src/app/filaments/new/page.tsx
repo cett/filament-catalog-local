@@ -19,17 +19,29 @@ export default async function NewFilamentPage({ searchParams }: { searchParams: 
   if (src) {
     for (const f of FIELDS) {
       const v = (src.profile as Record<string, unknown>)[f.key];
-      if (v !== null && v !== undefined && !["sku", "colorName", "colorCode", "colorHex", "colorDescription"].includes(f.key)) initial[f.key] = typeof v === "boolean" ? (v ? "yes" : "no") : String(v);
+      if (v !== null && v !== undefined && !["sku", "colorName", "colorCode", "colorHex", "colorDescription"].includes(f.key))
+        initial[f.key] = typeof v === "boolean" ? (v ? "yes" : "no") : String(v);
       if (src.provenance[f.key] && initial[f.key] !== undefined) origins[f.key] = src.provenance[f.key].origin;
     }
   }
   return (
     <>
-      <PageHeader eyebrow={t("common.manualEntry")} title={src ? t("filament.new.copyTitle") : t("filament.new.title")} sub={t("filament.new.sub")} />
+      <PageHeader
+        eyebrow={t("common.manualEntry")}
+        title={src ? t("filament.new.copyTitle") : t("filament.new.title")}
+        sub={t("filament.new.sub")}
+      />
       <ProfileForm
         initial={initial}
         origins={origins}
-        specs={(src?.specs ?? []).map((s) => ({ key: s.key, label: s.label, value: String(s.valueNum ?? s.valueText ?? ""), unit: s.unit ?? "", testMethod: s.testMethod ?? "", origin: s.origin ?? "" }))}
+        specs={(src?.specs ?? []).map((s) => ({
+          key: s.key,
+          label: s.label,
+          value: String(s.valueNum ?? s.valueText ?? ""),
+          unit: s.unit ?? "",
+          testMethod: s.testMethod ?? "",
+          origin: s.origin ?? "",
+        }))}
       />
     </>
   );

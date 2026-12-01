@@ -30,9 +30,7 @@ export function reindexProfile(profileId: number, db: DBX = getDb()): void {
       parts.push(pu.seller ?? "", pu.orderReference ?? "", pu.notes ?? "");
     for (const i of items) parts.push(i.variant ?? "");
   }
-  sqlite
-    .prepare("INSERT INTO search_index (profile_id, content) VALUES (?, ?)")
-    .run(profileId, parts.filter(Boolean).join(" \n "));
+  sqlite.prepare("INSERT INTO search_index (profile_id, content) VALUES (?, ?)").run(profileId, parts.filter(Boolean).join(" \n "));
 }
 
 export function removeFromIndex(profileId: number): void {
@@ -48,9 +46,14 @@ export function reindexAll(db: DBX = getDb()): number {
 
 /** Felhasználói szövegből biztonságos FTS5 MATCH kifejezés: minden szó idézve, prefix-illesztéssel, ÉS kapcsolatban. */
 export function toFtsQuery(q: string): string | null {
-  const tokens = stripDiacritics(q).toLowerCase().match(/[\p{L}\p{N}]+/gu);
+  const tokens = stripDiacritics(q)
+    .toLowerCase()
+    .match(/[\p{L}\p{N}]+/gu);
   if (!tokens || tokens.length === 0) return null;
-  return tokens.slice(0, 12).map((t) => `"${t}"*`).join(" AND ");
+  return tokens
+    .slice(0, 12)
+    .map((t) => `"${t}"*`)
+    .join(" AND ");
 }
 
 /** Találatok relevancia szerint. `null` = üres keresés (nincs szűrés). */

@@ -11,18 +11,47 @@ export default async function DashboardPage() {
   const f = makeFormat(locale);
   const s = dashboardStats();
   const stats = [
-    { label: t("dash.stat.total"), value: f.num(s.spoolCount), sub: t("dash.stat.total.sub", { active: s.activeCount, empty: s.emptyCount }), href: "/catalog?view=spools" },
-    { label: t("dash.stat.stock"), value: f.g(s.stockG), sub: s.unknownCount ? t("dash.stat.stock.unknown", { count: s.unknownCount }) : t("dash.stat.stock.allKnown"), href: "/catalog?status=instock" },
-    { label: t("dash.stat.sealed"), value: f.num(s.sealedCount), sub: t("dash.stat.sealed.sub", { nominal: f.g(s.nominalG) }), href: "/catalog?status=sealed" },
-    { label: t("dash.stat.open"), value: f.num(s.openCount), sub: t("dash.stat.open.sub", { low: s.lowSpools.length, limit: LOW_STOCK_G }), href: "/catalog?status=open" },
-    { label: t("dash.stat.profiles"), value: f.num(s.profileCount), sub: t("dash.stat.profiles.sub", { count: s.byFamily.length }), href: "/catalog" },
+    {
+      label: t("dash.stat.total"),
+      value: f.num(s.spoolCount),
+      sub: t("dash.stat.total.sub", { active: s.activeCount, empty: s.emptyCount }),
+      href: "/catalog?view=spools",
+    },
+    {
+      label: t("dash.stat.stock"),
+      value: f.g(s.stockG),
+      sub: s.unknownCount ? t("dash.stat.stock.unknown", { count: s.unknownCount }) : t("dash.stat.stock.allKnown"),
+      href: "/catalog?status=instock",
+    },
+    {
+      label: t("dash.stat.sealed"),
+      value: f.num(s.sealedCount),
+      sub: t("dash.stat.sealed.sub", { nominal: f.g(s.nominalG) }),
+      href: "/catalog?status=sealed",
+    },
+    {
+      label: t("dash.stat.open"),
+      value: f.num(s.openCount),
+      sub: t("dash.stat.open.sub", { low: s.lowSpools.length, limit: LOW_STOCK_G }),
+      href: "/catalog?status=open",
+    },
+    {
+      label: t("dash.stat.profiles"),
+      value: f.num(s.profileCount),
+      sub: t("dash.stat.profiles.sub", { count: s.byFamily.length }),
+      href: "/catalog",
+    },
   ];
 
   return (
     <>
       <PageHeader eyebrow={t("dash.eyebrow")} title={t("dash.title")} sub={t("dash.sub")}>
-        <Link href="/purchases/new" className="btn">{t("nav.newPurchase")}</Link>
-        <Link href="/filaments/new" className="btn btn-primary">{t("nav.newFilament")}</Link>
+        <Link href="/purchases/new" className="btn">
+          {t("nav.newPurchase")}
+        </Link>
+        <Link href="/filaments/new" className="btn btn-primary">
+          {t("nav.newFilament")}
+        </Link>
       </PageHeader>
 
       {s.hasDemo && (
@@ -48,20 +77,47 @@ export default async function DashboardPage() {
             <Empty title={t("dash.byFamily.empty")}>{t("dash.byFamily.emptyHint")}</Empty>
           ) : (
             <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
-              <Donut total={s.stockG} centerLabel={t("dash.byFamily.center")} data={s.byFamily.map((fam) => ({ label: familyLabel(t, fam.family), value: fam.grams, color: familyColor(fam.family) }))} />
+              <Donut
+                total={s.stockG}
+                centerLabel={t("dash.byFamily.center")}
+                data={s.byFamily.map((fam) => ({ label: familyLabel(t, fam.family), value: fam.grams, color: familyColor(fam.family) }))}
+              />
               <div className="w-full min-w-0 flex-1">
-                <BarList rows={s.byFamily.map((fam) => ({ label: familyLabel(t, fam.family), value: fam.grams, color: familyColor(fam.family), right: `${t("dash.spools", { count: fam.spools })} · ${f.g(fam.grams)}` }))} />
+                <BarList
+                  rows={s.byFamily.map((fam) => ({
+                    label: familyLabel(t, fam.family),
+                    value: fam.grams,
+                    color: familyColor(fam.family),
+                    right: `${t("dash.spools", { count: fam.spools })} · ${f.g(fam.grams)}`,
+                  }))}
+                />
                 <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-line pt-4 text-xs">
-                  <div><dt className="text-faint">{t("dash.measured")}</dt><dd className="mt-0.5 text-sm font-medium tabular-nums">{f.g(s.measuredG)}</dd></div>
-                  <div><dt className="text-faint">{t("dash.estimated")}</dt><dd className="mt-0.5 text-sm font-medium tabular-nums text-warn">≈ {f.g(s.estimateG)}</dd></div>
-                  <div><dt className="text-faint">{t("dash.nominalSealed")}</dt><dd className="mt-0.5 text-sm font-medium tabular-nums">{f.g(s.nominalG)}</dd></div>
+                  <div>
+                    <dt className="text-faint">{t("dash.measured")}</dt>
+                    <dd className="mt-0.5 text-sm font-medium tabular-nums">{f.g(s.measuredG)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-faint">{t("dash.estimated")}</dt>
+                    <dd className="mt-0.5 text-sm font-medium tabular-nums text-warn">≈ {f.g(s.estimateG)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-faint">{t("dash.nominalSealed")}</dt>
+                    <dd className="mt-0.5 text-sm font-medium tabular-nums">{f.g(s.nominalG)}</dd>
+                  </div>
                 </dl>
               </div>
             </div>
           )}
         </Section>
 
-        <Section title={t("dash.low.title")} action={<Link href="/catalog?status=low" className="text-xs text-muted hover:text-fg">{t("dash.all")}</Link>}>
+        <Section
+          title={t("dash.low.title")}
+          action={
+            <Link href="/catalog?status=low" className="text-xs text-muted hover:text-fg">
+              {t("dash.all")}
+            </Link>
+          }
+        >
           {s.lowSpools.length === 0 ? (
             <p className="text-sm text-muted">{t("dash.low.none", { limit: LOW_STOCK_G })}</p>
           ) : (
@@ -71,10 +127,17 @@ export default async function DashboardPage() {
                   <Link href={`/filaments/${sp.profileId}#keszlet`} className="group flex items-center gap-3">
                     <Swatch hex={sp.profile.colorHex} size={34} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium group-hover:text-accent-soft">{sp.profile.productName} <span className="text-faint">· {sp.profile.colorName ?? "—"}</span></span>
-                      <span className="mt-1 block"><Gauge value={sp.stockG} max={sp.initialWeightG} basis={sp.stockBasis} /></span>
+                      <span className="block truncate text-sm font-medium group-hover:text-accent-soft">
+                        {sp.profile.productName} <span className="text-faint">· {sp.profile.colorName ?? "—"}</span>
+                      </span>
+                      <span className="mt-1 block">
+                        <Gauge value={sp.stockG} max={sp.initialWeightG} basis={sp.stockBasis} />
+                      </span>
                     </span>
-                    <span className="text-right text-xs"><span className="mono block text-faint">{sp.code}</span><StockValue g={sp.stockG} basis={sp.stockBasis} /></span>
+                    <span className="text-right text-xs">
+                      <span className="mono block text-faint">{sp.code}</span>
+                      <StockValue g={sp.stockG} basis={sp.stockBasis} />
+                    </span>
                   </Link>
                 </li>
               ))}
@@ -82,21 +145,39 @@ export default async function DashboardPage() {
           )}
         </Section>
 
-        <Section title={t("dash.open.title")} className="xl:col-span-2" action={<Link href="/catalog?view=spools&status=open" className="text-xs text-muted hover:text-fg">{t("dash.all")}</Link>}>
+        <Section
+          title={t("dash.open.title")}
+          className="xl:col-span-2"
+          action={
+            <Link href="/catalog?view=spools&status=open" className="text-xs text-muted hover:text-fg">
+              {t("dash.all")}
+            </Link>
+          }
+        >
           {s.openSpools.length === 0 ? (
             <p className="text-sm text-muted">{t("dash.open.none")}</p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               {s.openSpools.slice(0, 8).map((sp) => (
-                <Link key={sp.id} href={`/filaments/${sp.profileId}#keszlet`} className="flex items-center gap-3 rounded-xl border border-line bg-bg/40 p-3 transition hover:border-line-strong hover:bg-raised/60">
+                <Link
+                  key={sp.id}
+                  href={`/filaments/${sp.profileId}#keszlet`}
+                  className="flex items-center gap-3 rounded-xl border border-line bg-bg/40 p-3 transition hover:border-line-strong hover:bg-raised/60"
+                >
                   <Swatch hex={sp.profile.colorHex} size={38} />
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2 text-sm font-medium"><span className="truncate">{sp.profile.manufacturer} {sp.profile.productName}</span></span>
+                    <span className="flex items-center gap-2 text-sm font-medium">
+                      <span className="truncate">
+                        {sp.profile.manufacturer} {sp.profile.productName}
+                      </span>
+                    </span>
                     <span className="mt-0.5 flex items-center justify-between gap-2 text-xs text-muted">
                       <span className="mono">{sp.code}</span>
                       <StockValue g={sp.stockG} basis={sp.stockBasis} />
                     </span>
-                    <span className="mt-1.5 block"><Gauge value={sp.stockG} max={sp.initialWeightG} basis={sp.stockBasis} /></span>
+                    <span className="mt-1.5 block">
+                      <Gauge value={sp.stockG} max={sp.initialWeightG} basis={sp.stockBasis} />
+                    </span>
                   </span>
                 </Link>
               ))}
@@ -104,7 +185,14 @@ export default async function DashboardPage() {
           )}
         </Section>
 
-        <Section title={t("dash.recent.title")} action={<Link href="/purchases" className="text-xs text-muted hover:text-fg">{t("dash.all")}</Link>}>
+        <Section
+          title={t("dash.recent.title")}
+          action={
+            <Link href="/purchases" className="text-xs text-muted hover:text-fg">
+              {t("dash.all")}
+            </Link>
+          }
+        >
           {s.recentPurchases.length === 0 ? (
             <p className="text-sm text-muted">{t("dash.recent.none")}</p>
           ) : (
@@ -115,7 +203,10 @@ export default async function DashboardPage() {
                   <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
                     {p.seller ?? t("dash.recent.unknownSeller")} {p.isDemo && <DemoBadge />}
                   </p>
-                  <p className="text-xs text-muted">{f.date(p.purchasedAt)} · {t("dash.spools", { count: p.spoolCount })}{p.itemsValue !== null ? ` · ${f.money(p.itemsValue, p.currency)}` : ` · ${t("dash.recent.priceUnknown")}`}</p>
+                  <p className="text-xs text-muted">
+                    {f.date(p.purchasedAt)} · {t("dash.spools", { count: p.spoolCount })}
+                    {p.itemsValue !== null ? ` · ${f.money(p.itemsValue, p.currency)}` : ` · ${t("dash.recent.priceUnknown")}`}
+                  </p>
                   <p className="mt-0.5 line-clamp-2 text-xs text-faint">{p.labels.join(" · ")}</p>
                 </li>
               ))}
