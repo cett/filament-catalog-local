@@ -1,0 +1,86 @@
+// @vitest-environment jsdom
+import { fireEvent, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import type { ReactNode, Ref } from "react";
+import { FilterForm } from "@/components/filter-form";
+import { renderLocalized } from "./ui-helpers";
+
+// next/form needs the app router; in these cells it is a plain form that keeps the ref and the change handler.
+vi.mock("next/form", async () => {
+  const React = await import("react");
+  return {
+    default: React.forwardRef(function FormStub(props: Record<string, unknown>, ref: Ref<HTMLFormElement>) {
+      const { action, children, ...rest } = props as { action: string; children: ReactNode };
+      return React.createElement("form", { ...rest, action, ref }, children);
+    }),
+  };
+});
+
+/** Counts the submits of the form; the submit is stopped here, as a real navigation is not part of jsdom. */
+function renderFilter(children: ReactNode) {
+  const submits: string[] = [];
+  const view = renderLocalized(<FilterForm action="/catalog">{children}</FilterForm>, "en");
+  const form = view.container.querySelector("form") as HTMLFormElement;
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    submits.push(form.getAttribute("action") ?? "");
+  });
+  return { ...view, form, submits };
+}
+
+describe("the filter form: the list refreshes as the filter changes", () => {
+  it("a select submits at once", async () => {
+    const { container, submits } = renderFilter(
+      <select name="status" defaultValue="">
+        <option value="">all</option>
+        <option value="sealed">sealed</option>
+      </select>,
+    );
+    fireEvent.change(container.querySelector("select") as HTMLSelectElement, { target: { value: "sealed" } });
+    await waitFor(() => expect(submits).toEqual(["/catalog"]));
+  });
+
+  it("a checkbox and a date submit at once too", async () => {
+    const { container, submits } = renderFilter(
+      <>
+        <input type="checkbox" name="demo" />
+        <input type="date" name="from" />
+      </>,
+    );
+    // React reports a checkbox change on the click that toggles it
+    fireEvent.click(container.querySelector('input[type="checkbox"]') as HTMLInputElement);
+    await waitFor(() => expect(submits).toHaveLength(1));
+    fireEvent.change(container.querySelector('input[type="date"]') as HTMLInputElement, { target: { value: "2026-01-01" } });
+    await waitFor(() => expect(submits).toHaveLength(2));
+  });
+
+  it("typing waits a moment and submits once for the burst", async () => {
+    const { container, submits } = renderFilter(<input type="search" name="q" />);
+    const box = container.querySelector("input") as HTMLInputElement;
+    fireEvent.change(box, { target: { value: "P" } });
+    fireEvent.change(box, { target: { value: "PE" } });
+    fireEvent.change(box, { target: { value: "PET" } });
+    expect(submits).toHaveLength(0);
+    await waitFor(() => expect(submits).toHaveLength(1), { timeout: 1500 });
+    expect(submits).toHaveLength(1);
+  });
+
+  it("a field marked data-noauto never submits by itself", async () => {
+    const { container, submits } = renderFilter(<input name="q" data-noauto="" />);
+    fireEvent.change(container.querySelector("input") as HTMLInputElement, { target: { value: "x" } });
+    await new Promise((r) => setTimeout(r, 450));
+    expect(submits).toHaveLength(0);
+  });
+
+  it("renders its children inside the form with the class it was given", () => {
+    const { container } = renderLocalized(
+      <FilterForm action="/catalog" className="card mb-5">
+        <span>inside</span>
+      </FilterForm>,
+      "en",
+    );
+    const form = container.querySelector("form") as HTMLFormElement;
+    expect(form.className).toBe("card mb-5");
+    expect(form.textContent).toBe("inside");
+  });
+});
