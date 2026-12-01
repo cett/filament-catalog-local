@@ -1,4 +1,5 @@
 import { defineConfig } from "vitest/config";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 export default defineConfig({
@@ -9,5 +10,25 @@ export default defineConfig({
     setupFiles: ["tests/setup.ts"],
     pool: "forks",
     fileParallelism: false,
+    // the property test in tests/fit.test.ts runs close to the 5 s default under coverage instrumentation on a loaded runner
+    testTimeout: 20000,
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "json-summary", "lcov"],
+      // v8 counts only the files a test imports unless `include` is set, so the denominator is named here: the code of
+      // src/ and scripts/. The Windows launcher and its packaging script are out by the owner's decision (not changed,
+      // not formatted, not measured): they cannot be run on this machine.
+      include: ["src/**", "scripts/**"],
+      exclude: [
+        "**/*.d.ts",
+        "**/*.json",
+        "scripts/win/**/*.bat",
+        "scripts/win/**/*.txt",
+        "scripts/win/launcher.cjs",
+        "scripts/package-win.mjs",
+      ],
+      // the floor measured at bb86571 on this denominator, rounded down; raised step by step to 80 in the later PRs
+      thresholds: JSON.parse(readFileSync(path.resolve(import.meta.dirname, "coverage-thresholds.json"), "utf8")),
+    },
   },
 });
