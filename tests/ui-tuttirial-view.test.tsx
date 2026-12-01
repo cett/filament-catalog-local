@@ -217,6 +217,45 @@ const toggleDetails = (id: string) => {
 };
 const useCaseOf = (id: string) => L.entries.find((e) => e.id === id)!.uses[0];
 
+describe("the tutorial: the remaining sort orders and the all-groups chip", () => {
+  const idOfName = (name: string) => L.entries.find((e) => e.name === name)!.id;
+  const entryOfFirst = () => TUTTIRIAL.find((e) => e.id === idOfName(headings()[0]))!;
+
+  it.each([
+    ["strength", (e: (typeof TUTTIRIAL)[number]) => e.r[1], "max"],
+    ["heat", (e: (typeof TUTTIRIAL)[number]) => e.r[2], "max"],
+    ["flex", (e: (typeof TUTTIRIAL)[number]) => e.r[3], "max"],
+    ["nozzle", (e: (typeof TUTTIRIAL)[number]) => e.nozzle[0], "min"],
+    ["dry", (e: (typeof TUTTIRIAL)[number]) => e.dry[0], "min"],
+  ] as const)("sorting by %s puts the entry with the extreme value of that column first", (key, value, end) => {
+    renderView();
+    fireEvent.change(selects()[0], { target: { value: key } });
+    const best = end === "max" ? Math.max(...TUTTIRIAL.map(value)) : Math.min(...TUTTIRIAL.map(value));
+    expect(value(entryOfFirst())).toBe(best);
+  });
+
+  it("sorting by fit lists the entries that fit the printer first and the ones that do not fit last", () => {
+    renderView();
+    fireEvent.change(selects()[0], { target: { value: "fit" } });
+    expect(within(card(entryOfFirst().id)).getByText(t("fit.label.ideal"))).toBeTruthy();
+    const names = headings();
+    expect(within(card(idOfName(names[names.length - 1]))).getByText(t("fit.label.no"))).toBeTruthy();
+  });
+
+  it("the all-groups chip lifts the group and the sub-group together", () => {
+    renderView();
+    const flexible = L.groups.find((g) => g.id === "flexible")!;
+    fireEvent.click(screen.getByRole("button", { name: (n) => n.startsWith(flexible.label) }));
+    const sub = TUTTIRIAL.find((e) => e.group === "flexible")!.sub;
+    fireEvent.click(screen.getByRole("button", { name: L.sub(sub) }));
+    expect(headings().length).toBeLessThan(TOTAL);
+
+    fireEvent.click(screen.getByRole("button", { name: t("tut.group.all") }));
+    expect(headings()).toHaveLength(TOTAL);
+    expect(screen.getByRole("button", { name: t("tut.group.all"), pressed: true })).toBeTruthy();
+  });
+});
+
 describe("the tutorial: the cards and their details", () => {
   it("a card shows the summary and the nozzle, bed and drying values of the entry", () => {
     renderView();
