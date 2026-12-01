@@ -1,0 +1,100 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { resolveUploadDir } from "@/db/client";
+import { createProfile } from "@/server/profiles";
+import { DOC_KINDS, UPLOAD_MAX_BYTES, type DocKind, deleteDocument, getDocument, saveUpload, sniffType } from "@/server/uploads";
+import { profile } from "./helpers";
+
+const JPEG = [0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46];
+const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d];
+const WEBP = [...Buffer.from("RIFF"), 0, 0, 0, 0, ...Buffer.from("WEBP"), 0x56, 0x50];
+const PDF = [...Buffer.from("%PDF-1.7\n"), 0x25];
+
+function file(bytes: number[] | Uint8Array, name: string): File {
+  return new File([Uint8Array.from(bytes)], name);
+}
+
+function errorKey(r: { ok: boolean; error?: { key: string } }): string | undefined {
+  return r.ok ? undefined : r.error?.key;
+}
+
+describe("sniffType: the type comes from the file's bytes, not its name", () => {
+  it("recognises JPEG, PNG, WebP and PDF by their leading bytes", () => {
+    expect(sniffType(Buffer.from(JPEG))?.mime).toBe("image/jpeg");
+    expect(sniffType(Buffer.from(PNG))?.mime).toBe("image/png");
+    expect(sniffType(Buffer.from(WEBP))?.mime).toBe("image/webp");
+    expect(sniffType(Buffer.from(PDF))?.mime).toBe("application/pdf");
+  });
+
+  it("refuses anything else, whatever the name says", () => {
+    expect(sniffType(Buffer.from("<html>not a picture</html>"))).toBeNull();
+    expect(sniffType(Buffer.alloc(0))).toBeNull();
+  });
+
+  it("needs WEBP at bytes 8 to 12, not just RIFF", () => {
+    expect(sniffType(Buffer.from([...Buffer.from("RIFF"), 0, 0, 0, 0, ...Buffer.from("WAVE")]))).toBeNull();
+  });
+});
+
+describe("saveUpload: the checks before anything is written", () => {
+  it("refuses an unknown document kind, an empty file, an oversized file, a file of an unknown type and a missing profile", async () => {
+    const id = createProfile(profile());
+    expect(errorKey(await saveUpload(id, file(PDF, "a.pdf"), "nope" as DocKind))).toBe("upload.error.invalidKind");
+    expect(errorKey(await saveUpload(id, file([], "a.pdf"), "tds"))).toBe("upload.error.empty");
+    const big = new File([new Uint8Array(UPLOAD_MAX_BYTES + 1)], "big.pdf");
+    expect(errorKey(await saveUpload(id, big, "tds"))).toBe("upload.error.tooLarge");
+    expect(errorKey(await saveUpload(id, file([...Buffer.from("plain text")], "note.pdf"), "tds"))).toBe("upload.error.badType");
+    expect(errorKey(await saveUpload(999999, file(PDF, "a.pdf"), "tds"))).toBe("profile.error.notFound");
+  });
+
+  it("accepts every document kind", async () => {
+    const id = createProfile(profile());
+    for (const kind of DOC_KINDS) {
+      const r = await saveUpload(id, file(JPEG, `${kind}.jpg`), kind);
+      expect(r.ok).toBe(true);
+    }
+  });
+});
+
+describe("saveUpload, getDocument and deleteDocument: a stored file", () => {
+  it("stores the bytes under a random name, keeps a cleaned original name, and reads it back", async () => {
+    const id = createProfile(profile());
+    const r = await saveUpload(id, file(PDF, "../evil name!.pdf"), "sds");
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const got = getDocument(r.id);
+    expect(got).not.toBeNull();
+    expect(got!.doc.originalName).toBe("evil name_.pdf");
+    expect(got!.doc.mime).toBe("application/pdf");
+    expect(got!.doc.kind).toBe("sds");
+    expect(got!.doc.storedName).toMatch(/^[0-9a-f]{32}\.pdf$/);
+    expect(fs.existsSync(path.join(resolveUploadDir(), got!.doc.storedName))).toBe(true);
+  });
+
+  it("gives nothing for an unknown document, and for a document whose file is gone", async () => {
+    expect(getDocument(987654)).toBeNull();
+    const id = createProfile(profile());
+    const r = await saveUpload(id, file(WEBP, "gone.webp"), "photo");
+    if (!r.ok) throw new Error("upload should have been stored");
+    const stored = getDocument(r.id)!.doc.storedName;
+    fs.rmSync(path.join(resolveUploadDir(), stored));
+    expect(getDocument(r.id)).toBeNull();
+  });
+
+  it("deletes the row and the file, and only for the profile that owns the document", async () => {
+    const owner = createProfile(profile());
+    const other = createProfile(profile());
+    const r = await saveUpload(owner, file(PNG, "pic.png"), "photo");
+    if (!r.ok) throw new Error("upload should have been stored");
+    const { file: onDisk } = getDocument(r.id)!;
+
+    deleteDocument(other, r.id);
+    expect(getDocument(r.id)).not.toBeNull();
+    expect(fs.existsSync(onDisk)).toBe(true);
+
+    deleteDocument(owner, r.id);
+    expect(getDocument(r.id)).toBeNull();
+    expect(fs.existsSync(onDisk)).toBe(false);
+  });
+});
