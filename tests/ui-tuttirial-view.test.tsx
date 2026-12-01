@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TuttirialView } from "@/components/tuttirial-view";
 import { TUTTIRIAL } from "@/data/tuttirial";
 import { localizeTuttirial } from "@/data/tuttirial-i18n";
@@ -337,6 +337,73 @@ describe("the tutorial: the table view", () => {
     renderView();
     fireEvent.click(screen.getByRole("button", { name: t("catalog.view.table") }));
     expect(screen.queryByRole("button", { name: t("catalog.filter.clear", { count: 1 }) })).toBeNull();
+  });
+});
+
+describe("the tutorial: the remembered view and sort", () => {
+  const KEY = "tuttirial-prefs";
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("the view and the sort saved on an earlier visit are restored", () => {
+    localStorage.setItem(KEY, JSON.stringify({ view: "table", sort: "name" }));
+    renderView();
+    expect(screen.getByRole("button", { name: t("catalog.view.table"), pressed: true })).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: t("tut.col.filament") })).toBeTruthy();
+    expect(selects()[0].value).toBe("name");
+  });
+
+  it("changing the view or the sort saves the choice", () => {
+    renderView();
+    fireEvent.click(screen.getByRole("button", { name: t("catalog.view.table") }));
+    fireEvent.change(selects()[0], { target: { value: "ease" } });
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ view: "table", sort: "ease" });
+  });
+
+  it("a saved sort the tutorial does not know is ignored and the default sort is used", () => {
+    localStorage.setItem(KEY, JSON.stringify({ view: "cards", sort: "no-such-sort" }));
+    renderView();
+    expect(selects()[0].value).toBe("group");
+    // the default sort keeps the group sections; an unknown sort would drop them
+    expect(screen.getByRole("heading", { level: 2, name: L.groups[0].label })).toBeTruthy();
+    expect(screen.getByRole("button", { name: t("catalog.view.cards"), pressed: true })).toBeTruthy();
+  });
+
+  it("a saved value that is not valid JSON is ignored and the page still opens", () => {
+    localStorage.setItem(KEY, "{not json");
+    renderView();
+    expect(headings()).toHaveLength(TOTAL);
+    expect(screen.getByRole("button", { name: t("catalog.view.cards"), pressed: true })).toBeTruthy();
+  });
+
+  it("a blocked storage does not stop the page from filtering or switching the view", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("storage blocked");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage blocked");
+    });
+    renderView();
+    fireEvent.click(screen.getByRole("button", { name: t("catalog.view.table") }));
+    expect(screen.getByRole("columnheader", { name: t("tut.col.filament") })).toBeTruthy();
+    fireEvent.change(screen.getByPlaceholderText(t("tut.search.placeholder")), { target: { value: "PETG" } });
+    // the table view has no card headings: the entry is found by its row
+    expect(screen.getByText(nameOf("petg"))).toBeTruthy();
+    expect(screen.queryByText(nameOf("abs"))).toBeNull();
+  });
+});
+
+describe("the tutorial: the language of the texts", () => {
+  it("the entry texts follow the language of the page", () => {
+    const hu = TUTTIRIAL.find((e) => e.id === "pla")!.summary;
+    const { unmount } = renderLocalized(<TuttirialView initialQ="" stock={{}} equipment={OPEN_PRINTER} />, "hu");
+    expect(screen.getByText(hu)).toBeTruthy();
+    unmount();
+
+    renderView();
+    expect(screen.getByText(L.entries.find((e) => e.id === "pla")!.summary)).toBeTruthy();
+    expect(screen.queryByText(hu)).toBeNull();
   });
 });
 
