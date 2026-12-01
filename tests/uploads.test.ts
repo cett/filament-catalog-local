@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { resolveUploadDir } from "@/db/client";
+import { getDb, resolveUploadDir, schema } from "@/db/client";
 import { createProfile } from "@/server/profiles";
 import { DOC_KINDS, UPLOAD_MAX_BYTES, type DocKind, deleteDocument, getDocument, saveUpload, sniffType } from "@/server/uploads";
 import { profile } from "./helpers";
@@ -96,5 +96,70 @@ describe("saveUpload, getDocument and deleteDocument: a stored file", () => {
     deleteDocument(owner, r.id);
     expect(getDocument(r.id)).toBeNull();
     expect(fs.existsSync(onDisk)).toBe(false);
+  });
+});
+
+// The stored name is what the file path is built from, so it is checked against ^[0-9a-f]{32}\.(jpg|png|webp|pdf)$ before the
+// path is made. A row is written straight into the table here: the upload path never produces such a name, but a database
+// that was edited, imported or restored can hold one, and the file is placed where the unchecked name would point to, so a
+// check that lets the name through is seen (the file exists and is read or deleted).
+describe("getDocument and deleteDocument: a stored name that is not a generated one is never turned into a path", () => {
+  const HEX = "0123456789abcdef0123456789abcdef";
+  const uploadsParent = () => path.dirname(resolveUploadDir());
+
+  function rowWithStoredName(profileId: number, storedName: string): number {
+    return getDb()
+      .insert(schema.documents)
+      .values({ profileId, kind: "tds", originalName: "x.pdf", storedName, mime: "application/pdf", sizeBytes: 5 })
+      .returning({ id: schema.documents.id })
+      .get().id;
+  }
+
+  // each hostile name ends in a valid-looking generated name, or starts with one: only a regexp anchored at BOTH ends refuses all
+  it.each([
+    ["a parent directory in front", `../${HEX}.pdf`],
+    ["a subdirectory in front", `sub/${HEX}.pdf`],
+    ["text in front", `x${HEX}.pdf`],
+    ["text behind", `${HEX}.pdf.exe`],
+    ["a path behind", `${HEX}.pdf/../../escape`],
+    ["an upper case hex", `${HEX.toUpperCase()}.pdf`],
+    ["31 hex characters", `${HEX.slice(1)}.pdf`],
+    ["an extension that is not an upload type", `${HEX}.exe`],
+    ["a newline in front", `evil\n${HEX}.pdf`],
+  ])("refuses a stored name with %s, even when a file of that path exists", (_what, storedName) => {
+    const profileId = createProfile(profile());
+    const target = path.join(resolveUploadDir(), storedName);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, "outside", { flag: "w" });
+    const id = rowWithStoredName(profileId, storedName);
+    expect(getDocument(id)).toBeNull();
+    // the same name is not removed from the disk by the delete either: the row goes, the file the name points to stays
+    deleteDocument(profileId, id);
+    expect(fs.existsSync(target)).toBe(true);
+    fs.rmSync(target, { force: true });
+  });
+
+  it("a traversal name does not reach a file in the parent of the upload directory", () => {
+    const profileId = createProfile(profile());
+    const outside = path.join(uploadsParent(), `${HEX}.pdf`);
+    fs.writeFileSync(outside, "outside");
+    const id = rowWithStoredName(profileId, `../${HEX}.pdf`);
+    expect(getDocument(id)).toBeNull();
+    deleteDocument(profileId, id);
+    expect(fs.existsSync(outside)).toBe(true);
+    fs.rmSync(outside, { force: true });
+  });
+
+  it.each(["jpg", "png", "webp", "pdf"])("accepts a generated name (32 lower case hex and .%s) whose file exists", (ext) => {
+    const profileId = createProfile(profile());
+    const storedName = `${HEX}.${ext}`;
+    fs.mkdirSync(resolveUploadDir(), { recursive: true });
+    const target = path.join(resolveUploadDir(), storedName);
+    fs.writeFileSync(target, "ok");
+    const id = rowWithStoredName(profileId, storedName);
+    const got = getDocument(id);
+    expect(got?.file).toBe(target);
+    deleteDocument(profileId, id);
+    expect(fs.existsSync(target)).toBe(false); // a good name is removed with its row
   });
 });
