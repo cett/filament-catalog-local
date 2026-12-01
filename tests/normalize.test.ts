@@ -11,6 +11,13 @@ describe("stripDiacritics and norm: comparison text", () => {
     expect(norm("  PLA+  /  Pro--Blue!  ")).toBe("pla+ pro blue");
   });
 
+  it("turns a dot, an underscore and a slash into a space as well: only letters, digits and the plus sign are kept", () => {
+    expect(norm("v1.5-pro")).toBe("v1 5 pro");
+    expect(norm("a_b/c.d")).toBe("a b c d");
+    expect(norm("1.75 mm")).toBe("1 75 mm");
+    expect(norm("..x..")).toBe("x");
+  });
+
   it("treats a missing value as the empty string", () => {
     expect(norm(null)).toBe("");
     expect(norm(undefined)).toBe("");
@@ -64,6 +71,10 @@ describe("familyFromMaterial: the material family from a manufacturer's name", (
     ["PET", "PET"],
   ])("%s is %s", (raw, family) => {
     expect(familyFromMaterial(raw)).toBe(family);
+  });
+
+  it.each(["PLA Plus", "PLA PLUS", "pla plus", "PLAPLUS", "Polymaker PLA Plus 1.75"])("%s is PLA+, spelled with the word", (raw) => {
+    expect(familyFromMaterial(raw)).toBe("PLA+");
   });
 
   it("puts a reinforced or wood/metal/stone-filled material in the composite family first", () => {

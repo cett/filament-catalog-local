@@ -48,6 +48,20 @@ describe("saveUpload: the checks before anything is written", () => {
     expect(errorKey(await saveUpload(999999, file(PDF, "a.pdf"), "tds"))).toBe("profile.error.notFound");
   });
 
+  it("takes a file of exactly the size limit and refuses one byte more", async () => {
+    const id = createProfile(profile());
+    const pdfOfSize = (size: number) => {
+      const bytes = new Uint8Array(size);
+      bytes.set(Buffer.from("%PDF-1.7\n"));
+      return new File([bytes], "limit.pdf");
+    };
+    const atLimit = await saveUpload(id, pdfOfSize(UPLOAD_MAX_BYTES), "tds");
+    expect(atLimit.ok).toBe(true);
+    if (atLimit.ok) expect(getDocument(atLimit.id)?.doc.sizeBytes).toBe(UPLOAD_MAX_BYTES);
+    expect(errorKey(await saveUpload(id, pdfOfSize(UPLOAD_MAX_BYTES + 1), "tds"))).toBe("upload.error.tooLarge");
+    expect(errorKey(await saveUpload(id, pdfOfSize(UPLOAD_MAX_BYTES - 1), "tds"))).toBeUndefined();
+  });
+
   it("accepts every document kind", async () => {
     const id = createProfile(profile());
     for (const kind of DOC_KINDS) {
@@ -70,6 +84,19 @@ describe("saveUpload, getDocument and deleteDocument: a stored file", () => {
     expect(got!.doc.kind).toBe("sds");
     expect(got!.doc.storedName).toMatch(/^[0-9a-f]{32}\.pdf$/);
     expect(fs.existsSync(path.join(resolveUploadDir(), got!.doc.storedName))).toBe(true);
+  });
+
+  it("cuts a long original name to 160 characters, and keeps one of exactly 160 whole", async () => {
+    const id = createProfile(profile());
+    const name = (length: number) => "a".repeat(length - 4) + ".pdf";
+    const kept = await saveUpload(id, file(PDF, name(160)), "tds");
+    const cut = await saveUpload(id, file(PDF, name(161)), "tds");
+    const long = await saveUpload(id, file(PDF, name(5000)), "tds");
+    if (!kept.ok || !cut.ok || !long.ok) throw new Error("uploads should have been stored");
+    expect(getDocument(kept.id)!.doc.originalName).toBe(name(160));
+    expect(getDocument(cut.id)!.doc.originalName).toBe(name(161).slice(0, 160)); // the last character, the f of ".pdf", is cut
+    expect(getDocument(cut.id)!.doc.originalName).toHaveLength(160);
+    expect(getDocument(long.id)!.doc.originalName).toHaveLength(160);
   });
 
   it("gives nothing for an unknown document, and for a document whose file is gone", async () => {
