@@ -205,3 +205,174 @@ describe("the tutorial: the filters", () => {
     expect(screen.queryByRole("button", { name: t("catalog.filter.clear", { count: 1 }) })).toBeNull();
   });
 });
+
+const card = (id: string) => document.getElementById(id) as HTMLElement;
+/** The "set up the printer" banner: a div with role status (the slider outputs also have the implicit status role). */
+const banner = () => screen.queryAllByRole("status").find((el) => el.tagName === "DIV") ?? null;
+/** Presses the details toggle at the foot of a card: "details" while closed, "close" while open (the header button carries the name and the summary). */
+const toggleDetails = (id: string) => {
+  const inCard = within(card(id));
+  const toggle = inCard.queryByRole("button", { name: t("tut.card.details") }) ?? inCard.getByRole("button", { name: t("tut.card.close") });
+  fireEvent.click(toggle);
+};
+const useCaseOf = (id: string) => L.entries.find((e) => e.id === id)!.uses[0];
+
+describe("the tutorial: the cards and their details", () => {
+  it("a card shows the summary and the nozzle, bed and drying values of the entry", () => {
+    renderView();
+    const pla = card("pla");
+    const entry = L.entries.find((e) => e.id === "pla")!;
+    expect(within(pla).getByText(entry.summary)).toBeTruthy();
+    expect(within(pla).getByText("190–230 °C")).toBeTruthy();
+    expect(within(pla).getByText("45–65 °C")).toBeTruthy();
+    expect(within(pla).getByText("50 °C · 4–6 h")).toBeTruthy();
+  });
+
+  it("the details open the use cases and the print tips, and close again", () => {
+    renderView();
+    expect(within(card("pla")).queryByText(useCaseOf("pla"))).toBeNull();
+    toggleDetails("pla");
+    expect(within(card("pla")).getByText(useCaseOf("pla"))).toBeTruthy();
+    expect(within(card("pla")).getByText(L.entries.find((e) => e.id === "pla")!.printTips)).toBeTruthy();
+    toggleDetails("pla");
+    expect(within(card("pla")).queryByText(useCaseOf("pla"))).toBeNull();
+  });
+
+  it("opening one card closes the card that was open", () => {
+    renderView();
+    toggleDetails("pla");
+    toggleDetails("petg");
+    expect(within(card("pla")).queryByText(useCaseOf("pla"))).toBeNull();
+    expect(within(card("petg")).getByText(useCaseOf("petg"))).toBeTruthy();
+  });
+
+  it("the fit badge gives the verdict for the saved printer", () => {
+    renderView();
+    expect(within(card("pla")).getByText(t("fit.label.ideal"))).toBeTruthy();
+    expect(within(card("abs")).getByText(t("fit.label.no"))).toBeTruthy();
+  });
+
+  it("the why-box explains the verdict with the reason that decides it", () => {
+    renderView();
+    toggleDetails("abs");
+    expect(within(card("abs")).getByText(t("fit.why"))).toBeTruthy();
+    expect(within(card("abs")).getByText(t("fit.reason.chamber.open.required"))).toBeTruthy();
+  });
+
+  it("without a saved printer the card asks for one and shows no verdict", () => {
+    renderView({ equipment: NO_EQUIPMENT });
+    toggleDetails("pla");
+    expect(within(card("pla")).getByText(t("tut.fit.noPrinter"))).toBeTruthy();
+    expect(within(card("pla")).queryByText(t("fit.label.ideal"))).toBeNull();
+  });
+
+  it("a printer value that is not saved is marked as unknown in the why-box", () => {
+    renderView({
+      equipment: {
+        printer: { name: null, maxNozzleC: 260, maxBedC: 100, enclosed: null, heatedChamber: null, maxChamberC: null, heatedToolheads: null, hardenedNozzle: null, buildVolume: null },
+        dryer: null,
+      },
+    });
+    toggleDetails("abs");
+    expect(within(card("abs")).getAllByText(t("fit.unknownMark")).length).toBeGreaterThan(0);
+  });
+
+  it("the dryer warning names the drying temperature the dryer cannot reach", () => {
+    renderView({
+      equipment: {
+        printer: OPEN_PRINTER.printer,
+        dryer: { name: "DEMO Dryer", minC: 30, maxC: 45, zones: 1, capacitySpools: 1, powerW: 100 },
+      },
+    });
+    toggleDetails("pla");
+    expect(within(card("pla")).getByText(`⚠ ${t("fit.reason.dryer.tooCool", { need: 50, max: 45 })}`)).toBeTruthy();
+  });
+
+  it("the ratings show each of the five points as dots with a label", () => {
+    renderView();
+    toggleDetails("pla");
+    const label = L.ratingLabels[0];
+    expect(within(card("pla")).getByRole("img", { name: t("tut.dots.aria", { label, n: 5 }) })).toBeTruthy();
+  });
+
+  it("the rules panel lists the general rules of the tutorial", () => {
+    renderView();
+    expect(screen.getByText(t("tut.rules.title"))).toBeTruthy();
+    expect(screen.getByText(L.rules[0].title)).toBeTruthy();
+  });
+
+  it("the family and search links in the details point at the catalog, by the family and by the name", () => {
+    // PA6 is used because its family ("PA/Nylon") differs from its name, so the two links cannot be confused
+    renderView();
+    toggleDetails("pa6");
+    expect(within(card("pa6")).getByRole("link", { name: t("tut.card.ownFamily", { family: "PA/Nylon" }) }).getAttribute("href")).toBe(
+      "/catalog?family=PA%2FNylon",
+    );
+    expect(within(card("pa6")).getByRole("link", { name: t("tut.card.searchStock") }).getAttribute("href")).toBe("/catalog?q=PA6");
+  });
+});
+
+describe("the tutorial: the table view", () => {
+  it("the table lists the verdict and the stock of each entry", () => {
+    renderView({ stock: { PLA: 2 } });
+    fireEvent.click(screen.getByRole("button", { name: t("catalog.view.table") }));
+    expect(screen.getByRole("columnheader", { name: t("tut.col.filament") })).toBeTruthy();
+    const plaRow = screen.getByText(nameOf("pla")).closest("tr") as HTMLElement;
+    expect(within(plaRow).getByText(t("fit.label.ideal"))).toBeTruthy();
+    expect(within(plaRow).getByText(t("common.spools", { count: 2 }))).toBeTruthy();
+    const absRow = screen.getByText(nameOf("abs")).closest("tr") as HTMLElement;
+    expect(within(absRow).getByText(t("fit.label.no"))).toBeTruthy();
+  });
+
+  it("a row opens the card of its entry in the cards view, with the search filled by its name", () => {
+    renderView();
+    fireEvent.click(screen.getByRole("button", { name: t("catalog.view.table") }));
+    fireEvent.click(screen.getByText(nameOf("pla")));
+    expect(screen.getByRole("button", { name: t("catalog.view.cards"), pressed: true })).toBeTruthy();
+    expect((screen.getByPlaceholderText(t("tut.search.placeholder")) as HTMLInputElement).value).toBe(nameOf("pla"));
+    expect(within(card("pla")).getByText(useCaseOf("pla"))).toBeTruthy();
+  });
+
+  it("switching the view is not a filter, so no clear button appears for it", () => {
+    renderView();
+    fireEvent.click(screen.getByRole("button", { name: t("catalog.view.table") }));
+    expect(screen.queryByRole("button", { name: t("catalog.filter.clear", { count: 1 }) })).toBeNull();
+  });
+});
+
+describe("the tutorial: the saved printer and dryer", () => {
+  it("the printer card shows the saved temperatures and the chamber kind", () => {
+    renderView();
+    const heading = screen.getByRole("heading", { level: 2, name: "DEMO Printer" });
+    const panel = heading.closest(".card") as HTMLElement;
+    expect(within(panel).getByText("260 °C")).toBeTruthy();
+    expect(within(panel).getByText("100 °C")).toBeTruthy();
+    expect(within(panel).getByText(t("tut.equipment.chamber.open"))).toBeTruthy();
+  });
+
+  it("the dryer card shows the saved power and marks the values that are not saved", () => {
+    renderView({
+      equipment: {
+        printer: OPEN_PRINTER.printer,
+        dryer: { name: "DEMO Dryer", minC: null, maxC: null, zones: 2, capacitySpools: null, powerW: 120 },
+      },
+    });
+    const heading = screen.getByRole("heading", { level: 2, name: "DEMO Dryer" });
+    const panel = heading.closest(".card") as HTMLElement;
+    expect(within(panel).getByText("120 W")).toBeTruthy();
+    expect(within(panel).getByText("2")).toBeTruthy();
+    expect(within(panel).getAllByText(t("fit.unknownMark")).length).toBe(2);
+  });
+
+  it("without a saved printer or dryer both cards ask for the setup, and the banner links to the equipment page", () => {
+    renderView({ equipment: NO_EQUIPMENT });
+    expect(screen.getByText(t("tut.equipment.setupPrinter"))).toBeTruthy();
+    expect(screen.getByText(t("tut.equipment.setupDryer"))).toBeTruthy();
+    expect(within(banner()!).getByRole("link").getAttribute("href")).toBe("/equipment");
+  });
+
+  it("the banner is gone once a printer is saved", () => {
+    renderView();
+    expect(banner()).toBeNull();
+  });
+});
