@@ -36,8 +36,55 @@ jobs:
       - name: i18n key check
         run: npm run i18n:check
 
-      - name: Test
-        run: npm test
+      - name: Test with coverage
+        run: npx vitest run --coverage --reporter=default --reporter=json --outputFile.json=coverage/tests.json
+
+      - name: Coverage and test report (job summary)
+        if: always()
+        run: node scripts/coverage-report.mjs >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage and test result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/
+          if-no-files-found: ignore
 
       - name: Build
         run: npm run build
+
+  # The pull request comment: one comment, found by its marker, updated in place. Only for a pull request from this
+  # repository: a fork's token is read-only, and there the job summary above is the report. Needs write access on the
+  # pull request for this job alone; the checks job keeps contents: read.
+  report:
+    needs: [checks]
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: coverage
+          path: coverage
+
+      - name: Build the comment
+        run: node scripts/coverage-report.mjs > comment.md
+
+      - name: Post or update the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          ID=$(gh api "repos/$REPO/issues/$PR/comments" --paginate -q '.[] | select(.body | contains("<!-- ci-coverage-report -->")) | .id' | head -n 1)
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$ID" -F body=@comment.md
+          else
+            gh api -X POST "repos/$REPO/issues/$PR/comments" -F body=@comment.md
+          fi

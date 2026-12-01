@@ -1,4 +1,5 @@
 import { defineConfig } from "vitest/config";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 export default defineConfig({
@@ -27,7 +28,7 @@ export default defineConfig({
         "scripts/package-win.mjs",
       ],
       // the floor measured at bb86571 on this denominator, rounded down; raised step by step to 80 in the later PRs
-      thresholds: { statements: 45, lines: 46, functions: 32, branches: 34 },
+      thresholds: JSON.parse(readFileSync(path.resolve(import.meta.dirname, "coverage-thresholds.json"), "utf8")),
     },
   },
 });
