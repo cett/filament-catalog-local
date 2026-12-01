@@ -17,6 +17,7 @@ const noSpool = {
   storageMethod: null,
   code: null,
   notes: null,
+  moistureState: null,
 } as const;
 
 describe("updateSpool: the spool's own fields", () => {

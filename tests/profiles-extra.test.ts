@@ -62,7 +62,7 @@ describe("notes, sources and print profiles of one profile", () => {
       title: "Datasheet",
       sourceType: "manufacturer",
       fields: ["nozzleTempMinC"],
-    });
+    } as never);
     const db = getDb();
     expect(db.select().from(schema.sources).where(eq(schema.sources.id, id)).get()?.title).toBe("Datasheet");
 
@@ -75,13 +75,13 @@ describe("notes, sources and print profiles of one profile", () => {
   it("saves a print profile, updates it in place, and deletes it for its owner only", () => {
     const owner = createProfile(profile());
     const other = createProfile(profile());
-    const id = savePrintProfile(owner, { name: "Draft", nozzleDiameterMm: "0,4", settings: { layer: 0.2 } });
+    const id = savePrintProfile(owner, { name: "Draft", nozzleDiameterMm: "0,4", settings: { layer: 0.2 } } as never);
     const db = getDb();
     const saved = db.select().from(schema.printProfiles).where(eq(schema.printProfiles.id, id)).get();
     expect(saved?.name).toBe("Draft");
     expect(saved?.nozzleDiameterMm).toBe(0.4);
 
-    expect(savePrintProfile(owner, { name: "Fine", nozzleDiameterMm: "0.2" }, id)).toBe(id);
+    expect(savePrintProfile(owner, { name: "Fine", nozzleDiameterMm: "0.2" } as never, id)).toBe(id);
     expect(db.select().from(schema.printProfiles).where(eq(schema.printProfiles.id, id)).get()?.name).toBe("Fine");
 
     deletePrintProfile(other, id);

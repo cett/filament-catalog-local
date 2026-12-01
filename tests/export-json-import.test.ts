@@ -23,7 +23,7 @@ describe("importJsonExport: an export read back in restores a profile with its c
   it("a profile under a new SKU and name comes back with its note, print profile, spool and spool event", () => {
     const pid = createProfile(profile({ sku: "ROUND-1", productName: "Round trip", colorName: "Teal" }));
     addNote(pid, { body: "dried four hours before printing", notedAt: "2026-03-01T10:00" });
-    savePrintProfile(pid, { name: "Standard", nozzleDiameterMm: "0.4", settings: { layer: 0.2 } });
+    savePrintProfile(pid, { name: "Standard", nozzleDiameterMm: "0.4", settings: { layer: 0.2 } } as never);
     const spool = addSpool(pid, spoolValues);
     addSpoolEvent(spool.id, {
       remainingG: null,
