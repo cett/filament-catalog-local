@@ -256,6 +256,93 @@ describe("the tutorial: the remaining sort orders and the all-groups chip", () =
   });
 });
 
+describe("the tutorial: the edge cases of the filters and the cards", () => {
+  it("the chamber filter set to none keeps the entries that need no chamber", () => {
+    renderView();
+    fireEvent.change(selects()[3], { target: { value: "none" } });
+    const none = TUTTIRIAL.filter((e) => e.chamberMode === "open" || e.chamberMode === "off");
+    expect(headings()).toHaveLength(none.length);
+    expect(headings()).toContain(nameOf("pla"));
+    expect(headings()).not.toContain(nameOf("abs"));
+  });
+
+  it("pressing the chosen sub-group chip again lifts the sub-group filter", () => {
+    renderView();
+    const sub = TUTTIRIAL.find((e) => e.id === "pla")!.sub;
+    const chip = screen.getByRole("button", { name: L.sub(sub) });
+    fireEvent.click(chip);
+    expect(chip.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(chip);
+    expect(chip.getAttribute("aria-pressed")).toBe("false");
+    expect(headings()).toHaveLength(TOTAL);
+  });
+
+  it("pressing a chosen tag chip again removes that tag from the filter", () => {
+    renderView();
+    const tag = TUTTIRIAL.find((e) => e.id === "abs")!.tags[0];
+    const chip = screen.getByRole("button", { name: L.tag(tag) });
+    fireEvent.click(chip);
+    expect(headings().length).toBeLessThan(TOTAL);
+    fireEvent.click(chip);
+    expect(chip.getAttribute("aria-pressed")).toBe("false");
+    expect(headings()).toHaveLength(TOTAL);
+  });
+
+  it("the table shows no fit verdict while no printer is saved", () => {
+    renderView({ equipment: NO_EQUIPMENT });
+    fireEvent.click(screen.getByRole("button", { name: t("catalog.view.table") }));
+    // scoped to the table: the fit filter's options carry the same labels
+    const table = within(document.querySelector("table") as HTMLElement);
+    expect(table.queryByText(t("fit.label.ideal"))).toBeNull();
+    expect(table.queryByText(t("fit.label.no"))).toBeNull();
+    expect(table.getAllByText(String.fromCharCode(8212)).length).toBeGreaterThan(0);
+  });
+
+  it("an entry with no requirements shows no why-box, and an entry with no drying time says so", () => {
+    renderView();
+    toggleDetails("cleaning");
+    expect(within(card("cleaning")).queryByText(t("fit.why"))).toBeNull();
+    expect(within(card("cleaning")).getByText(t("tut.param.dryNone"))).toBeTruthy();
+  });
+
+  it("a heated chamber with a known maximum shows that maximum on the printer card", () => {
+    renderView({
+      equipment: {
+        printer: { name: "DEMO Heated", maxNozzleC: 320, maxBedC: 120, enclosed: true, heatedChamber: true, maxChamberC: 65, heatedToolheads: 1, hardenedNozzle: true, buildVolume: null },
+        dryer: null,
+      },
+    });
+    const panel = screen.getByRole("heading", { level: 2, name: "DEMO Heated" }).closest(".card") as HTMLElement;
+    expect(within(panel).getByText("65 °C")).toBeTruthy();
+  });
+
+  it("a heated chamber with no known maximum shows the active label, not a missing number", () => {
+    renderView({
+      equipment: {
+        printer: { name: "DEMO Heated Unknown", maxNozzleC: 320, maxBedC: 120, enclosed: true, heatedChamber: true, maxChamberC: null, heatedToolheads: 1, hardenedNozzle: true, buildVolume: null },
+        dryer: null,
+      },
+    });
+    const panel = screen.getByRole("heading", { level: 2, name: "DEMO Heated Unknown" }).closest(".card") as HTMLElement;
+    expect(within(panel).getByText(t("tut.equipment.chamber.active"))).toBeTruthy();
+    expect(within(panel).queryByText("null °C")).toBeNull();
+  });
+
+  it("an unknown printer nozzle maximum is marked as unknown, and an unnamed dryer is labelled as such", () => {
+    renderView({
+      equipment: {
+        printer: { name: "DEMO Partial", maxNozzleC: null, maxBedC: 100, enclosed: false, heatedChamber: false, maxChamberC: null, heatedToolheads: null, hardenedNozzle: null, buildVolume: null },
+        dryer: { name: null, minC: null, maxC: 60, zones: null, capacitySpools: null, powerW: null },
+      },
+    });
+    const printerPanel = screen.getByRole("heading", { level: 2, name: "DEMO Partial" }).closest(".card") as HTMLElement;
+    expect(within(printerPanel).getAllByText(t("fit.unknownMark")).length).toBeGreaterThan(0);
+    const dryerPanel = screen.getByRole("heading", { level: 2, name: t("tut.equipment.unnamed") }).closest(".card") as HTMLElement;
+    expect(within(dryerPanel).getByText("?–60 °C")).toBeTruthy();
+    expect(within(dryerPanel).getAllByText(t("fit.unknownMark")).length).toBe(3);
+  });
+});
+
 describe("the tutorial: the cards and their details", () => {
   it("a card shows the summary and the nozzle, bed and drying values of the entry", () => {
     renderView();
