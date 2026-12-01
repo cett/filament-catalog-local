@@ -316,6 +316,24 @@ describe("the tutorial: the edge cases of the filters and the cards", () => {
     expect(within(panel).getByText("65 °C")).toBeTruthy();
   });
 
+  it("sorting by fit without a printer orders the entries by ease, since none has a verdict", () => {
+    renderView({ equipment: NO_EQUIPMENT });
+    fireEvent.change(selects()[0], { target: { value: "fit" } });
+    const first = TUTTIRIAL.find((e) => e.id === L.entries.find((x) => x.name === headings()[0])!.id)!;
+    expect(first.r[0]).toBe(Math.max(...TUTTIRIAL.map((e) => e.r[0])));
+  });
+
+  it("a dryer with a known minimum and no maximum shows the open end as a question mark", () => {
+    renderView({
+      equipment: {
+        printer: OPEN_PRINTER.printer,
+        dryer: { name: "DEMO Dryer Open", minC: 35, maxC: null, zones: null, capacitySpools: null, powerW: null },
+      },
+    });
+    const panel = screen.getByRole("heading", { level: 2, name: "DEMO Dryer Open" }).closest(".card") as HTMLElement;
+    expect(within(panel).getByText("35–? °C")).toBeTruthy();
+  });
+
   it("a heated chamber with no known maximum shows the active label, not a missing number", () => {
     renderView({
       equipment: {
