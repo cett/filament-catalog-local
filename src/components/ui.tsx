@@ -148,13 +148,17 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 }
 
 export function Flash({ ok, err }: { ok?: string; err?: string }) {
-  if (!ok && !err) return null;
+  // A message is the non-blank one: an empty or blank `err` (an `?err=` in the address, or a page that passes "" for an absent
+  // parameter) is no error and must not hide the success message, which `err ?? ok` did.
+  const errText = err?.trim() ? err : undefined;
+  const text = errText ?? (ok?.trim() ? ok : undefined);
+  if (text === undefined) return null;
   return (
     <div
-      role={err ? "alert" : "status"}
-      className={`mb-5 rounded-xl border px-4 py-3 text-sm animate-fade ${err ? "border-danger/40 bg-danger/10 text-danger" : "border-ok/35 bg-ok/10 text-ok"}`}
+      role={errText ? "alert" : "status"}
+      className={`mb-5 rounded-xl border px-4 py-3 text-sm animate-fade ${errText ? "border-danger/40 bg-danger/10 text-danger" : "border-ok/35 bg-ok/10 text-ok"}`}
     >
-      {err ?? ok}
+      {text}
     </div>
   );
 }
