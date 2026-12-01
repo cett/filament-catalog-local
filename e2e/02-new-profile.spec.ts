@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { field } from "./helpers";
 
 // Journey 2: a new filament profile. The form refuses what is incomplete or out of range, keeps what was typed, and a valid
 // save shows up on the profile page, in the catalog and in the search. The journey creates its own profile (the one
@@ -7,10 +8,6 @@ import { expect, test, type Page } from "@playwright/test";
 const MANUFACTURER = "Acme Testfil";
 const PRODUCT = "Journey Marble PLA";
 const COLOR = "Marble grey";
-
-// A profile field by its form name. The label alone is not enough: every field has a second control, the data-origin
-// selector, whose accessible name starts with the same label.
-const field = (page: Page, key: string) => page.locator(`[name="f.${key}"]`);
 
 test.describe.serial("new profile", () => {
   test("an empty form is stopped by the browser: nothing is saved and the page stays", async ({ page }) => {
