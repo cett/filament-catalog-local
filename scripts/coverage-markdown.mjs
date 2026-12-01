@@ -87,12 +87,12 @@ export function unavailableMarkdown(reason, checks, tests = null) {
 }
 
 /**
- * The whole report of a run, from its files. `read(path)` returns the parsed JSON of a file and throws when it cannot (a missing
- * file: `err.code`). A missing or unreadable file is reported, never thrown.
+ * The coverage part of the report of a run, from its files. `read(path)` returns the parsed JSON of a file and throws when it
+ * cannot (a missing file: `err.code`). A missing or unreadable file is reported, never thrown.
  * @param {(path: string) => any} read
- * @param {{ checks?: string, root?: string }} [options]  the result of the checks job; the repository root
+ * @param {{ checks?: string, root?: string }} options  the result of the checks job; the repository root
  */
-export function reportMarkdown(read, options = {}) {
+function coverageReport(read, options) {
   const reason = (err) => err?.code ?? err?.message ?? String(err);
   let tests = null;
   try {
@@ -113,4 +113,61 @@ export function reportMarkdown(read, options = {}) {
     // the tests are known, the coverage is not (a failed run does not write it by default)
     return unavailableMarkdown(reason(err), options.checks, tests);
   }
+}
+
+/** Where the CI downloads the result file of the end-to-end job (the json reporter of Playwright, e2e-results.json). */
+export const E2E_RESULT_FILE = "e2e-result/e2e-results.json";
+
+/** The titles of the failed specs of a Playwright json report, file and describe names first: "file > group > test". */
+function failedSpecs(suites, trail = []) {
+  const out = [];
+  for (const suite of suites ?? []) {
+    const here = suite.title ? [...trail, suite.title] : trail;
+    for (const spec of suite.specs ?? []) if (spec.ok === false) out.push([...here, spec.title].join(" > "));
+    out.push(...failedSpecs(suite.suites, here));
+  }
+  return out;
+}
+
+/**
+ * The end-to-end section of the report, from the result file of the Playwright json reporter. It stands apart from the
+ * coverage: it never changes a coverage number or the title of the coverage part, and a missing file is no error there.
+ * `result` is the result of the end-to-end job ("success", "failure", ...); without it no end-to-end job is known to exist and
+ * a missing file gives no section at all.
+ * @param {(path: string) => any} read
+ * @param {string | undefined} result
+ * @returns {string} the markdown, empty when there is nothing to say
+ */
+export function e2eMarkdown(read, result) {
+  let raw;
+  try {
+    raw = read(E2E_RESULT_FILE);
+  } catch (err) {
+    if (result === undefined || result === "") return "";
+    const why = err?.code ?? err?.message ?? String(err);
+    return `\n### End-to-end tests: no result\n\nThe end-to-end job did not leave a result file (job result: ${result}): ${why}.\n`;
+  }
+  const st = raw?.stats;
+  if (!st || typeof st.expected !== "number" || typeof st.unexpected !== "number") {
+    return "\n### End-to-end tests: result unreadable\n\nThe result file has no test counts.\n";
+  }
+  const failed = st.unexpected;
+  const flaky = st.flaky ?? 0;
+  const skipped = st.skipped ?? 0;
+  const seconds = typeof st.duration === "number" ? ` in ${(st.duration / 1000).toFixed(1)} s` : "";
+  const title = failed > 0 ? "End-to-end tests failed" : flaky > 0 ? "End-to-end tests passed, with flaky ones" : "End-to-end tests passed";
+  const lines = ["", `### ${title}`, "", `Passed ${st.expected}, failed ${failed}, flaky ${flaky}, skipped ${skipped}${seconds}.`, ""];
+  const names = failedSpecs(raw.suites);
+  if (names.length) lines.push("Failed:", "", ...names.map((n) => `- ${n}`), "");
+  return lines.join("\n");
+}
+
+/**
+ * The whole report of a run: the coverage part, then the end-to-end part when the run has one.
+ * @param {(path: string) => any} read
+ * @param {{ checks?: string, root?: string, e2e?: string }} [options]  the result of the checks job; the repository root; the
+ *   result of the end-to-end job
+ */
+export function reportMarkdown(read, options = {}) {
+  return coverageReport(read, options) + e2eMarkdown(read, options.e2e);
 }
