@@ -19,7 +19,8 @@ const setLocale = (locale: Locale) => {
   cookie.lang = locale;
 };
 /** The markup as HTML text: the characters the attributes and text nodes escape are written as entities. */
-const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;");
+const escapeHtml = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;");
 const count = (html: string, needle: string) => html.split(needle).length - 1;
 
 describe("the donut chart", () => {
@@ -44,7 +45,9 @@ describe("the donut chart", () => {
 
   it("the centre shows the total in kilograms and the centre label", async () => {
     setLocale("en");
-    const html = await renderPage(<Donut data={[{ label: "DEMO PLA", value: 2000, color: "#111111" }]} total={2000} centerLabel="kg stock" />);
+    const html = await renderPage(
+      <Donut data={[{ label: "DEMO PLA", value: 2000, color: "#111111" }]} total={2000} centerLabel="kg stock" />,
+    );
     // the whole text node, so that a wrongly scaled total (20.00) cannot pass for 2.00
     expect(html).toContain(`>${escapeHtml(fmtNum(2, 2, "en"))}</text>`);
     expect(html).toContain("kg stock");
@@ -52,9 +55,7 @@ describe("the donut chart", () => {
 
   it("each segment has a tooltip with its label and weight", async () => {
     setLocale("en");
-    const html = await renderPage(
-      <Donut data={[{ label: "DEMO PLA", value: 1500, color: "#111111" }]} total={1500} centerLabel="g" />,
-    );
+    const html = await renderPage(<Donut data={[{ label: "DEMO PLA", value: 1500, color: "#111111" }]} total={1500} centerLabel="g" />);
     expect(html).toContain(escapeHtml(`DEMO PLA: ${fmtG(1500, "en")}`));
   });
 

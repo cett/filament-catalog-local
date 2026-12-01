@@ -13,7 +13,14 @@ vi.mock("@/app/actions", () => actions);
 vi.mock("next/link", async () => ({ default: (await import("./next-stubs")).LinkStub }));
 
 const t = tFor("en");
-const SPEC: SpecRow = { key: "tensile", label: "Tensile strength", value: "50", unit: "MPa", testMethod: "ISO 527", origin: "manufacturer" };
+const SPEC: SpecRow = {
+  key: "tensile",
+  label: "Tensile strength",
+  value: "50",
+  unit: "MPa",
+  testMethod: "ISO 527",
+  origin: "manufacturer",
+};
 
 afterEach(() => {
   actions.saveProfileAction.mockReset();

@@ -41,7 +41,15 @@ const ROWS: CompareRow[] = [
     label: "Nozzle",
     unit: "°C",
     group: "Temperature",
-    values: { 1: cell("210-230"), 2: cell("230-250"), 3: null, 4: { text: "240-260", estimate: true, origin: "estimate" }, 5: null, 6: null, 7: null },
+    values: {
+      1: cell("210-230"),
+      2: cell("230-250"),
+      3: null,
+      4: { text: "240-260", estimate: true, origin: "estimate" },
+      5: null,
+      6: null,
+      7: null,
+    },
   },
   {
     key: "density",
@@ -203,10 +211,10 @@ describe("the compare view: the table", () => {
     expect(bodyRowLabels()).toContain("Nozzle");
   });
 
-  // Known bug, known, fixed in a separate PR: with one material, every value "is the same for every material", so the
+  // Known bug, issue #8 (fixed in a separate PR): with one material, every value "is the same for every material", so the
   // differences-only filter hides every row and shows the empty message. The intended behaviour is that with a single
   // column the filter does not apply and the rows stay. Change to a plain it() once the fix is in.
-  it.fails("with a single material the differences-only filter keeps the rows (known, fixed in a separate PR)", () => {
+  it.fails("with a single material the differences-only filter keeps the rows (known bug, issue #8)", () => {
     renderCompare([1]);
     fireEvent.click(screen.getByRole("checkbox", { name: t("compare.onlyDiff") }));
     expect(bodyRowLabels()).toContain("Nozzle");

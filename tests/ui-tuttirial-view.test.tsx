@@ -308,7 +308,17 @@ describe("the tutorial: the edge cases of the filters and the cards", () => {
   it("a heated chamber with a known maximum shows that maximum on the printer card", () => {
     renderView({
       equipment: {
-        printer: { name: "DEMO Heated", maxNozzleC: 320, maxBedC: 120, enclosed: true, heatedChamber: true, maxChamberC: 65, heatedToolheads: 1, hardenedNozzle: true, buildVolume: null },
+        printer: {
+          name: "DEMO Heated",
+          maxNozzleC: 320,
+          maxBedC: 120,
+          enclosed: true,
+          heatedChamber: true,
+          maxChamberC: 65,
+          heatedToolheads: 1,
+          hardenedNozzle: true,
+          buildVolume: null,
+        },
         dryer: null,
       },
     });
@@ -337,7 +347,17 @@ describe("the tutorial: the edge cases of the filters and the cards", () => {
   it("a heated chamber with no known maximum shows the active label, not a missing number", () => {
     renderView({
       equipment: {
-        printer: { name: "DEMO Heated Unknown", maxNozzleC: 320, maxBedC: 120, enclosed: true, heatedChamber: true, maxChamberC: null, heatedToolheads: 1, hardenedNozzle: true, buildVolume: null },
+        printer: {
+          name: "DEMO Heated Unknown",
+          maxNozzleC: 320,
+          maxBedC: 120,
+          enclosed: true,
+          heatedChamber: true,
+          maxChamberC: null,
+          heatedToolheads: 1,
+          hardenedNozzle: true,
+          buildVolume: null,
+        },
         dryer: null,
       },
     });
@@ -349,7 +369,17 @@ describe("the tutorial: the edge cases of the filters and the cards", () => {
   it("an unknown printer nozzle maximum is marked as unknown, and an unnamed dryer is labelled as such", () => {
     renderView({
       equipment: {
-        printer: { name: "DEMO Partial", maxNozzleC: null, maxBedC: 100, enclosed: false, heatedChamber: false, maxChamberC: null, heatedToolheads: null, hardenedNozzle: null, buildVolume: null },
+        printer: {
+          name: "DEMO Partial",
+          maxNozzleC: null,
+          maxBedC: 100,
+          enclosed: false,
+          heatedChamber: false,
+          maxChamberC: null,
+          heatedToolheads: null,
+          hardenedNozzle: null,
+          buildVolume: null,
+        },
         dryer: { name: null, minC: null, maxC: 60, zones: null, capacitySpools: null, powerW: null },
       },
     });
@@ -413,7 +443,17 @@ describe("the tutorial: the cards and their details", () => {
   it("a printer value that is not saved is marked as unknown in the why-box", () => {
     renderView({
       equipment: {
-        printer: { name: null, maxNozzleC: 260, maxBedC: 100, enclosed: null, heatedChamber: null, maxChamberC: null, heatedToolheads: null, hardenedNozzle: null, buildVolume: null },
+        printer: {
+          name: null,
+          maxNozzleC: 260,
+          maxBedC: 100,
+          enclosed: null,
+          heatedChamber: null,
+          maxChamberC: null,
+          heatedToolheads: null,
+          hardenedNozzle: null,
+          buildVolume: null,
+        },
         dryer: null,
       },
     });
@@ -449,10 +489,16 @@ describe("the tutorial: the cards and their details", () => {
     // PA6 is used because its family ("PA/Nylon") differs from its name, so the two links cannot be confused
     renderView();
     toggleDetails("pa6");
-    expect(within(card("pa6")).getByRole("link", { name: t("tut.card.ownFamily", { family: "PA/Nylon" }) }).getAttribute("href")).toBe(
-      "/catalog?family=PA%2FNylon",
-    );
-    expect(within(card("pa6")).getByRole("link", { name: t("tut.card.searchStock") }).getAttribute("href")).toBe("/catalog?q=PA6");
+    expect(
+      within(card("pa6"))
+        .getByRole("link", { name: t("tut.card.ownFamily", { family: "PA/Nylon" }) })
+        .getAttribute("href"),
+    ).toBe("/catalog?family=PA%2FNylon");
+    expect(
+      within(card("pa6"))
+        .getByRole("link", { name: t("tut.card.searchStock") })
+        .getAttribute("href"),
+    ).toBe("/catalog?q=PA6");
   });
 });
 

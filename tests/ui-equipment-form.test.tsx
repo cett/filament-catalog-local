@@ -8,8 +8,12 @@ import type { DryerProfile, Equipment, PrinterProfile } from "@/lib/equipment";
 import { renderLocalized } from "./ui-helpers";
 
 const actions = vi.hoisted(() => ({
-  savePrinterAction: vi.fn(async () => ({ ok: false, errors: [] as string[] }) as { ok: boolean; errors: string[]; values?: Record<string, string> }),
-  saveDryerAction: vi.fn(async () => ({ ok: false, errors: [] as string[] }) as { ok: boolean; errors: string[]; values?: Record<string, string> }),
+  savePrinterAction: vi.fn(
+    async () => ({ ok: false, errors: [] as string[] }) as { ok: boolean; errors: string[]; values?: Record<string, string> },
+  ),
+  saveDryerAction: vi.fn(
+    async () => ({ ok: false, errors: [] as string[] }) as { ok: boolean; errors: string[]; values?: Record<string, string> },
+  ),
   clearPrinterAction: vi.fn(async () => undefined),
   clearDryerAction: vi.fn(async () => undefined),
 }));
