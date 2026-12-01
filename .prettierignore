@@ -1,0 +1,16 @@
+.next/
+data/
+dist/
+runtime/
+drizzle/
+node_modules/
+package-lock.json
+*.json
+*.md
+*.css
+*.bat
+
+# The Windows launcher and packaging script ship as they are and are not
+# reformatted (owner's decision): keep them byte-identical.
+scripts/win/
+scripts/package-win.mjs
