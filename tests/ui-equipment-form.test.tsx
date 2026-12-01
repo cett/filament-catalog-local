@@ -155,6 +155,19 @@ describe("the equipment form: saving", () => {
 });
 
 describe("the equipment form: clearing", () => {
+  it("clearing the saved dryer restarts the dryer form and leaves the printer form as it was", () => {
+    const { rerender } = renderLocalized(<EquipmentForms equipment={SAVED_BOTH} />, "en");
+    fireEvent.change(field("eq-dryer-name"), { target: { value: "DEMO Typed Dryer" } });
+    rerender(
+      <I18nProvider locale="en">
+        <EquipmentForms equipment={{ printer: SAVED_PRINTER, dryer: null }} />
+      </I18nProvider>,
+    );
+    expect(field("eq-dryer-name").value).toBe("");
+    expect(field("eq-printer-name").value).toBe("DEMO Printer");
+    expect(screen.getAllByRole("button", { name: t("equipment.clear") })).toHaveLength(1);
+  });
+
   it("the clear button runs the clear action of its form, not the save", async () => {
     renderLocalized(<EquipmentForms equipment={{ printer: SAVED_PRINTER, dryer: null }} />, "en");
     fireEvent.click(screen.getByRole("button", { name: t("equipment.clear") }));
