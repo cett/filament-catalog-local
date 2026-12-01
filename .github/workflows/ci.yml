@@ -41,6 +41,8 @@ jobs:
 
       - name: Coverage and test report (job summary)
         if: always()
+        env:
+          CHECKS_RESULT: ${{ job.status }}
         run: node scripts/coverage-report.mjs >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload coverage and test result
@@ -57,9 +59,13 @@ jobs:
   # The pull request comment: one comment, found by its marker, updated in place. Only for a pull request from this
   # repository: a fork's token is read-only, and there the job summary above is the report. Needs write access on the
   # pull request for this job alone; the checks job keeps contents: read.
+  #
+  # It runs when the checks job FAILED too (always()): without that, a red head would keep the comment of an earlier green run.
+  # A failed run may have written no coverage (the artifact can be missing), so the download may fail without failing this job;
+  # the script then says that the checks failed and that there is no coverage, and that text replaces the old comment.
   report:
     needs: [checks]
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -69,11 +75,14 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: coverage
           path: coverage
 
       - name: Build the comment
+        env:
+          CHECKS_RESULT: ${{ needs.checks.result }}
         run: node scripts/coverage-report.mjs > comment.md
 
       - name: Post or update the comment
@@ -82,7 +91,9 @@ jobs:
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          ID=$(gh api "repos/$REPO/issues/$PR/comments" --paginate -q '.[] | select(.body | contains("<!-- ci-coverage-report -->")) | .id' | head -n 1)
+          # sed -n 1p reads the whole list and prints the first id; head -n 1 would close the pipe early and, under the default
+          # bash -eo pipefail, could end the step with exit 141 when several comments carry the marker
+          ID=$(gh api "repos/$REPO/issues/$PR/comments" --paginate -q '.[] | select(.body | contains("<!-- ci-coverage-report -->")) | .id' | sed -n 1p)
           if [ -n "$ID" ]; then
             gh api -X PATCH "repos/$REPO/issues/comments/$ID" -F body=@comment.md
           else
