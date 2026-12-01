@@ -65,7 +65,10 @@ export function loadCatalog(db: DBX = getDb()): CatalogRow[] {
     const counts: Record<SpoolStatus, number> = { sealed: 0, open: 0, empty: 0, discarded: 0 };
     for (const s of sp) counts[s.status as SpoolStatus]++;
     const active = sp.filter((s) => s.status === "sealed" || s.status === "open");
-    const dates = sp.map((s) => s.purchasedAt).filter((d): d is string => !!d).sort();
+    const dates = sp
+      .map((s) => s.purchasedAt)
+      .filter((d): d is string => !!d)
+      .sort();
     return {
       profile,
       spools: sp,
@@ -119,7 +122,10 @@ export function filterCatalog(rows: CatalogRow[], f: CatalogFilters): CatalogRow
   const sellerQ = norm(f.seller);
   const locQ = norm(f.location);
   const effQ = norm(f.effect);
-  const nozzle = num(f.nozzleMin), bedMax = num(f.bedMax), dryMax = num(f.dryMax), dia = num(f.diameter);
+  const nozzle = num(f.nozzleMin),
+    bedMax = num(f.bedMax),
+    dryMax = num(f.dryMax),
+    dia = num(f.diameter);
 
   let out = rows.filter(({ profile: p, spools, counts, lastPurchasedAt, sellers }) => {
     if (rank && !rank.has(p.id)) return false;
@@ -137,7 +143,8 @@ export function filterCatalog(rows: CatalogRow[], f: CatalogFilters): CatalogRow
     if (f.from && (!lastPurchasedAt || !spools.some((s) => s.purchasedAt && s.purchasedAt.slice(0, 10) >= f.from!))) return false;
     if (f.to && !spools.some((s) => s.purchasedAt && s.purchasedAt.slice(0, 10) <= f.to!)) return false;
     if (nozzle !== null) {
-      const lo = p.nozzleTempMinC ?? p.nozzleTempMaxC, hi = p.nozzleTempMaxC ?? p.nozzleTempMinC;
+      const lo = p.nozzleTempMinC ?? p.nozzleTempMaxC,
+        hi = p.nozzleTempMaxC ?? p.nozzleTempMinC;
       if (lo === null || hi === null || nozzle < lo || nozzle > hi) return false;
     }
     if (bedMax !== null && ((p.bedTempMinC ?? p.bedTempMaxC) === null || (p.bedTempMinC ?? p.bedTempMaxC)! > bedMax)) return false;
@@ -168,7 +175,8 @@ export function filterCatalog(rows: CatalogRow[], f: CatalogFilters): CatalogRow
 }
 
 export function catalogFacets(rows: CatalogRow[]) {
-  const uniq = (xs: (string | null | undefined)[]) => [...new Set(xs.filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, "hu"));
+  const uniq = (xs: (string | null | undefined)[]) =>
+    [...new Set(xs.filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, "hu"));
   return {
     manufacturers: uniq(rows.flatMap((r) => [r.profile.manufacturer, r.profile.brand])),
     families: uniq(rows.map((r) => r.profile.materialFamily)),
@@ -215,7 +223,8 @@ export function dashboardStats(db: DBX = getDb()) {
       return {
         ...p,
         spoolCount: its.reduce((a, i) => a + i.quantity, 0),
-        itemsValue: its.every((i) => i.unitPrice !== null) && its.length ? its.reduce((a, i) => a + (i.unitPrice as number) * i.quantity, 0) : null,
+        itemsValue:
+          its.every((i) => i.unitPrice !== null) && its.length ? its.reduce((a, i) => a + (i.unitPrice as number) * i.quantity, 0) : null,
         labels: its.map((i) => {
           const pr = profileById.get(i.profileId);
           return pr ? `${pr.manufacturer} ${pr.productName}${pr.colorName ? ` – ${pr.colorName}` : ""}` : `#${i.profileId}`;

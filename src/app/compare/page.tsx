@@ -19,10 +19,21 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
   const fm = makeFormat(locale);
   const catalog = loadCatalog();
   const known = new Set(catalog.map((r) => r.profile.id));
-  const selected = [...new Set((ids ?? "").split(",").map(Number).filter((n) => Number.isInteger(n) && known.has(n)))].slice(0, 6);
+  const selected = [
+    ...new Set(
+      (ids ?? "")
+        .split(",")
+        .map(Number)
+        .filter((n) => Number.isInteger(n) && known.has(n)),
+    ),
+  ].slice(0, 6);
   const db = getDb();
-  const specs = selected.length ? db.select().from(schema.technicalSpecs).where(inArray(schema.technicalSpecs.profileId, selected)).all() : [];
-  const prov = selected.length ? db.select().from(schema.fieldProvenance).where(inArray(schema.fieldProvenance.profileId, selected)).all() : [];
+  const specs = selected.length
+    ? db.select().from(schema.technicalSpecs).where(inArray(schema.technicalSpecs.profileId, selected)).all()
+    : [];
+  const prov = selected.length
+    ? db.select().from(schema.fieldProvenance).where(inArray(schema.fieldProvenance.profileId, selected)).all()
+    : [];
   const sel = catalog.filter((r) => selected.includes(r.profile.id));
 
   const rows: CompareRow[] = [];
@@ -33,7 +44,14 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
       for (const r of sel) {
         const v = (r.profile as Record<string, unknown>)[f.key];
         const o = prov.find((p) => p.profileId === r.profile.id && p.field === f.key)?.origin ?? null;
-        values[r.profile.id] = v === null || v === undefined || v === "" ? null : { text: typeof v === "boolean" ? (v ? t("common.yes") : t("common.no")) : typeof v === "number" ? fm.num(v, 3) : String(v), estimate: o === "estimate", origin: o };
+        values[r.profile.id] =
+          v === null || v === undefined || v === ""
+            ? null
+            : {
+                text: typeof v === "boolean" ? (v ? t("common.yes") : t("common.no")) : typeof v === "number" ? fm.num(v, 3) : String(v),
+                estimate: o === "estimate",
+                origin: o,
+              };
       }
       rows.push({ key: f.key, label: t(fieldLabelKey(f.key)), unit: f.unit ?? "", group: t(groupLabelKey(gk)), values });
     }
@@ -43,12 +61,27 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
     const values: CompareRow["values"] = {};
     for (const r of sel) {
       const s = specs.find((x) => x.key === key && x.profileId === r.profile.id);
-      values[r.profile.id] = s ? { text: `${s.valueNum != null ? fm.num(s.valueNum, 3) : s.valueText}${s.unit && s.unit !== first.unit ? ` ${s.unit}` : ""}${s.testMethod ? ` · ${s.testMethod}` : ""}`, estimate: s.origin === "estimate", origin: s.origin } : null;
+      values[r.profile.id] = s
+        ? {
+            text: `${s.valueNum != null ? fm.num(s.valueNum, 3) : s.valueText}${s.unit && s.unit !== first.unit ? ` ${s.unit}` : ""}${s.testMethod ? ` · ${s.testMethod}` : ""}`,
+            estimate: s.origin === "estimate",
+            origin: s.origin,
+          }
+        : null;
     }
     rows.push({ key: `spec:${key}`, label: first.label, unit: first.unit ?? "", group: t("specs.title"), values });
   }
   const stock: CompareRow["values"] = {};
-  for (const r of sel) stock[r.profile.id] = { text: r.activeCount ? (r.unknownStockCount ? t("compare.stock.lineUnknown", { count: r.activeCount, g: fm.g(r.stockG), unknown: r.unknownStockCount }) : t("compare.stock.line", { count: r.activeCount, g: fm.g(r.stockG) })) : t("compare.stock.none"), estimate: r.hasEstimate, origin: null };
+  for (const r of sel)
+    stock[r.profile.id] = {
+      text: r.activeCount
+        ? r.unknownStockCount
+          ? t("compare.stock.lineUnknown", { count: r.activeCount, g: fm.g(r.stockG), unknown: r.unknownStockCount })
+          : t("compare.stock.line", { count: r.activeCount, g: fm.g(r.stockG) })
+        : t("compare.stock.none"),
+      estimate: r.hasEstimate,
+      origin: null,
+    };
   rows.push({ key: "stock", label: t("compare.row.stock"), unit: "", group: t("compare.group.stock"), values: stock });
 
   return (
@@ -58,8 +91,14 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
         selected={selected}
         rows={rows}
         all={catalog.map(({ profile: p }) => ({
-          id: p.id, label: `${p.manufacturer} ${p.productName}`, sub: [p.colorName, p.materialNameRaw ?? familyLabel(t, p.materialFamily)].filter(Boolean).join(" · "), hex: safeHex(p.colorHex), family: p.materialFamily,
-          search: norm([p.manufacturer, p.brand, p.productName, p.colorName, p.sku, p.materialFamily, p.materialNameRaw, p.effect].join(" ")),
+          id: p.id,
+          label: `${p.manufacturer} ${p.productName}`,
+          sub: [p.colorName, p.materialNameRaw ?? familyLabel(t, p.materialFamily)].filter(Boolean).join(" · "),
+          hex: safeHex(p.colorHex),
+          family: p.materialFamily,
+          search: norm(
+            [p.manufacturer, p.brand, p.productName, p.colorName, p.sku, p.materialFamily, p.materialNameRaw, p.effect].join(" "),
+          ),
         }))}
       />
     </>

@@ -13,7 +13,12 @@ export function LanguageSwitcher() {
   const router = useRouter();
   const [pending, start] = useTransition();
   return (
-    <div role="group" aria-label={t("lang.switcher.aria")} className="inline-flex overflow-hidden rounded-lg border border-line text-xs font-semibold" aria-busy={pending}>
+    <div
+      role="group"
+      aria-label={t("lang.switcher.aria")}
+      className="inline-flex overflow-hidden rounded-lg border border-line text-xs font-semibold"
+      aria-busy={pending}
+    >
       {LOCALES.map((l) => (
         <button
           key={l}

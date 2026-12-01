@@ -18,13 +18,19 @@ export interface EquipmentFormState {
 }
 
 function read(fd: FormData, fields: readonly EquipFieldDef[]): Record<string, string> {
-  return Object.fromEntries(fields.map((f) => {
-    const v = fd.get(f.key);
-    return [f.key, typeof v === "string" ? v : ""];
-  }));
+  return Object.fromEntries(
+    fields.map((f) => {
+      const v = fd.get(f.key);
+      return [f.key, typeof v === "string" ? v : ""];
+    }),
+  );
 }
 
-async function save(fd: FormData, fields: readonly EquipFieldDef[], fn: (v: Record<string, string>) => unknown): Promise<EquipmentFormState> {
+async function save(
+  fd: FormData,
+  fields: readonly EquipFieldDef[],
+  fn: (v: Record<string, string>) => unknown,
+): Promise<EquipmentFormState> {
   const values = read(fd, fields);
   try {
     fn(values);

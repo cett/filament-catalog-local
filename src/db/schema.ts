@@ -104,7 +104,9 @@ export const technicalSpecs = sqliteTable(
   "technical_specs",
   {
     id: id(),
-    profileId: integer("profile_id").notNull().references(() => materialProfiles.id, { onDelete: "cascade" }),
+    profileId: integer("profile_id")
+      .notNull()
+      .references(() => materialProfiles.id, { onDelete: "cascade" }),
     key: text("key").notNull(),
     label: text("label").notNull(),
     valueNum: real("value_num"),
@@ -123,7 +125,9 @@ export const sources = sqliteTable(
   "sources",
   {
     id: id(),
-    profileId: integer("profile_id").notNull().references(() => materialProfiles.id, { onDelete: "cascade" }),
+    profileId: integer("profile_id")
+      .notNull()
+      .references(() => materialProfiles.id, { onDelete: "cascade" }),
     url: text("url"),
     title: text("title"),
     sourceType: text("source_type").notNull(), // manufacturer | seller | secondary | email | own
@@ -141,7 +145,9 @@ export const fieldProvenance = sqliteTable(
   "field_provenance",
   {
     id: id(),
-    profileId: integer("profile_id").notNull().references(() => materialProfiles.id, { onDelete: "cascade" }),
+    profileId: integer("profile_id")
+      .notNull()
+      .references(() => materialProfiles.id, { onDelete: "cascade" }),
     field: text("field").notNull(),
     origin: text("origin").notNull(), // manufacturer | seller | email | secondary | own | estimate
     sourceId: integer("source_id").references(() => sources.id, { onDelete: "set null" }),
@@ -154,7 +160,9 @@ export const notes = sqliteTable(
   "notes",
   {
     id: id(),
-    profileId: integer("profile_id").notNull().references(() => materialProfiles.id, { onDelete: "cascade" }),
+    profileId: integer("profile_id")
+      .notNull()
+      .references(() => materialProfiles.id, { onDelete: "cascade" }),
     body: text("body").notNull(),
     notedAt: text("noted_at").notNull(),
     createdAt: createdAt(),
@@ -166,7 +174,9 @@ export const printProfiles = sqliteTable(
   "print_profiles",
   {
     id: id(),
-    profileId: integer("profile_id").notNull().references(() => materialProfiles.id, { onDelete: "cascade" }),
+    profileId: integer("profile_id")
+      .notNull()
+      .references(() => materialProfiles.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     slicer: text("slicer"),
     printer: text("printer"),
@@ -210,8 +220,12 @@ export const purchaseItems = sqliteTable(
   "purchase_items",
   {
     id: id(),
-    purchaseId: integer("purchase_id").notNull().references(() => purchases.id, { onDelete: "cascade" }),
-    profileId: integer("profile_id").notNull().references(() => materialProfiles.id, { onDelete: "restrict" }),
+    purchaseId: integer("purchase_id")
+      .notNull()
+      .references(() => purchases.id, { onDelete: "cascade" }),
+    profileId: integer("profile_id")
+      .notNull()
+      .references(() => materialProfiles.id, { onDelete: "restrict" }),
     variant: text("variant"),
     quantity: integer("quantity").notNull().default(1),
     /** ISMERT adatok – ha nem ismert, null. Számított értéket itt nem tárolunk. */
@@ -229,7 +243,9 @@ export const spools = sqliteTable(
   {
     id: id(),
     code: text("code").notNull(),
-    profileId: integer("profile_id").notNull().references(() => materialProfiles.id, { onDelete: "restrict" }),
+    profileId: integer("profile_id")
+      .notNull()
+      .references(() => materialProfiles.id, { onDelete: "restrict" }),
     purchaseItemId: integer("purchase_item_id").references(() => purchaseItems.id, { onDelete: "set null" }),
     status: text("status").notNull().default("sealed"), // sealed | open | empty | discarded
     initialWeightG: real("initial_weight_g"),
@@ -247,18 +263,16 @@ export const spools = sqliteTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [
-    uniqueIndex("sp_code_uq").on(t.code),
-    index("sp_profile_idx").on(t.profileId),
-    index("sp_status_idx").on(t.status),
-  ],
+  (t) => [uniqueIndex("sp_code_uq").on(t.code), index("sp_profile_idx").on(t.profileId), index("sp_status_idx").on(t.status)],
 );
 
 export const spoolEvents = sqliteTable(
   "spool_events",
   {
     id: id(),
-    spoolId: integer("spool_id").notNull().references(() => spools.id, { onDelete: "cascade" }),
+    spoolId: integer("spool_id")
+      .notNull()
+      .references(() => spools.id, { onDelete: "cascade" }),
     type: text("type").notNull(), // measure | dry | print_use | status | note
     at: text("at").notNull(),
     deltaG: real("delta_g"),
@@ -276,7 +290,9 @@ export const documents = sqliteTable(
   "documents",
   {
     id: id(),
-    profileId: integer("profile_id").notNull().references(() => materialProfiles.id, { onDelete: "cascade" }),
+    profileId: integer("profile_id")
+      .notNull()
+      .references(() => materialProfiles.id, { onDelete: "cascade" }),
     kind: text("kind").notNull(), // photo | tds | sds | other
     originalName: text("original_name").notNull(),
     storedName: text("stored_name").notNull(),

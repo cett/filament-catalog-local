@@ -15,7 +15,9 @@ export default async function NewPurchasePage() {
   const profiles = loadCatalog()
     .map(({ profile: p }) => ({
       id: p.id,
-      label: [p.manufacturer, p.productName, p.colorName, p.netWeightG ? `${p.netWeightG} g` : null, p.sku ? `[${p.sku}]` : null].filter(Boolean).join(" · "),
+      label: [p.manufacturer, p.productName, p.colorName, p.netWeightG ? `${p.netWeightG} g` : null, p.sku ? `[${p.sku}]` : null]
+        .filter(Boolean)
+        .join(" · "),
       search: norm([p.manufacturer, p.brand, p.productName, p.colorName, p.sku, p.materialFamily, p.materialNameRaw].join(" ")),
       netWeightG: p.netWeightG,
     }))

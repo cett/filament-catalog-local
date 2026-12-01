@@ -19,7 +19,9 @@ export type Decision =
   | { kind: "review"; reason: string; candidates: { profile_id: number; label: string }[] };
 
 const label = (p: schema.MaterialProfile) =>
-  [p.manufacturer, p.productName, p.colorName, p.sku ? `[${p.sku}]` : null, p.netWeightG ? `${p.netWeightG} g` : null].filter(Boolean).join(" · ");
+  [p.manufacturer, p.productName, p.colorName, p.sku ? `[${p.sku}]` : null, p.netWeightG ? `${p.netWeightG} g` : null]
+    .filter(Boolean)
+    .join(" · ");
 
 type Cmp = "eq" | "diff" | "unknown" | "both_null";
 const cmp = (a: string | number | null | undefined, b: string | number | null | undefined): Cmp => {
@@ -49,9 +51,13 @@ export function matchProfile(item: Identity, db: DBX): Decision {
     const nameEq = norm(item.product_name) === norm(p.productName);
     if (sku !== "eq" && !nameEq) continue;
     const material: Cmp =
-      item.material == null ? "unknown"
-      : p.materialNameRaw ? cmp(item.material, p.materialNameRaw)
-      : familyFromMaterial(item.material) === p.materialFamily ? "eq" : "diff";
+      item.material == null
+        ? "unknown"
+        : p.materialNameRaw
+          ? cmp(item.material, p.materialNameRaw)
+          : familyFromMaterial(item.material) === p.materialFamily
+            ? "eq"
+            : "diff";
     const attrs: [string, Cmp][] = [
       ["match.attr.color", cmp(item.color, p.colorName)],
       ["match.attr.material", material],
@@ -74,6 +80,10 @@ export function matchProfile(item: Identity, db: DBX): Decision {
   if (matches.length > 1)
     return { kind: "review", reason: st("match.reason.multiple"), candidates: matches.map((p) => ({ profile_id: p.id, label: label(p) })) };
   if (review.length)
-    return { kind: "review", reason: st("match.reason.uncertain", { why: review[0].why }), candidates: review.map(({ p }) => ({ profile_id: p.id, label: label(p) })) };
+    return {
+      kind: "review",
+      reason: st("match.reason.uncertain", { why: review[0].why }),
+      candidates: review.map(({ p }) => ({ profile_id: p.id, label: label(p) })),
+    };
   return { kind: "new" };
 }

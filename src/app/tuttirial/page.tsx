@@ -15,14 +15,11 @@ export default async function TuttirialPage({ searchParams }: { searchParams: Pr
   const { t } = await getT();
   // saját készlet anyagcsaládonként – a kártyák ebből mutatják, miből van itthon
   const stock: Record<string, number> = {};
-  for (const r of loadCatalog()) if (r.activeCount) stock[r.profile.materialFamily] = (stock[r.profile.materialFamily] ?? 0) + r.activeCount;
+  for (const r of loadCatalog())
+    if (r.activeCount) stock[r.profile.materialFamily] = (stock[r.profile.materialFamily] ?? 0) + r.activeCount;
   return (
     <>
-      <PageHeader
-        eyebrow={t("tut.eyebrow")}
-        title={t("nav.tuttirial")}
-        sub={t("tut.sub", { count: TUTTIRIAL.length })}
-      />
+      <PageHeader eyebrow={t("tut.eyebrow")} title={t("nav.tuttirial")} sub={t("tut.sub", { count: TUTTIRIAL.length })} />
       <TuttirialView initialQ={(q ?? "").slice(0, 80)} stock={stock} equipment={getEquipment()} />
     </>
   );

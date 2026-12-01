@@ -9,7 +9,10 @@ export function getSetting(key: string, db: DBX = getDb()): string | null {
 
 export function setSetting(key: string, value: string, db: DBX = getDb()): void {
   const updatedAt = new Date().toISOString();
-  db.insert(schema.settings).values({ key, value, updatedAt }).onConflictDoUpdate({ target: schema.settings.key, set: { value, updatedAt } }).run();
+  db.insert(schema.settings)
+    .values({ key, value, updatedAt })
+    .onConflictDoUpdate({ target: schema.settings.key, set: { value, updatedAt } })
+    .run();
 }
 
 /**

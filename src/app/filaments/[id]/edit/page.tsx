@@ -24,12 +24,23 @@ export default async function EditFilamentPage({ params }: { params: Promise<{ i
   }
   return (
     <>
-      <PageHeader eyebrow={t("filament.edit.eyebrow")} title={`${full.profile.manufacturer} ${full.profile.productName}`} sub={full.profile.colorName ?? undefined} />
+      <PageHeader
+        eyebrow={t("filament.edit.eyebrow")}
+        title={`${full.profile.manufacturer} ${full.profile.productName}`}
+        sub={full.profile.colorName ?? undefined}
+      />
       <ProfileForm
         id={full.profile.id}
         initial={initial}
         origins={origins}
-        specs={full.specs.map((s) => ({ key: s.key, label: s.label, value: String(s.valueNum ?? s.valueText ?? ""), unit: s.unit ?? "", testMethod: s.testMethod ?? "", origin: s.origin ?? "" }))}
+        specs={full.specs.map((s) => ({
+          key: s.key,
+          label: s.label,
+          value: String(s.valueNum ?? s.valueText ?? ""),
+          unit: s.unit ?? "",
+          testMethod: s.testMethod ?? "",
+          origin: s.origin ?? "",
+        }))}
       />
     </>
   );

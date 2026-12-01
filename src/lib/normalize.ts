@@ -5,7 +5,10 @@ export function stripDiacritics(s: string): string {
 /** Összehasonlításhoz: kisbetű, ékezet nélkül, egységes szóközök és írásjelek. */
 export function norm(s: string | null | undefined): string {
   if (!s) return "";
-  return stripDiacritics(String(s)).toLowerCase().replace(/[^a-z0-9+]+/g, " ").trim();
+  return stripDiacritics(String(s))
+    .toLowerCase()
+    .replace(/[^a-z0-9+]+/g, " ")
+    .trim();
 }
 
 export function isHttpUrl(v: string): boolean {

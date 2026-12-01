@@ -7,7 +7,10 @@ import { ZodError } from "zod";
 import type { Params, TFn } from "./core";
 
 export class AppError extends Error {
-  constructor(public readonly key: string, public readonly params?: Params) {
+  constructor(
+    public readonly key: string,
+    public readonly params?: Params,
+  ) {
     super(key);
     this.name = "AppError";
   }
