@@ -2,10 +2,12 @@
 // (optText, optNum, optDate) showed in the first two pins: surrounding blanks are trimmed (text and date), and the date length limit
 // of 40 characters is exact (40 accepted, 41 refused, counted AFTER the trim). Direct cells on the public input schemas
 // (purchaseInput, spoolInput); no database, no golden file.
+// The limits of the spool and the spool event schemas (and the public names spoolEventInput and purchaseItemInput, which no other
+// file imports) are pinned in the last describe: one step above each limit is refused, the limit is accepted.
 // Equivalent mutant (named): dropping `.finite()` in optNum. zod 4 already refuses Infinity and NaN for `z.number()`, so no input
 // shows a difference.
 import { describe, expect, it } from "vitest";
-import { purchaseInput, spoolInput } from "@/server/stock";
+import { purchaseInput, purchaseItemInput, spoolEventInput, spoolInput } from "@/server/stock";
 
 const item = { profileId: 1, quantity: 1 };
 const purchase = (over: Record<string, unknown>) => purchaseInput.safeParse({ items: [item], ...over });
@@ -43,5 +45,45 @@ describe("stock input helpers: trim and the date length", () => {
     expect(bad.error?.issues.map((i) => [i.code, i.path.join(".")])).toEqual([["too_big", "purchasedAt"]]);
     expect(spoolInput.safeParse({ receivedAt: long }).success).toBe(false);
     expect(spoolInput.safeParse({ openedAt: ok }).success).toBe(true);
+  });
+});
+
+describe("stock input schemas: the limits of the spool and the spool event", () => {
+  const accepts = (r: { success: boolean }) => r.success;
+  it("the spool fields refuse one step above their limit and accept the limit itself", () => {
+    const text = (n: number) => "x".repeat(n);
+    for (const [field, limit] of [
+      ["location", 200],
+      ["storageMethod", 200],
+      ["moistureState", 200],
+      ["notes", 4000],
+    ] as const) {
+      expect(accepts(spoolInput.safeParse({ [field]: text(limit) }))).toBe(true);
+      expect(accepts(spoolInput.safeParse({ [field]: text(limit + 1) }))).toBe(false);
+    }
+    expect(accepts(spoolInput.safeParse({ initialWeightG: 20000 }))).toBe(true);
+    expect(accepts(spoolInput.safeParse({ initialWeightG: 20001 }))).toBe(false);
+    expect(accepts(spoolInput.safeParse({ initialWeightG: 0 }))).toBe(true);
+    expect(accepts(spoolInput.safeParse({ initialWeightG: -1 }))).toBe(false);
+  });
+
+  it("the spool event refuses one step above its limits and accepts the limit itself", () => {
+    const ev = (over: Record<string, unknown>) => spoolEventInput.safeParse({ type: "note", at: "2026-01-02", ...over });
+    expect(accepts(ev({ at: isoOfLength(40) }))).toBe(true);
+    expect(accepts(ev({ at: isoOfLength(41) }))).toBe(false);
+    expect(accepts(ev({ dryTempC: 200 }))).toBe(true);
+    expect(accepts(ev({ dryTempC: 201 }))).toBe(false);
+    expect(accepts(ev({ dryTempC: 20 }))).toBe(true);
+    expect(accepts(ev({ dryTempC: 19 }))).toBe(false);
+    expect(accepts(ev({ dryHours: 96 }))).toBe(true);
+    expect(accepts(ev({ dryHours: 97 }))).toBe(false);
+    expect(accepts(ev({ note: "x".repeat(2000) }))).toBe(true);
+    expect(accepts(ev({ note: "x".repeat(2001) }))).toBe(false);
+  });
+
+  it("the purchase item input is part of the module and bounds the quantity", () => {
+    expect(accepts(purchaseItemInput.safeParse({ profileId: 1, quantity: 200 }))).toBe(true);
+    expect(accepts(purchaseItemInput.safeParse({ profileId: 1, quantity: 201 }))).toBe(false);
+    expect(accepts(purchaseItemInput.safeParse({ profileId: 1, quantity: 0 }))).toBe(false);
   });
 });
