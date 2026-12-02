@@ -1,0 +1,21 @@
+{
+ "report": {
+  "created": 1,
+  "skipped": 0,
+  "spools": 0,
+  "purchases": 0,
+  "errors": []
+ },
+ "rows": [
+  {
+   "name": "With notes",
+   "notes": "print slowly, dry first",
+   "origin": "own"
+  },
+  {
+   "name": "Without notes",
+   "notes": null,
+   "origin": "own"
+  }
+ ]
+}

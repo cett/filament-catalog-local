@@ -1,0 +1,243 @@
+import { getDb, schema } from "@/db/client";
+import { DEFAULT_LOCALE, tFor, type TFn } from "@/i18n/core";
+import { FIELD_BY_SNAKE, ORIGINS, type Origin } from "@/lib/fields";
+import { translateError } from "@/i18n/errors";
+import { audit } from "../audit";
+import { matchProfile } from "../match";
+import {
+  addNote,
+  addSource,
+  addSpec,
+  createProfile,
+  profileInputSchema,
+  savePrintProfile,
+  type ProfileValues,
+  type ProvenanceMap,
+} from "../profiles";
+import { reindexProfile } from "../search";
+import { storedT } from "../settings";
+import { nextSpoolCode } from "../stock";
+import { type BulkImportReport } from "./import-csv";
+import { exportFileSchema } from "./import-schema";
+
+/**
+ * Saját JSON export visszaolvasása (költöztetés / visszaállítás). Hozzáfűző jellegű:
+ * a pontosan egyező meglévő profilokat nem duplikálja, és csak az ÚJ profilokhoz tartozó
+ * vásárlásokat/tekercseket hozza létre.
+ */
+export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): BulkImportReport & { spools: number; purchases: number } {
+  const parsed = exportFileSchema.safeParse(raw);
+  if (!parsed.success)
+    return {
+      created: 0,
+      skipped: 0,
+      spools: 0,
+      purchases: 0,
+      errors: parsed.error.issues.slice(0, 10).map((i) => `${i.path.join(".")}: ${i.message}`),
+    };
+  const data = parsed.data;
+  const report = { created: 0, skipped: 0, spools: 0, purchases: 0, errors: [] as string[] };
+  const db = getDb();
+  const isOrigin = (o: unknown): o is Origin => (ORIGINS as readonly string[]).includes(o as string);
+
+  db.transaction((tx) => {
+    const stored = storedT(tx);
+    const profileMap = new Map<number, number>();
+    for (const p of data.profiles) {
+      const values: ProfileValues = {};
+      for (const [k, v] of Object.entries(p.fields)) {
+        const f = FIELD_BY_SNAKE[k];
+        if (f) values[f.key] = v as string | number | boolean | null;
+      }
+      const check = profileInputSchema.safeParse(values);
+      if (!check.success) {
+        report.errors.push(t("import.error.profile", { ref: p.ref, message: translateError(check.error, t)[0] ?? "" }));
+        continue;
+      }
+      const v = check.data as ProfileValues;
+      const d = matchProfile(
+        {
+          brand: String(v.brand ?? v.manufacturer),
+          manufacturer: String(v.manufacturer),
+          product_name: String(v.productName),
+          sku: v.sku as string | null,
+          material: v.materialNameRaw as string | null,
+          color: v.colorName as string | null,
+          diameter_mm: v.diameterMm as number | null,
+          net_weight_g: v.netWeightG as number | null,
+        },
+        tx,
+      );
+      if (d.kind === "match") {
+        report.skipped++;
+        continue;
+      }
+      const prov: ProvenanceMap = {};
+      for (const [k, pv] of Object.entries(p.provenance)) {
+        const f = FIELD_BY_SNAKE[k];
+        if (f && isOrigin(pv.origin)) prov[f.key] = { origin: pv.origin };
+      }
+      const id = createProfile(v, prov, { isDemo: p.is_demo, via: stored("audit.via.json") }, tx);
+      profileMap.set(p.ref, id);
+      const srcMap = new Map<number, number>();
+      for (const s of p.sources) {
+        const st = ["manufacturer", "seller", "secondary", "email", "own"].includes(s.source_type)
+          ? (s.source_type as "manufacturer")
+          : "secondary";
+        try {
+          srcMap.set(
+            s.ref,
+            addSource(
+              id,
+              {
+                url: s.url ?? null,
+                title: s.title || stored("import.untitled"),
+                sourceType: st,
+                retrievedAt: s.retrieved_at ?? null,
+                fields: s.fields,
+                excerpt: s.excerpt?.slice(0, 600) ?? null,
+              },
+              null,
+              tx,
+            ),
+          );
+        } catch {
+          report.errors.push(t("import.error.badSource", { ref: p.ref }));
+        }
+      }
+      for (const s of p.technical_specs)
+        if (s.value !== null)
+          addSpec(
+            tx,
+            id,
+            {
+              key: s.key,
+              label: s.label,
+              value: s.value,
+              unit: s.unit,
+              testMethod: s.test_method,
+              origin: isOrigin(s.origin) ? s.origin : null,
+            },
+            s.source_ref ? (srcMap.get(s.source_ref) ?? null) : null,
+          );
+      for (const n of p.notes) addNote(id, { body: n.body, notedAt: n.noted_at }, tx);
+      for (const x of p.print_profiles)
+        savePrintProfile(
+          id,
+          {
+            name: x.name,
+            slicer: x.slicer,
+            printer: x.printer,
+            nozzleDiameterMm: x.nozzle_diameter_mm ?? null,
+            nozzleMaterial: x.nozzle_material,
+            version: x.version,
+            settings: x.settings,
+            origin: isOrigin(x.origin) ? x.origin : "own",
+            notes: x.notes,
+          },
+          undefined,
+          tx,
+        );
+      reindexProfile(id, tx);
+      report.created++;
+    }
+
+    const itemMap = new Map<number, number>();
+    for (const pu of data.purchases) {
+      const its = pu.items.filter((i) => profileMap.has(i.profile_ref));
+      if (!its.length) continue;
+      const row = tx
+        .insert(schema.purchases)
+        .values({
+          purchasedAt: pu.purchased_at ?? null,
+          seller: pu.seller ?? null,
+          orderReference: pu.order_reference ?? null,
+          currency: pu.currency,
+          shippingTotal: pu.shipping_total ?? null,
+          discountTotal: pu.discount_total ?? null,
+          orderTotal: pu.order_total ?? null,
+          sourceKind: pu.source_kind,
+          sourceReference: pu.source_reference ?? null,
+          notes: pu.notes ?? null,
+          isDemo: pu.is_demo ?? false,
+        })
+        .returning({ id: schema.purchases.id })
+        .get();
+      report.purchases++;
+      for (const i of its) {
+        const ir = tx
+          .insert(schema.purchaseItems)
+          .values({
+            purchaseId: row.id,
+            profileId: profileMap.get(i.profile_ref) as number,
+            variant: i.variant ?? null,
+            quantity: i.quantity,
+            unitPrice: i.unit_price ?? null,
+            shippingShare: i.shipping_share ?? null,
+            discountShare: i.discount_share ?? null,
+          })
+          .returning({ id: schema.purchaseItems.id })
+          .get();
+        itemMap.set(i.ref, ir.id);
+      }
+    }
+    const taken = new Set(
+      tx
+        .select({ code: schema.spools.code })
+        .from(schema.spools)
+        .all()
+        .map((s) => s.code),
+    );
+    for (const s of data.spools) {
+      const profileId = profileMap.get(s.profile_ref);
+      if (!profileId) continue;
+      const code = taken.has(s.code) ? nextSpoolCode(tx) : s.code;
+      taken.add(code);
+      const sr = tx
+        .insert(schema.spools)
+        .values({
+          code,
+          profileId,
+          purchaseItemId: s.purchase_item_ref ? (itemMap.get(s.purchase_item_ref) ?? null) : null,
+          status: s.status,
+          initialWeightG: s.initial_weight_g ?? null,
+          remainingG: s.remaining_g ?? null,
+          remainingOrigin: s.remaining_g == null ? null : s.remaining_origin === "measured" ? "measured" : "estimate",
+          receivedAt: s.received_at ?? null,
+          openedAt: s.opened_at ?? null,
+          lastMeasuredAt: s.last_measured_at ?? null,
+          location: s.location ?? null,
+          storageMethod: s.storage_method ?? null,
+          moistureState: s.moisture_state ?? null,
+          notes: s.notes ?? null,
+          isDemo: s.is_demo ?? false,
+        })
+        .returning({ id: schema.spools.id })
+        .get();
+      for (const e of s.events)
+        tx.insert(schema.spoolEvents)
+          .values({
+            spoolId: sr.id,
+            type: e.type,
+            at: e.at,
+            deltaG: e.delta_g ?? null,
+            remainingG: e.remaining_g ?? null,
+            isEstimate: e.is_estimate,
+            dryTempC: e.dry_temp_c ?? null,
+            dryHours: e.dry_hours ?? null,
+            note: e.note ?? null,
+          })
+          .run();
+      report.spools++;
+    }
+    for (const id of profileMap.values()) reindexProfile(id, tx);
+    audit(
+      "system",
+      null,
+      "json-import",
+      stored("audit.import.json", { created: report.created, purchases: report.purchases, spools: report.spools }),
+      tx,
+    );
+  });
+  return report;
+}

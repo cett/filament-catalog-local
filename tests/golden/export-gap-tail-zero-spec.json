@@ -1,0 +1,32 @@
+{
+ "specs": [
+  {
+   "key": "plain_zero",
+   "label": "Plain zero",
+   "value": 0,
+   "unit": "mm",
+   "test_method": null,
+   "origin": null,
+   "source_ref": null
+  },
+  {
+   "key": "zero_text",
+   "label": "Zero with a text",
+   "value": 0,
+   "unit": null,
+   "test_method": null,
+   "origin": null,
+   "source_ref": null
+  },
+  {
+   "key": "other",
+   "label": "Other",
+   "value": 1.5,
+   "unit": null,
+   "test_method": null,
+   "origin": null,
+   "source_ref": null
+  }
+ ],
+ "csv": "﻿id,manufacturer,brand,product_name,product_type,sku,material_family,material_name_raw,color_name,color_code,color_hex,color_description,transparency,finish,effect,diameter_mm [mm],diameter_tolerance_mm [mm],net_weight_g [g],gross_weight_g [g],spool_empty_weight_g [g],spool_material,spool_dimensions,spool_recyclable,description,features,use_cases,recommended_uses,not_recommended_uses,mechanical_props,thermal_props,chemical_props,uv_outdoor_props,flexibility,shrinkage,impact_resistance,layer_adhesion,surface_quality,nozzle_requirement,abrasive,build_plate,adhesive,enclosure,ventilation_notes,nozzle_temp_min_c [°C],nozzle_temp_max_c [°C],bed_temp_min_c [°C],bed_temp_max_c [°C],chamber_temp_min_c [°C],chamber_temp_max_c [°C],print_speed_min_mms [mm/s],print_speed_max_mms [mm/s],flow_ratio,fan_min_pct [%],fan_max_pct [%],retract_direct_mm [mm],retract_bowden_mm [mm],retract_speed_mms [mm/s],max_volumetric_flow_mm3s [mm³/s],layer_height_min_mm [mm],layer_height_max_mm [mm],slicer_notes,drying_temp_c [°C],drying_time_h [h],storage_notes,compatibility,datasheet_url,tds_url,sds_url,technical_specs,field_origins,sources,active_spools,stock_g [g],stock_has_estimate,is_demo\r\n1,ZeroCo,ZeroBrand,Zero Spec,,ZERO-1,PLA,PLA,Black,,,,,,,1.75,,1000,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,plain_zero=0 mm | zero_text=0 | other=1.5,,,0,0,false,false\r\n"
+}

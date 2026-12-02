@@ -1,0 +1,143 @@
+import { asc } from "drizzle-orm";
+import { getDb, schema } from "@/db/client";
+import { DEFAULT_LOCALE, tFor, type TFn } from "@/i18n/core";
+import { FIELDS, ORIGINS, camelToSnake } from "@/lib/fields";
+
+export const EXPORT_FORMAT = "filament-catalog-export";
+export const EXPORT_VERSION = 1;
+
+const UNITS: Record<string, string> = Object.fromEntries(FIELDS.filter((f) => f.unit).map((f) => [camelToSnake(f.key), f.unit as string]));
+
+/**
+ * Teljes JSON export: profilok forrásokkal, mezőszintű eredettel, egységekkel; vásárlások; tekercsek eseményekkel.
+ * `t`: a `units` leíró szövegeihez (a JSON-kulcsok és a gépi azonosítók mindig angol/gépiek – a visszaolvasás nyelvfüggetlen).
+ */
+export function exportJson(t: TFn = tFor(DEFAULT_LOCALE)) {
+  const db = getDb();
+  const S = schema;
+  const profiles = db.select().from(S.materialProfiles).orderBy(asc(S.materialProfiles.id)).all();
+  const specs = db.select().from(S.technicalSpecs).all();
+  const sources = db.select().from(S.sources).all();
+  const prov = db.select().from(S.fieldProvenance).all();
+  const notes = db.select().from(S.notes).all();
+  const pps = db.select().from(S.printProfiles).all();
+  const purchases = db.select().from(S.purchases).orderBy(asc(S.purchases.id)).all();
+  const items = db.select().from(S.purchaseItems).all();
+  const spools = db.select().from(S.spools).orderBy(asc(S.spools.id)).all();
+  const events = db.select().from(S.spoolEvents).orderBy(asc(S.spoolEvents.id)).all();
+
+  return {
+    format: EXPORT_FORMAT,
+    version: EXPORT_VERSION,
+    exported_at: new Date().toISOString(),
+    units: {
+      ...UNITS,
+      remaining_g: "g",
+      initial_weight_g: "g",
+      unit_price: t("export.unit.purchaseCurrency"),
+      dry_temp_c: "°C",
+      dry_hours: "h",
+    } as Record<string, string>,
+    origins: ORIGINS,
+    profiles: profiles.map((p) => ({
+      ref: p.id,
+      is_demo: p.isDemo,
+      created_at: p.createdAt,
+      updated_at: p.updatedAt,
+      fields: Object.fromEntries(FIELDS.map((f) => [camelToSnake(f.key), (p as Record<string, unknown>)[f.key] ?? null])),
+      provenance: Object.fromEntries(
+        prov.filter((r) => r.profileId === p.id).map((r) => [camelToSnake(r.field), { origin: r.origin, source_ref: r.sourceId }]),
+      ),
+      technical_specs: specs
+        .filter((s) => s.profileId === p.id)
+        .map((s) => ({
+          key: s.key,
+          label: s.label,
+          value: s.valueNum ?? s.valueText,
+          unit: s.unit,
+          test_method: s.testMethod,
+          origin: s.origin,
+          source_ref: s.sourceId,
+        })),
+      sources: sources
+        .filter((s) => s.profileId === p.id)
+        .map((s) => ({
+          ref: s.id,
+          url: s.url,
+          title: s.title,
+          source_type: s.sourceType,
+          retrieved_at: s.retrievedAt,
+          fields: s.fields,
+          excerpt: s.excerpt,
+        })),
+      notes: notes.filter((n) => n.profileId === p.id).map((n) => ({ body: n.body, noted_at: n.notedAt })),
+      print_profiles: pps
+        .filter((x) => x.profileId === p.id)
+        .map((x) => ({
+          name: x.name,
+          slicer: x.slicer,
+          printer: x.printer,
+          nozzle_diameter_mm: x.nozzleDiameterMm,
+          nozzle_material: x.nozzleMaterial,
+          version: x.version,
+          settings: x.settings,
+          origin: x.origin,
+          notes: x.notes,
+        })),
+    })),
+    purchases: purchases.map((pu) => ({
+      ref: pu.id,
+      is_demo: pu.isDemo,
+      purchased_at: pu.purchasedAt,
+      seller: pu.seller,
+      order_reference: pu.orderReference,
+      currency: pu.currency,
+      shipping_total: pu.shippingTotal,
+      discount_total: pu.discountTotal,
+      order_total: pu.orderTotal,
+      source_kind: pu.sourceKind,
+      source_reference: pu.sourceReference,
+      notes: pu.notes,
+      items: items
+        .filter((i) => i.purchaseId === pu.id)
+        .map((i) => ({
+          ref: i.id,
+          profile_ref: i.profileId,
+          variant: i.variant,
+          quantity: i.quantity,
+          unit_price: i.unitPrice,
+          shipping_share: i.shippingShare,
+          discount_share: i.discountShare,
+        })),
+    })),
+    spools: spools.map((s) => ({
+      code: s.code,
+      profile_ref: s.profileId,
+      purchase_item_ref: s.purchaseItemId,
+      is_demo: s.isDemo,
+      status: s.status,
+      initial_weight_g: s.initialWeightG,
+      remaining_g: s.remainingG,
+      remaining_origin: s.remainingOrigin,
+      received_at: s.receivedAt,
+      opened_at: s.openedAt,
+      last_measured_at: s.lastMeasuredAt,
+      location: s.location,
+      storage_method: s.storageMethod,
+      moisture_state: s.moistureState,
+      notes: s.notes,
+      events: events
+        .filter((e) => e.spoolId === s.id)
+        .map((e) => ({
+          type: e.type,
+          at: e.at,
+          delta_g: e.deltaG,
+          remaining_g: e.remainingG,
+          is_estimate: e.isEstimate,
+          dry_temp_c: e.dryTempC,
+          dry_hours: e.dryHours,
+          note: e.note,
+        })),
+    })),
+  };
+}
