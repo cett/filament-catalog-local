@@ -6,7 +6,8 @@ export default defineConfig({
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
   test: {
     environment: "node",
-    include: ["tests/**/*.test.ts"],
+    // component tests are .tsx and opt into jsdom per file with `// @vitest-environment jsdom`; the rest stays on node
+    include: ["tests/**/*.test.{ts,tsx}"],
     setupFiles: ["tests/setup.ts"],
     pool: "forks",
     fileParallelism: false,
@@ -27,7 +28,7 @@ export default defineConfig({
         "scripts/win/launcher.cjs",
         "scripts/package-win.mjs",
       ],
-      // the floor measured at bb86571 on this denominator, rounded down; raised step by step to 80 in the later PRs
+      // the floors live in coverage-thresholds.json: the values measured on this denominator, rounded down and capped at 80
       thresholds: JSON.parse(readFileSync(path.resolve(import.meta.dirname, "coverage-thresholds.json"), "utf8")),
     },
   },
