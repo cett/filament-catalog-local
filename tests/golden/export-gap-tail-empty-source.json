@@ -1,0 +1,29 @@
+{
+ "report": {
+  "created": 1,
+  "skipped": 0,
+  "spools": 0,
+  "purchases": 0,
+  "errors": []
+ },
+ "sources": [
+  {
+   "title": "Empty strings",
+   "url": null,
+   "retrievedAt": null,
+   "excerpt": null
+  },
+  {
+   "title": "Nulls",
+   "url": null,
+   "retrievedAt": null,
+   "excerpt": null
+  },
+  {
+   "title": "Missing",
+   "url": null,
+   "retrievedAt": null,
+   "excerpt": null
+  }
+ ]
+}

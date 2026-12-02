@@ -1,0 +1,21 @@
+{
+ "report": {
+  "created": 2,
+  "skipped": 0,
+  "errors": []
+ },
+ "profiles": [
+  {
+   "manufacturer": "TrimCo",
+   "productName": "Padded Product",
+   "sku": "=1+1",
+   "colorName": "Padded Colour"
+  },
+  {
+   "manufacturer": "TrimCo",
+   "productName": "Plain Product",
+   "sku": "=2+2",
+   "colorName": null
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "one column, a later row with a semicolon": [
+  [
+   "name"
+  ],
+  [
+   "a;b"
+  ]
+ ],
+ "one column, a later row with a comma": [
+  [
+   "name"
+  ],
+  [
+   "a",
+   "b"
+  ]
+ ],
+ "semicolon header only": [
+  [
+   "a",
+   "b"
+  ],
+  [
+   "1",
+   "2"
+  ]
+ ]
+}
