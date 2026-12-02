@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProfileForm, type SpecRow } from "@/components/profile-form";
 import { tFor } from "@/i18n/core";
@@ -122,6 +122,16 @@ describe("the profile form: the technical specification rows", () => {
     expect(labelsOf()).toEqual([""]);
   });
 
+  it("the specification section is open when there are rows and collapsed when there are none", () => {
+    const sectionOf = (c: HTMLElement) =>
+      Array.from(c.querySelectorAll("details")).find((d) =>
+        d.querySelector("summary")?.textContent?.includes(t("profile.form.specsTitle")),
+      )!;
+    expect(sectionOf(renderForm({ specs: [SPEC] }).container).open).toBe(true);
+    cleanup();
+    expect(sectionOf(renderForm({ specs: [] }).container).open).toBe(false);
+  });
+
   it("only rows with both a key and a value are submitted", () => {
     const keyOnly: SpecRow = { ...SPEC, key: "elongation", label: "Elongation", value: "" };
     const valueOnly: SpecRow = { ...SPEC, key: "", label: "", value: "9" };
@@ -151,6 +161,7 @@ describe("the profile form: the technical specification rows", () => {
     const origin = Array.from(container.querySelectorAll<HTMLSelectElement>("select")).find(
       (s) => !s.hasAttribute("aria-label") && s.options.length === 7,
     )!;
+    expect(origin.value).toBe("manufacturer"); // the stored origin of the row is preselected
     fireEvent.change(origin, { target: { value: "own" } });
     expect(origin.value).toBe("own");
     expect(origin.options.length).toBe(7);

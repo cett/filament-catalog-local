@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { clearDryerAction, clearPrinterAction, saveDryerAction, savePrinterAction } from "@/app/equipment-actions";
+import { Field } from "@/components/field";
 import { FormErrors } from "@/components/form-errors";
+import { Select } from "@/components/select";
 import { useT } from "@/i18n/client";
 import {
   DRYER_FIELDS,
@@ -86,19 +88,24 @@ function KindForm({
       )}
       <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
         {fields.map((f) => (
-          <div key={f.key} className={f.key === "name" || f.key === "buildVolume" ? "sm:col-span-2" : ""}>
-            <label htmlFor={id(f.key)} className="label">
-              {t(equipmentLabelKey(kind, f.key))}
-              {f.unit ? <span className="text-faint"> ({f.unit})</span> : null}
-            </label>
+          <Field
+            key={f.key}
+            className={f.key === "name" || f.key === "buildVolume" ? "sm:col-span-2" : ""}
+            label={t(equipmentLabelKey(kind, f.key))}
+            htmlFor={id(f.key)}
+            unit={f.unit}
+            hint={t(`equipment.help.${kind}.${f.key}`)}
+            hintId={id(`${f.key}-help`)}
+          >
             {f.type === "tristate" ? (
-              <select id={id(f.key)} name={f.key} className="input" defaultValue={value(f)} aria-describedby={id(`${f.key}-help`)}>
-                {TRISTATE_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {t(o.labelKey)}
-                  </option>
-                ))}
-              </select>
+              <Select
+                id={id(f.key)}
+                name={f.key}
+                className="input"
+                defaultValue={value(f)}
+                aria-describedby={id(`${f.key}-help`)}
+                options={TRISTATE_OPTIONS.map((o) => ({ value: o.value, label: t(o.labelKey) }))}
+              />
             ) : (
               <input
                 id={id(f.key)}
@@ -110,10 +117,7 @@ function KindForm({
                 inputMode={f.type === "number" ? "decimal" : f.type === "int" ? "numeric" : "text"}
               />
             )}
-            <p id={id(`${f.key}-help`)} className="mt-1 text-xs leading-relaxed text-faint">
-              {t(`equipment.help.${kind}.${f.key}`)}
-            </p>
-          </div>
+          </Field>
         ))}
       </div>
       <p className="text-xs text-faint">{t("equipment.blankHint")}</p>
