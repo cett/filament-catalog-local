@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DataTable } from "@/components/data-table";
 import { DemoBadge, Section } from "@/components/ui";
 import type { getT } from "@/i18n/server";
 import type { makeFormat } from "@/lib/format";
@@ -31,53 +32,45 @@ export function FilamentPurchases({
       {purchases.length === 0 ? (
         <p className="text-sm text-faint">{t("filament.purchases.empty")}</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th>{t("common.date")}</th>
-                <th>{t("filament.purchases.seller")}</th>
-                <th>{t("filament.purchases.order")}</th>
-                <th>{t("filament.purchases.qty")}</th>
-                <th>{t("filament.purchases.unitPrice")}</th>
-                <th>{t("filament.purchases.source")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {purchases.flatMap((pu) =>
-                items
-                  .filter((i) => i.purchaseId === pu.id)
-                  .map((i) => (
-                    <tr key={i.id}>
-                      <td>{fm.date(pu.purchasedAt)}</td>
-                      <td>
-                        {pu.seller ?? "—"} {pu.isDemo && <DemoBadge />}
-                      </td>
-                      <td className="mono text-muted">{pu.orderReference ?? "—"}</td>
-                      <td className="tabular-nums">
-                        {i.quantity}
-                        {i.variant ? <span className="text-faint"> · {i.variant}</span> : null}
-                      </td>
-                      <td className="tabular-nums">
-                        {i.unitPrice != null ? (
-                          fm.money(i.unitPrice, pu.currency)
-                        ) : (
-                          <span className="text-faint">{t("common.unknown")}</span>
-                        )}
-                      </td>
-                      <td>
-                        <span className="badge">
-                          {t(
-                            `purchase.source.${pu.sourceKind === "purchase_email" ? "email" : pu.sourceKind === "web" ? "web" : "manual"}`,
-                          )}
-                        </span>
-                      </td>
-                    </tr>
-                  )),
-              )}
-            </tbody>
-          </table>
-        </div>
+        <DataTable>
+          <thead>
+            <tr>
+              <th>{t("common.date")}</th>
+              <th>{t("filament.purchases.seller")}</th>
+              <th>{t("filament.purchases.order")}</th>
+              <th>{t("filament.purchases.qty")}</th>
+              <th>{t("filament.purchases.unitPrice")}</th>
+              <th>{t("filament.purchases.source")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {purchases.flatMap((pu) =>
+              items
+                .filter((i) => i.purchaseId === pu.id)
+                .map((i) => (
+                  <tr key={i.id}>
+                    <td>{fm.date(pu.purchasedAt)}</td>
+                    <td>
+                      {pu.seller ?? "—"} {pu.isDemo && <DemoBadge />}
+                    </td>
+                    <td className="mono text-muted">{pu.orderReference ?? "—"}</td>
+                    <td className="tabular-nums">
+                      {i.quantity}
+                      {i.variant ? <span className="text-faint"> · {i.variant}</span> : null}
+                    </td>
+                    <td className="tabular-nums">
+                      {i.unitPrice != null ? fm.money(i.unitPrice, pu.currency) : <span className="text-faint">{t("common.unknown")}</span>}
+                    </td>
+                    <td>
+                      <span className="badge">
+                        {t(`purchase.source.${pu.sourceKind === "purchase_email" ? "email" : pu.sourceKind === "web" ? "web" : "manual"}`)}
+                      </span>
+                    </td>
+                  </tr>
+                )),
+            )}
+          </tbody>
+        </DataTable>
       )}
     </Section>
   );
