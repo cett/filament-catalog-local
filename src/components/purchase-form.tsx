@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { createPurchaseAction } from "@/app/actions";
+import { Field } from "@/components/field";
 import { FormErrors } from "@/components/form-errors";
+import { Select } from "@/components/select";
 import { INTL_LOCALE } from "@/i18n/core";
 import { useLocale, useT } from "@/i18n/client";
 import { rich } from "@/i18n/rich";
@@ -42,6 +44,7 @@ export function PurchaseForm({ profiles, today }: { profiles: ProfileOption[]; t
     const q = filter.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/\s+/).filter(Boolean);
     return profiles.filter((p) => q.every((tok) => p.search.includes(tok)) || items.some((i) => i.profileId === String(p.id)));
   }, [profiles, filter, items]);
+  const profileSelectOptions = useMemo(() => options.map((p) => ({ value: String(p.id), label: p.label })), [options]);
 
   const qty = items.reduce((a, i) => a + (Number(i.quantity) || 0), 0);
   const allPriced = items.every((i) => n(i.unitPrice) !== null);
@@ -57,20 +60,16 @@ export function PurchaseForm({ profiles, today }: { profiles: ProfileOption[]; t
       <section className="card">
         <h2 className="mb-4 text-base font-semibold">{t("purchase.form.transaction")}</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <label>
-            <span className="label">{t("purchase.form.date")}</span>
+          <Field label={t("purchase.form.date")}>
             <input type="date" name="purchasedAt" defaultValue={v("purchasedAt", today)} className="input" />
-          </label>
-          <label>
-            <span className="label">{t("purchase.form.seller")}</span>
+          </Field>
+          <Field label={t("purchase.form.seller")}>
             <input name="seller" defaultValue={v("seller")} className="input" />
-          </label>
-          <label>
-            <span className="label">{t("purchase.form.orderReference")}</span>
+          </Field>
+          <Field label={t("purchase.form.orderReference")}>
             <input name="orderReference" defaultValue={v("orderReference")} className="input mono" />
-          </label>
-          <label>
-            <span className="label">{t("purchase.form.currency")}</span>
+          </Field>
+          <Field label={t("purchase.form.currency")}>
             <input
               name="currency"
               value={currency}
@@ -79,9 +78,8 @@ export function PurchaseForm({ profiles, today }: { profiles: ProfileOption[]; t
               pattern="[A-Za-z]{3}"
               required
             />
-          </label>
-          <label>
-            <span className="label">{t("purchase.form.shipping")}</span>
+          </Field>
+          <Field label={t("purchase.form.shipping")}>
             <input
               name="shippingTotal"
               inputMode="decimal"
@@ -90,9 +88,8 @@ export function PurchaseForm({ profiles, today }: { profiles: ProfileOption[]; t
               className="input"
               placeholder={t("purchase.form.ifKnown")}
             />
-          </label>
-          <label>
-            <span className="label">{t("purchase.form.discount")}</span>
+          </Field>
+          <Field label={t("purchase.form.discount")}>
             <input
               name="discountTotal"
               inputMode="decimal"
@@ -101,9 +98,8 @@ export function PurchaseForm({ profiles, today }: { profiles: ProfileOption[]; t
               className="input"
               placeholder={t("purchase.form.ifKnown")}
             />
-          </label>
-          <label>
-            <span className="label">{t("purchase.form.orderTotal")}</span>
+          </Field>
+          <Field label={t("purchase.form.orderTotal")}>
             <input
               name="orderTotal"
               inputMode="decimal"
@@ -111,19 +107,16 @@ export function PurchaseForm({ profiles, today }: { profiles: ProfileOption[]; t
               className="input"
               placeholder={total !== null ? t("purchase.form.computed", { amount: money(total) }) : t("purchase.form.ifKnown")}
             />
-          </label>
-          <label>
-            <span className="label">{t("purchase.form.receivedAt")}</span>
+          </Field>
+          <Field label={t("purchase.form.receivedAt")}>
             <input type="date" name="receivedAt" defaultValue={v("receivedAt")} className="input" />
-          </label>
-          <label className="sm:col-span-2">
-            <span className="label">{t("purchase.form.location")}</span>
+          </Field>
+          <Field className="sm:col-span-2" label={t("purchase.form.location")}>
             <input name="location" defaultValue={v("location")} className="input" placeholder={t("spool.locationPlaceholder")} />
-          </label>
-          <label className="sm:col-span-2">
-            <span className="label">{t("common.note")}</span>
+          </Field>
+          <Field className="sm:col-span-2" label={t("common.note")}>
             <input name="notes" defaultValue={v("notes")} className="input" />
-          </label>
+          </Field>
         </div>
       </section>
 
@@ -157,28 +150,25 @@ export function PurchaseForm({ profiles, today }: { profiles: ProfileOption[]; t
         <div className="space-y-3">
           {items.map((it, i) => (
             <div key={i} className="grid gap-2 rounded-xl border border-line bg-bg/40 p-3 sm:grid-cols-12">
-              <label className="sm:col-span-5">
-                <span className="label">{t("purchase.form.profile")}</span>
-                <select className="input" value={it.profileId} onChange={(e) => set(i, { profileId: e.target.value })} required>
-                  <option value="">{t("common.choose")}</option>
-                  {options.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="sm:col-span-2">
-                <span className="label">{t("purchase.form.variant")}</span>
+              <Field className="sm:col-span-5" label={t("purchase.form.profile")}>
+                <Select
+                  className="input"
+                  value={it.profileId}
+                  onChange={(e) => set(i, { profileId: e.target.value })}
+                  required
+                  placeholder={t("common.choose")}
+                  options={profileSelectOptions}
+                />
+              </Field>
+              <Field className="sm:col-span-2" label={t("purchase.form.variant")}>
                 <input
                   className="input"
                   value={it.variant}
                   onChange={(e) => set(i, { variant: e.target.value })}
                   placeholder={t("purchase.form.optional")}
                 />
-              </label>
-              <label className="sm:col-span-1">
-                <span className="label">{t("purchase.form.qty")}</span>
+              </Field>
+              <Field className="sm:col-span-1" label={t("purchase.form.qty")}>
                 <input
                   className="input"
                   type="number"
@@ -188,9 +178,8 @@ export function PurchaseForm({ profiles, today }: { profiles: ProfileOption[]; t
                   onChange={(e) => set(i, { quantity: e.target.value })}
                   required
                 />
-              </label>
-              <label className="sm:col-span-2">
-                <span className="label">{t("purchase.form.unitPrice")}</span>
+              </Field>
+              <Field className="sm:col-span-2" label={t("purchase.form.unitPrice")}>
                 <input
                   className="input"
                   inputMode="decimal"
@@ -198,18 +187,15 @@ export function PurchaseForm({ profiles, today }: { profiles: ProfileOption[]; t
                   onChange={(e) => set(i, { unitPrice: e.target.value })}
                   placeholder={t("purchase.form.ifKnown")}
                 />
-              </label>
-              <label className="sm:col-span-1">
-                <span className="label" title={t("purchase.form.shipShareTitle")}>
-                  {t("purchase.form.shipShare")}
-                </span>
+              </Field>
+              <Field className="sm:col-span-1" label={t("purchase.form.shipShare")} labelTitle={t("purchase.form.shipShareTitle")}>
                 <input
                   className="input"
                   inputMode="decimal"
                   value={it.shippingShare}
                   onChange={(e) => set(i, { shippingShare: e.target.value })}
                 />
-              </label>
+              </Field>
               <div className="flex items-end sm:col-span-1">
                 <button
                   type="button"
