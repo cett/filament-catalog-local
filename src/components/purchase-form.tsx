@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { createPurchaseAction } from "@/app/actions";
+import { FormErrors } from "@/components/form-errors";
 import { INTL_LOCALE } from "@/i18n/core";
 import { useLocale, useT } from "@/i18n/client";
 import { rich } from "@/i18n/rich";
@@ -51,15 +52,7 @@ export function PurchaseForm({ profiles, today }: { profiles: ProfileOption[]; t
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="items" value={JSON.stringify(items)} />
-      {state.errors.length > 0 && (
-        <div role="alert" className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
-          <ul className="list-inside list-disc">
-            {state.errors.map((e) => (
-              <li key={e}>{e}</li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <FormErrors errors={state.errors} />
 
       <section className="card">
         <h2 className="mb-4 text-base font-semibold">{t("purchase.form.transaction")}</h2>

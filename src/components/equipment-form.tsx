@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { clearDryerAction, clearPrinterAction, saveDryerAction, savePrinterAction } from "@/app/equipment-actions";
+import { FormErrors } from "@/components/form-errors";
 import { useT } from "@/i18n/client";
 import {
   DRYER_FIELDS,
@@ -77,16 +78,7 @@ function KindForm({
   return (
     <form action={action} className="card space-y-4" aria-busy={pending}>
       <h2 className="text-lg font-semibold tracking-tight">{t(`equipment.${kind}.title`)}</h2>
-      {state.errors.length > 0 && (
-        <div role="alert" className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
-          <p className="font-medium">{t("equipment.errors")}</p>
-          <ul className="mt-1 list-inside list-disc">
-            {state.errors.map((e) => (
-              <li key={e}>{e}</li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <FormErrors errors={state.errors} title={t("equipment.errors")} />
       {state.ok && (
         <p role="status" className="rounded-xl border border-ok/35 bg-ok/10 px-4 py-3 text-sm text-ok">
           {t("equipment.saved")}

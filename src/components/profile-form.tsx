@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { saveProfileAction } from "@/app/actions";
+import { FormErrors } from "@/components/form-errors";
 import { useT } from "@/i18n/client";
 import { rich } from "@/i18n/rich";
 import {
@@ -66,16 +67,7 @@ export function ProfileForm({ id, initial, origins, specs: initialSpecs }: Props
         )}
       />
 
-      {state.errors.length > 0 && (
-        <div role="alert" className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
-          <p className="font-medium">{t("profile.form.error")}</p>
-          <ul className="mt-1 list-inside list-disc">
-            {state.errors.map((e) => (
-              <li key={e}>{e}</li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <FormErrors errors={state.errors} title={t("profile.form.error")} />
 
       <p className="rounded-xl border border-line bg-surface/60 px-4 py-3 text-xs leading-relaxed text-muted">
         {rich(t("profile.form.originNote"), [(c) => <strong className="text-fg">{c}</strong>])}
