@@ -42,7 +42,6 @@ const HAND_BUILT_CONTROLS = [
 // control in an allowed file fails the test; there are no per-line disables). The stays are the documented exceptions.
 const HAND_BUILT_ALLOWED = {
   "src/components/catalog-page/filter-bar.tsx": "inputs and selects, to be moved to Field and Select",
-  "src/components/filament-page/specs.tsx": "table, to be moved to DataTable",
   "src/components/filament-page/spool-form.tsx": "inputs and selects, to be moved to Field and Select",
   "src/components/filament-page/print-profile-form.tsx": "inputs, a select and textareas, to be moved to Field and Select",
   "src/components/filament-page/spools.tsx": "6 sites to be moved to Field and Select; 2 stay: two controls in one label",
