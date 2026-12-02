@@ -2,7 +2,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { addSpoolEventAction, deleteSpoolAction } from "@/app/actions";
 import { Gauge } from "@/components/charts";
+import { Field } from "@/components/field";
 import { SpoolForm } from "@/components/filament-page/spool-form";
+import { Select } from "@/components/select";
 import { DemoBadge, Empty, Section, StatusBadge, StockValue } from "@/components/ui";
 import { UsedForm } from "@/components/used-form";
 import type { getT } from "@/i18n/server";
@@ -171,33 +173,27 @@ export function FilamentSpools({
                     <form action={addSpoolEventAction} className="mt-3 grid gap-2 sm:grid-cols-6">
                       {hidden}
                       <input type="hidden" name="spoolId" value={s.id} />
-                      <label>
-                        <span className="label">{t("spool.event.type")}</span>
-                        <select name="type" className="input" defaultValue="measure">
-                          {SPOOL_EVENT_TYPES.map((x) => (
-                            <option key={x} value={x}>
-                              {t(spoolEventKey(x))}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label>
-                        <span className="label">{t("common.date")}</span>
+                      <Field label={t("spool.event.type")}>
+                        <Select
+                          name="type"
+                          defaultValue="measure"
+                          options={SPOOL_EVENT_TYPES.map((x) => ({ value: x, label: t(spoolEventKey(x)) }))}
+                        />
+                      </Field>
+                      <Field label={t("common.date")}>
                         <input type="date" name="at" defaultValue={todayIso()} className="input" required />
-                      </label>
-                      <label>
-                        <span className="label">{t("spool.event.remaining")}</span>
+                      </Field>
+                      <Field label={t("spool.event.remaining")}>
                         <input
                           name="remainingG"
                           inputMode="decimal"
                           className="input"
                           placeholder={t("spool.event.remainingPlaceholder")}
                         />
-                      </label>
-                      <label>
-                        <span className="label">{t("spool.event.used")}</span>
+                      </Field>
+                      <Field label={t("spool.event.used")}>
                         <input name="usedG" inputMode="decimal" className="input" placeholder={t("spool.event.usedPlaceholder")} />
-                      </label>
+                      </Field>
                       <label>
                         <span className="label">{t("spool.event.dry")}</span>
                         <span className="flex gap-1">
@@ -217,21 +213,16 @@ export function FilamentSpools({
                           />
                         </span>
                       </label>
-                      <label>
-                        <span className="label">{t("spool.event.newStatus")}</span>
-                        <select name="newStatus" className="input">
-                          <option value="">—</option>
-                          {SPOOL_STATUSES.map((x) => (
-                            <option key={x} value={x}>
-                              {t(spoolStatusKey(x))}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="sm:col-span-4">
-                        <span className="label">{t("common.note")}</span>
+                      <Field label={t("spool.event.newStatus")}>
+                        <Select
+                          name="newStatus"
+                          placeholder="—"
+                          options={SPOOL_STATUSES.map((x) => ({ value: x, label: t(spoolStatusKey(x)) }))}
+                        />
+                      </Field>
+                      <Field className="sm:col-span-4" label={t("common.note")}>
                         <input name="note" className="input" />
-                      </label>
+                      </Field>
                       <label className="flex items-center gap-2 self-end pb-2 text-xs text-muted">
                         <input type="checkbox" name="isEstimate" className="h-4 w-4 accent-[var(--color-accent)]" />{" "}
                         {t("spool.event.onlyEstimate")}

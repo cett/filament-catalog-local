@@ -299,13 +299,10 @@ describe("forms and tables are built from the templates (Field, Select, DataTabl
   // The expected list is a literal, in the test, so a file can neither slip into the config nor stay in it unnoticed.
   // Each entry shrinks in the commit that adopts the templates in that file.
   const EXPECTED_ALLOWED = [
-    "src/components/catalog-page/filter-bar.tsx",
     "src/components/compare-view.tsx",
     "src/components/filament-page/documents.tsx",
     "src/components/filament-page/notes.tsx",
-    "src/components/filament-page/print-profile-form.tsx",
     "src/components/filament-page/sources.tsx",
-    "src/components/filament-page/spool-form.tsx",
     "src/components/filament-page/spools.tsx",
     "src/components/nav.tsx",
     "src/components/profile-form.tsx",
@@ -315,14 +312,11 @@ describe("forms and tables are built from the templates (Field, Select, DataTabl
   // The number of findings of the three selectors per allowed file (the count ratchet): a new hand-built control in an
   // allowed file raises its count and fails the test; an adopted site lowers it and the number is lowered here too.
   const EXPECTED_COUNT: Record<string, number> = {
-    "src/components/catalog-page/filter-bar.tsx": 17,
     "src/components/compare-view.tsx": 2,
     "src/components/filament-page/documents.tsx": 1,
     "src/components/filament-page/notes.tsx": 2,
-    "src/components/filament-page/print-profile-form.tsx": 9,
     "src/components/filament-page/sources.tsx": 6,
-    "src/components/filament-page/spool-form.tsx": 10,
-    "src/components/filament-page/spools.tsx": 8,
+    "src/components/filament-page/spools.tsx": 2,
     "src/components/nav.tsx": 2,
     "src/components/profile-form.tsx": 4,
     "src/components/purchase-form.tsx": 1,
@@ -358,6 +352,19 @@ describe("forms and tables are built from the templates (Field, Select, DataTabl
     for (const file of [...EXPECTED_ALLOWED, ...TEMPLATES]) expect(fs.existsSync(path.join(ROOT, file)), file).toBe(true);
     // no file with a zero or a negative count stays in the list
     for (const [file, n] of Object.entries(EXPECTED_COUNT)) expect(n, file).toBeGreaterThan(0);
+  });
+
+  it("the end state: 9 files with 21 documented stays, and the config gives each one reason line that starts with `stays:`", () => {
+    const source = fs.readFileSync(path.join(ROOT, "eslint.config.mjs"), "utf8");
+    const block = /const HAND_BUILT_ALLOWED = \{\n([\s\S]*?)\n\};/.exec(source)?.[1] ?? "";
+    const entry = /^ {2}"([^"]+)":\s+"([^"]+)",$/gm;
+    const entries = [...block.matchAll(entry)];
+    expect(entries.map((m) => m[1]).sort()).toStrictEqual([...EXPECTED_ALLOWED].sort());
+    // nothing else sits in the block: no extra key, no dropped or continued line
+    expect(block.replace(entry, "").trim()).toBe("");
+    for (const m of entries) expect(m[2], m[1]).toMatch(/^stays: \S.{9,}/);
+    expect(EXPECTED_ALLOWED).toHaveLength(9);
+    expect(Object.values(EXPECTED_COUNT).reduce((a, b) => a + b, 0)).toBe(21);
   });
 
   it("every allowed file holds exactly the expected number of hand-built controls (the count ratchet, selectors forced on)", async () => {
