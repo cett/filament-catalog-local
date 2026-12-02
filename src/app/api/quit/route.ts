@@ -1,4 +1,5 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { type NextRequest } from "next/server";
+import { json } from "@/server/api-response";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -7,15 +8,16 @@ export const dynamic = "force-dynamic";
 // ablak nélkül, a háttérben fut, és a felhasználónak kell tudnia leállítani. Máshol (fejlesztés, tesztek) a végpont tiltott.
 const enabled = () => process.env.FILAMENT_CATALOG_ALLOW_QUIT === "1";
 
+// Documented exception of the route helpers: the bodies are {enabled} and {ok}, not {error}; the launcher calls this route.
 export function GET() {
-  return NextResponse.json({ enabled: enabled() }, { headers: { "Cache-Control": "no-store" } });
+  return json({ enabled: enabled() }, { noStore: true });
 }
 
 export function POST(req: NextRequest) {
   // Egyedi fejléc: idegen weboldal böngészőből nem tud ilyet előzetes (preflight) engedély nélkül küldeni.
   if (!enabled() || req.headers.get("x-fc-quit") !== "1") {
-    return NextResponse.json({ ok: false }, { status: 403, headers: { "Cache-Control": "no-store" } });
+    return json({ ok: false }, { status: 403, noStore: true });
   }
   setTimeout(() => process.exit(0), 300);
-  return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+  return json({ ok: true }, { noStore: true });
 }
