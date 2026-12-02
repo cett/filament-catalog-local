@@ -6,6 +6,7 @@ import { z } from "zod";
 import { appMsg, translateError } from "@/i18n/errors";
 import { getT } from "@/i18n/server";
 import { FIELDS, ORIGINS, type Origin } from "@/lib/fields";
+import type { FormState } from "@/lib/form-state";
 import { loadDemo, removeDemo } from "@/server/demo";
 import { importJsonExport, importProfilesCsv } from "@/server/export";
 import {
@@ -51,11 +52,6 @@ async function guard(path: string, hash: string, okKey: string, fn: () => void) 
 }
 
 // ---- anyagprofil ------------------------------------------------------------------------
-
-export interface FormState {
-  errors: string[];
-  values?: Record<string, string>;
-}
 
 export async function saveProfileAction(_prev: FormState, fd: FormData): Promise<FormState> {
   const raw: Record<string, string> = {};

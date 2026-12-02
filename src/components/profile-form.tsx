@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { saveProfileAction, type FormState } from "@/app/actions";
+import { saveProfileAction } from "@/app/actions";
 import { useT } from "@/i18n/client";
 import { rich } from "@/i18n/rich";
 import {
@@ -17,6 +17,7 @@ import {
   originKey,
   type FieldDef,
 } from "@/lib/fields";
+import type { FormState } from "@/lib/form-state";
 
 export interface SpecRow {
   key: string;

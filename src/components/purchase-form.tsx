@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
-import { createPurchaseAction, type FormState } from "@/app/actions";
+import { createPurchaseAction } from "@/app/actions";
 import { INTL_LOCALE } from "@/i18n/core";
 import { useLocale, useT } from "@/i18n/client";
 import { rich } from "@/i18n/rich";
+import type { FormState } from "@/lib/form-state";
 import { decimal } from "@/lib/parse";
 
 export interface ProfileOption {

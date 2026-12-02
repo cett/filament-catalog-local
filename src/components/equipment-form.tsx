@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { clearDryerAction, clearPrinterAction, saveDryerAction, savePrinterAction, type EquipmentFormState } from "@/app/equipment-actions";
+import { clearDryerAction, clearPrinterAction, saveDryerAction, savePrinterAction } from "@/app/equipment-actions";
 import { useT } from "@/i18n/client";
 import {
   DRYER_FIELDS,
@@ -15,8 +15,9 @@ import {
   type EquipmentKind,
   type PrinterProfile,
 } from "@/lib/equipment";
+import type { FormState } from "@/lib/form-state";
 
-const INITIAL: EquipmentFormState = { ok: false, errors: [] };
+const INITIAL: FormState = { ok: false, errors: [] };
 
 /** A mentett érték űrlap-szöveggé (tristate: yes / no / üres). */
 function initial(v: unknown, f: EquipFieldDef): string {
@@ -64,7 +65,7 @@ function KindForm({
   kind: EquipmentKind;
   fields: readonly EquipFieldDef[];
   saved: PrinterProfile | DryerProfile | null;
-  save: (prev: EquipmentFormState, fd: FormData) => Promise<EquipmentFormState>;
+  save: (prev: FormState, fd: FormData) => Promise<FormState>;
   clear: () => Promise<void>;
 }) {
   const t = useT();
