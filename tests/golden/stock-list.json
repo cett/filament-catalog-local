@@ -1,0 +1,257 @@
+{
+ "ids": {
+  "tie1": 5,
+  "tie2": 6,
+  "newer": 7,
+  "none": 8
+ },
+ "all": [
+  {
+   "id": 7,
+   "purchasedAt": "2026-05-01",
+   "seller": "Newest",
+   "orderReference": null,
+   "currency": "HUF",
+   "shippingTotal": null,
+   "discountTotal": null,
+   "orderTotal": null,
+   "sourceKind": "manual",
+   "sourceReference": null,
+   "importId": null,
+   "notes": null,
+   "isDemo": false,
+   "createdAt": "<sql-now>",
+   "updatedAt": "<sql-now>",
+   "items": [
+    {
+     "id": 9,
+     "purchaseId": 7,
+     "profileId": 2,
+     "variant": null,
+     "quantity": 1,
+     "unitPrice": null,
+     "shippingShare": null,
+     "discountShare": null,
+     "createdAt": "<sql-now>"
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "purchasedAt": "2026-04-10",
+   "seller": "Itemless",
+   "orderReference": null,
+   "currency": "HUF",
+   "shippingTotal": null,
+   "discountTotal": null,
+   "orderTotal": null,
+   "sourceKind": "manual",
+   "sourceReference": null,
+   "importId": null,
+   "notes": null,
+   "isDemo": false,
+   "createdAt": "<sql-now>",
+   "updatedAt": "<sql-now>",
+   "items": []
+  },
+  {
+   "id": 6,
+   "purchasedAt": "2026-04-10",
+   "seller": "Tie two",
+   "orderReference": null,
+   "currency": "HUF",
+   "shippingTotal": null,
+   "discountTotal": null,
+   "orderTotal": null,
+   "sourceKind": "manual",
+   "sourceReference": null,
+   "importId": null,
+   "notes": null,
+   "isDemo": false,
+   "createdAt": "<sql-now>",
+   "updatedAt": "<sql-now>",
+   "items": [
+    {
+     "id": 8,
+     "purchaseId": 6,
+     "profileId": 2,
+     "variant": null,
+     "quantity": 2,
+     "unitPrice": null,
+     "shippingShare": null,
+     "discountShare": null,
+     "createdAt": "<sql-now>"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "purchasedAt": "2026-04-10",
+   "seller": "Tie one",
+   "orderReference": null,
+   "currency": "HUF",
+   "shippingTotal": null,
+   "discountTotal": null,
+   "orderTotal": null,
+   "sourceKind": "manual",
+   "sourceReference": null,
+   "importId": null,
+   "notes": null,
+   "isDemo": false,
+   "createdAt": "<sql-now>",
+   "updatedAt": "<sql-now>",
+   "items": [
+    {
+     "id": 7,
+     "purchaseId": 5,
+     "profileId": 2,
+     "variant": null,
+     "quantity": 1,
+     "unitPrice": null,
+     "shippingShare": null,
+     "discountShare": null,
+     "createdAt": "<sql-now>"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "purchasedAt": "2026-02-01",
+   "seller": "Other Shop",
+   "orderReference": null,
+   "currency": "HUF",
+   "shippingTotal": null,
+   "discountTotal": null,
+   "orderTotal": 100,
+   "sourceKind": "manual",
+   "sourceReference": null,
+   "importId": 7,
+   "notes": null,
+   "isDemo": true,
+   "createdAt": "<sql-now>",
+   "updatedAt": "<sql-now>",
+   "items": [
+    {
+     "id": 2,
+     "purchaseId": 2,
+     "profileId": 1,
+     "variant": null,
+     "quantity": 2,
+     "unitPrice": 20,
+     "shippingShare": 5,
+     "discountShare": 1.5,
+     "createdAt": "<sql-now>"
+    },
+    {
+     "id": 3,
+     "purchaseId": 2,
+     "profileId": 2,
+     "variant": "Red",
+     "quantity": 1,
+     "unitPrice": null,
+     "shippingShare": null,
+     "discountShare": null,
+     "createdAt": "<sql-now>"
+    }
+   ]
+  },
+  {
+   "id": 1,
+   "purchasedAt": "2026-01-15",
+   "seller": "Shop & <Co>, \"Quoted\"\nLine two",
+   "orderReference": "ORD-1",
+   "currency": "EUR",
+   "shippingTotal": 12.5,
+   "discountTotal": 3,
+   "orderTotal": null,
+   "sourceKind": "web",
+   "sourceReference": "https://example.test/o/1",
+   "importId": null,
+   "notes": "first, with a comma",
+   "isDemo": false,
+   "createdAt": "<sql-now>",
+   "updatedAt": "<sql-now>",
+   "items": [
+    {
+     "id": 1,
+     "purchaseId": 1,
+     "profileId": 1,
+     "variant": "Black",
+     "quantity": 1,
+     "unitPrice": 0,
+     "shippingShare": 0,
+     "discountShare": null,
+     "createdAt": "<sql-now>"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "purchasedAt": null,
+   "seller": "No date",
+   "orderReference": null,
+   "currency": "HUF",
+   "shippingTotal": null,
+   "discountTotal": null,
+   "orderTotal": null,
+   "sourceKind": "manual",
+   "sourceReference": null,
+   "importId": null,
+   "notes": null,
+   "isDemo": false,
+   "createdAt": "<sql-now>",
+   "updatedAt": "<sql-now>",
+   "items": [
+    {
+     "id": 10,
+     "purchaseId": 8,
+     "profileId": 2,
+     "variant": null,
+     "quantity": 1,
+     "unitPrice": null,
+     "shippingShare": null,
+     "discountShare": null,
+     "createdAt": "<sql-now>"
+    }
+   ]
+  }
+ ],
+ "limit1": [
+  {
+   "id": 7,
+   "purchasedAt": "2026-05-01",
+   "seller": "Newest",
+   "orderReference": null,
+   "currency": "HUF",
+   "shippingTotal": null,
+   "discountTotal": null,
+   "orderTotal": null,
+   "sourceKind": "manual",
+   "sourceReference": null,
+   "importId": null,
+   "notes": null,
+   "isDemo": false,
+   "createdAt": "<sql-now>",
+   "updatedAt": "<sql-now>",
+   "items": [
+    {
+     "id": 9,
+     "purchaseId": 7,
+     "profileId": 2,
+     "variant": null,
+     "quantity": 1,
+     "unitPrice": null,
+     "shippingShare": null,
+     "discountShare": null,
+     "createdAt": "<sql-now>"
+    }
+   ]
+  }
+ ],
+ "limit0": [],
+ "limit3": [
+  "Newest",
+  "Itemless",
+  "Tie two"
+ ]
+}
