@@ -1,0 +1,124 @@
+import { z } from "zod";
+import { SPOOL_STATUSES } from "@/lib/fields";
+import { EXPORT_FORMAT, EXPORT_VERSION } from "./json-export";
+
+export const exportFileSchema = z.object({
+  format: z.literal(EXPORT_FORMAT),
+  version: z.literal(EXPORT_VERSION),
+  profiles: z
+    .array(
+      z.object({
+        ref: z.number(),
+        is_demo: z.boolean().optional(),
+        fields: z.record(z.string(), z.unknown()),
+        provenance: z.record(z.string(), z.object({ origin: z.string(), source_ref: z.number().nullish() })).default({}),
+        technical_specs: z
+          .array(
+            z.object({
+              key: z.string(),
+              label: z.string(),
+              value: z.union([z.string(), z.number()]).nullable(),
+              unit: z.string().nullish(),
+              test_method: z.string().nullish(),
+              origin: z.string().nullish(),
+              source_ref: z.number().nullish(),
+            }),
+          )
+          .default([]),
+        sources: z
+          .array(
+            z.object({
+              ref: z.number(),
+              url: z.string().nullish(),
+              title: z.string().nullish(),
+              source_type: z.string(),
+              retrieved_at: z.string().nullish(),
+              fields: z.array(z.string()).default([]),
+              excerpt: z.string().nullish(),
+            }),
+          )
+          .default([]),
+        notes: z.array(z.object({ body: z.string(), noted_at: z.string() })).default([]),
+        print_profiles: z
+          .array(
+            z.object({
+              name: z.string(),
+              slicer: z.string().nullish(),
+              printer: z.string().nullish(),
+              nozzle_diameter_mm: z.number().nullish(),
+              nozzle_material: z.string().nullish(),
+              version: z.string().nullish(),
+              settings: z.record(z.string(), z.union([z.string(), z.number()])).default({}),
+              origin: z.string().default("own"),
+              notes: z.string().nullish(),
+            }),
+          )
+          .default([]),
+      }),
+    )
+    .max(5000),
+  purchases: z
+    .array(
+      z.object({
+        ref: z.number(),
+        is_demo: z.boolean().optional(),
+        purchased_at: z.string().nullish(),
+        seller: z.string().nullish(),
+        order_reference: z.string().nullish(),
+        currency: z.string().default("HUF"),
+        shipping_total: z.number().nullish(),
+        discount_total: z.number().nullish(),
+        order_total: z.number().nullish(),
+        source_kind: z.string().default("manual"),
+        source_reference: z.string().nullish(),
+        notes: z.string().nullish(),
+        items: z.array(
+          z.object({
+            ref: z.number(),
+            profile_ref: z.number(),
+            variant: z.string().nullish(),
+            quantity: z.number().int().min(1),
+            unit_price: z.number().nullish(),
+            shipping_share: z.number().nullish(),
+            discount_share: z.number().nullish(),
+          }),
+        ),
+      }),
+    )
+    .default([]),
+  spools: z
+    .array(
+      z.object({
+        code: z.string(),
+        profile_ref: z.number(),
+        purchase_item_ref: z.number().nullish(),
+        is_demo: z.boolean().optional(),
+        status: z.enum(SPOOL_STATUSES),
+        initial_weight_g: z.number().nullish(),
+        remaining_g: z.number().nullish(),
+        remaining_origin: z.string().nullish(),
+        received_at: z.string().nullish(),
+        opened_at: z.string().nullish(),
+        last_measured_at: z.string().nullish(),
+        location: z.string().nullish(),
+        storage_method: z.string().nullish(),
+        moisture_state: z.string().nullish(),
+        notes: z.string().nullish(),
+        events: z
+          .array(
+            z.object({
+              type: z.string(),
+              at: z.string(),
+              delta_g: z.number().nullish(),
+              remaining_g: z.number().nullish(),
+              is_estimate: z.boolean().default(false),
+              dry_temp_c: z.number().nullish(),
+              dry_hours: z.number().nullish(),
+              note: z.string().nullish(),
+            }),
+          )
+          .default([]),
+      }),
+    )
+    .default([]),
+});
