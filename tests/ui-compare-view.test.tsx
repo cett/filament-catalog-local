@@ -211,10 +211,9 @@ describe("the compare view: the table", () => {
     expect(bodyRowLabels()).toContain("Nozzle");
   });
 
-  // Known bug, issue #8 (fixed in a separate PR): with one material, every value "is the same for every material", so the
-  // differences-only filter hides every row and shows the empty message. The intended behaviour is that with a single
-  // column the filter does not apply and the rows stay. Change to a plain it() once the fix is in.
-  it.fails("with a single material the differences-only filter keeps the rows (known bug, issue #8)", () => {
+  // Issue #8: with one material every value "is the same for every material", so the differences-only filter used to hide
+  // every row and show the empty message. Fixed: with a single column the filter does not apply and the rows stay.
+  it("with a single material the differences-only filter keeps the rows (issue #8)", () => {
     renderCompare([1]);
     fireEvent.click(screen.getByRole("checkbox", { name: t("compare.onlyDiff") }));
     expect(bodyRowLabels()).toContain("Nozzle");

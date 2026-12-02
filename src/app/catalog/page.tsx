@@ -101,7 +101,8 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
           {t("nav.newFilament")}
         </Link>
       </PageHeader>
-      <Flash ok={one(sp.ok)} err={one(sp.err)} />
+      {/* `one` gives "" for an absent parameter; Flash is given nothing then, not an empty message */}
+      <Flash ok={one(sp.ok) || undefined} err={one(sp.err) || undefined} />
 
       <FilterForm action="/catalog" className="card mb-5 !p-4">
         <input type="hidden" name="view" value={view} />

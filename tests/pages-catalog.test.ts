@@ -89,10 +89,9 @@ describe("the catalog with the demo data", () => {
     expect(sealed).toBeLessThan(all);
   });
 
-  // Known product bug, issue #7: the catalog page passes ok="" when the query has no ok parameter, and
-  // Flash renders `err ?? ok`; the empty string is not nullish, so the success message is hidden. Change to a plain
-  // it() once the page or Flash is fixed.
-  it.fails("a success message in the query is shown as a status (KNOWN BUG: an empty err hides ok)", async () => {
+  // Issue #7: the page used to hand Flash an empty err when the query had none, and Flash rendered `err ?? ok`; the empty
+  // string is not nullish, so the success message was hidden. Fixed: an empty err no longer hides the ok message.
+  it("a success message in the query is shown as a status, also when err is empty", async () => {
     const html = await page({ ok: "Saved the profile" });
     expect(html).toContain('role="status"');
     expect(html).toContain("Saved the profile");
