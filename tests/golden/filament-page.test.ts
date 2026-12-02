@@ -26,10 +26,11 @@
 //  - the `pu` is undefined while `item` exists: a purchase item always has its purchase (foreign key);
 //  - a purchase with none of this profile's items: getProfileFull only loads purchases that have such an item;
 //  - a provenance sourceId pointing at a deleted source: the foreign key forbids it (src is undefined = no source link).
-// v8 run of THIS file alone over page.tsx (statements 68 of 73, branches 223 of 231, functions 39 of 40): every branch of
-// the render is reached; the rest are lines 46-62, which are not part of a render and are covered by tests/pages-filament.test.ts:
-//  - generateMetadata (lines 45-54): a separate export, not rendered by the default export;
-//  - `notFound()` (line 62, and the `: null` of the id test on line 61): a thrown error, not a page. The cells "unknown ids
+// v8 run of THIS file alone over the old single-file page (measured on that file: statements 68 of 73, branches 223 of 231,
+// functions 39 of 40): every branch of the render is reached; the rest are not part of a render and are covered by
+// tests/pages-filament.test.ts. In the split page (src/app/filaments/[id]/page.tsx) they are:
+//  - the `generateMetadata` export: a separate export, not rendered by the default export;
+//  - the `notFound()` call, and the `: null` of the id test before it: a thrown error, not a page. The cells "unknown ids
 //    are not found" in tests/pages-filament.test.ts own it.
 // Each block was also mutated (see the commit message): a dropped prop, a swapped id, a changed anchor turns a golden red.
 import fs from "node:fs";
