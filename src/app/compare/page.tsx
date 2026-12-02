@@ -1,12 +1,11 @@
-import { inArray } from "drizzle-orm";
 import { CompareView, type CompareRow } from "@/components/compare-view";
 import { PageHeader } from "@/components/ui";
-import { getDb, schema } from "@/db/client";
 import { getT } from "@/i18n/server";
 import { FIELDS, familyLabel, fieldLabelKey, groupLabelKey } from "@/lib/fields";
 import { makeFormat, safeHex } from "@/lib/format";
 import { norm } from "@/lib/normalize";
 import { loadCatalog } from "@/server/catalog";
+import { loadCompareDetails } from "@/server/compare";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -27,13 +26,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
         .filter((n) => Number.isInteger(n) && known.has(n)),
     ),
   ].slice(0, 6);
-  const db = getDb();
-  const specs = selected.length
-    ? db.select().from(schema.technicalSpecs).where(inArray(schema.technicalSpecs.profileId, selected)).all()
-    : [];
-  const prov = selected.length
-    ? db.select().from(schema.fieldProvenance).where(inArray(schema.fieldProvenance.profileId, selected)).all()
-    : [];
+  const { specs, prov } = loadCompareDetails(selected);
   const sel = catalog.filter((r) => selected.includes(r.profile.id));
 
   const rows: CompareRow[] = [];

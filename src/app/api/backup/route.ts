@@ -2,8 +2,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { NextResponse } from "next/server";
-import { getSqlite } from "@/db/client";
 import { CACHE_NO_STORE, jsonError } from "@/server/api-response";
+import { backupDatabaseTo } from "@/server/database-ops";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export async function GET() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "filament-catalog-backup-"));
   const tmp = path.join(dir, "backup.db");
   try {
-    await getSqlite().backup(tmp);
+    await backupDatabaseTo(tmp);
     const data = fs.readFileSync(tmp);
     const now = new Date();
     const p2 = (n: number) => String(n).padStart(2, "0");

@@ -1,9 +1,7 @@
-import path from "node:path";
-import { desc } from "drizzle-orm";
 import { importFileAction, removeDemoAction } from "@/app/actions";
 import { Flash, PageHeader, Section } from "@/components/ui";
-import { getDb, resolveDbFile, resolveUploadDir, schema } from "@/db/client";
 import { getT } from "@/i18n/server";
+import { dataLocations, recentAuditEvents } from "@/server/data-overview";
 import { hasDemo } from "@/server/demo";
 import { rich } from "@/i18n/rich";
 import { makeFormat } from "@/lib/format";
@@ -19,10 +17,8 @@ export default async function DataPage({ searchParams }: { searchParams: Promise
   const f = makeFormat(locale);
   const strong = (c: React.ReactNode) => <strong className="text-fg">{c}</strong>;
   const mono = (c: React.ReactNode) => <span className="mono">{c}</span>;
-  const dataDir = path.dirname(resolveDbFile());
-  const uploadDir = resolveUploadDir();
-  const uploadsOutside = path.relative(dataDir, uploadDir).startsWith("..") || path.isAbsolute(path.relative(dataDir, uploadDir));
-  const auditTrail =getDb().select().from(schema.auditEvents).orderBy(desc(schema.auditEvents.id)).limit(60).all();
+  const { dataDir, uploadDir, uploadsOutside } = dataLocations();
+  const auditTrail = recentAuditEvents();
   return (
     <>
       <PageHeader eyebrow={t("data.eyebrow")} title={t("nav.data")} sub={t("data.sub")} />
