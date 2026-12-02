@@ -4,22 +4,12 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { TUTTIRIAL, requirementsOf } from "@/data/tuttirial";
 import { localizeTuttirial } from "@/data/tuttirial-i18n";
-import { DataTable } from "@/components/data-table";
 import { Field } from "@/components/field";
 import { Select } from "@/components/select";
 import { EquipmentCards } from "@/components/tuttirial/equipment-cards";
 import { EntryCard } from "@/components/tuttirial/entry-card";
-import { FitBadge } from "@/components/tuttirial/fit";
-import {
-  DEFAULTS,
-  SORT_KEYS,
-  buildHay,
-  filterEntries,
-  range,
-  sortEntries,
-  type Filters,
-  type SortKey,
-} from "@/components/tuttirial/filtering";
+import { ResultsTable } from "@/components/tuttirial/results-table";
+import { DEFAULTS, SORT_KEYS, buildHay, filterEntries, sortEntries, type Filters, type SortKey } from "@/components/tuttirial/filtering";
 import { useLocale, useT } from "@/i18n/client";
 import { rich } from "@/i18n/rich";
 import type { Equipment } from "@/lib/equipment";
@@ -298,68 +288,16 @@ export function TuttirialView({ initialQ, stock, equipment }: { initialQ: string
           <p className="mt-1 text-sm text-muted">{t("tut.empty.hint")}</p>
         </div>
       ) : f.view === "table" ? (
-        <DataTable className="card overflow-x-auto !p-0" tableClassName="min-w-[1100px]">
-          <thead>
-            <tr>
-              <th>{t("tut.col.filament")}</th>
-              <th>{t("tut.col.group")}</th>
-              <th>{t("tut.col.fit")}</th>
-              <th>{t("tut.col.nozzle")}</th>
-              <th>{t("tut.col.bed")}</th>
-              <th>{t("tut.col.chamber")}</th>
-              <th>{t("tut.col.fan")}</th>
-              <th>{t("tut.col.drying")}</th>
-              <th>{t("tut.col.nozzleType")}</th>
-              <th>{t("tut.col.heat")}</th>
-              <th>{t("tut.col.stock")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((e) => (
-              <tr
-                key={e.id}
-                className="cursor-pointer"
-                onClick={() => {
-                  set({ view: "cards", q: e.name });
-                  setOpen(e.id);
-                }}
-              >
-                <td>
-                  <span className="font-medium">{e.name}</span>
-                  <span className="block text-xs text-faint">{e.aliases.slice(0, 2).join(", ")}</span>
-                </td>
-                <td className="text-xs text-muted">{L.sub(e.sub)}</td>
-                <td>{fits.get(e.id)!.fit ? <FitBadge fit={fits.get(e.id)!.fit} /> : <span className="text-faint">—</span>}</td>
-                <td className="tabular-nums">{range(e.nozzle, "°C")}</td>
-                <td className="tabular-nums">{range(e.bed, "°C")}</td>
-                <td className="tabular-nums text-xs">
-                  {e.chamber && e.chamber[1] > 0
-                    ? range([Math.min(e.chamber[0] || e.chamber[1], 999), e.chamber[1]], "°C")
-                    : e.chamberMode === "open"
-                      ? t("tut.chamber.offOpen")
-                      : t("tut.chamber.off")}
-                </td>
-                <td className="tabular-nums">{range(e.fan, "%")}</td>
-                <td className="tabular-nums">{e.dry[2] ? `${e.dry[0]} °C · ${e.dry[1]}–${e.dry[2]} h` : "—"}</td>
-                <td>
-                  {e.hardened ? (
-                    <span className="badge badge-danger">{t("tut.nozzle.hardened")}</span>
-                  ) : (
-                    <span className="text-faint">{t("tut.nozzle.plain")}</span>
-                  )}
-                </td>
-                <td className="text-xs tabular-nums text-muted">{e.hdt}</td>
-                <td>
-                  {stock[e.family] ? (
-                    <span className="badge badge-ok">{t("common.spools", { count: stock[e.family] })}</span>
-                  ) : (
-                    <span className="text-faint">—</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </DataTable>
+        <ResultsTable
+          list={list}
+          L={L}
+          fits={fits}
+          stock={stock}
+          onPick={(e) => {
+            set({ view: "cards", q: e.name });
+            setOpen(e.id);
+          }}
+        />
       ) : (
         <div className="space-y-8">
           {(grouped ? L.groups.filter((g) => list.some((e) => e.group === g.id)) : [null]).map((g) => {
