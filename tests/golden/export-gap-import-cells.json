@@ -1,0 +1,80 @@
+{
+ "reports": {
+  "brand shared, manufacturer new: matches, skipped": {
+   "created": 0,
+   "skipped": 1,
+   "errors": []
+  },
+  "same family, another material name: new": {
+   "created": 1,
+   "skipped": 0,
+   "errors": []
+  },
+  "upper case header": {
+   "created": 0,
+   "skipped": 0,
+   "errors": [
+    "Missing required column: product_name"
+   ]
+  },
+  "apostrophe in the middle": {
+   "created": 1,
+   "skipped": 0,
+   "errors": []
+  },
+  "five faults in a row": {
+   "created": 0,
+   "skipped": 0,
+   "errors": [
+    "Row 2: Invalid input: expected string, received null; Material family: invalid value; Diameter: enter a number"
+   ]
+  },
+  "default locale, no rows": {
+   "created": 0,
+   "skipped": 0,
+   "errors": [
+    "A CSV-ben nincs adatsor"
+   ]
+  },
+  "default locale, no column": {
+   "created": 0,
+   "skipped": 0,
+   "errors": [
+    "Hiányzó kötelező oszlop: product_name"
+   ]
+  },
+  "spaces before the header": {
+   "created": 0,
+   "skipped": 0,
+   "errors": [
+    "Missing required column: product_name"
+   ]
+  }
+ },
+ "profiles": [
+  {
+   "manufacturer": "OldMaker",
+   "brand": "SharedBrand",
+   "productName": "Shared PLA",
+   "materialFamily": "PLA",
+   "materialNameRaw": "PLA+",
+   "description": null
+  },
+  {
+   "manufacturer": "OldMaker",
+   "brand": "SharedBrand",
+   "productName": "Shared PLA",
+   "materialFamily": "PLA",
+   "materialNameRaw": "Silk PLA",
+   "description": null
+  },
+  {
+   "manufacturer": "QCo",
+   "brand": "QBrand",
+   "productName": "Q Mid",
+   "materialFamily": "PLA",
+   "materialNameRaw": null,
+   "description": "a'=b"
+  }
+ ]
+}
