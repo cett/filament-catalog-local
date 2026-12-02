@@ -54,7 +54,7 @@ const HAND_BUILT_ALLOWED = {
     "stays: the sr-only label shape (a documented Field exception); the mobile search box is named by aria-label only",
   "src/components/filament-page/documents.tsx": "stays: named by aria-label only; the select shares a flex row with another control",
   "src/components/purchase-form.tsx": "stays: a filter box named by aria-label only",
-  "src/components/tuttirial-view.tsx": "stays: the sr-only label shape (a documented Field exception)",
+  "src/components/tuttirial/filter-panel.tsx": "stays: the sr-only label shape (a documented Field exception)",
 };
 
 export default defineConfig([
