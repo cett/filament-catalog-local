@@ -1,0 +1,210 @@
+{
+ "first": {
+  "created": 1,
+  "skipped": 0,
+  "spools": 1,
+  "purchases": 1,
+  "errors": []
+ },
+ "state": {
+  "counts": {
+   "audit_events": 2,
+   "documents": 0,
+   "dryer_profiles": 0,
+   "field_provenance": 0,
+   "imports": 0,
+   "material_profiles": 1,
+   "notes": 0,
+   "print_profiles": 0,
+   "printer_profiles": 0,
+   "purchase_items": 1,
+   "purchases": 1,
+   "search_index": 1,
+   "settings": 0,
+   "sources": 0,
+   "spool_events": 1,
+   "spools": 1,
+   "technical_specs": 0
+  },
+  "tables": {
+   "audit_events": [
+    {
+     "id": 1,
+     "entity": "profile",
+     "entity_id": 1,
+     "action": "create",
+     "summary": "Új anyagprofil: ZeroCo Zero A (JSON visszaolvasás)",
+     "at": "<sql-now>"
+    },
+    {
+     "id": 2,
+     "entity": "system",
+     "entity_id": null,
+     "action": "json-import",
+     "summary": "JSON visszaolvasás: 1 profil, 1 vásárlás, 1 tekercs",
+     "at": "<sql-now>"
+    }
+   ],
+   "documents": [],
+   "dryer_profiles": [],
+   "field_provenance": [],
+   "imports": [],
+   "material_profiles": [
+    {
+     "id": 1,
+     "manufacturer": "ZeroCo",
+     "brand": "ZeroBrand",
+     "product_name": "Zero A",
+     "product_type": null,
+     "sku": "Z-A",
+     "material_family": "PLA",
+     "material_name_raw": "PLA",
+     "color_name": "Blue",
+     "color_code": null,
+     "color_hex": null,
+     "color_description": null,
+     "transparency": null,
+     "finish": null,
+     "effect": null,
+     "diameter_mm": 1.75,
+     "diameter_tolerance_mm": null,
+     "net_weight_g": 1000,
+     "gross_weight_g": null,
+     "spool_empty_weight_g": null,
+     "spool_material": null,
+     "spool_dimensions": null,
+     "spool_recyclable": null,
+     "description": null,
+     "features": null,
+     "use_cases": null,
+     "recommended_uses": null,
+     "not_recommended_uses": null,
+     "mechanical_props": null,
+     "thermal_props": null,
+     "chemical_props": null,
+     "uv_outdoor_props": null,
+     "flexibility": null,
+     "shrinkage": null,
+     "impact_resistance": null,
+     "layer_adhesion": null,
+     "surface_quality": null,
+     "nozzle_requirement": null,
+     "abrasive": null,
+     "build_plate": null,
+     "adhesive": null,
+     "enclosure": null,
+     "ventilation_notes": null,
+     "nozzle_temp_min_c": null,
+     "nozzle_temp_max_c": null,
+     "bed_temp_min_c": null,
+     "bed_temp_max_c": null,
+     "chamber_temp_min_c": null,
+     "chamber_temp_max_c": null,
+     "print_speed_min_mms": null,
+     "print_speed_max_mms": null,
+     "flow_ratio": null,
+     "fan_min_pct": null,
+     "fan_max_pct": null,
+     "retract_direct_mm": null,
+     "retract_bowden_mm": null,
+     "retract_speed_mms": null,
+     "max_volumetric_flow_mm3s": null,
+     "layer_height_min_mm": null,
+     "layer_height_max_mm": null,
+     "slicer_notes": null,
+     "drying_temp_c": null,
+     "drying_time_h": null,
+     "storage_notes": null,
+     "compatibility": null,
+     "datasheet_url": null,
+     "tds_url": null,
+     "sds_url": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   ],
+   "notes": [],
+   "print_profiles": [],
+   "printer_profiles": [],
+   "purchase_items": [
+    {
+     "id": 1,
+     "purchase_id": 1,
+     "profile_id": 1,
+     "variant": null,
+     "quantity": 1,
+     "unit_price": 0,
+     "shipping_share": 0,
+     "discount_share": 0,
+     "created_at": "<sql-now>"
+    }
+   ],
+   "purchases": [
+    {
+     "id": 1,
+     "purchased_at": null,
+     "seller": null,
+     "order_reference": null,
+     "currency": "HUF",
+     "shipping_total": 0,
+     "discount_total": 0,
+     "order_total": 0,
+     "source_kind": "manual",
+     "source_reference": null,
+     "import_id": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   ],
+   "search_index": [
+    {
+     "profile_id": 1,
+     "content": "ZeroCo \n ZeroBrand \n Zero A \n Z-A \n PLA \n PLA \n Blue \n 1.75 \n 1000 \n ZERO-1"
+    }
+   ],
+   "settings": [],
+   "sources": [],
+   "spool_events": [
+    {
+     "id": 1,
+     "spool_id": 1,
+     "type": "dried",
+     "at": "2026-01-01",
+     "delta_g": 0,
+     "remaining_g": 0,
+     "is_estimate": 0,
+     "dry_temp_c": 0,
+     "dry_hours": 0,
+     "note": null,
+     "created_at": "<sql-now>"
+    }
+   ],
+   "spools": [
+    {
+     "id": 1,
+     "code": "ZERO-1",
+     "profile_id": 1,
+     "purchase_item_id": 1,
+     "status": "open",
+     "initial_weight_g": 0,
+     "remaining_g": 0,
+     "remaining_origin": "estimate",
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   ],
+   "technical_specs": []
+  }
+ }
+}
