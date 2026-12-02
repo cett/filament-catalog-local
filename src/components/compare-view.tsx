@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useT } from "@/i18n/client";
+import { visibleCompareRows } from "@/lib/compare-rows";
 
 export interface CompareProfile {
   id: number;
@@ -39,22 +40,15 @@ export function CompareView({ all, selected, rows }: { all: CompareProfile[]; se
     return all.filter((p) => q.every((tok) => p.search.includes(tok))).slice(0, 60);
   }, [all, pick]);
 
-  const visible = useMemo(() => {
-    const q = fold(rowQ).split(/\s+/).filter(Boolean);
-    return rows.filter((r) => {
-      if (
-        q.length &&
-        !q.every((tok) =>
-          fold(`${r.label} ${r.key} ${r.unit} ${r.group} ${cols.map((c) => r.values[c.id]?.text ?? "").join(" ")}`).includes(tok),
-        )
-      )
-        return false;
-      const vals = cols.map((c) => r.values[c.id]?.text ?? null);
-      if (hideEmpty && vals.every((v) => v === null)) return false;
-      if (onlyDiff && new Set(vals).size <= 1) return false;
-      return true;
-    });
-  }, [rows, rowQ, onlyDiff, hideEmpty, cols]);
+  const visible = useMemo(
+    () =>
+      visibleCompareRows(
+        rows,
+        cols.map((c) => c.id),
+        { rowQ, onlyDiff, hideEmpty },
+      ),
+    [rows, rowQ, onlyDiff, hideEmpty, cols],
+  );
 
   return (
     <div className="space-y-5">
