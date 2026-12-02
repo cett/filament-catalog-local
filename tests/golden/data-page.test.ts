@@ -15,7 +15,7 @@
 // for the last cell.
 //
 // Coverage (v8, the three R6 pins together, over src/app/data/page.tsx): every branch of the render is reached; the only code not
-// reached is `generateMetadata` (lines 9-12, a separate export of the page, not part of a render).
+// reached is the `generateMetadata` export (a separate export of the page, not part of a render).
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, it, vi } from "vitest";
 import DataPage from "@/app/data/page";

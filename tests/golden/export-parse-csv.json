@@ -1,0 +1,187 @@
+{
+ "empty file": [],
+ "only a newline": [],
+ "bom and one row": [
+  [
+   "a",
+   "b"
+  ],
+  [
+   "1",
+   "2"
+  ]
+ ],
+ "crlf lines": [
+  [
+   "a",
+   "b"
+  ],
+  [
+   "1",
+   "2"
+  ],
+  [
+   "3",
+   "4"
+  ]
+ ],
+ "lone cr as a line end": [
+  [
+   "a",
+   "b"
+  ],
+  [
+   "1",
+   "2"
+  ]
+ ],
+ "trailing newline adds no row": [
+  [
+   "a",
+   "b"
+  ],
+  [
+   "1",
+   "2"
+  ]
+ ],
+ "no trailing newline": [
+  [
+   "a",
+   "b"
+  ],
+  [
+   "1",
+   "2"
+  ]
+ ],
+ "quoted newline and comma": [
+  [
+   "a",
+   "b"
+  ],
+  [
+   "x\ny, z",
+   "2"
+  ]
+ ],
+ "doubled quote": [
+  [
+   "a",
+   "b"
+  ],
+  [
+   "say \"hi\"",
+   "2"
+  ]
+ ],
+ "quote closing at the end": [
+  [
+   "a",
+   "b"
+  ],
+  [
+   "x"
+  ]
+ ],
+ "semicolon separator": [
+  [
+   "a",
+   "b",
+   "c"
+  ],
+  [
+   "1",
+   "2",
+   "3"
+  ]
+ ],
+ "more semicolons than commas": [
+  [
+   "a",
+   "b,c",
+   "d"
+  ],
+  [
+   "1",
+   "2,3",
+   "4"
+  ]
+ ],
+ "equal counts pick the comma": [
+  [
+   "a;b",
+   "c"
+  ],
+  [
+   "1;2",
+   "3"
+  ]
+ ],
+ "comma in a semicolon file stays in the cell": [
+  [
+   "a",
+   "b"
+  ],
+  [
+   "1,5",
+   "2"
+  ]
+ ],
+ "blank lines are skipped": [
+  [
+   "a",
+   "b"
+  ],
+  [
+   "1",
+   "2"
+  ],
+  [
+   "3",
+   "4"
+  ]
+ ],
+ "a row of only empty cells is skipped": [
+  [
+   "a",
+   "b"
+  ],
+  [
+   "1",
+   "2"
+  ]
+ ],
+ "an empty cell between values is kept": [
+  [
+   "a",
+   "b",
+   "c"
+  ],
+  [
+   "1",
+   "",
+   "3"
+  ]
+ ],
+ "last row without cells after a separator": [
+  [
+   "a",
+   "b"
+  ],
+  [
+   "1",
+   ""
+  ]
+ ],
+ "unterminated quote runs to the end": [
+  [
+   "a",
+   "b"
+  ],
+  [
+   "x,y\n1"
+  ]
+ ],
+ "bom only": []
+}

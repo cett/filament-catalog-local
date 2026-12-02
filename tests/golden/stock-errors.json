@@ -1,0 +1,348 @@
+{
+ "spool remaining text": {
+  "thrown": "ZodError",
+  "hu": [
+   "Maradék (g): számot adj meg"
+  ],
+  "en": [
+   "Remaining (g): enter a number"
+  ]
+ },
+ "spool remaining below 0": {
+  "thrown": "ZodError",
+  "hu": [
+   "Maradék (g): legalább 0"
+  ],
+  "en": [
+   "Remaining (g): at least 0"
+  ]
+ },
+ "spool remaining above 20000": {
+  "thrown": "ZodError",
+  "hu": [
+   "Maradék (g): legfeljebb 20000"
+  ],
+  "en": [
+   "Remaining (g): at most 20000"
+  ]
+ },
+ "spool initial weight below 0 (no label)": {
+  "thrown": "ZodError",
+  "hu": [
+   "Too small: expected number to be >=0"
+  ],
+  "en": [
+   "Too small: expected number to be >=0"
+  ]
+ },
+ "spool status unknown": {
+  "thrown": "ZodError",
+  "hu": [
+   "Invalid option: expected one of \"sealed\"|\"open\"|\"empty\"|\"discarded\""
+  ],
+  "en": [
+   "Invalid option: expected one of \"sealed\"|\"open\"|\"empty\"|\"discarded\""
+  ]
+ },
+ "spool origin unknown": {
+  "thrown": "ZodError",
+  "hu": [
+   "Invalid option: expected one of \"measured\"|\"estimate\""
+  ],
+  "en": [
+   "Invalid option: expected one of \"measured\"|\"estimate\""
+  ]
+ },
+ "spool date invalid": {
+  "thrown": "ZodError",
+  "hu": [
+   "Érvénytelen dátum"
+  ],
+  "en": [
+   "Invalid date"
+  ]
+ },
+ "spool location too long": {
+  "thrown": "ZodError",
+  "hu": [
+   "Too big: expected string to have <=200 characters"
+  ],
+  "en": [
+   "Too big: expected string to have <=200 characters"
+  ]
+ },
+ "event remaining below 0": {
+  "thrown": "ZodError",
+  "hu": [
+   "Mért maradék (g): legalább 0"
+  ],
+  "en": [
+   "Measured remaining (g): at least 0"
+  ]
+ },
+ "event remaining text": {
+  "thrown": "ZodError",
+  "hu": [
+   "Mért maradék (g): számot adj meg"
+  ],
+  "en": [
+   "Measured remaining (g): enter a number"
+  ]
+ },
+ "event used above 20000": {
+  "thrown": "ZodError",
+  "hu": [
+   "Felhasznált (g): legfeljebb 20000"
+  ],
+  "en": [
+   "Used (g): at most 20000"
+  ]
+ },
+ "event used below 0": {
+  "thrown": "ZodError",
+  "hu": [
+   "Felhasznált (g): legalább 0"
+  ],
+  "en": [
+   "Used (g): at least 0"
+  ]
+ },
+ "event measure without remaining": {
+  "thrown": "ZodError",
+  "hu": [
+   "Méréshez add meg a maradék tömeget"
+  ],
+  "en": [
+   "For a measurement, enter the remaining weight"
+  ]
+ },
+ "event print_use without used": {
+  "thrown": "ZodError",
+  "hu": [
+   "Add meg a felhasznált mennyiséget"
+  ],
+  "en": [
+   "Enter the amount used"
+  ]
+ },
+ "event status without newStatus": {
+  "thrown": "ZodError",
+  "hu": [
+   "Válassz új állapotot"
+  ],
+  "en": [
+   "Choose a new status"
+  ]
+ },
+ "event dry temperature below 20": {
+  "thrown": "ZodError",
+  "hu": [
+   "Too small: expected number to be >=20"
+  ],
+  "en": [
+   "Too small: expected number to be >=20"
+  ]
+ },
+ "event dry hours above 96": {
+  "thrown": "ZodError",
+  "hu": [
+   "Too big: expected number to be <=96"
+  ],
+  "en": [
+   "Too big: expected number to be <=96"
+  ]
+ },
+ "event type unknown": {
+  "thrown": "ZodError",
+  "hu": [
+   "Invalid option: expected one of \"measure\"|\"dry\"|\"print_use\"|\"status\"|\"note\""
+  ],
+  "en": [
+   "Invalid option: expected one of \"measure\"|\"dry\"|\"print_use\"|\"status\"|\"note\""
+  ]
+ },
+ "event date too short": {
+  "thrown": "ZodError",
+  "hu": [
+   "Too small: expected string to have >=8 characters"
+  ],
+  "en": [
+   "Too small: expected string to have >=8 characters"
+  ]
+ },
+ "event date invalid": {
+  "thrown": "ZodError",
+  "hu": [
+   "Érvénytelen dátum"
+  ],
+  "en": [
+   "Invalid date"
+  ]
+ },
+ "event note too long": {
+  "thrown": "ZodError",
+  "hu": [
+   "Too big: expected string to have <=2000 characters"
+  ],
+  "en": [
+   "Too big: expected string to have <=2000 characters"
+  ]
+ },
+ "event for an unknown spool": {
+  "thrown": "AppError",
+  "hu": [
+   "A tekercs nem található"
+  ],
+  "en": [
+   "Spool not found"
+  ]
+ },
+ "updateSpool of an unknown spool": {
+  "thrown": "AppError",
+  "hu": [
+   "A tekercs nem található"
+  ],
+  "en": [
+   "Spool not found"
+  ]
+ },
+ "updateSpool with a bad remaining": {
+  "thrown": "ZodError",
+  "hu": [
+   "Maradék (g): legalább 0"
+  ],
+  "en": [
+   "Remaining (g): at least 0"
+  ]
+ },
+ "purchase without items": {
+  "thrown": "ZodError",
+  "hu": [
+   "Legalább egy tétel kell"
+  ],
+  "en": [
+   "At least one item is required"
+  ]
+ },
+ "purchase with 101 items": {
+  "thrown": "ZodError",
+  "hu": [
+   "Too big: expected array to have <=100 items"
+  ],
+  "en": [
+   "Too big: expected array to have <=100 items"
+  ]
+ },
+ "purchase currency not 3 letters": {
+  "thrown": "ZodError",
+  "hu": [
+   "3 betűs pénznemkód kell (pl. HUF)"
+  ],
+  "en": [
+   "A 3-letter currency code is required (e.g. HUF)"
+  ]
+ },
+ "purchase date invalid": {
+  "thrown": "ZodError",
+  "hu": [
+   "Érvénytelen dátum"
+  ],
+  "en": [
+   "Invalid date"
+  ]
+ },
+ "purchase source kind unknown": {
+  "thrown": "ZodError",
+  "hu": [
+   "Invalid option: expected one of \"manual\"|\"purchase_email\"|\"web\""
+  ],
+  "en": [
+   "Invalid option: expected one of \"manual\"|\"purchase_email\"|\"web\""
+  ]
+ },
+ "purchase shipping below 0": {
+  "thrown": "ZodError",
+  "hu": [
+   "Too small: expected number to be >=0"
+  ],
+  "en": [
+   "Too small: expected number to be >=0"
+  ]
+ },
+ "purchase seller too long": {
+  "thrown": "ZodError",
+  "hu": [
+   "Too big: expected string to have <=200 characters"
+  ],
+  "en": [
+   "Too big: expected string to have <=200 characters"
+  ]
+ },
+ "item quantity 0": {
+  "thrown": "ZodError",
+  "hu": [
+   "Too small: expected number to be >=1"
+  ],
+  "en": [
+   "Too small: expected number to be >=1"
+  ]
+ },
+ "item quantity 201": {
+  "thrown": "ZodError",
+  "hu": [
+   "Too big: expected number to be <=200"
+  ],
+  "en": [
+   "Too big: expected number to be <=200"
+  ]
+ },
+ "item quantity fraction": {
+  "thrown": "ZodError",
+  "hu": [
+   "Invalid input: expected int, received number"
+  ],
+  "en": [
+   "Invalid input: expected int, received number"
+  ]
+ },
+ "item quantity 0 given as text": {
+  "thrown": "ZodError",
+  "hu": [
+   "Too small: expected number to be >=1"
+  ],
+  "en": [
+   "Too small: expected number to be >=1"
+  ]
+ },
+ "item unit price below 0": {
+  "thrown": "ZodError",
+  "hu": [
+   "Too small: expected number to be >=0"
+  ],
+  "en": [
+   "Too small: expected number to be >=0"
+  ]
+ },
+ "item profile id 0": {
+  "thrown": "ZodError",
+  "hu": [
+   "Too small: expected number to be >0"
+  ],
+  "en": [
+   "Too small: expected number to be >0"
+  ]
+ },
+ "item with an unknown profile": {
+  "thrown": "AppError",
+  "hu": [
+   "Ismeretlen anyagprofil: 424242"
+  ],
+  "en": [
+   "Unknown material profile: 424242"
+  ]
+ },
+ "rolled back: purchases before and after": {
+  "before": 2,
+  "after": 2
+ }
+}

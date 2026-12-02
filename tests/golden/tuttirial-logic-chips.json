@@ -1,0 +1,47 @@
+{
+ "basic": {
+  "all": "pla petg pctg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf",
+  "offered": [
+   "Basic materials",
+   "Mechanically reinforced and industrial PLA variants",
+   "Aesthetic and surface-effect variants",
+   "Special additive and effect PLAs",
+   "PETG variants"
+  ],
+  "bySub": {
+   "Alap anyagok": "pla petg pctg",
+   "Mechanikailag erősített és ipari PLA-változatok": "pla-plus hs-pla pla-cf ht-pla",
+   "Esztétikai és felületi hatású változatok": "silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla",
+   "Speciális adalékos és effekt PLA-k": "wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla",
+   "PETG-változatok": "petg-hf petg-cf"
+  }
+ },
+ "engineering": {
+  "all": "abs asa abs-gf pc-abs hips asa-aero pa6 pa12 pa-cf pa-gf ppa-cf pc pc-cf pet-cf pp pps-cf peek",
+  "offered": [
+   "Styrene-based engineering materials",
+   "Polyamides (nylon)",
+   "Polycarbonate, polyester and polyolefin",
+   "High-end (high-performance) materials"
+  ],
+  "bySub": {
+   "Sztirol alapú műszaki anyagok": "abs asa abs-gf pc-abs hips asa-aero",
+   "Poliamidok (nylon)": "pa6 pa12 pa-cf pa-gf ppa-cf",
+   "Polikarbonát, poliészter és poliolefin": "pc pc-cf pet-cf pp",
+   "Csúcskategóriás (high-performance) anyagok": "pps-cf peek"
+  }
+ },
+ "flexible": {
+  "all": "tpu-95a tpu-soft tpu-hf tpe-peba pva bvoh breakaway pvb esd cleaning",
+  "offered": [
+   "Flexible filaments",
+   "Support materials",
+   "Special-purpose materials"
+  ],
+  "bySub": {
+   "Rugalmas filamentek": "tpu-95a tpu-soft tpu-hf tpe-peba",
+   "Támaszanyagok": "pva bvoh breakaway",
+   "Különleges célanyagok": "pvb esd cleaning"
+  }
+ }
+}

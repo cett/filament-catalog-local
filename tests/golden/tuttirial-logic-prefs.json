@@ -1,0 +1,66 @@
+{
+ "first visit writes": "{\"view\":\"cards\",\"sort\":\"group\"}",
+ "after a sort": "{\"view\":\"cards\",\"sort\":\"strength\"}",
+ "after the table view": "{\"view\":\"table\",\"sort\":\"strength\"}",
+ "after back to group": "{\"view\":\"table\",\"sort\":\"group\"}",
+ "restored": {
+  "valid table and sort": {
+   "sort": "heat",
+   "cards": false,
+   "written": "{\"view\":\"table\",\"sort\":\"heat\"}"
+  },
+  "valid cards and sort": {
+   "sort": "flex",
+   "cards": true,
+   "written": "{\"view\":\"cards\",\"sort\":\"flex\"}"
+  },
+  "an unknown view": {
+   "sort": "dry",
+   "cards": true,
+   "written": "{\"view\":\"cards\",\"sort\":\"dry\"}"
+  },
+  "an unknown sort": {
+   "sort": "group",
+   "cards": false,
+   "written": "{\"view\":\"table\",\"sort\":\"group\"}"
+  },
+  "a sort that is an inherited property name": {
+   "sort": "group",
+   "cards": true,
+   "written": "{\"view\":\"cards\",\"sort\":\"group\"}"
+  },
+  "no sort": {
+   "sort": "group",
+   "cards": false,
+   "written": "{\"view\":\"table\",\"sort\":\"group\"}"
+  },
+  "an empty sort": {
+   "sort": "group",
+   "cards": false,
+   "written": "{\"view\":\"table\",\"sort\":\"group\"}"
+  },
+  "not JSON": {
+   "sort": "group",
+   "cards": true,
+   "written": "{\"view\":\"cards\",\"sort\":\"group\"}"
+  },
+  "an array": {
+   "sort": "group",
+   "cards": true,
+   "written": "{\"view\":\"cards\",\"sort\":\"group\"}"
+  },
+  "a number": {
+   "sort": "group",
+   "cards": true,
+   "written": "{\"view\":\"cards\",\"sort\":\"group\"}"
+  }
+ },
+ "read blocked": {
+  "sort": "ease",
+  "shown": 48
+ },
+ "write blocked": {
+  "sort": "ease",
+  "shown": 48
+ }
+}

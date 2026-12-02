@@ -8,7 +8,7 @@ import type { CatalogFilters, catalogFacets } from "@/server/catalog";
 
 type Facets = ReturnType<typeof catalogFacets>;
 
-/** A rendezési módok értékei; a címke: catalog.sort.<érték> (az alapértelmezett: catalog.sort.default). */
+/** The sort values; the label is catalog.sort.<value> (the default: catalog.sort.default). */
 const SORTS = ["", "relevance", "updated", "name", "material", "color", "stock_desc", "stock_asc", "purchased", "nozzle"] as const;
 
 /**

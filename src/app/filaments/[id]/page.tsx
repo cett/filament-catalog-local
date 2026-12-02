@@ -86,7 +86,6 @@ export default async function FilamentPage({ params, searchParams }: { params: P
 
           <FilamentSpecs specs={specs} sourceById={sourceById} t={t} fm={fm} />
 
-          {/* ---- nyomtatási profilok ---- */}
           <FilamentPrintProfiles printProfiles={printProfiles} profileId={p.id} hidden={hidden} t={t} />
 
           <FilamentPurchases purchases={purchases} items={items} t={t} fm={fm} />

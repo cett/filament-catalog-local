@@ -1,0 +1,170 @@
+{
+ "nothing known": {
+  "unitPrice": null,
+  "shippingPerSpool": null,
+  "discountPerSpool": null,
+  "effective": null,
+  "computed": false,
+  "currency": "HUF"
+ },
+ "unit price only": {
+  "unitPrice": 10,
+  "shippingPerSpool": null,
+  "discountPerSpool": null,
+  "effective": 10,
+  "computed": false,
+  "currency": "HUF"
+ },
+ "unit price 0 is a known price": {
+  "unitPrice": 0,
+  "shippingPerSpool": null,
+  "discountPerSpool": null,
+  "effective": 0,
+  "computed": false,
+  "currency": "HUF"
+ },
+ "ship null, no shippingTotal": {
+  "unitPrice": 10,
+  "shippingPerSpool": null,
+  "discountPerSpool": null,
+  "effective": 10,
+  "computed": false,
+  "currency": "HUF"
+ },
+ "ship computed from the total over the quantity": {
+  "unitPrice": 10,
+  "shippingPerSpool": 10,
+  "discountPerSpool": null,
+  "effective": 20,
+  "computed": true,
+  "currency": "HUF"
+ },
+ "ship computed, total 0": {
+  "unitPrice": 10,
+  "shippingPerSpool": 0,
+  "discountPerSpool": null,
+  "effective": 10,
+  "computed": true,
+  "currency": "HUF"
+ },
+ "ship null with total quantity 0": {
+  "unitPrice": 10,
+  "shippingPerSpool": null,
+  "discountPerSpool": null,
+  "effective": 10,
+  "computed": false,
+  "currency": "HUF"
+ },
+ "ship given 0 is not overridden by the total": {
+  "unitPrice": 10,
+  "shippingPerSpool": 0,
+  "discountPerSpool": null,
+  "effective": 10,
+  "computed": false,
+  "currency": "HUF"
+ },
+ "ship given": {
+  "unitPrice": 10,
+  "shippingPerSpool": 4,
+  "discountPerSpool": null,
+  "effective": 14,
+  "computed": false,
+  "currency": "HUF"
+ },
+ "discount computed from the unit price share": {
+  "unitPrice": 10,
+  "shippingPerSpool": null,
+  "discountPerSpool": 1.2,
+  "effective": 8.8,
+  "computed": true,
+  "currency": "HUF"
+ },
+ "discount given 0 is not overridden": {
+  "unitPrice": 10,
+  "shippingPerSpool": null,
+  "discountPerSpool": 0,
+  "effective": 10,
+  "computed": false,
+  "currency": "HUF"
+ },
+ "discount computed when another item has a unit price of 0": {
+  "unitPrice": 10,
+  "shippingPerSpool": null,
+  "discountPerSpool": 6,
+  "effective": 4,
+  "computed": true,
+  "currency": "HUF"
+ },
+ "discount not computed when one item has no unit price": {
+  "unitPrice": 10,
+  "shippingPerSpool": null,
+  "discountPerSpool": null,
+  "effective": 10,
+  "computed": false,
+  "currency": "HUF"
+ },
+ "discount not computed when the item itself has no unit price": {
+  "unitPrice": null,
+  "shippingPerSpool": null,
+  "discountPerSpool": null,
+  "effective": null,
+  "computed": false,
+  "currency": "HUF"
+ },
+ "discount not computed when the order value is 0": {
+  "unitPrice": 0,
+  "shippingPerSpool": null,
+  "discountPerSpool": null,
+  "effective": 0,
+  "computed": false,
+  "currency": "HUF"
+ },
+ "discount total 0 computes a discount of 0": {
+  "unitPrice": 10,
+  "shippingPerSpool": null,
+  "discountPerSpool": 0,
+  "effective": 10,
+  "computed": true,
+  "currency": "HUF"
+ },
+ "discount total null": {
+  "unitPrice": 10,
+  "shippingPerSpool": null,
+  "discountPerSpool": null,
+  "effective": 10,
+  "computed": false,
+  "currency": "HUF"
+ },
+ "both computed": {
+  "unitPrice": 10,
+  "shippingPerSpool": 5,
+  "discountPerSpool": 2,
+  "effective": 13,
+  "computed": true,
+  "currency": "EUR"
+ },
+ "computed but the unit price is unknown: effective null, computed false": {
+  "unitPrice": null,
+  "shippingPerSpool": 5,
+  "discountPerSpool": null,
+  "effective": null,
+  "computed": false,
+  "currency": "HUF"
+ },
+ "given shares only: computed false": {
+  "unitPrice": 10,
+  "shippingPerSpool": 2,
+  "discountPerSpool": 1,
+  "effective": 11,
+  "computed": false,
+  "currency": "HUF"
+ },
+ "only the discount computed": {
+  "unitPrice": 10,
+  "shippingPerSpool": 2,
+  "discountPerSpool": 4,
+  "effective": 8,
+  "computed": true,
+  "currency": "HUF"
+ }
+}
