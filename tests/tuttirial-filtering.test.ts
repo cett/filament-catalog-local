@@ -110,6 +110,40 @@ describe("buildHay", () => {
   });
 });
 
+describe("buildHay: the list fields are joined with a space", () => {
+  // An entry with two values in every list field: a word that spans the end of the first value and the start of the second must not
+  // be in the search text, the two values side by side with a space must.
+  const L = {
+    ...localizeTuttirial("en"),
+    entries: [
+      entry("h1", {
+        aliases: ["alpha", "beta"],
+        uses: ["use1", "use2"],
+        props: ["prop1", "prop2"],
+        cons: ["con1", "con2"],
+        tags: ["tagx", "tagy"],
+      }),
+    ],
+  };
+  const text = buildHay(L).get("h1")!;
+  const count = (needle: string) => text.split(needle).length - 1;
+  it("the aliases, the uses, the props and the cons", () => {
+    for (const [a, b] of [
+      ["alpha", "beta"],
+      ["use1", "use2"],
+      ["prop1", "prop2"],
+      ["con1", "con2"],
+    ]) {
+      expect(count(`${a} ${b}`), `${a} ${b}`).toBe(1);
+      expect(text, `${a}${b}`).not.toContain(`${a}${b}`);
+    }
+  });
+  it("the tags, in both the Hungarian and the localized spelling", () => {
+    expect(count("tagx tagy")).toBe(2);
+    expect(text).not.toContain("tagxtagy");
+  });
+});
+
 describe("filterEntries", () => {
   const a = entry("alpha", { group: "basic", sub: "sub-a", aliases: ["Árvíztűrő"], tags: ["t1", "t2"] });
   const b = entry("beta", { group: "engineering", sub: "sub-b", hardened: true, chamberMode: "required", tags: ["t1"] });

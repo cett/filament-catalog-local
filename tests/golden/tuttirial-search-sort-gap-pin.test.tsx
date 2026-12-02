@@ -22,6 +22,9 @@ const NONE: Equipment = { printer: null, dryer: null };
 // The two entries the cells rewrite: cached objects of the "en" locale, restored after every cell.
 const [first, second] = localizeTuttirial("en").entries;
 const saved = [{ ...first }, { ...second }];
+// The same two entries of the "hu" locale (its own cached objects), for the cell that shows the view in Hungarian.
+const [huFirst, huSecond] = localizeTuttirial("hu").entries;
+const huSaved = [{ ...huFirst }, { ...huSecond }];
 
 const headings = () => screen.queryAllByRole("heading", { level: 4 }).map((h) => h.textContent);
 
@@ -31,6 +34,8 @@ beforeEach(() => {
 afterEach(() => {
   Object.assign(first, saved[0]);
   Object.assign(second, saved[1]);
+  Object.assign(huFirst, huSaved[0]);
+  Object.assign(huSecond, huSaved[1]);
 });
 
 describe("tuttirial name sort: the locale of the view", () => {
@@ -42,6 +47,14 @@ describe("tuttirial name sort: the locale of the view", () => {
     const sort = screen.getAllByRole("combobox")[0];
     fireEvent.change(sort, { target: { value: "name" } });
     expect(headings()).toEqual(["Zzgap csa", "Zzgap cz"]);
+  });
+  it("sorts the same names in the Hungarian order in the Hungarian view", () => {
+    Object.assign(huFirst, { name: "Zzgap cz" });
+    Object.assign(huSecond, { name: "Zzgap csa" });
+    renderLocalized(<TuttirialView initialQ="zzgap" stock={{}} equipment={NONE} />, "hu");
+    const sort = screen.getAllByRole("combobox")[0];
+    fireEvent.change(sort, { target: { value: "name" } });
+    expect(headings()).toEqual(["Zzgap cz", "Zzgap csa"]);
   });
 });
 
