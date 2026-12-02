@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import {
   addNoteAction,
   addSourceAction,
-  addSpoolAction,
   addSpoolEventAction,
   deleteDocumentAction,
   deleteNoteAction,
@@ -11,8 +10,6 @@ import {
   deleteProfileAction,
   deleteSourceAction,
   deleteSpoolAction,
-  savePrintProfileAction,
-  updateSpoolAction,
   uploadAction,
 } from "@/app/actions";
 import { Gauge, familyColor } from "@/components/charts";
@@ -34,13 +31,14 @@ import {
 } from "@/lib/fields";
 import { rich } from "@/i18n/rich";
 import { makeFormat, todayIso } from "@/lib/format";
+import { PrintProfileForm } from "@/components/filament-page/print-profile-form";
+import { SpoolForm } from "@/components/filament-page/spool-form";
 import { UsedForm } from "@/components/used-form";
 import { spoolStock } from "@/server/catalog";
 import { getProfileFull } from "@/server/profiles";
 import { spoolCost } from "@/server/stock";
 
 type SP = Promise<{ ok?: string; err?: string }>;
-type PrintProfileRow = typeof import("@/db/schema").printProfiles.$inferSelect;
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -892,155 +890,5 @@ export default async function FilamentPage({ params, searchParams }: { params: P
         </div>
       </div>
     </>
-  );
-}
-
-async function SpoolForm({
-  s,
-  profileId,
-  defaultWeight,
-}: {
-  s?: import("@/db/schema").Spool;
-  profileId: number;
-  defaultWeight?: number | null;
-}) {
-  const { t } = await getT();
-  return (
-    <form action={s ? updateSpoolAction : addSpoolAction} className="mt-3 grid gap-2 sm:grid-cols-4">
-      <input type="hidden" name="profileId" value={profileId} />
-      {s && <input type="hidden" name="spoolId" value={s.id} />}
-      <label>
-        <span className="label">{t("spool.form.status")}</span>
-        <select name="status" defaultValue={s?.status ?? "sealed"} className="input">
-          {SPOOL_STATUSES.map((x) => (
-            <option key={x} value={x}>
-              {t(spoolStatusKey(x))}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        <span className="label">{t("spool.form.initialWeight")}</span>
-        <input name="initialWeightG" inputMode="decimal" defaultValue={s?.initialWeightG ?? defaultWeight ?? ""} className="input" />
-      </label>
-      <label>
-        <span className="label">{t("spool.form.remaining")}</span>
-        <input
-          name="remainingG"
-          inputMode="decimal"
-          defaultValue={s?.remainingG ?? ""}
-          className="input"
-          placeholder={t("spool.form.remainingPlaceholder")}
-        />
-      </label>
-      <label>
-        <span className="label">{t("spool.form.remainingBasis")}</span>
-        <select name="remainingOrigin" defaultValue={s?.remainingOrigin ?? ""} className="input">
-          <option value="">—</option>
-          <option value="measured">{t("spool.form.measured")}</option>
-          <option value="estimate">{t("common.estimate")}</option>
-        </select>
-      </label>
-      <label>
-        <span className="label">{t("spool.form.receivedAt")}</span>
-        <input type="date" name="receivedAt" defaultValue={s?.receivedAt?.slice(0, 10) ?? ""} className="input" />
-      </label>
-      <label>
-        <span className="label">{t("spool.form.openedAt")}</span>
-        <input type="date" name="openedAt" defaultValue={s?.openedAt?.slice(0, 10) ?? ""} className="input" />
-      </label>
-      <label>
-        <span className="label">{t("spool.location")}</span>
-        <input name="location" defaultValue={s?.location ?? ""} className="input" placeholder={t("spool.locationPlaceholder")} />
-      </label>
-      <label>
-        <span className="label">{t("spool.form.storage")}</span>
-        <input
-          name="storageMethod"
-          defaultValue={s?.storageMethod ?? ""}
-          className="input"
-          placeholder={t("spool.form.storagePlaceholder")}
-        />
-      </label>
-      <label className="sm:col-span-2">
-        <span className="label">{t("spool.moisture")}</span>
-        <input name="moistureState" defaultValue={s?.moistureState ?? ""} className="input" />
-      </label>
-      <label className="sm:col-span-2">
-        <span className="label">{t("common.note")}</span>
-        <input name="notes" defaultValue={s?.notes ?? ""} className="input" />
-      </label>
-      <div className="sm:col-span-4">
-        <button className="btn btn-primary btn-sm">{s ? t("spool.form.save") : t("spool.form.add")}</button>
-      </div>
-    </form>
-  );
-}
-
-async function PrintProfileForm({ profileId, pp }: { profileId: number; pp?: PrintProfileRow }) {
-  const { t } = await getT();
-  return (
-    <form action={savePrintProfileAction} className="mt-3 grid gap-2 sm:grid-cols-2">
-      <input type="hidden" name="profileId" value={profileId} />
-      {pp && <input type="hidden" name="printProfileId" value={pp.id} />}
-      <label className="sm:col-span-2">
-        <span className="label">{t("filament.ppForm.name")}</span>
-        <input name="name" required defaultValue={pp?.name ?? ""} className="input" placeholder={t("filament.ppForm.namePlaceholder")} />
-      </label>
-      <label>
-        <span className="label">{t("filament.ppForm.slicer")}</span>
-        <input name="slicer" defaultValue={pp?.slicer ?? "Orca Slicer"} className="input" />
-      </label>
-      <label>
-        <span className="label">{t("filament.ppForm.printer")}</span>
-        <input name="printer" defaultValue={pp?.printer ?? ""} className="input" />
-      </label>
-      <label>
-        <span className="label">{t("filament.ppForm.nozzleDia")}</span>
-        <input name="nozzleDiameterMm" inputMode="decimal" defaultValue={pp?.nozzleDiameterMm ?? "0.4"} className="input" />
-      </label>
-      <label>
-        <span className="label">{t("filament.ppForm.nozzleMaterial")}</span>
-        <input name="nozzleMaterial" defaultValue={pp?.nozzleMaterial ?? ""} className="input" />
-      </label>
-      <label>
-        <span className="label">{t("filament.ppForm.version")}</span>
-        <input name="version" defaultValue={pp?.version ?? ""} className="input" />
-      </label>
-      <label>
-        <span className="label">{t("specs.col.origin")}</span>
-        <select name="origin" defaultValue={pp?.origin ?? "own"} className="input">
-          {ORIGINS.map((o) => (
-            <option key={o} value={o}>
-              {t(originKey(o))}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="sm:col-span-2">
-        <span className="label">
-          {t("filament.ppForm.values")} <span className="font-normal text-faint">{t("filament.ppForm.valuesHint")}</span>
-        </span>
-        <textarea
-          name="settings"
-          rows={6}
-          className="input mono"
-          defaultValue={
-            pp
-              ? Object.entries(pp.settings)
-                  .map(([k, v]) => `${k}: ${v}`)
-                  .join("\n")
-              : "nozzle_temp_c: \nbed_temp_c: \nchamber_temp_c: \nfan_pct: \nflow_ratio: \npressure_advance: "
-          }
-        />
-      </label>
-      <label className="sm:col-span-2">
-        <span className="label">{t("common.note")}</span>
-        <textarea name="notes" rows={2} className="input" defaultValue={pp?.notes ?? ""} />
-      </label>
-      <div className="sm:col-span-2">
-        <button className="btn btn-primary btn-sm">{t("filament.ppForm.save")}</button>
-      </div>
-    </form>
   );
 }
