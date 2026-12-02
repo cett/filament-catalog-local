@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { AppError, appMsg, translateError } from "@/i18n/errors";
+import { appMsg, translateError } from "@/i18n/errors";
 import { getT } from "@/i18n/server";
 import { FIELDS, ORIGINS, type Origin } from "@/lib/fields";
 import { loadDemo, removeDemo } from "@/server/demo";
@@ -25,18 +25,13 @@ import {
   type ProvenanceMap,
   type SpecInput,
 } from "@/server/profiles";
+import { formPositiveInt, formString } from "@/server/form-data";
 import { addSpool, addSpoolEvent, createPurchase, deletePurchase, deleteSpool, updateSpool } from "@/server/stock";
 import { deleteDocument, saveUpload, type DocKind } from "@/server/uploads";
 
-const str = (fd: FormData, k: string) => {
-  const v = fd.get(k);
-  return typeof v === "string" ? v : "";
-};
-const int = (fd: FormData, k: string) => {
-  const n = Number(str(fd, k));
-  if (!Number.isInteger(n) || n <= 0) throw new AppError("error.invalidId");
-  return n;
-};
+// the readers of the form data live in server/form-data.ts; the short names keep the actions below readable
+const str = formString;
+const int = formPositiveInt;
 /** A HATÁR: az elkapott hibát itt fordítjuk a felhasználó nyelvére (AppError, Zod appMsg). */
 const zmsg = async (e: unknown) => translateError(e, (await getT()).t);
 const back = (path: string, kind: "ok" | "err", msg: string, hash = ""): never =>

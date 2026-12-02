@@ -52,6 +52,14 @@ describe("the purchase form: the order header", () => {
     expect(container.textContent).not.toContain("2,800");
   });
 
+  it("a price, shipping and discount typed with the decimal comma are read as numbers", () => {
+    const { container } = renderLocalized(<PurchaseForm profiles={PROFILES} today="2026-12-01" />, "en");
+    fireEvent.change(screen.getByLabelText(t("purchase.form.unitPrice")), { target: { value: "1,5" } });
+    fireEvent.change(container.querySelector('input[type="number"][max="200"]')!, { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText(t("purchase.form.shipping")), { target: { value: "0,5" } });
+    expect(container.textContent).toContain("calculated total: 3.5 HUF");
+  });
+
   it("an item without a price leaves the total unknown, shipping and discount do not change that", () => {
     const { container } = renderLocalized(<PurchaseForm profiles={PROFILES} today="2026-12-01" />, "en");
     fireEvent.change(screen.getByLabelText(t("purchase.form.shipping")), { target: { value: "300" } });

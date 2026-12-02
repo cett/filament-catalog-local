@@ -5,11 +5,10 @@ import { tk } from "@/i18n/core";
 import { AppError, appMsg } from "@/i18n/errors";
 import { FIELDS, FIELD_BY_KEY, ORIGINS, fieldLabelKey, type FieldDef, type Origin, type ProfileFieldKey } from "@/lib/fields";
 import { isHttpUrl } from "@/lib/normalize";
+import { decimal, emptyToNull } from "@/lib/parse";
 import { audit } from "./audit";
 import { reindexProfile, removeFromIndex } from "./search";
 import { storedT } from "./settings";
-
-const emptyToNull = (v: unknown) => (v === undefined || v === null || (typeof v === "string" && v.trim() === "") ? null : v);
 
 export function fieldSchema(f: FieldDef): z.ZodType {
   // a mezőnév kulcs-paraméterként megy, így a hibaüzenet a határon a felhasználó nyelvén jelenik meg
@@ -20,7 +19,7 @@ export function fieldSchema(f: FieldDef): z.ZodType {
       let n = z.number({ error: appMsg("validation.number", { field }) }).finite();
       if (f.min !== undefined) n = n.min(f.min, appMsg("validation.min", { field, min: f.min }));
       if (f.max !== undefined) n = n.max(f.max, appMsg("validation.max", { field, max: f.max }));
-      s = z.preprocess((v) => (typeof v === "string" ? Number(v.trim().replace(",", ".")) : v), n);
+      s = z.preprocess((v) => (typeof v === "string" ? decimal(v) : v), n);
       break;
     }
     case "tristate":
@@ -92,7 +91,7 @@ export function replaceSpecs(db: DBX, profileId: number, specs: SpecInput[]) {
 }
 
 export function addSpec(db: DBX, profileId: number, s: SpecInput, sourceId: number | null = null) {
-  const num = typeof s.value === "number" ? s.value : Number(String(s.value).replace(",", "."));
+  const num = typeof s.value === "number" ? s.value : decimal(String(s.value));
   const isNum = typeof s.value === "number" || (String(s.value).trim() !== "" && Number.isFinite(num));
   db.insert(schema.technicalSpecs)
     .values({
@@ -345,10 +344,7 @@ export const printProfileSchema = z.object({
   name: z.string().trim().min(1).max(160),
   slicer: z.preprocess(emptyToNull, z.string().trim().max(120).nullable()),
   printer: z.preprocess(emptyToNull, z.string().trim().max(160).nullable()),
-  nozzleDiameterMm: z.preprocess(
-    (v) => (emptyToNull(v) === null ? null : Number(String(v).replace(",", "."))),
-    z.number().min(0.1).max(2).nullable(),
-  ),
+  nozzleDiameterMm: z.preprocess((v) => (emptyToNull(v) === null ? null : decimal(String(v))), z.number().min(0.1).max(2).nullable()),
   nozzleMaterial: z.preprocess(emptyToNull, z.string().trim().max(120).nullable()),
   version: z.preprocess(emptyToNull, z.string().trim().max(60).nullable()),
   settings: z.record(z.string().trim().min(1).max(80), z.union([z.string().max(300), z.number().finite()])).default({}),
@@ -395,7 +391,7 @@ export function parseSettingsText(text: string): Record<string, string | number>
     const m = line.match(/^\s*([^:=]{1,80}?)\s*[:=]\s*(.{1,300})$/);
     if (!m) continue;
     const raw = m[2].trim();
-    const n = Number(raw.replace(",", "."));
+    const n = decimal(raw);
     out[m[1].trim()] = raw !== "" && Number.isFinite(n) && /^-?[\d.,]+$/.test(raw) ? n : raw;
   }
   return out;

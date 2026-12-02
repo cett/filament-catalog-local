@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getDb, schema, type DBX } from "@/db/client";
 import { tk } from "@/i18n/core";
 import { appMsg } from "@/i18n/errors";
+import { emptyToNull, optionalDecimal } from "@/lib/parse";
 import {
   DRYER_FIELDS,
   PRINTER_FIELDS,
@@ -17,8 +18,6 @@ import {
 // Felszerelés-profil: egyetlen AKTÍV nyomtató és szárító (a táblák több sorra is bővíthetők).
 // Minden mező elhagyható (NULL = ismeretlen); a teljesen üres mentés törli a profilt.
 
-const emptyToNull = (v: unknown) => (v === undefined || v === null || (typeof v === "string" && v.trim() === "") ? null : v);
-
 function fieldSchema(kind: EquipmentKind, f: EquipFieldDef): z.ZodType {
   const field = tk(equipmentLabelKey(kind, f.key));
   if (f.type === "text") return z.preprocess(emptyToNull, z.string().trim().max(120).nullable());
@@ -31,10 +30,7 @@ function fieldSchema(kind: EquipmentKind, f: EquipFieldDef): z.ZodType {
   if (f.type === "int") n = n.int(appMsg("validation.integer", { field }));
   if (f.min !== undefined) n = n.min(f.min, appMsg("validation.min", { field, min: f.min }));
   if (f.max !== undefined) n = n.max(f.max, appMsg("validation.max", { field, max: f.max }));
-  return z.preprocess(
-    (v) => (emptyToNull(v) === null ? null : typeof v === "string" ? Number(v.trim().replace(",", ".")) : v),
-    n.nullable(),
-  );
+  return z.preprocess(optionalDecimal, n.nullable());
 }
 const shape = (kind: EquipmentKind, fields: readonly EquipFieldDef[]) =>
   Object.fromEntries(fields.map((f) => [f.key, fieldSchema(kind, f).optional()]));
