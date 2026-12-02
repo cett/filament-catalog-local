@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { DataTable } from "@/components/data-table";
 import { useT } from "@/i18n/client";
 import { visibleCompareRows } from "@/lib/compare-rows";
 
@@ -115,82 +116,75 @@ export function CompareView({ all, selected, rows }: { all: CompareProfile[]; se
             </label>
             <span className="ml-auto text-xs text-faint">{t("common.rows", { count: visible.length })}</span>
           </div>
-          <div className="overflow-x-auto">
-            <table className="tbl">
-              <thead>
-                <tr>
-                  <th className="min-w-44">{t("compare.col.param")}</th>
-                  {cols.map((c) => (
-                    <th key={c.id} className="min-w-44 !normal-case !tracking-normal">
-                      <Link
-                        href={`/filaments/${c.id}`}
-                        className="flex items-center gap-2 text-sm font-semibold text-fg hover:text-accent-soft"
+          <DataTable>
+            <thead>
+              <tr>
+                <th className="min-w-44">{t("compare.col.param")}</th>
+                {cols.map((c) => (
+                  <th key={c.id} className="min-w-44 !normal-case !tracking-normal">
+                    <Link
+                      href={`/filaments/${c.id}`}
+                      className="flex items-center gap-2 text-sm font-semibold text-fg hover:text-accent-soft"
+                    >
+                      <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-white/20" style={{ background: c.hex ?? "#333" }} />
+                      {c.label}
+                    </Link>
+                    <span className="block text-[11px] font-normal text-muted">{c.sub}</span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((r, idx) => {
+                const vals = cols.map((c) => r.values[c.id]?.text ?? null);
+                const differs = cols.length > 1 && new Set(vals).size > 1;
+                const head = idx === 0 || visible[idx - 1].group !== r.group;
+                return [
+                  head && (
+                    <tr key={`g-${r.group}`}>
+                      <td
+                        colSpan={cols.length + 1}
+                        className="!bg-raised/50 !py-1.5 text-[11px] font-semibold uppercase tracking-wider text-faint"
                       >
-                        <span
-                          className="h-3.5 w-3.5 shrink-0 rounded-full border border-white/20"
-                          style={{ background: c.hex ?? "#333" }}
-                        />
-                        {c.label}
-                      </Link>
-                      <span className="block text-[11px] font-normal text-muted">{c.sub}</span>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((r, idx) => {
-                  const vals = cols.map((c) => r.values[c.id]?.text ?? null);
-                  const differs = cols.length > 1 && new Set(vals).size > 1;
-                  const head = idx === 0 || visible[idx - 1].group !== r.group;
-                  return [
-                    head && (
-                      <tr key={`g-${r.group}`}>
-                        <td
-                          colSpan={cols.length + 1}
-                          className="!bg-raised/50 !py-1.5 text-[11px] font-semibold uppercase tracking-wider text-faint"
-                        >
-                          {r.group}
-                        </td>
-                      </tr>
-                    ),
-                    <tr key={r.key}>
-                      <td className="text-muted">
-                        {r.label}
-                        {r.unit && <span className="ml-1 text-faint">({r.unit})</span>}
+                        {r.group}
                       </td>
-                      {cols.map((c) => {
-                        const v = r.values[c.id];
-                        return (
-                          <td key={c.id} className={`tabular-nums ${differs && v ? "font-medium text-accent-soft" : ""}`}>
-                            {v ? (
-                              <>
-                                {v.estimate ? "≈ " : ""}
-                                {v.text}
-                                {v.estimate && (
-                                  <span className="badge badge-estimate ml-1.5 !px-1.5 !text-[10px] !leading-4">
-                                    {t("common.estimate")}
-                                  </span>
-                                )}
-                              </>
-                            ) : (
-                              <span className="text-faint">—</span>
-                            )}
-                          </td>
-                        );
-                      })}
-                    </tr>,
-                  ];
-                })}
-                {visible.length === 0 && (
-                  <tr>
-                    <td colSpan={cols.length + 1} className="py-8 text-center text-muted">
-                      {t("compare.noRows")}
+                    </tr>
+                  ),
+                  <tr key={r.key}>
+                    <td className="text-muted">
+                      {r.label}
+                      {r.unit && <span className="ml-1 text-faint">({r.unit})</span>}
                     </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                    {cols.map((c) => {
+                      const v = r.values[c.id];
+                      return (
+                        <td key={c.id} className={`tabular-nums ${differs && v ? "font-medium text-accent-soft" : ""}`}>
+                          {v ? (
+                            <>
+                              {v.estimate ? "≈ " : ""}
+                              {v.text}
+                              {v.estimate && (
+                                <span className="badge badge-estimate ml-1.5 !px-1.5 !text-[10px] !leading-4">{t("common.estimate")}</span>
+                              )}
+                            </>
+                          ) : (
+                            <span className="text-faint">—</span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>,
+                ];
+              })}
+              {visible.length === 0 && (
+                <tr>
+                  <td colSpan={cols.length + 1} className="py-8 text-center text-muted">
+                    {t("compare.noRows")}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </DataTable>
         </section>
       )}
     </div>
