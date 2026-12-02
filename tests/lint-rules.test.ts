@@ -48,3 +48,37 @@ describe("the environment is read only in src/config/env.ts", () => {
     expect(await rulesFor("src/server/x.ts", "export const x = process.cwd();\n")).not.toContain("no-restricted-properties");
   });
 });
+
+describe("pages, components and routes do not import the database layer", () => {
+  const imports = [
+    'import { getDb } from "@/db/client";\nexport const x = getDb;\n',
+    'import { schema } from "@/db/client";\nexport const x = schema;\n',
+    'import * as schema from "@/db/schema";\nexport const x = schema;\n',
+    'import { eq } from "drizzle-orm";\nexport const x = eq;\n',
+    'import { drizzle } from "drizzle-orm/better-sqlite3";\nexport const x = drizzle;\n',
+    'import Database from "better-sqlite3";\nexport const x = Database;\n',
+    'import type { DB } from "@/db/client";\nexport type X = DB;\n',
+    'import { getDb } from "../../db/client";\nexport const x = getDb;\n',
+    'import { other } from "@/db/other";\nexport const x = other;\n',
+    'import { other } from "../db/other";\nexport const x = other;\n',
+  ];
+
+  it("flags every way of importing it in a page, a component, a route and a server action file", async () => {
+    for (const file of ["src/app/x/page.tsx", "src/app/api/x/route.ts", "src/app/actions.ts", "src/components/x.tsx"]) {
+      for (const code of imports) expect(await rulesFor(file, code), `${file}: ${code}`).toContain("no-restricted-imports");
+    }
+  });
+
+  it("allows the server modules, the database layer itself, the scripts and the tests to import it", async () => {
+    for (const file of ["src/server/x.ts", "src/db/x.ts", "scripts/x.ts", "tests/x.test.ts"]) {
+      for (const code of imports) expect(await rulesFor(file, code), `${file}: ${code}`).not.toContain("no-restricted-imports");
+    }
+  });
+
+  it("does not flag the imports a page legitimately has", async () => {
+    const ok = 'import { loadCatalog } from "@/server/catalog";\nimport { z } from "zod";\nexport const x = [loadCatalog, z];\n';
+    for (const file of ["src/app/x/page.tsx", "src/components/x.tsx"]) {
+      expect(await rulesFor(file, ok), file).not.toContain("no-restricted-imports");
+    }
+  });
+});

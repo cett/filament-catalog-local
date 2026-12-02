@@ -24,4 +24,22 @@ export default defineConfig([
       ],
     },
   },
+  // the data boundary: pages, components and route handlers do not import the database layer or the driver. They call the
+  // read functions in src/server (which are the only importers, together with src/db itself and the scripts).
+  {
+    files: ["src/app/**/*.{ts,tsx}", "src/components/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["drizzle-orm", "better-sqlite3", "**/db/*"],
+              message: "Pages, components and routes do not touch the database layer: add a read function in src/server and call it.",
+            },
+          ],
+        },
+      ],
+    },
+  },
 ]);
