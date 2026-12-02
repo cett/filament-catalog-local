@@ -17,6 +17,7 @@ import { makeFormat, todayIso } from "@/lib/format";
 import { FilamentDatasheet } from "@/components/filament-page/datasheet";
 import { FilamentHeader } from "@/components/filament-page/header";
 import { PrintProfileForm } from "@/components/filament-page/print-profile-form";
+import { FilamentSpecs } from "@/components/filament-page/specs";
 import { FilamentSpools } from "@/components/filament-page/spools";
 import { getProfileFull } from "@/server/profiles";
 
@@ -88,49 +89,7 @@ export default async function FilamentPage({ params, searchParams }: { params: P
 
           <FilamentDatasheet p={p} prov={prov} sourceById={sourceById} O={O} t={t} fm={fm} />
 
-          <Section title={t("specs.title")}>
-            {specs.length === 0 ? (
-              <p className="text-sm text-faint">{t("specs.empty")}</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="tbl">
-                  <thead>
-                    <tr>
-                      <th>{t("specs.col.property")}</th>
-                      <th>{t("specs.col.value")}</th>
-                      <th>{t("specs.col.method")}</th>
-                      <th>{t("specs.col.origin")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {specs.map((s) => (
-                      <tr key={s.id}>
-                        <td>{s.label}</td>
-                        <td className="font-medium tabular-nums">
-                          {s.origin === "estimate" ? "≈ " : ""}
-                          {s.valueNum != null ? fm.num(s.valueNum, 3) : s.valueText} {s.unit}
-                        </td>
-                        <td className="text-muted">{s.testMethod ?? "—"}</td>
-                        <td>
-                          <OriginBadge origin={s.origin} compact={false} />
-                          {s.sourceId && sourceById.get(s.sourceId)?.url ? (
-                            <a
-                              className="ml-2 text-xs text-faint underline"
-                              href={sourceById.get(s.sourceId)!.url!}
-                              target="_blank"
-                              rel="noopener noreferrer nofollow"
-                            >
-                              {t("filament.sourceLink")}
-                            </a>
-                          ) : null}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Section>
+          <FilamentSpecs specs={specs} sourceById={sourceById} t={t} fm={fm} />
 
           {/* ---- nyomtatási profilok ---- */}
           <Section id="profilok" title={t("filament.pp.title", { count: printProfiles.length })}>
