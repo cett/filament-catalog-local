@@ -1,20 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  addNoteAction,
-  addSourceAction,
-  deleteDocumentAction,
-  deleteNoteAction,
-  deleteProfileAction,
-  deleteSourceAction,
-  uploadAction,
-} from "@/app/actions";
+import { addSourceAction, deleteDocumentAction, deleteProfileAction, deleteSourceAction, uploadAction } from "@/app/actions";
 import { ExtLink, Flash, OriginBadge, Section } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { camelToSnake } from "@/lib/fields";
 import { makeFormat, todayIso } from "@/lib/format";
 import { FilamentDatasheet } from "@/components/filament-page/datasheet";
 import { FilamentHeader } from "@/components/filament-page/header";
+import { FilamentNotes } from "@/components/filament-page/notes";
 import { FilamentPrintProfiles } from "@/components/filament-page/print-profiles";
 import { FilamentPurchases } from "@/components/filament-page/purchases";
 import { FilamentSpecs } from "@/components/filament-page/specs";
@@ -98,46 +91,7 @@ export default async function FilamentPage({ params, searchParams }: { params: P
         </div>
 
         <div className="space-y-5">
-          <Section id="jegyzetek" title={t("filament.notes.title")}>
-            <form action={addNoteAction} className="mb-4 space-y-2 no-print">
-              {hidden}
-              <textarea
-                name="body"
-                required
-                className="input"
-                rows={3}
-                placeholder={t("filament.notes.placeholder")}
-                aria-label={t("filament.notes.newAria")}
-              />
-              <div className="flex gap-2">
-                <input type="date" name="notedAt" defaultValue={todayIso()} className="input" aria-label={t("filament.notes.dateAria")} />
-                <button className="btn btn-primary shrink-0">{t("filament.notes.add")}</button>
-              </div>
-            </form>
-            {notes.length === 0 ? (
-              <p className="text-sm text-faint">{t("filament.notes.empty")}</p>
-            ) : (
-              <ul className="space-y-3">
-                {notes.map((n) => (
-                  <li key={n.id} className="rounded-xl border border-line bg-bg/40 p-3">
-                    <div className="mb-1 flex items-center justify-between text-xs text-faint">
-                      <span>
-                        {fm.date(n.notedAt)} <OriginBadge origin="own" />
-                      </span>
-                      <form action={deleteNoteAction} className="no-print">
-                        {hidden}
-                        <input type="hidden" name="noteId" value={n.id} />
-                        <button className="hover:text-danger" aria-label={t("filament.notes.deleteAria")}>
-                          ✕
-                        </button>
-                      </form>
-                    </div>
-                    <p className="prose-pre text-sm">{n.body}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
+          <FilamentNotes notes={notes} hidden={hidden} t={t} fm={fm} />
 
           <Section id="dokumentumok" title={t("filament.docs.title")}>
             {documents.length > 0 && (
