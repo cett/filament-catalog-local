@@ -1,5 +1,8 @@
 .next/
-data/
+# The runtime data folder at the root (anchored: an unanchored `data/` also matched src/app/data/, the data page).
+/data/
+# The tutorial data files: data-like content that is not part of the refactor, kept as they are.
+src/data/
 dist/
 runtime/
 drizzle/
