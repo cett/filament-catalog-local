@@ -14,3 +14,6 @@ package-lock.json
 # reformatted (owner's decision): keep them byte-identical.
 scripts/win/
 scripts/package-win.mjs
+
+# Golden page renders (tests/golden/*.html): byte-exact pins, never reformatted or edited.
+tests/golden/*.html
