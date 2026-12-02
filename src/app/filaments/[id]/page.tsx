@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { addSourceAction, deleteDocumentAction, deleteProfileAction, deleteSourceAction, uploadAction } from "@/app/actions";
+import { addSourceAction, deleteProfileAction, deleteSourceAction } from "@/app/actions";
 import { ExtLink, Flash, OriginBadge, Section } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { camelToSnake } from "@/lib/fields";
 import { makeFormat, todayIso } from "@/lib/format";
 import { FilamentDatasheet } from "@/components/filament-page/datasheet";
+import { FilamentDocuments } from "@/components/filament-page/documents";
 import { FilamentHeader } from "@/components/filament-page/header";
 import { FilamentNotes } from "@/components/filament-page/notes";
 import { FilamentPrintProfiles } from "@/components/filament-page/print-profiles";
@@ -93,73 +94,14 @@ export default async function FilamentPage({ params, searchParams }: { params: P
         <div className="space-y-5">
           <FilamentNotes notes={notes} hidden={hidden} t={t} fm={fm} />
 
-          <Section id="dokumentumok" title={t("filament.docs.title")}>
-            {documents.length > 0 && (
-              <ul className="mb-4 grid grid-cols-2 gap-2">
-                {documents.map((d) => (
-                  <li key={d.id} className="group relative overflow-hidden rounded-xl border border-line bg-bg/40">
-                    <a href={`/api/files/${d.id}`} target="_blank" rel="noopener noreferrer" className="block">
-                      {d.mime.startsWith("image/") ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={`/api/files/${d.id}`} alt={d.originalName} loading="lazy" className="h-28 w-full object-cover" />
-                      ) : (
-                        <span className="grid h-28 place-items-center text-2xl text-faint">PDF</span>
-                      )}
-                      <span className="block truncate px-2 py-1.5 text-[11px] text-muted">
-                        <span className="badge mr-1 !px-1.5 !text-[10px] !leading-4">{d.kind.toUpperCase()}</span>
-                        {d.originalName}
-                      </span>
-                    </a>
-                    <form action={deleteDocumentAction} className="absolute right-1 top-1 no-print">
-                      {hidden}
-                      <input type="hidden" name="documentId" value={d.id} />
-                      <button
-                        className="rounded bg-bg/80 px-1.5 text-xs text-muted hover:text-danger"
-                        aria-label={t("filament.docs.deleteAria", { name: d.originalName })}
-                      >
-                        ✕
-                      </button>
-                    </form>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <form action={uploadAction} className="space-y-2 no-print">
-              {hidden}
-              <input
-                type="file"
-                name="file"
-                required
-                accept="image/jpeg,image/png,image/webp,application/pdf"
-                className="input file:mr-3 file:rounded file:border-0 file:bg-raised file:px-2 file:py-1 file:text-xs file:text-fg"
-                aria-label={t("filament.docs.fileAria")}
-              />
-              <div className="flex gap-2">
-                <select name="kind" className="input" aria-label={t("filament.docs.kindAria")}>
-                  <option value="photo">{t("filament.docs.photo")}</option>
-                  <option value="tds">TDS</option>
-                  <option value="sds">SDS</option>
-                  <option value="other">{t("filament.docs.other")}</option>
-                </select>
-                <button className="btn shrink-0">{t("filament.docs.upload")}</button>
-              </div>
-              <p className="text-[11px] text-faint">{t("filament.docs.hint")}</p>
-            </form>
-            <dl className="kv mt-4 border-t border-line pt-3 !grid-cols-[5rem_minmax(0,1fr)]">
-              <dt>{t("filament.docs.productPage")}</dt>
-              <dd>
-                <ExtLink href={p.datasheetUrl} />
-              </dd>
-              <dt>TDS</dt>
-              <dd>
-                <ExtLink href={p.tdsUrl} />
-              </dd>
-              <dt>SDS</dt>
-              <dd>
-                <ExtLink href={p.sdsUrl} />
-              </dd>
-            </dl>
-          </Section>
+          <FilamentDocuments
+            documents={documents}
+            datasheetUrl={p.datasheetUrl}
+            tdsUrl={p.tdsUrl}
+            sdsUrl={p.sdsUrl}
+            hidden={hidden}
+            t={t}
+          />
 
           <Section id="forrasok" title={t("filament.sources.title", { count: sources.length })}>
             {sources.length === 0 ? (
