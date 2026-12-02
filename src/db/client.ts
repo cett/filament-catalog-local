@@ -3,6 +3,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
+import { databaseUrl, uploadDirSetting } from "@/config/env";
 import * as schema from "./schema";
 
 // Az adatbázisréteg egyetlen belépési pontja. A lekérdezések a src/server/* modulokban
@@ -21,14 +22,14 @@ interface Holder {
 
 const g = globalThis as unknown as { __filamentCatalogDb?: Holder };
 
-export function resolveDbFile(url = process.env.DATABASE_URL ?? "file:./data/filament-catalog.db"): string {
+export function resolveDbFile(url = databaseUrl()): string {
   const raw = url.startsWith("file:") ? url.slice(5) : url;
   if (raw === ":memory:") return raw;
   return path.resolve(/*turbopackIgnore: true*/ process.cwd(), raw);
 }
 
 export function resolveUploadDir(): string {
-  return path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.UPLOAD_DIR ?? "./data/uploads");
+  return path.resolve(/*turbopackIgnore: true*/ process.cwd(), uploadDirSetting());
 }
 
 function open(): Holder {

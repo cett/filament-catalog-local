@@ -8,6 +8,7 @@
 // Kulcs-paraméter { mező: tk("field.sku") } → a paraméter értéke maga is lefordítódik.
 // Fallback    hiányzó EN → HU, hiányzó HU → maga a kulcs; fejlesztői módban hangos figyelmeztetés.
 
+import { isDevelopment } from "@/config/env";
 import en from "./en.json";
 import hu from "./hu.json";
 
@@ -32,7 +33,7 @@ export const tk = (key: string): { $t: string } => ({ $t: key });
 
 const warned = new Set<string>();
 function warn(msg: string) {
-  if (process.env.NODE_ENV !== "development" || warned.has(msg)) return;
+  if (!isDevelopment() || warned.has(msg)) return;
   warned.add(msg);
   console.warn(`\n[i18n] ⚠⚠⚠ ${msg}\n`);
 }
