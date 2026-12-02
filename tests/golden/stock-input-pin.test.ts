@@ -87,3 +87,59 @@ describe("stock input schemas: the limits of the spool and the spool event", () 
     expect(accepts(purchaseItemInput.safeParse({ profileId: 1, quantity: 0 }))).toBe(false);
   });
 });
+
+describe("stock input schemas: the limits of the purchase and its items", () => {
+  const ok = (r: { success: boolean }) => r.success;
+  const full = (over: Record<string, unknown>) => purchaseInput.safeParse({ items: [{ profileId: 1, quantity: 1 }], ...over });
+  const withItem = (over: Record<string, unknown>) => purchaseInput.safeParse({ items: [{ profileId: 1, quantity: 1, ...over }] });
+
+  it("the item fields accept their limit and refuse one step above it", () => {
+    expect(ok(withItem({ variant: "x".repeat(200) }))).toBe(true);
+    expect(ok(withItem({ variant: "x".repeat(201) }))).toBe(false);
+    for (const field of ["unitPrice", "shippingShare", "discountShare"]) {
+      expect(ok(withItem({ [field]: 1e9 }))).toBe(true);
+      expect(ok(withItem({ [field]: 1e9 + 1 }))).toBe(false);
+      expect(ok(withItem({ [field]: 0 }))).toBe(true);
+      expect(ok(withItem({ [field]: -1 }))).toBe(false);
+    }
+    expect(ok(withItem({ quantity: "200" }))).toBe(true); // a form sends the number as text
+    expect(ok(withItem({ quantity: 1.5 }))).toBe(false);
+    expect(ok(withItem({ profileId: 0 }))).toBe(false);
+    expect(ok(withItem({ profileId: 1.5 }))).toBe(false);
+  });
+
+  it("the purchase fields accept their limit and refuse one step above it", () => {
+    for (const [field, limit] of [
+      ["seller", 200],
+      ["orderReference", 200],
+      ["sourceReference", 500],
+      ["notes", 4000],
+      ["location", 200],
+    ] as const) {
+      expect(ok(full({ [field]: "x".repeat(limit) }))).toBe(true);
+      expect(ok(full({ [field]: "x".repeat(limit + 1) }))).toBe(false);
+    }
+    for (const field of ["shippingTotal", "discountTotal", "orderTotal"]) {
+      expect(ok(full({ [field]: 1e9 }))).toBe(true);
+      expect(ok(full({ [field]: 1e9 + 1 }))).toBe(false);
+    }
+  });
+
+  it("the currency is an upper-cased three-letter code, HUF by default; the source kind is one of three", () => {
+    expect(full({}).data).toMatchObject({ currency: "HUF", sourceKind: "manual" });
+    expect(full({ currency: "eur" }).data).toMatchObject({ currency: "EUR" });
+    for (const bad of ["EU", "EURO", "E1R", "", "€"]) expect(ok(full({ currency: bad }))).toBe(false);
+    for (const kind of ["manual", "purchase_email", "web"]) expect(full({ sourceKind: kind }).data).toMatchObject({ sourceKind: kind });
+    expect(ok(full({ sourceKind: "other" }))).toBe(false);
+  });
+
+  it("a purchase needs between 1 and 100 items", () => {
+    const items = (n: number) => Array.from({ length: n }, () => ({ profileId: 1, quantity: 1 }));
+    expect(ok(purchaseInput.safeParse({ items: items(1) }))).toBe(true);
+    expect(ok(purchaseInput.safeParse({ items: items(100) }))).toBe(true);
+    expect(ok(purchaseInput.safeParse({ items: items(101) }))).toBe(false);
+    const none = purchaseInput.safeParse({ items: [] });
+    expect(none.success).toBe(false);
+    expect(none.error?.issues.map((i) => i.path.join("."))).toEqual(["items"]);
+  });
+});
