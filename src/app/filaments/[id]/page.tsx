@@ -12,8 +12,9 @@ import {
 } from "@/app/actions";
 import { DemoBadge, ExtLink, Flash, OriginBadge, Section } from "@/components/ui";
 import { getT } from "@/i18n/server";
-import { FIELDS, FIELD_GROUPS, camelToSnake, fieldLabelKey, groupLabelKey } from "@/lib/fields";
+import { camelToSnake } from "@/lib/fields";
 import { makeFormat, todayIso } from "@/lib/format";
+import { FilamentDatasheet } from "@/components/filament-page/datasheet";
 import { FilamentHeader } from "@/components/filament-page/header";
 import { PrintProfileForm } from "@/components/filament-page/print-profile-form";
 import { FilamentSpools } from "@/components/filament-page/spools";
@@ -54,7 +55,6 @@ export default async function FilamentPage({ params, searchParams }: { params: P
     documents,
     auditTrail,
   } = full;
-  const rec = p as unknown as Record<string, string | number | boolean | null>;
   const O = (k: string) => <OriginBadge origin={prov[k]?.origin} />;
   const sourceById = new Map(sources.map((s) => [s.id, s]));
   const hidden = <input type="hidden" name="profileId" value={p.id} />;
@@ -86,79 +86,7 @@ export default async function FilamentPage({ params, searchParams }: { params: P
             fm={fm}
           />
 
-          {/* ---- teljes adatlap ---- */}
-          <Section
-            title={t("filament.sheet.title")}
-            action={
-              <Link href={`/filaments/${p.id}/edit`} className="text-xs text-muted hover:text-fg no-print">
-                {t("filament.sheet.edit")}
-              </Link>
-            }
-          >
-            <div className="space-y-6">
-              {FIELD_GROUPS.map((g) => {
-                const fields = FIELDS.filter((f) => f.group === g.key);
-                const filled = fields.filter((f) => rec[f.key] !== null && rec[f.key] !== "");
-                return (
-                  <div key={g.key}>
-                    <h3 className="h-eyebrow mb-2 flex items-center justify-between">
-                      {t(groupLabelKey(g.key))}
-                      <span className="font-normal normal-case tracking-normal">
-                        {fields.length - filled.length > 0 ? t("filament.sheet.missing", { count: fields.length - filled.length }) : ""}
-                      </span>
-                    </h3>
-                    {filled.length === 0 ? (
-                      <p className="text-sm text-faint">{t("filament.sheet.noData")}</p>
-                    ) : (
-                      <dl className="kv">
-                        {filled.map((f) => {
-                          const v = rec[f.key];
-                          const est = prov[f.key]?.origin === "estimate";
-                          const src = prov[f.key]?.sourceId ? sourceById.get(prov[f.key].sourceId as number) : undefined;
-                          return (
-                            <div key={f.key} className="contents">
-                              <dt>{t(fieldLabelKey(f.key))}</dt>
-                              <dd className={f.type === "textarea" ? "prose-pre" : ""}>
-                                {f.type === "url" ? (
-                                  <ExtLink href={String(v)} />
-                                ) : f.type === "tristate" ? (
-                                  v ? (
-                                    t("common.yes")
-                                  ) : (
-                                    t("common.no")
-                                  )
-                                ) : (
-                                  <>
-                                    {est ? "≈ " : ""}
-                                    {typeof v === "number" ? fm.num(v, 3) : String(v)}
-                                    {f.unit ? ` ${f.unit}` : ""}
-                                  </>
-                                )}
-                                <span className="ml-2 inline-flex items-center gap-1 align-middle">
-                                  {O(f.key)}
-                                  {src?.url && (
-                                    <a
-                                      href={src.url}
-                                      target="_blank"
-                                      rel="noopener noreferrer nofollow"
-                                      className="text-[10px] text-faint underline hover:text-fg"
-                                      title={src.title ?? src.url}
-                                    >
-                                      {t("filament.sourceLink")}
-                                    </a>
-                                  )}
-                                </span>
-                              </dd>
-                            </div>
-                          );
-                        })}
-                      </dl>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </Section>
+          <FilamentDatasheet p={p} prov={prov} sourceById={sourceById} O={O} t={t} fm={fm} />
 
           <Section title={t("specs.title")}>
             {specs.length === 0 ? (
