@@ -268,6 +268,22 @@ A csomagkészítéshez használd az `npm ci --ignore-scripts` parancsot, majd `n
 
 Technika dióhéjban: Next.js (App Router), React, TypeScript, SQLite (`better-sqlite3` + Drizzle). Forrásból futtatva az adatok a `data/` mappába kerülnek (a `DATABASE_URL` és az `UPLOAD_DIR` környezeti változóval átirányíthatók). A Windows-csomag indítója az adatmappát a `FILAMENT_CATALOG_DATA_DIR` változóval állítja.
 
+### Környezeti változók (opcionális)
+
+Az app egyetlen környezeti változó nélkül is elindul: mindegyiknek van működő alapértéke, ezért általában semmit nem kell beállítanod. Csak akkor van rá szükség, ha például az adatbázist vagy a feltöltött dokumentumok mappáját máshová szeretnéd tenni (`DATABASE_URL`, `UPLOAD_DIR`).
+
+Forrásból futtatva másold le a mintafájlt, és a másolatban állítsd be, amit át akarsz írni:
+
+```bash
+cp .env.example .env.local
+```
+
+Az `.env.local` minden sora ki van kommentezve (alapérték vagy üres érték): a beállítani kívánt sor elejéről töröld a `# ` jelet, és írd át az értéket. A fájlt a Next.js indításkor, a projekt gyökeréből olvassa be (`npm run dev`, `npm run build`, `npm start`), ezért a módosítás az app újraindítása után él. `.env` néven is működik; ha ugyanaz a változó több helyen szerepel, a Next.js sorrendje dönt: a shellben ténylegesen beállított érték, majd `.env.<mód>.local` (`<mód>` fejlesztői módban `development`, egyébként `production`), `.env.local`, `.env.<mód>`, `.env`. Ezek a fájlok a `.gitignore` miatt nem kerülnek a tárolóba, az `.env.example` viszont igen. Az `npm run db:*` parancsok nem olvassák a `.env` fájlokat: ott a változót a shellben add meg (például bash alatt `DATABASE_URL=file:./data/masik.db npm run db:backup`).
+
+A változók listájának egyetlen forrása a `src/config/env.ts` (név, alapérték, leírás); az `.env.example` ennek tükre, és a `tests/config-env.test.ts` teszt tartja szinkronban a kettőt (a teszt azt is ellenőrzi, hogy a forráskód nem használ a listán kívüli változót, az indító pedig a listán kívüli `FILAMENT_CATALOG_*` nevet). Új változót mindkét helyen fel kell venni.
+
+A Windows-csomag indítója nem olvas `.env` fájlt, és a csomagba ilyen nem is kerül. A saját változóit maga állítja be (`NODE_ENV`, `HOSTNAME`, `PORT`, `DATABASE_URL`, `UPLOAD_DIR`, `NEXT_TELEMETRY_DISABLED`, háttérben futva a `FILAMENT_CATALOG_ALLOW_QUIT` is), ezeket kívülről nem lehet felülírni; az adatmappát a `FILAMENT_CATALOG_DATA_DIR` adja meg. Az indító a Windows saját környezetéből csak három változót olvas: `FILAMENT_CATALOG_DATA_DIR` (az adatmappa), `FILAMENT_CATALOG_PORT` (fix port, 1024 és 65535 között) és `FILAMENT_CATALOG_NO_BROWSER` (`1` esetén nem nyit böngészőt).
+
 **Licenc:** [MIT](LICENSE) – szabadon használható, módosítható és terjeszthető, garancia nélkül.
 
 
@@ -542,6 +558,22 @@ npm run package:win     # build the Windows package (dist/), on Windows x64
 To build the package, use `npm ci --ignore-scripts`, then `npm run package:win`. The release template is in [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md).
 
 The stack in brief: Next.js (App Router), React, TypeScript, SQLite (`better-sqlite3` + Drizzle). When run from source, the data goes to the `data/` folder (you can redirect it with the `DATABASE_URL` and `UPLOAD_DIR` environment variables). The Windows package launcher sets the data folder with the `FILAMENT_CATALOG_DATA_DIR` variable.
+
+### Environment variables (optional)
+
+The app starts with no environment variable set: each one has a working default, so usually you do not have to set anything. You only need them if, for example, you want the database or the folder of the uploaded documents somewhere else (`DATABASE_URL`, `UPLOAD_DIR`).
+
+When running from source, copy the example file and change what you want in the copy:
+
+```bash
+cp .env.example .env.local
+```
+
+Every line of `.env.local` is commented out (a default or an empty value): remove the leading `# ` of the line you want to set and edit the value. Next.js reads the file at start-up, from the project root (`npm run dev`, `npm run build`, `npm start`), so a change takes effect after the app is restarted. The name `.env` works too; if the same variable appears in more than one place, the Next.js order decides: a value actually set in the shell first, then `.env.<mode>.local` (`<mode>` is `development` in development mode and `production` otherwise), `.env.local`, `.env.<mode>`, `.env`. Because of `.gitignore` these files are not committed, while `.env.example` is. The `npm run db:*` commands do not read `.env` files: set the variable in the shell there (for example, in bash, `DATABASE_URL=file:./data/other.db npm run db:backup`).
+
+The single source of the list of variables is `src/config/env.ts` (name, default, description); `.env.example` mirrors it, and the test `tests/config-env.test.ts` keeps the two in step (it also checks that the source code uses no variable, and the launcher no `FILAMENT_CATALOG_*` name, that is not on the list). A new variable has to be added in both places.
+
+The Windows package launcher does not read `.env` files, and the package contains none. It sets its own variables itself (`NODE_ENV`, `HOSTNAME`, `PORT`, `DATABASE_URL`, `UPLOAD_DIR`, `NEXT_TELEMETRY_DISABLED`, and `FILAMENT_CATALOG_ALLOW_QUIT` when it runs in the background), and these cannot be overridden from outside; the data folder is given by `FILAMENT_CATALOG_DATA_DIR`. From the Windows environment itself the launcher reads only three variables: `FILAMENT_CATALOG_DATA_DIR` (the data folder), `FILAMENT_CATALOG_PORT` (a fixed port, 1024 to 65535) and `FILAMENT_CATALOG_NO_BROWSER` (`1` does not open a browser).
 
 **Licence:** [MIT](LICENSE) – free to use, modify and distribute, without warranty.
 
