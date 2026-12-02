@@ -26,7 +26,8 @@ interface DialogProps {
  * It does NOT give the focus back: that is the owner's, in its `onClose` (the owner knows its trigger, and a dialog
  * that closes because the owner unmounted it has no trigger to focus).
  *
- * Documented exception (it stays hand-built): the language picker is a popover, not a modal, and does not adopt it.
+ * Documented exception (it stays hand-built): the first-run language picker is a no-JavaScript server overlay that must
+ * not be dismissible, so it has no Escape, no backdrop close and no trap; see language-picker.tsx.
  */
 export function Dialog({ onClose, labelledBy, describedBy, className, children }: DialogProps) {
   const panel = useRef<HTMLDivElement>(null);
