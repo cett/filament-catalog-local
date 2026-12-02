@@ -41,7 +41,7 @@ const HAND_BUILT_CONTROLS = [
 // the templates there (tests/lint-rules.test.ts pins this list AND the number of findings per file, so a new hand-built
 // control in an allowed file fails the test; there are no per-line disables). The stays are the documented exceptions.
 const HAND_BUILT_ALLOWED = {
-  "src/components/filament-page/spools.tsx": "6 sites to be moved to Field and Select; 2 stay: two controls in one label",
+  "src/components/filament-page/spools.tsx": "stays: two controls in one label (a flex span), a Field would wrap only one",
   "src/components/filament-page/sources.tsx": "stays: named by aria-label only, in a flex row",
   "src/components/profile-form.tsx": "stays: FieldInput (documented), the colour picker with its hex box",
   "src/components/compare-view.tsx": "stays: filter boxes named by aria-label only",

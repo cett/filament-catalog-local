@@ -316,7 +316,7 @@ describe("forms and tables are built from the templates (Field, Select, DataTabl
     "src/components/filament-page/documents.tsx": 1,
     "src/components/filament-page/notes.tsx": 2,
     "src/components/filament-page/sources.tsx": 6,
-    "src/components/filament-page/spools.tsx": 8,
+    "src/components/filament-page/spools.tsx": 2,
     "src/components/nav.tsx": 2,
     "src/components/profile-form.tsx": 4,
     "src/components/purchase-form.tsx": 1,
