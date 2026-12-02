@@ -1,6 +1,8 @@
 import fs from "node:fs";
-import os from "node:os";
+import path from "node:path";
+import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { getDb, schema } from "@/db/client";
 import { GET as backupGet } from "@/app/api/backup/route";
 import { GET as exportGet } from "@/app/api/export/route";
 import { GET as fileGet } from "@/app/api/files/[id]/route";
@@ -8,7 +10,7 @@ import { GET as healthGet } from "@/app/api/health/route";
 import { GET as quitGet, POST as quitPost } from "@/app/api/quit/route";
 import { proxy } from "@/proxy";
 import { createProfile } from "@/server/profiles";
-import { saveUpload } from "@/server/uploads";
+import { getDocument, saveUpload } from "@/server/uploads";
 import { profile } from "./helpers";
 
 // Contract (characterization) tests for the HTTP routes: per route and per branch, the status, the complete
@@ -179,18 +181,18 @@ describe("contract: GET /api/backup", () => {
 
   it("500: a failing backup answers the error body with NO cache header, and the temp directory is removed", async () => {
     fail.backup = true;
-    const before = new Set(fsBackupDirs());
+    const created = trackedTempDirs();
     const res = await backupGet();
     expect(res.status).toBe(500);
     expect(headersOf(res)).toEqual({ "content-type": "application/json" });
     expect(await res.json()).toEqual({ error: "backup_failed" });
-    expect(fsBackupDirs().filter((d) => !before.has(d))).toEqual([]);
+    expectOwnTempDirGone(created);
   });
 
   it("removes the temp directory after a successful backup too", async () => {
-    const before = new Set(fsBackupDirs());
+    const created = trackedTempDirs();
     await backupGet();
-    expect(fsBackupDirs().filter((d) => !before.has(d))).toEqual([]);
+    expectOwnTempDirGone(created);
   });
 });
 
@@ -221,6 +223,24 @@ describe("contract: GET /api/files/[id]", () => {
       expect(await res.json()).toEqual({ error: "not_found" });
     }
   });
+
+  it("404: a document whose stored file is gone, or whose stored name is not one the app wrote, is not served either", async () => {
+    const pid = createProfile(profile());
+    const gone = await saveUpload(pid, new File([PDF], "gone.pdf"), "tds");
+    const odd = await saveUpload(pid, new File([PDF], "odd.pdf"), "tds");
+    if (!gone.ok || !odd.ok) throw new Error("uploads should have been stored");
+    fs.rmSync(getDocument(gone.id)!.file);
+    // the file of the odd one EXISTS under the odd name: only the stored-name rule (32 hex digits + a known extension) refuses it
+    const stored = getDocument(odd.id)!.file;
+    fs.copyFileSync(stored, path.join(path.dirname(stored), "odd-name.pdf"));
+    getDb().update(schema.documents).set({ storedName: "odd-name.pdf" }).where(eq(schema.documents.id, odd.id)).run();
+    for (const id of [gone.id, odd.id]) {
+      const res = await call(String(id));
+      expect(res.status).toBe(404);
+      expect(headersOf(res)).toEqual({ "content-type": "application/json" });
+      expect(await res.json()).toEqual({ error: "not_found" });
+    }
+  });
 });
 
 describe("contract: the host guard in the proxy stays a plain-text 403", () => {
@@ -232,7 +252,25 @@ describe("contract: the host guard in the proxy stays a plain-text 403", () => {
   });
 });
 
-/** The leftover backup temp directories (the route creates one per call). */
-function fsBackupDirs(): string[] {
-  return fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith("filament-catalog-backup-"));
+/**
+ * The temp directories THIS call creates: the route's own fs.mkdtempSync results, recorded by a pass-through spy.
+ * Not a before/after listing of the shared temp directory: another test file's backup runs in a different worker
+ * against the same directory, and its in-flight directory must not be able to fail this file.
+ */
+function trackedTempDirs(): string[] {
+  const created: string[] = [];
+  const real = fs.mkdtempSync;
+  vi.spyOn(fs, "mkdtempSync").mockImplementation(((prefix: string, options?: never) => {
+    const dir = real(prefix, options);
+    created.push(dir);
+    return dir;
+  }) as never);
+  return created;
+}
+
+/** The call made exactly one temp directory (so the spy was really in place) and it is gone again. */
+function expectOwnTempDirGone(created: string[]) {
+  expect(created).toHaveLength(1);
+  expect(path.basename(created[0])).toMatch(/^filament-catalog-backup-/);
+  expect(fs.existsSync(created[0])).toBe(false);
 }
