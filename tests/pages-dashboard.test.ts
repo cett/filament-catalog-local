@@ -2,7 +2,9 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import DashboardPage from "@/app/page";
 import NotFound from "@/app/not-found";
 import RootLayout from "@/app/layout";
+import { getDb, schema } from "@/db/client";
 import { setSetting } from "@/server/settings";
+import { addSpool } from "@/server/stock";
 import { loadDemo } from "@/server/demo";
 import { routerStub } from "./next-stubs";
 import { renderPage } from "./render-page";
@@ -78,5 +80,35 @@ describe("the dashboard with the demo data loaded", () => {
     setSetting("language", "hu");
     const html = await renderPage(await DashboardPage());
     expect(html).toContain("Új vásárlás");
+  });
+});
+
+describe("the dashboard caps its two spool lists", () => {
+  // Nine open spools with 1..9 g left, fewer grams than any demo spool, so they lead both lists in this order. The low-stock
+  // list shows the first 6 of them, the open list the first 8: a code is on the page once per list that shows it.
+  it("lists at most 6 low-stock spools and 8 open spools, the emptiest first", async () => {
+    setSetting("language", "en");
+    const profile = getDb().select({ id: schema.materialProfiles.id }).from(schema.materialProfiles).get();
+    expect(profile, "a profile to put the spools on").toBeTruthy();
+    const codes = Array.from(
+      { length: 9 },
+      (_, i) =>
+        addSpool(profile!.id, {
+          status: "open",
+          initialWeightG: 1000,
+          remainingG: i + 1,
+          remainingOrigin: "measured",
+          receivedAt: null,
+          openedAt: null,
+          location: null,
+          storageMethod: null,
+          moistureState: null,
+          notes: null,
+        }).code,
+    );
+    const html = await renderPage(await DashboardPage());
+    const seen = codes.map((code) => html.split(code).length - 1);
+    // 1..6 are in both lists, 7 and 8 only in the open list, 9 in neither
+    expect(seen).toEqual([2, 2, 2, 2, 2, 2, 1, 1, 0]);
   });
 });

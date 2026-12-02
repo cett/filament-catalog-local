@@ -528,6 +528,17 @@ describe("the tutorial: the table view", () => {
     expect(within(absRow).getByText(t("fit.label.no"))).toBeTruthy();
   });
 
+  it("a row shows at most the first two aliases of its entry", () => {
+    const many = L.entries.find((e) => e.aliases.length >= 3);
+    expect(many, "the tutorial data has an entry with three or more aliases").toBeTruthy();
+    renderView();
+    fireEvent.click(screen.getByRole("button", { name: t("catalog.view.table") }));
+    const row = screen.getByText(many!.name, { selector: "span.font-medium" }).closest("tr") as HTMLElement;
+    const aliases = row.querySelector("span.block") as HTMLElement;
+    expect(aliases.textContent).toBe(many!.aliases.slice(0, 2).join(", "));
+    expect(aliases.textContent).not.toContain(many!.aliases[2]);
+  });
+
   it("a row opens the card of its entry in the cards view, with the search filled by its name", () => {
     renderView();
     fireEvent.click(screen.getByRole("button", { name: t("catalog.view.table") }));

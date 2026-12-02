@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 /** A fetch stand-in: GET /api/quit answers with `enabled`; any other call is recorded and answered with ok. */
-function stubFetch(enabled: boolean | "bad-status" | "network") {
+function stubFetch(enabled: boolean | "bad-status" | "network" | { body: unknown }) {
   const posts: Array<{ url: string; init?: RequestInit }> = [];
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === "POST") {
@@ -33,7 +33,8 @@ function stubFetch(enabled: boolean | "bad-status" | "network") {
     }
     if (enabled === "network") throw new TypeError("network down");
     if (enabled === "bad-status") return new Response("nope", { status: 500 });
-    return new Response(JSON.stringify({ enabled }), { status: 200, headers: { "content-type": "application/json" } });
+    const body = typeof enabled === "object" ? enabled.body : { enabled };
+    return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
   });
   vi.stubGlobal("fetch", fetchMock);
   return { posts, fetchMock };
@@ -56,6 +57,20 @@ describe("the quit button: only shown when the app runs under the Windows launch
     stubFetch("network");
     renderLocalized(<QuitButton />, "en");
     await waitFor(() => expect(screen.queryByRole("button")).toBeNull());
+  });
+
+  it.each([
+    ["an answer without the switch", {}],
+    ["a null answer", null],
+    ["a switch that is a string", { enabled: "yes" }],
+    ["a switch that is a number", { enabled: 1 }],
+  ])("is hidden for %s: only a real true turns it on", async (_label, body) => {
+    const { fetchMock } = stubFetch({ body });
+    renderLocalized(<QuitButton />, "en");
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    // let the answer be read and applied before the absence is asserted
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("is shown when the switch is on, and a cancelled confirmation sends nothing", async () => {

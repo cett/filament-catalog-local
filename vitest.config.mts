@@ -28,7 +28,7 @@ export default defineConfig({
         "scripts/win/launcher.cjs",
         "scripts/package-win.mjs",
       ],
-      // the floor measured at bb86571 on this denominator, rounded down; raised step by step to 80 in the later PRs
+      // the floors live in coverage-thresholds.json: the values measured on this denominator, rounded down and capped at 80
       thresholds: JSON.parse(readFileSync(path.resolve(import.meta.dirname, "coverage-thresholds.json"), "utf8")),
     },
   },
