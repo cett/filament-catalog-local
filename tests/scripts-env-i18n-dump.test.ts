@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { flattenTuttirial } from "@/data/tuttirial-i18n";
@@ -229,5 +230,41 @@ describe("scripts/i18n-check.ts: the translation gate", () => {
     expect(strict.error.join("\n")).toContain("✗ Tuttirial angol overlay");
     expect(strict.error.at(-1)).toMatch(/^\n\d+ hiba\.$/);
     expect(strict.log).toEqual([`\ni18n: 2 kulcs (hu) / 2 (en) · Tuttirial overlay: 0/${total()} szöveg lefordítva (--full)`]);
+  });
+});
+
+describe("tests/script-helpers.ts: a script never runs against a real store", () => {
+  const nothing = () => Promise.resolve();
+
+  it("runs when the database and the upload directory are in the temp directory", async () => {
+    const r = await runScript(nothing);
+    expect(r.thrown).toBeUndefined();
+  });
+
+  it("refuses a database outside the temp directory, and does not load the script", async () => {
+    process.env.DATABASE_URL = "file:./outside-the-temp-directory.db";
+    let loaded = false;
+    await expect(
+      runScript(async () => {
+        loaded = true;
+      }),
+    ).rejects.toThrow(/database outside the temp directory/);
+    expect(loaded).toBe(false);
+  });
+
+  it("refuses an upload directory outside the temp directory, whatever the database is", async () => {
+    process.env.UPLOAD_DIR = "./outside-the-temp-directory-uploads";
+    let loaded = false;
+    await expect(
+      runScript(async () => {
+        loaded = true;
+      }),
+    ).rejects.toThrow(/upload directory outside the temp directory/);
+    expect(loaded).toBe(false);
+  });
+
+  it("a sibling directory that only starts with the temp path is not inside it", async () => {
+    process.env.UPLOAD_DIR = `${fs.realpathSync(os.tmpdir())}-sibling${path.sep}uploads`;
+    await expect(runScript(nothing)).rejects.toThrow(/upload directory outside the temp directory/);
   });
 });

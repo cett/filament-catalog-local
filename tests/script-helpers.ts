@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { vi } from "vitest";
-import { closeDb, resolveDbFile } from "@/db/client";
+import { closeDb, resolveDbFile, resolveUploadDir } from "@/db/client";
 
 // Helpers for the cells that run the command line scripts (scripts/*.ts) in the test process, so the coverage counts them.
 // A script runs its body when it is imported: the cell sets process.argv and the environment, imports the script afresh
@@ -40,16 +40,22 @@ export interface RunOptions {
 
 const text = (args: unknown[]) => args.map((a) => (typeof a === "string" ? a : JSON.stringify(a))).join(" ");
 
+/** Whether a path lies under the system temp directory (the directory itself, or its real path on a platform with a link). */
+function insideTemp(file: string): boolean {
+  const abs = path.resolve(file);
+  return abs.startsWith(fs.realpathSync(os.tmpdir()) + path.sep) || abs.startsWith(os.tmpdir() + path.sep);
+}
+
 /** Runs `load()` (a dynamic import of one script) as the command `node script ...args` would. */
 export async function runScript(load: () => Promise<unknown>, args: string[] = [], options: RunOptions = {}): Promise<ScriptRun> {
   const run: ScriptRun = { log: [], error: [], stdout: "", exit: undefined, thrown: undefined };
   const dbFile = resolveDbFile();
-  if (
-    dbFile !== ":memory:" &&
-    !path.resolve(dbFile).startsWith(fs.realpathSync(os.tmpdir()) + path.sep) &&
-    !path.resolve(dbFile).startsWith(os.tmpdir() + path.sep)
-  )
+  if (dbFile !== ":memory:" && !insideTemp(dbFile))
     throw new Error(`refusing to run a script against a database outside the temp directory: ${dbFile}`);
+  // a backup copies the upload directory and a restore points the user at it: it must not be a real one either
+  const uploadDir = resolveUploadDir();
+  if (!insideTemp(uploadDir))
+    throw new Error(`refusing to run a script against an upload directory outside the temp directory: ${uploadDir}`);
   const argv = process.argv;
   process.argv = ["node", "script", ...args];
   const spies: Array<{ mockRestore: () => void }> = [
