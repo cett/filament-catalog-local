@@ -2,6 +2,17 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+// The one contract of the server actions towards the user: the `?ok=` / `?err=` flash redirect is built in ONE place,
+// src/server/action.ts (`back`, `guard`). Nothing else in src imports `redirect`. `notFound` and the client router hooks
+// (useRouter, usePathname, ...) stay allowed, and so does `revalidatePath`: five actions legitimately pick their own target.
+// ESLint does NOT merge the options of two blocks that set the same rule for the same file: the later one replaces the
+// earlier, so every block that sets `no-restricted-imports` below spreads this entry itself.
+const REDIRECT_ONLY_IN_ACTION_HELPER = {
+  name: "next/navigation",
+  importNames: ["redirect"],
+  message: "Redirect through back() / guard() in src/server/action.ts: it is the one place that builds the ?ok= / ?err= flash URL.",
+};
+
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -24,6 +35,13 @@ export default defineConfig([
       ],
     },
   },
+  // the flash redirect contract (see REDIRECT_ONLY_IN_ACTION_HELPER): every file in src except the helper module itself.
+  // src/app and src/components get the same entry again in the data-boundary block below, which replaces this one for them.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/server/action.ts"],
+    rules: { "no-restricted-imports": ["error", { paths: [REDIRECT_ONLY_IN_ACTION_HELPER] }] },
+  },
   // the data boundary: pages, components and route handlers do not import the database layer or the driver. They call the
   // read functions in src/server (which are the only importers, together with src/db itself and the scripts).
   {
@@ -32,6 +50,7 @@ export default defineConfig([
       "no-restricted-imports": [
         "error",
         {
+          paths: [REDIRECT_ONLY_IN_ACTION_HELPER],
           patterns: [
             {
               group: ["drizzle-orm", "better-sqlite3", "**/db/*"],
