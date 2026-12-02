@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { saveProfileAction } from "@/app/actions";
+import { Field } from "@/components/field";
 import { FormErrors } from "@/components/form-errors";
+import { Select } from "@/components/select";
 import { useT } from "@/i18n/client";
 import { rich } from "@/i18n/rich";
 import {
@@ -38,8 +40,12 @@ interface Props {
 
 const OPEN_BY_DEFAULT = new Set(["identity", "color", "physical", "print", "drying"]);
 
+/** The data-origin choices (measured, estimate...) of the origin pickers, labelled in the caller's locale. */
+const originOptionsFor = (t: ReturnType<typeof useT>) => ORIGINS.map((o) => ({ value: o, label: t(originKey(o)) }));
+
 export function ProfileForm({ id, initial, origins, specs: initialSpecs }: Props) {
   const t = useT();
+  const originOptions = originOptionsFor(t);
   const [state, action, pending] = useActionState<FormState, FormData>(saveProfileAction, { errors: [] });
   const [specs, setSpecs] = useState<SpecRow[]>(initialSpecs);
   const [hex, setHex] = useState(initial.colorHex ?? "");
@@ -112,8 +118,7 @@ export function ProfileForm({ id, initial, origins, specs: initialSpecs }: Props
         <div className="space-y-3 border-t border-line px-5 py-5">
           {specs.map((s, i) => (
             <div key={i} className="grid gap-2 rounded-xl border border-line bg-bg/40 p-3 sm:grid-cols-12">
-              <label className="sm:col-span-3">
-                <span className="label">{t("profile.form.specLabel")}</span>
+              <Field className="sm:col-span-3" label={t("profile.form.specLabel")}>
                 <input
                   className="input"
                   list="spec-presets"
@@ -132,35 +137,30 @@ export function ProfileForm({ id, initial, origins, specs: initialSpecs }: Props
                     );
                   }}
                 />
-              </label>
-              <label className="sm:col-span-2">
-                <span className="label">{t("specs.col.value")}</span>
+              </Field>
+              <Field className="sm:col-span-2" label={t("specs.col.value")}>
                 <input className="input" value={s.value} onChange={(e) => setSpec(i, { value: e.target.value })} />
-              </label>
-              <label className="sm:col-span-2">
-                <span className="label">{t("profile.form.specUnit")}</span>
+              </Field>
+              <Field className="sm:col-span-2" label={t("profile.form.specUnit")}>
                 <input className="input" value={s.unit} onChange={(e) => setSpec(i, { unit: e.target.value })} placeholder="MPa, °C…" />
-              </label>
-              <label className="sm:col-span-2">
-                <span className="label">{t("specs.col.method")}</span>
+              </Field>
+              <Field className="sm:col-span-2" label={t("specs.col.method")}>
                 <input
                   className="input"
                   value={s.testMethod}
                   onChange={(e) => setSpec(i, { testMethod: e.target.value })}
                   placeholder="ISO 527…"
                 />
-              </label>
-              <label className="sm:col-span-2">
-                <span className="label">{t("specs.col.origin")}</span>
-                <select className="input" value={s.origin} onChange={(e) => setSpec(i, { origin: e.target.value })}>
-                  <option value="">{t("profile.form.originNone")}</option>
-                  {ORIGINS.map((o) => (
-                    <option key={o} value={o}>
-                      {t(originKey(o))}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              </Field>
+              <Field className="sm:col-span-2" label={t("specs.col.origin")}>
+                <Select
+                  className="input"
+                  value={s.origin}
+                  onChange={(e) => setSpec(i, { origin: e.target.value })}
+                  placeholder={t("profile.form.originNone")}
+                  options={originOptions}
+                />
+              </Field>
               <div className="flex items-end sm:col-span-1">
                 <button
                   type="button"
@@ -223,6 +223,7 @@ function FieldInput({
   onHex?: (v: string) => void;
 }) {
   const t = useT();
+  const originOptions = originOptionsFor(t);
   const label = t(fieldLabelKey(f.key));
   const name = `f.${f.key}`;
   const wide = f.type === "textarea";
@@ -239,37 +240,34 @@ function FieldInput({
             </span>
           )}
         </label>
-        <select
+        <Select
           name={`o.${f.key}`}
           defaultValue={origin}
           aria-label={t("profile.form.originAria", { label })}
           className={`max-w-[8.5rem] cursor-pointer rounded border bg-transparent px-1 py-0.5 text-[10.5px] ${origin === "estimate" ? "border-dashed border-warn/60 text-warn" : "border-line text-faint"} hover:text-fg`}
-        >
-          <option value="">{t("profile.form.originPick")}</option>
-          {ORIGINS.map((o) => (
-            <option key={o} value={o}>
-              {t(originKey(o))}
-            </option>
-          ))}
-        </select>
+          placeholder={t("profile.form.originPick")}
+          options={originOptions}
+        />
       </div>
       {f.type === "textarea" ? (
         <textarea {...common} className="input" rows={3} />
       ) : f.type === "select" ? (
-        <select {...common} className="input">
-          <option value="">{t("common.choose")}</option>
-          {f.options!.map((o) => (
-            <option key={o} value={o}>
-              {f.key === "materialFamily" ? familyLabel(t, o) : o}
-            </option>
-          ))}
-        </select>
+        <Select
+          {...common}
+          className="input"
+          placeholder={t("common.choose")}
+          options={f.options!.map((o) => ({ value: o, label: f.key === "materialFamily" ? familyLabel(t, o) : o }))}
+        />
       ) : f.type === "tristate" ? (
-        <select {...common} className="input">
-          <option value="">{t("common.unknown")}</option>
-          <option value="yes">{t("common.yes")}</option>
-          <option value="no">{t("common.no")}</option>
-        </select>
+        <Select
+          {...common}
+          className="input"
+          placeholder={t("common.unknown")}
+          options={[
+            { value: "yes", label: t("common.yes") },
+            { value: "no", label: t("common.no") },
+          ]}
+        />
       ) : f.type === "color" ? (
         <div className="flex gap-2">
           <input
