@@ -13,6 +13,53 @@ const REDIRECT_ONLY_IN_ACTION_HELPER = {
   message: "Redirect through back() / guard() in src/server/action.ts: it is the one place that builds the ?ok= / ?err= flash URL.",
 };
 
+// Forms and tables are built from the templates: Field (a label around one control), Select (the <select> with its options)
+// and DataTable (the scrolling table). A hand-built text/number/date input, select, textarea or table in src/app or
+// src/components is an error. Exempt by shape: an input that is a direct child of a Field (also through one `{...}`
+// expression: a conditional or a `&&`), and the control types that carry no text label of their own (hidden, checkbox,
+// radio, file, submit, button).
+const FIELD = "JSXElement[openingElement.name.name='Field']";
+const HAND_BUILT_CONTROLS = [
+  {
+    selector: "JSXOpeningElement[name.name='select']",
+    message: "Build a select with the Select template (src/components/select.tsx) inside a Field, not by hand.",
+  },
+  {
+    selector: "JSXOpeningElement[name.name='table']",
+    message: "Build a table with the DataTable template (src/components/data-table.tsx), not by hand.",
+  },
+  {
+    selector:
+      "JSXElement[openingElement.name.name=/^(input|textarea)$/]" +
+      `:not(${FIELD} > JSXElement, ${FIELD} > JSXExpressionContainer > JSXElement, ${FIELD} > JSXExpressionContainer > ConditionalExpression > JSXElement, ${FIELD} > JSXExpressionContainer > LogicalExpression > JSXElement)` +
+      ":not(:has(JSXAttribute[name.name='type'][value.value=/^(hidden|checkbox|radio|file|submit|button)$/]))",
+    message: "Wrap an input or a textarea as the direct child of a Field (src/components/field.tsx), not by hand.",
+  },
+];
+
+// The files that still hold hand-built controls, and why. The list only shrinks: a file leaves it in the commit that adopts
+// the templates there (tests/lint-rules.test.ts pins this list AND the number of findings per file, so a new hand-built
+// control in an allowed file fails the test; there are no per-line disables). The stays are the documented exceptions.
+const HAND_BUILT_ALLOWED = {
+  "src/app/data/page.tsx": "table, to be moved to DataTable",
+  "src/components/catalog-page/filter-bar.tsx": "inputs and selects, to be moved to Field and Select",
+  "src/components/catalog-page/profiles-table.tsx": "table, to be moved to DataTable",
+  "src/components/catalog-page/spools-table.tsx": "table, to be moved to DataTable",
+  "src/components/filament-page/purchases.tsx": "table, to be moved to DataTable",
+  "src/components/filament-page/specs.tsx": "table, to be moved to DataTable",
+  "src/components/filament-page/spool-form.tsx": "inputs and selects, to be moved to Field and Select",
+  "src/components/filament-page/print-profile-form.tsx": "inputs, a select and textareas, to be moved to Field and Select",
+  "src/components/filament-page/spools.tsx": "6 sites to be moved to Field and Select; 2 stay: two controls in one label",
+  "src/components/filament-page/sources.tsx": "stays: named by aria-label only, in a flex row",
+  "src/components/profile-form.tsx": "stays: FieldInput (documented), the colour picker with its hex box",
+  "src/components/compare-view.tsx": "stays: filter boxes named by aria-label only",
+  "src/components/filament-page/notes.tsx": "stays: named by aria-label only (no label element)",
+  "src/components/nav.tsx": "stays: the sr-only label shape and the mobile search box",
+  "src/components/filament-page/documents.tsx": "stays: aria-label only, side by side with another control",
+  "src/components/purchase-form.tsx": "stays: a filter box named by aria-label only",
+  "src/components/tuttirial-view.tsx": "stays: the sr-only label shape (a documented Field exception)",
+};
+
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -60,5 +107,13 @@ export default defineConfig([
         },
       ],
     },
+  },
+  // forms and tables come from the templates (see HAND_BUILT_CONTROLS). The two template files hold the raw elements, and the
+  // allowed files are the shrinking list above. This is the only block that sets `no-restricted-syntax`: a later block that
+  // sets it for these files would REPLACE this one (tests/lint-rules.test.ts catches that).
+  {
+    files: ["src/app/**/*.{ts,tsx}", "src/components/**/*.{ts,tsx}"],
+    ignores: ["src/components/select.tsx", "src/components/data-table.tsx", ...Object.keys(HAND_BUILT_ALLOWED)],
+    rules: { "no-restricted-syntax": ["error", ...HAND_BUILT_CONTROLS] },
   },
 ]);
