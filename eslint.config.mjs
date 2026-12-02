@@ -37,17 +37,22 @@ const HAND_BUILT_CONTROLS = [
   },
 ];
 
-// The files that still hold hand-built controls, and why. The list only shrinks: a file leaves it in the commit that adopts
-// the templates there (tests/lint-rules.test.ts pins this list AND the number of findings per file, so a new hand-built
-// control in an allowed file fails the test; there are no per-line disables). The stays are the documented exceptions.
+// The documented exceptions: the files that keep hand-built controls (21 sites in 9 files), one line of reason each. Every
+// entry starts with "stays:" (tests/lint-rules.test.ts reads this block and checks it). The list only shrinks: tests/lint-rules.test.ts
+// pins this list AND the number of findings per file, so a new hand-built control in an allowed file fails the test; there
+// are no per-line disables. The reasons that come back are: "named by aria-label only" (no visible label element: Field would
+// add one and change the markup) and "shares a flex row or one label with another control" (a Field wraps ONE control).
 const HAND_BUILT_ALLOWED = {
-  "src/components/filament-page/spools.tsx": "stays: two controls in one label (a flex span), a Field would wrap only one",
-  "src/components/filament-page/sources.tsx": "stays: named by aria-label only, in a flex row",
-  "src/components/profile-form.tsx": "stays: FieldInput (documented), the colour picker with its hex box",
-  "src/components/compare-view.tsx": "stays: filter boxes named by aria-label only",
-  "src/components/filament-page/notes.tsx": "stays: named by aria-label only (no label element)",
-  "src/components/nav.tsx": "stays: the sr-only label shape and the mobile search box",
-  "src/components/filament-page/documents.tsx": "stays: aria-label only, side by side with another control",
+  "src/components/filament-page/spools.tsx":
+    "stays: the drying temperature and hours share ONE label in a flex span, named by aria-label only",
+  "src/components/filament-page/sources.tsx": "stays: named by aria-label only; the select and the date share a flex row",
+  "src/components/profile-form.tsx":
+    "stays: FieldInput (documented), label in a div next to the origin picker; the colour picker and its hex box share a flex row",
+  "src/components/compare-view.tsx": "stays: filter boxes named by aria-label only (no visible label)",
+  "src/components/filament-page/notes.tsx": "stays: named by aria-label only (no label element); the date shares a flex row with a button",
+  "src/components/nav.tsx":
+    "stays: the sr-only label shape (a documented Field exception); the mobile search box is named by aria-label only",
+  "src/components/filament-page/documents.tsx": "stays: named by aria-label only; the select shares a flex row with another control",
   "src/components/purchase-form.tsx": "stays: a filter box named by aria-label only",
   "src/components/tuttirial-view.tsx": "stays: the sr-only label shape (a documented Field exception)",
 };

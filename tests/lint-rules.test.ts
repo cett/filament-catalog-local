@@ -354,6 +354,19 @@ describe("forms and tables are built from the templates (Field, Select, DataTabl
     for (const [file, n] of Object.entries(EXPECTED_COUNT)) expect(n, file).toBeGreaterThan(0);
   });
 
+  it("the end state: 9 files with 21 documented stays, and the config gives each one reason line that starts with `stays:`", () => {
+    const source = fs.readFileSync(path.join(ROOT, "eslint.config.mjs"), "utf8");
+    const block = /const HAND_BUILT_ALLOWED = \{\n([\s\S]*?)\n\};/.exec(source)?.[1] ?? "";
+    const entry = /^ {2}"([^"]+)":\s+"([^"]+)",$/gm;
+    const entries = [...block.matchAll(entry)];
+    expect(entries.map((m) => m[1]).sort()).toStrictEqual([...EXPECTED_ALLOWED].sort());
+    // nothing else sits in the block: no extra key, no dropped or continued line
+    expect(block.replace(entry, "").trim()).toBe("");
+    for (const m of entries) expect(m[2], m[1]).toMatch(/^stays: \S.{9,}/);
+    expect(EXPECTED_ALLOWED).toHaveLength(9);
+    expect(Object.values(EXPECTED_COUNT).reduce((a, b) => a + b, 0)).toBe(21);
+  });
+
   it("every allowed file holds exactly the expected number of hand-built controls (the count ratchet, selectors forced on)", async () => {
     for (const file of EXPECTED_ALLOWED) {
       // the real source text, linted as a file that is in scope and NOT allowed: the selectors are the config's own
