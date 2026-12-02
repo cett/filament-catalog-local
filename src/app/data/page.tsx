@@ -1,4 +1,5 @@
 import { importFileAction, removeDemoAction } from "@/app/actions";
+import { DataTable } from "@/components/data-table";
 import { Flash, PageHeader, Section } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { dataLocations, recentAuditEvents } from "@/server/data-overview";
@@ -90,33 +91,31 @@ export default async function DataPage({ searchParams }: { searchParams: Promise
           )}
         </Section>
         <Section title={t("data.audit.title")} className="xl:col-span-3">
-          <div className="overflow-x-auto">
-            <table className="tbl">
-              <thead>
-                <tr>
-                  <th>{t("data.audit.at")}</th>
-                  <th>{t("data.audit.entity")}</th>
-                  <th>{t("data.audit.action")}</th>
-                  <th>{t("data.audit.summary")}</th>
+          <DataTable>
+            <thead>
+              <tr>
+                <th>{t("data.audit.at")}</th>
+                <th>{t("data.audit.entity")}</th>
+                <th>{t("data.audit.action")}</th>
+                <th>{t("data.audit.summary")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {auditTrail.map((a) => (
+                <tr key={a.id}>
+                  <td className="whitespace-nowrap text-muted">{f.dateTime(a.at)}</td>
+                  <td>
+                    <span className="badge">
+                      {t(`audit.entity.${a.entity}`)}
+                      {a.entityId ? ` #${a.entityId}` : ""}
+                    </span>
+                  </td>
+                  <td className="mono text-xs text-muted">{a.action}</td>
+                  <td>{a.summary}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {auditTrail.map((a) => (
-                  <tr key={a.id}>
-                    <td className="whitespace-nowrap text-muted">{f.dateTime(a.at)}</td>
-                    <td>
-                      <span className="badge">
-                        {t(`audit.entity.${a.entity}`)}
-                        {a.entityId ? ` #${a.entityId}` : ""}
-                      </span>
-                    </td>
-                    <td className="mono text-xs text-muted">{a.action}</td>
-                    <td>{a.summary}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </DataTable>
         </Section>
       </div>
     </>

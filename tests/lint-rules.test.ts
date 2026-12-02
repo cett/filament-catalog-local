@@ -299,7 +299,6 @@ describe("forms and tables are built from the templates (Field, Select, DataTabl
   // The expected list is a literal, in the test, so a file can neither slip into the config nor stay in it unnoticed.
   // Each entry shrinks in the commit that adopts the templates in that file.
   const EXPECTED_ALLOWED = [
-    "src/app/data/page.tsx",
     "src/components/catalog-page/filter-bar.tsx",
     "src/components/compare-view.tsx",
     "src/components/filament-page/documents.tsx",
@@ -318,7 +317,6 @@ describe("forms and tables are built from the templates (Field, Select, DataTabl
   // The number of findings of the three selectors per allowed file (the count ratchet): a new hand-built control in an
   // allowed file raises its count and fails the test; an adopted site lowers it and the number is lowered here too.
   const EXPECTED_COUNT: Record<string, number> = {
-    "src/app/data/page.tsx": 1,
     "src/components/catalog-page/filter-bar.tsx": 17,
     "src/components/compare-view.tsx": 2,
     "src/components/filament-page/documents.tsx": 1,

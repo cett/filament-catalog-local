@@ -41,7 +41,6 @@ const HAND_BUILT_CONTROLS = [
 // the templates there (tests/lint-rules.test.ts pins this list AND the number of findings per file, so a new hand-built
 // control in an allowed file fails the test; there are no per-line disables). The stays are the documented exceptions.
 const HAND_BUILT_ALLOWED = {
-  "src/app/data/page.tsx": "table, to be moved to DataTable",
   "src/components/catalog-page/filter-bar.tsx": "inputs and selects, to be moved to Field and Select",
   "src/components/filament-page/purchases.tsx": "table, to be moved to DataTable",
   "src/components/filament-page/specs.tsx": "table, to be moved to DataTable",
