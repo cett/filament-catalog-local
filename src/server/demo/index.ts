@@ -1,9 +1,9 @@
 import { eq, inArray } from "drizzle-orm";
 import { getDb, schema, type DBX } from "@/db/client";
-import { addNote, addSource, createProfile, savePrintProfile } from "./profiles";
-import { reindexAll } from "./search";
-import { demos } from "./demo/data";
-import { loadStock } from "./demo/stock-steps";
+import { addNote, addSource, createProfile, savePrintProfile } from "../profiles";
+import { reindexAll } from "../search";
+import { demos } from "./data";
+import { loadStock } from "./stock-steps";
 
 // DEMO adatok: kitalált gyártók és boltok, example.com hivatkozások. Semmilyen valós vagy személyes adat.
 // Minden rekord `isDemo` jelölést kap, így egy lépésben törölhető (removeDemo). A scripts/seed.ts és a felület is ezt hívja.
