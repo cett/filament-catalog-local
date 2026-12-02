@@ -90,6 +90,16 @@ describe("scripts/tuttirial-dump.ts: the Hungarian source as flat JSON", () => {
     expect(out[Object.keys(out)[0]!]).toBe(flat[Object.keys(out)[0]!]);
   });
 
+  it("--missing counts a key with an empty translation as present: that is the gate's finding (\"empty value\"), not the dump's", async () => {
+    const flat = flattenTuttirial();
+    const [first] = Object.keys(flat);
+    write(store.dir, "src/data/tuttirial.en.json", json({ [first!]: "" }));
+    const r = await runScript(dumpScript, ["--missing"], { cwd: store.dir });
+    const out = JSON.parse(r.stdout) as Record<string, string>;
+    expect(first! in out).toBe(false);
+    expect(Object.keys(out)).toHaveLength(Object.keys(flat).length - 1);
+  });
+
   it("--missing prints an empty object when the overlay has every key", async () => {
     const all = Object.fromEntries(Object.keys(flattenTuttirial()).map((k) => [k, "x"]));
     write(store.dir, "src/data/tuttirial.en.json", json(all));
@@ -162,6 +172,43 @@ describe("scripts/i18n-check.ts: the translation gate", () => {
     expect(err).toContain("a.nowhere");
     expect(err).toContain("✗ Nem használt kulcsok \u2013 1 db"); // a.two: only scripts/y.ts used it, and it no longer does
     expect(err).toContain("a.two");
+  });
+
+  it("the exceptions file lets a deliberate number difference, an unused key and a key-like literal through, and only then", async () => {
+    const files = {
+      hu: { "a.one": "Egy 2", "a.two": "Kettő" },
+      en: { "a.one": "One 3", "a.two": "Two" },
+      src: 'export const a = t("a.one"); export const file = "a.notakey";\n',
+      scripts: "export const none = 1;\n",
+    };
+    tree({ ...files, exceptions: {} });
+    const strict = await run();
+    expect(strict.exit).toBe(1);
+    const err = strict.error.join("\n");
+    expect(err).toContain("✗ Eltérő számok (kivétel: src/i18n/check-exceptions.json) \u2013 1 db");
+    expect(err).toContain("✗ A kódban használt, de hiányzó kulcsok \u2013 1 db");
+    expect(err).toContain("✗ Nem használt kulcsok \u2013 1 db");
+    tree({ ...files, exceptions: { numbers: ["a.one"], unused: ["a.two"], notKeys: ["a.notakey"] } });
+    const allowed = await run();
+    expect(allowed.exit).toBeUndefined();
+    expect(allowed.error).toEqual([]);
+    expect(allowed.log.at(-1)).toBe("✓ i18n rendben.");
+  });
+
+  it("checks the Tuttirial overlay against the source: a changed number is an error named after the overlay, unless the exceptions list it", async () => {
+    const flat = flattenTuttirial();
+    const key = Object.keys(flat).find((k) => /\d/.test(flat[k]!))!;
+    tree();
+    write(store.dir, "src/data/tuttirial.en.json", json({ [key]: `${flat[key]} 99` }));
+    const r = await run();
+    expect(r.exit).toBe(1);
+    expect(r.error.join("\n")).toContain("✗ Eltérő számok (kivétel: src/i18n/check-exceptions.json) \u2013 1 db");
+    expect(r.error.join("\n")).toContain(`tuttirial.en.json › ${key}`);
+    expect(r.log).toEqual([`\ni18n: 2 kulcs (hu) / 2 (en) · Tuttirial overlay: 1/${total()} szöveg lefordítva`]);
+    write(store.dir, "src/i18n/check-exceptions.json", json({ tuttirialNumbers: [key] }));
+    const allowed = await run();
+    expect(allowed.exit).toBeUndefined();
+    expect(allowed.log.at(-1)).toBe("✓ i18n rendben.");
   });
 
   it("looks into scripts/ and into nested directories of src/ for the keys in use, and only at .ts and .tsx files", async () => {
