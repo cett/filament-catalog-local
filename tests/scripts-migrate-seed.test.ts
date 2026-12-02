@@ -1,8 +1,9 @@
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { getDb, getSqlite, schema } from "@/db/client";
+import { closeDb, getDb, getSqlite, schema } from "@/db/client";
 import { hasDemo } from "@/server/demo";
 import { createProfile } from "@/server/profiles";
+import { createPurchase } from "@/server/stock";
 import { searchProfileIds } from "@/server/search";
 import { profile } from "./helpers";
 import { runScript, tempStore, useStore } from "./script-helpers";
@@ -135,6 +136,38 @@ describe("scripts/seed.ts: the demo records", () => {
       .all();
     expect(mine.find((p) => p.id === own)?.isDemo).toBe(false);
     expect(mine.filter((p) => p.isDemo).length).toBe(demoOnly.profiles - 1);
+  });
+
+  it("--reset leaves the user's own purchase, its spools and its items alone, whatever the table", async () => {
+    await runScript(seedScript);
+    const own = createProfile(profile({ sku: "MINE-2", productName: "Another own filament" }));
+    createPurchase({
+      purchasedAt: "2026-11-01",
+      seller: "Own shop",
+      orderReference: null,
+      currency: "HUF",
+      shippingTotal: null,
+      discountTotal: null,
+      orderTotal: null,
+      sourceKind: "manual",
+      sourceReference: null,
+      notes: null,
+      receivedAt: null,
+      location: null,
+      items: [{ profileId: own, variant: null, quantity: 2, unitPrice: 5000, shippingShare: null, discountShare: null }],
+    });
+    closeDb();
+    await runScript(seedScript, ["--reset"]);
+    const db = new Database(store.db, { readonly: true, fileMustExist: true });
+    try {
+      const n = (sql: string, ...args: number[]) => (db.prepare(sql).get(...args) as { n: number }).n;
+      expect(n("SELECT COUNT(*) AS n FROM purchases WHERE is_demo = 0")).toBe(1);
+      expect(n("SELECT COUNT(*) AS n FROM spools WHERE profile_id = ? AND is_demo = 0", own)).toBe(2);
+      expect(n("SELECT COUNT(*) AS n FROM purchase_items WHERE profile_id = ?", own)).toBe(1);
+      expect(n("SELECT COUNT(*) AS n FROM material_profiles WHERE id = ?", own)).toBe(1);
+    } finally {
+      db.close();
+    }
   });
 
   it("--reset on a store with no demo just loads it", async () => {
