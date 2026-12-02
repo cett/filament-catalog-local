@@ -4,6 +4,11 @@ import { LOCALES, tFor } from "@/i18n/core";
 /**
  * Első indítási ablak: teljes képernyős nyelvválasztó. Szándékosan kétnyelvű (a felhasználó még nem választott),
  * ezért mindkét nyelv fordítóját használja. JS nélkül is működik (szerver-akció űrlap).
+ *
+ * It does not use the Dialog template (components/dialog.tsx), on purpose: this is a server component that works without
+ * JavaScript and must not be dismissible (the user has not chosen a language yet), so it has no Escape, no backdrop
+ * close and no focus trap. Dialog is a client component whose whole point is those three, and wrapping this in it would
+ * add a JavaScript dependency and the dismissal it must not have.
  */
 export function LanguagePicker() {
   const tt = LOCALES.map((l) => ({ l, t: tFor(l) }));

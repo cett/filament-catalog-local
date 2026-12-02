@@ -115,6 +115,10 @@ describe("the PRO button and its dialog", () => {
   it("without a form address the notify link is not offered", () => {
     open("");
     expect(screen.queryByRole("link")).toBeNull();
+    // no anchor at all: React drops an empty href, so an anchor rendered for "" would not be a link and the line above
+    // would not see it
+    expect(screen.getByRole("dialog").querySelector("a")).toBeNull();
+    expect(screen.queryByText(`${t("pro.notify")} ↗`)).toBeNull();
   });
 
   it("with a form address the notify link opens it in a new tab, hardened", () => {
