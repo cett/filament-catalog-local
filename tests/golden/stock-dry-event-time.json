@@ -1,0 +1,20 @@
+{
+ "spool": [
+  {
+   "id": 1,
+   "code": "FC-0001",
+   "status": "sealed",
+   "moisture_state": "Szárítva: 2026-03-05",
+   "updated_at": "2026-03-04T05:06:07.000Z"
+  }
+ ],
+ "events": [
+  {
+   "type": "dry",
+   "at": "2026-03-05T10:20",
+   "dry_temp_c": 55,
+   "dry_hours": 4,
+   "note": null
+  }
+ ]
+}
