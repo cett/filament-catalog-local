@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { saveProfileAction } from "@/app/actions";
+import { Disclosure } from "@/components/disclosure";
 import { Field } from "@/components/field";
 import { FormErrors } from "@/components/form-errors";
 import { Select } from "@/components/select";
@@ -83,110 +84,104 @@ export function ProfileForm({ id, initial, origins, specs: initialSpecs }: Props
         const fields = FIELDS.filter((f) => f.group === g.key);
         const filled = fields.filter((f) => val(f.key) !== "").length;
         return (
-          <details key={g.key} className="card !p-0" open={OPEN_BY_DEFAULT.has(g.key) || filled > 0}>
-            <summary className="flex items-center justify-between gap-3 px-5 py-4">
-              <span className="flex items-center gap-2 text-base font-semibold tracking-tight">
-                <span className="chev text-faint">▸</span>
-                {t(groupLabelKey(g.key))}
-              </span>
-              <span className="text-xs text-faint">{t("profile.form.filled", { filled, total: fields.length })}</span>
-            </summary>
-            <div className="grid gap-x-4 gap-y-4 border-t border-line px-5 py-5 sm:grid-cols-2 xl:grid-cols-3">
-              {fields.map((f) => (
-                <FieldInput
-                  key={f.key}
-                  f={f}
-                  value={val(f.key)}
-                  origin={org(f.key)}
-                  hex={f.type === "color" ? hex : undefined}
-                  onHex={f.type === "color" ? setHex : undefined}
-                />
-              ))}
-            </div>
-          </details>
+          <Disclosure
+            key={g.key}
+            title={t(groupLabelKey(g.key))}
+            meta={t("profile.form.filled", { filled, total: fields.length })}
+            open={OPEN_BY_DEFAULT.has(g.key) || filled > 0}
+            bodyClassName="grid gap-x-4 gap-y-4"
+            bodyClassNameAfter="sm:grid-cols-2 xl:grid-cols-3"
+          >
+            {fields.map((f) => (
+              <FieldInput
+                key={f.key}
+                f={f}
+                value={val(f.key)}
+                origin={org(f.key)}
+                hex={f.type === "color" ? hex : undefined}
+                onHex={f.type === "color" ? setHex : undefined}
+              />
+            ))}
+          </Disclosure>
         );
       })}
 
-      <details className="card !p-0" open={specs.length > 0}>
-        <summary className="flex items-center justify-between gap-3 px-5 py-4">
-          <span className="flex items-center gap-2 text-base font-semibold tracking-tight">
-            <span className="chev text-faint">▸</span>
-            {t("profile.form.specsTitle")}
-          </span>
-          <span className="text-xs text-faint">{t("common.rows", { count: specs.length })}</span>
-        </summary>
-        <div className="space-y-3 border-t border-line px-5 py-5">
-          {specs.map((s, i) => (
-            <div key={i} className="grid gap-2 rounded-xl border border-line bg-bg/40 p-3 sm:grid-cols-12">
-              <Field className="sm:col-span-3" label={t("profile.form.specLabel")}>
-                <input
-                  className="input"
-                  list="spec-presets"
-                  value={s.label}
-                  aria-label={t("profile.form.specLabelAria")}
-                  onChange={(e) => {
-                    const preset = SPEC_PRESETS.find((p) => p.label === e.target.value);
-                    setSpec(
-                      i,
-                      preset
-                        ? { label: preset.label, key: preset.key, unit: s.unit || preset.unit }
-                        : {
-                            label: e.target.value,
-                            key: s.key && !SPEC_PRESETS.some((p) => p.key === s.key) ? s.key : slug(e.target.value),
-                          },
-                    );
-                  }}
-                />
-              </Field>
-              <Field className="sm:col-span-2" label={t("specs.col.value")}>
-                <input className="input" value={s.value} onChange={(e) => setSpec(i, { value: e.target.value })} />
-              </Field>
-              <Field className="sm:col-span-2" label={t("profile.form.specUnit")}>
-                <input className="input" value={s.unit} onChange={(e) => setSpec(i, { unit: e.target.value })} placeholder="MPa, °C…" />
-              </Field>
-              <Field className="sm:col-span-2" label={t("specs.col.method")}>
-                <input
-                  className="input"
-                  value={s.testMethod}
-                  onChange={(e) => setSpec(i, { testMethod: e.target.value })}
-                  placeholder="ISO 527…"
-                />
-              </Field>
-              <Field className="sm:col-span-2" label={t("specs.col.origin")}>
-                <Select
-                  className="input"
-                  value={s.origin}
-                  onChange={(e) => setSpec(i, { origin: e.target.value })}
-                  placeholder={t("profile.form.originNone")}
-                  options={originOptions}
-                />
-              </Field>
-              <div className="flex items-end sm:col-span-1">
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm w-full"
-                  onClick={() => setSpecs((x) => x.filter((_, j) => j !== i))}
-                  aria-label={t("profile.form.rowDeleteAria", { label: s.label || t("profile.form.row") })}
-                >
-                  ✕
-                </button>
-              </div>
+      <Disclosure
+        title={t("profile.form.specsTitle")}
+        meta={t("common.rows", { count: specs.length })}
+        open={specs.length > 0}
+        bodyClassName="space-y-3"
+      >
+        {specs.map((s, i) => (
+          <div key={i} className="grid gap-2 rounded-xl border border-line bg-bg/40 p-3 sm:grid-cols-12">
+            <Field className="sm:col-span-3" label={t("profile.form.specLabel")}>
+              <input
+                className="input"
+                list="spec-presets"
+                value={s.label}
+                aria-label={t("profile.form.specLabelAria")}
+                onChange={(e) => {
+                  const preset = SPEC_PRESETS.find((p) => p.label === e.target.value);
+                  setSpec(
+                    i,
+                    preset
+                      ? { label: preset.label, key: preset.key, unit: s.unit || preset.unit }
+                      : {
+                          label: e.target.value,
+                          key: s.key && !SPEC_PRESETS.some((p) => p.key === s.key) ? s.key : slug(e.target.value),
+                        },
+                  );
+                }}
+              />
+            </Field>
+            <Field className="sm:col-span-2" label={t("specs.col.value")}>
+              <input className="input" value={s.value} onChange={(e) => setSpec(i, { value: e.target.value })} />
+            </Field>
+            <Field className="sm:col-span-2" label={t("profile.form.specUnit")}>
+              <input className="input" value={s.unit} onChange={(e) => setSpec(i, { unit: e.target.value })} placeholder="MPa, °C…" />
+            </Field>
+            <Field className="sm:col-span-2" label={t("specs.col.method")}>
+              <input
+                className="input"
+                value={s.testMethod}
+                onChange={(e) => setSpec(i, { testMethod: e.target.value })}
+                placeholder="ISO 527…"
+              />
+            </Field>
+            <Field className="sm:col-span-2" label={t("specs.col.origin")}>
+              <Select
+                className="input"
+                value={s.origin}
+                onChange={(e) => setSpec(i, { origin: e.target.value })}
+                placeholder={t("profile.form.originNone")}
+                options={originOptions}
+              />
+            </Field>
+            <div className="flex items-end sm:col-span-1">
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm w-full"
+                onClick={() => setSpecs((x) => x.filter((_, j) => j !== i))}
+                aria-label={t("profile.form.rowDeleteAria", { label: s.label || t("profile.form.row") })}
+              >
+                ✕
+              </button>
             </div>
+          </div>
+        ))}
+        <datalist id="spec-presets">
+          {SPEC_PRESETS.map((p) => (
+            <option key={p.key} value={p.label} />
           ))}
-          <datalist id="spec-presets">
-            {SPEC_PRESETS.map((p) => (
-              <option key={p.key} value={p.label} />
-            ))}
-          </datalist>
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() => setSpecs((s) => [...s, { key: "", label: "", value: "", unit: "", testMethod: "", origin: "" }])}
-          >
-            {t("profile.form.addSpec")}
-          </button>
-        </div>
-      </details>
+        </datalist>
+        <button
+          type="button"
+          className="btn btn-sm"
+          onClick={() => setSpecs((s) => [...s, { key: "", label: "", value: "", unit: "", testMethod: "", origin: "" }])}
+        >
+          {t("profile.form.addSpec")}
+        </button>
+      </Disclosure>
 
       <div className="sticky bottom-3 z-20 flex items-center justify-end gap-2 rounded-xl border border-line-strong bg-raised/95 px-4 py-3 shadow-2xl backdrop-blur">
         <Link href={id ? `/filaments/${id}` : "/catalog"} className="btn btn-ghost">
