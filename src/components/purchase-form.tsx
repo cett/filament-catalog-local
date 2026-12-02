@@ -6,6 +6,7 @@ import { createPurchaseAction, type FormState } from "@/app/actions";
 import { INTL_LOCALE } from "@/i18n/core";
 import { useLocale, useT } from "@/i18n/client";
 import { rich } from "@/i18n/rich";
+import { decimal } from "@/lib/parse";
 
 export interface ProfileOption {
   id: number;
@@ -22,7 +23,7 @@ interface Item {
   discountShare: string;
 }
 const blank = (): Item => ({ profileId: "", variant: "", quantity: "1", unitPrice: "", shippingShare: "", discountShare: "" });
-const n = (s: string) => (s.trim() === "" ? null : Number(s.replace(",", ".")));
+const n = (s: string) => (s.trim() === "" ? null : decimal(s));
 
 export function PurchaseForm({ profiles, today }: { profiles: ProfileOption[]; today: string }) {
   const t = useT();

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { translateError } from "@/i18n/errors";
 import { getT } from "@/i18n/server";
 import { DRYER_FIELDS, PRINTER_FIELDS, type EquipFieldDef, type Equipment } from "@/lib/equipment";
+import { formString } from "@/server/form-data";
 import { clearDryer, clearPrinter, getEquipment, saveDryer, savePrinter } from "@/server/equipment";
 
 // Felszerelés-profil Server Action-ök. Az űrlap mezőnevei = a PRINTER_FIELDS / DRYER_FIELDS kulcsai;
@@ -20,8 +21,7 @@ export interface EquipmentFormState {
 function read(fd: FormData, fields: readonly EquipFieldDef[]): Record<string, string> {
   return Object.fromEntries(
     fields.map((f) => {
-      const v = fd.get(f.key);
-      return [f.key, typeof v === "string" ? v : ""];
+      return [f.key, formString(fd, f.key)];
     }),
   );
 }

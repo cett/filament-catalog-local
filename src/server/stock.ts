@@ -4,11 +4,11 @@ import { getDb, schema, type DBX } from "@/db/client";
 import { tk } from "@/i18n/core";
 import { AppError, appMsg } from "@/i18n/errors";
 import { SPOOL_EVENT_TYPES, SPOOL_STATUSES, spoolStatusKey } from "@/lib/fields";
+import { emptyToNull, optionalDecimal } from "@/lib/parse";
 import { audit } from "./audit";
 import { reindexProfile } from "./search";
 import { storedT } from "./settings";
 
-const emptyToNull = (v: unknown) => (v === undefined || v === null || (typeof v === "string" && v.trim() === "") ? null : v);
 const optText = (max: number) => z.preprocess(emptyToNull, z.string().trim().max(max).nullable());
 /** Opcionális szám. Ha `labelKey` van, a hibaüzenet lefordított és megnevezi a mezőt (pl. a „Használtam” űrlapnál). */
 const optNum = (min: number, max: number, labelKey?: string) => {
@@ -17,10 +17,7 @@ const optNum = (min: number, max: number, labelKey?: string) => {
   const ranged = num
     .min(min, field ? appMsg("validation.min", { field, min }) : undefined)
     .max(max, field ? appMsg("validation.max", { field, max }) : undefined);
-  return z.preprocess(
-    (v) => (emptyToNull(v) === null ? null : typeof v === "string" ? Number(v.trim().replace(",", ".")) : v),
-    ranged.nullable(),
-  );
+  return z.preprocess(optionalDecimal, ranged.nullable());
 };
 const optDate = z.preprocess(
   emptyToNull,

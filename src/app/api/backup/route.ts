@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { getSqlite } from "@/db/client";
+import { CACHE_NO_STORE, jsonError } from "@/server/api-response";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,11 +28,11 @@ export async function GET() {
         "Content-Type": "application/vnd.sqlite3",
         "Content-Length": String(data.length),
         "Content-Disposition": `attachment; filename="filament-catalog-backup-${stamp}.db"`,
-        "Cache-Control": "no-store",
+        "Cache-Control": CACHE_NO_STORE,
       },
     });
   } catch {
-    return NextResponse.json({ error: "backup_failed" }, { status: 500 });
+    return jsonError("backup_failed", 500);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

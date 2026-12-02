@@ -114,6 +114,12 @@ describe("filterCatalog: the attribute filters", () => {
     expect(run({ effect: "silk" })).toEqual([2]);
   });
 
+  it("a filter number typed with the decimal comma counts as the same number, and one that is no number does not filter", () => {
+    expect(run({ diameter: "2,85" })).toEqual(run({ diameter: "2.85" }));
+    expect(run({ diameter: "2,85" })).toEqual([2]);
+    expect(run({ diameter: "abc" })).toEqual(run({}));
+  });
+
   it("keeps a profile whose diameter is within a hundredth of the requested one", () => {
     expect(run({ diameter: "2.85" })).toEqual([2]);
     expect(run({ diameter: "2.851" })).toEqual([2]);

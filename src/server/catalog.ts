@@ -2,6 +2,7 @@ import { desc } from "drizzle-orm";
 import { getDb, schema, type DBX } from "@/db/client";
 import { LOW_STOCK_G, type SpoolStatus } from "@/lib/fields";
 import { norm } from "@/lib/normalize";
+import { decimal } from "@/lib/parse";
 import { searchProfileIds } from "./search";
 import { spoolCost, type SpoolCost } from "./stock";
 
@@ -107,7 +108,7 @@ export interface CatalogFilters {
 
 const num = (v: string | undefined) => {
   if (!v) return null;
-  const n = Number(v.replace(",", "."));
+  const n = decimal(v);
   return Number.isFinite(n) ? n : null;
 };
 
