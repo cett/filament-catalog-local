@@ -1,0 +1,169 @@
+{
+ "en": {
+  "name": {
+   "entry": "rainbow-pla",
+   "word": "rainbow",
+   "hits": "rainbow-pla"
+  },
+  "aliases": {
+   "entry": "pla",
+   "word": "rpla",
+   "hits": "pla"
+  },
+  "sub": {
+   "entry": "pla",
+   "word": "alap",
+   "hits": "pla petg pctg abs asa abs-gf pc-abs hips asa-aero"
+  },
+  "localized sub": {
+   "entry": "pla",
+   "word": "materials",
+   "hits": "pla petg pctg abs asa abs-gf pc-abs hips asa-aero pa-cf pps-cf peek pva bvoh breakaway pvb esd cleaning"
+  },
+  "family": {
+   "entry": "wood-pla",
+   "word": "kompozit",
+   "hits": "pla-cf wood-pla glow-pla metal-pla conductive-pla petg-cf abs-gf pa-cf pa-gf ppa-cf pc-cf pet-cf pps-cf"
+  },
+  "summary": {
+   "entry": "pla",
+   "word": "easiest",
+   "hits": "pla"
+  },
+  "uses": {
+   "entry": "pla",
+   "word": "prototypes",
+   "hits": "pla abs"
+  },
+  "props": {
+   "entry": "pla",
+   "word": "very",
+   "hits": "pla petg hs-pla matte-pla pa6 pa-cf ppa-cf pc pet-cf pp pps-cf tpu-95a tpu-soft tpe-peba"
+  },
+  "cons": {
+   "entry": "pla",
+   "word": "softens",
+   "hits": "pla pa6 bvoh pvb"
+  },
+  "tags": {
+   "entry": "pla",
+   "word": "kezdobarat",
+   "hits": "pla petg pla-plus hs-pla matte-pla breakaway"
+  },
+  "localized tags": {
+   "entry": "pla",
+   "word": "cheap",
+   "hits": "pla pa-gf breakaway"
+  },
+  "print tips": {
+   "entry": "pla",
+   "word": "prints",
+   "hits": "pla petg hs-pla matte-pla rainbow-pla wood-pla colorchange-pla conductive-pla abs hips pc-cf tpu-95a tpu-soft tpu-hf pvb"
+  },
+  "dry tips": {
+   "entry": "pla",
+   "word": "hours",
+   "hits": "pla petg pctg pla-cf ht-pla matte-pla wood-pla petg-hf petg-cf abs asa abs-gf pc-abs hips asa-aero pa6 pa12 pa-cf pa-gf ppa-cf pc pc-cf pet-cf pp pps-cf tpu-95a tpu-soft tpu-hf tpe-peba pva bvoh pvb esd"
+  },
+  "plate": {
+   "entry": "pla",
+   "word": "textured",
+   "hits": "pla petg pctg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf abs asa abs-gf hips asa-aero tpu-95a tpu-soft tpu-hf tpe-peba pvb esd"
+  },
+  "group label": {
+   "entry": "pla",
+   "word": "filaments",
+   "hits": "pla petg pctg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf abs asa abs-gf pc-abs hips asa-aero pa6 pa12 pa-cf pa-gf ppa-cf pc pc-cf pet-cf pp pps-cf peek tpu-95a tpu-soft tpu-hf tpe-peba pva bvoh breakaway pvb esd cleaning"
+  }
+ },
+ "en several words": {
+  "w1": "pla",
+  "w2": "pla",
+  "two words of one entry": "pla petg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf abs asa-aero pa-cf ppa-cf pps-cf peek tpu-95a tpu-hf pva bvoh breakaway pvb esd cleaning",
+  "the same, reversed and in capitals": "pla petg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf abs asa-aero pa-cf ppa-cf pps-cf peek tpu-95a tpu-hf pva bvoh breakaway pvb esd cleaning",
+  "a real word and a word that matches nothing": "",
+  "only blanks": "pla petg pctg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf abs asa abs-gf pc-abs hips asa-aero pa6 pa12 pa-cf pa-gf ppa-cf pc pc-cf pet-cf pp pps-cf peek tpu-95a tpu-soft tpu-hf tpe-peba pva bvoh breakaway pvb esd cleaning",
+  "empty": "pla petg pctg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf abs asa abs-gf pc-abs hips asa-aero pa6 pa12 pa-cf pa-gf ppa-cf pc pc-cf pet-cf pp pps-cf peek tpu-95a tpu-soft tpu-hf tpe-peba pva bvoh breakaway pvb esd cleaning",
+  "a word with surrounding blanks": "pla petg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf abs asa-aero pa-cf ppa-cf pps-cf peek tpu-95a tpu-hf pva bvoh breakaway pvb esd cleaning"
+ },
+ "hu": {
+  "name": {
+   "entry": "hs-pla",
+   "word": "high",
+   "hits": "hs-pla ht-pla petg-hf hips pps-cf peek tpu-hf"
+  },
+  "aliases": {
+   "entry": "pla",
+   "word": "basic",
+   "hits": "pla"
+  },
+  "sub": null,
+  "localized sub": null,
+  "family": {
+   "entry": "wood-pla",
+   "word": "kompozit",
+   "hits": "pla-cf wood-pla glow-pla metal-pla conductive-pla petg-cf abs-gf pa-cf pa-gf ppa-cf pc-cf pet-cf pps-cf"
+  },
+  "summary": {
+   "entry": "pla",
+   "word": "legkonnyebben",
+   "hits": "pla"
+  },
+  "uses": {
+   "entry": "pla",
+   "word": "prototipusok",
+   "hits": "pla abs"
+  },
+  "props": {
+   "entry": "pla",
+   "word": "nagyon",
+   "hits": "pla pla-plus hs-pla matte-pla pa6 pa-cf ppa-cf pc pet-cf pp pps-cf tpu-95a tpu-soft tpe-peba"
+  },
+  "cons": {
+   "entry": "pla",
+   "word": "autoban",
+   "hits": "pla"
+  },
+  "tags": null,
+  "localized tags": null,
+  "print tips": {
+   "entry": "pla",
+   "word": "nyitott",
+   "hits": "pla petg abs asa pa12"
+  },
+  "dry tips": {
+   "entry": "pla",
+   "word": "ennel",
+   "hits": "pla pla-plus hs-pla silk-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla glow-pla lw-pla metal-pla conductive-pla"
+  },
+  "plate": {
+   "entry": "pla",
+   "word": "texturalt",
+   "hits": "pla petg pctg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf abs asa abs-gf hips asa-aero tpu-95a tpu-soft tpu-hf tpe-peba pvb esd"
+  },
+  "group label": {
+   "entry": "pla",
+   "word": "alapveto",
+   "hits": "pla petg pctg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf"
+  }
+ },
+ "hu several words": {
+  "w1": "pla",
+  "w2": "pla",
+  "two words of one entry": "pla petg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf asa-aero peek tpu-95a pva bvoh breakaway pvb esd cleaning",
+  "the same, reversed and in capitals": "pla petg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf asa-aero peek tpu-95a pva bvoh breakaway pvb esd cleaning",
+  "a real word and a word that matches nothing": "",
+  "only blanks": "pla petg pctg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf abs asa abs-gf pc-abs hips asa-aero pa6 pa12 pa-cf pa-gf ppa-cf pc pc-cf pet-cf pp pps-cf peek tpu-95a tpu-soft tpu-hf tpe-peba pva bvoh breakaway pvb esd cleaning",
+  "empty": "pla petg pctg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf abs asa abs-gf pc-abs hips asa-aero pa6 pa12 pa-cf pa-gf ppa-cf pc pc-cf pet-cf pp pps-cf peek tpu-95a tpu-soft tpu-hf tpe-peba pva bvoh breakaway pvb esd cleaning",
+  "a word with surrounding blanks": "pla petg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf asa-aero peek tpu-95a pva bvoh breakaway pvb esd cleaning"
+ },
+ "accents": {
+  "rugalmas": "pa12 tpu-95a tpu-soft tpu-hf tpe-peba pva bvoh breakaway pvb esd cleaning",
+  "RUGALMAS": "pa12 tpu-95a tpu-soft tpu-hf tpe-peba pva bvoh breakaway pvb esd cleaning",
+  "rúgálmás": "pa12 tpu-95a tpu-soft tpu-hf tpe-peba pva bvoh breakaway pvb esd cleaning",
+  "szívós": "petg pctg pla-plus petg-hf abs pa6 pa12 pa-gf tpu-hf",
+  "szivos": "petg pctg pla-plus petg-hf abs pa6 pa12 pa-gf tpu-hf",
+  "hőálló": "petg pctg pla-plus pla-cf ht-pla abs asa abs-gf pc-abs asa-aero pa12 pa-cf pa-gf ppa-cf pc pc-cf pet-cf pps-cf peek tpe-peba pvb",
+  "hoallo": "petg pctg pla-plus pla-cf ht-pla abs asa abs-gf pc-abs asa-aero pa12 pa-cf pa-gf ppa-cf pc pc-cf pet-cf pps-cf peek tpe-peba pvb"
+ }
+}

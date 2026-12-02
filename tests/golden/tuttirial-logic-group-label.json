@@ -1,0 +1,24 @@
+{
+ "en": {
+  "basic": null,
+  "engineering": {
+   "word": "duty",
+   "hits": "abs asa abs-gf pc-abs hips asa-aero pa6 pa12 pa-cf pa-gf ppa-cf pc pc-cf pet-cf pp pps-cf peek"
+  },
+  "flexible": {
+   "word": "specialty",
+   "hits": "tpu-95a tpu-soft tpu-hf tpe-peba pva bvoh breakaway pvb esd cleaning"
+  }
+ },
+ "hu": {
+  "basic": {
+   "word": "alapveto",
+   "hits": "pla petg pctg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf"
+  },
+  "engineering": {
+   "word": "mernoki",
+   "hits": "abs asa abs-gf pc-abs hips asa-aero pa6 pa12 pa-cf pa-gf ppa-cf pc pc-cf pet-cf pp pps-cf peek"
+  },
+  "flexible": null
+ }
+}

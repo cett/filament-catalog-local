@@ -1,0 +1,55 @@
+{
+ "hardened": {
+  "yes": "pla-cf glow-pla metal-pla conductive-pla petg-cf abs-gf pa-cf pa-gf ppa-cf pc-cf pet-cf pps-cf peek esd",
+  "no": "pla petg pctg pla-plus hs-pla ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla lw-pla colorchange-pla petg-hf abs asa pc-abs hips asa-aero pa6 pa12 pc pp tpu-95a tpu-soft tpu-hf tpe-peba pva bvoh breakaway pvb cleaning",
+  "any": "pla petg pctg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf abs asa abs-gf pc-abs hips asa-aero pa6 pa12 pa-cf pa-gf ppa-cf pc pc-cf pet-cf pp pps-cf peek tpu-95a tpu-soft tpu-hf tpe-peba pva bvoh breakaway pvb esd cleaning"
+ },
+ "chamber": {
+  "none": "pla petg pctg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf tpu-95a tpu-soft tpu-hf tpe-peba pva bvoh breakaway pvb cleaning",
+  "heated": "abs asa abs-gf pc-abs hips asa-aero pa6 pa12 pa-cf pa-gf ppa-cf pc pc-cf pp pps-cf peek",
+  "any": "pla petg pctg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf abs asa abs-gf pc-abs hips asa-aero pa6 pa12 pa-cf pa-gf ppa-cf pc pc-cf pet-cf pp pps-cf peek tpu-95a tpu-soft tpu-hf tpe-peba pva bvoh breakaway pvb esd cleaning"
+ },
+ "hardened yes and chamber heated": "abs-gf pa-cf pa-gf ppa-cf pc-cf pps-cf peek",
+ "fit": {
+  "open printer": {
+   "printable": "pla petg pctg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf hips asa-aero pa12 pp tpu-95a tpu-soft tpu-hf tpe-peba pva bvoh breakaway pvb esd cleaning",
+   "ideal": "pla pla-plus hs-pla ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla colorchange-pla tpu-95a tpu-hf bvoh breakaway pvb cleaning",
+   "ok": "petg pctg lw-pla petg-hf tpu-soft tpe-peba pva",
+   "limit": "pla-cf glow-pla metal-pla conductive-pla petg-cf hips asa-aero pa12 pp esd",
+   "no": "abs asa abs-gf pc-abs pa6 pa-cf pa-gf ppa-cf pc pc-cf pet-cf pps-cf peek",
+   "any": "pla petg pctg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf abs asa abs-gf pc-abs hips asa-aero pa6 pa12 pa-cf pa-gf ppa-cf pc pc-cf pet-cf pp pps-cf peek tpu-95a tpu-soft tpu-hf tpe-peba pva bvoh breakaway pvb esd cleaning",
+   "printable, then the printer removed": "pla petg pctg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf abs asa abs-gf pc-abs hips asa-aero pa6 pa12 pa-cf pa-gf ppa-cf pc pc-cf pet-cf pp pps-cf peek tpu-95a tpu-soft tpu-hf tpe-peba pva bvoh breakaway pvb esd cleaning",
+   "ideal, then the printer removed": ""
+  },
+  "heated printer and dryer": {
+   "printable": "pla petg pctg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf abs asa abs-gf pc-abs hips asa-aero pa6 pa12 pa-cf pa-gf ppa-cf pc pc-cf pet-cf pp tpu-95a tpu-soft tpu-hf tpe-peba pva bvoh breakaway pvb esd cleaning",
+   "ideal": "pla petg pctg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf abs asa abs-gf hips pa12 tpu-95a tpu-hf bvoh breakaway pvb esd cleaning",
+   "ok": "lw-pla pc-abs asa-aero pa6 pa-cf pa-gf pc pc-cf pet-cf pp tpu-soft tpe-peba pva",
+   "limit": "ppa-cf",
+   "no": "pps-cf peek",
+   "any": "pla petg pctg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf abs asa abs-gf pc-abs hips asa-aero pa6 pa12 pa-cf pa-gf ppa-cf pc pc-cf pet-cf pp pps-cf peek tpu-95a tpu-soft tpu-hf tpe-peba pva bvoh breakaway pvb esd cleaning",
+   "printable, then the printer removed": "pla petg pctg pla-plus hs-pla pla-cf ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla wood-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla petg-hf petg-cf abs asa abs-gf pc-abs hips asa-aero pa6 pa12 pa-cf pa-gf ppa-cf pc pc-cf pet-cf pp pps-cf peek tpu-95a tpu-soft tpu-hf tpe-peba pva bvoh breakaway pvb esd cleaning",
+   "ideal, then the printer removed": ""
+  }
+ },
+ "stock": {
+  "empty stock": "",
+  "PLA is 0": "",
+  "PLA 3": "pla hs-pla ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla lw-pla colorchange-pla breakaway",
+  "PLA 3 and PA/Nylon 1": "pla hs-pla ht-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla lw-pla colorchange-pla pa6 pa12 breakaway",
+  "a family that no entry has": "",
+  "negative count": ""
+ },
+ "tags": {
+  "cases": {
+   "one tag": "ht-pla abs asa abs-gf pc-abs pa-cf pa-gf ppa-cf pc pc-cf pps-cf peek",
+   "two tags of one entry": "abs asa",
+   "three tags of one entry": "abs",
+   "two tags that never occur together": ""
+  },
+  "apart": [
+   "kezdőbarát",
+   "ütésálló"
+  ]
+ }
+}
