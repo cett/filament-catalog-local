@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { Field } from "@/components/field";
 import { FilterForm } from "@/components/filter-form";
+import { Select } from "@/components/select";
 import type { TFn } from "@/i18n/core";
 import { MATERIAL_FAMILIES, familyLabel } from "@/lib/fields";
 import type { CatalogFilters, catalogFacets } from "@/server/catalog";
@@ -23,10 +25,14 @@ export function FilterBar({ f, view, facets, t }: { f: CatalogFilters; view: str
     <FilterForm action="/catalog" className="card mb-5 !p-4">
       <input type="hidden" name="view" value={view} />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-        <label className="sm:col-span-2 lg:col-span-2">
-          <span className="label">
-            {t("catalog.filter.search")} <span className="font-normal text-faint">{t("catalog.filter.searchHint")}</span>
-          </span>
+        <Field
+          className="sm:col-span-2 lg:col-span-2"
+          label={
+            <>
+              {t("catalog.filter.search")} <span className="font-normal text-faint">{t("catalog.filter.searchHint")}</span>
+            </>
+          }
+        >
           <input
             name="q"
             type="search"
@@ -35,111 +41,95 @@ export function FilterBar({ f, view, facets, t }: { f: CatalogFilters; view: str
             className="input"
             autoComplete="off"
           />
-        </label>
-        <label>
-          <span className="label">{t("catalog.filter.manufacturer")}</span>
-          <select name="manufacturer" defaultValue={f.manufacturer} className="input">
-            <option value="">{t("common.all")}</option>
-            {facets.manufacturers.map((m) => (
-              <option key={m} value={m}>
-                {familyLabel(t, m)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span className="label">{t("catalog.filter.material")}</span>
-          <select name="family" defaultValue={f.family} className="input">
-            <option value="">{t("common.all")}</option>
-            {MATERIAL_FAMILIES.filter((m) => facets.families.includes(m)).map((m) => (
-              <option key={m} value={m}>
-                {familyLabel(t, m)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span className="label">{t("catalog.filter.status")}</span>
-          <select name="status" defaultValue={f.status} className="input">
-            <option value="">{t("common.all")}</option>
-            <option value="instock">{t("catalog.status.instock")}</option>
-            <option value="sealed">{t("catalog.status.sealed")}</option>
-            <option value="open">{t("catalog.status.open")}</option>
-            <option value="low">{t("catalog.status.low")}</option>
-            <option value="empty">{t("catalog.status.empty")}</option>
-            <option value="discarded">{t("catalog.status.discarded")}</option>
-            <option value="none">{t("catalog.status.none")}</option>
-          </select>
-        </label>
-        <label>
-          <span className="label">{t("catalog.filter.sort")}</span>
-          <select name="sort" defaultValue={f.sort} className="input">
-            {SORTS.map((v) => (
-              <option key={v} value={v}>
-                {t(`catalog.sort.${v || "default"}`)}
-              </option>
-            ))}
-          </select>
-        </label>
+        </Field>
+        <Field label={t("catalog.filter.manufacturer")}>
+          <Select
+            name="manufacturer"
+            defaultValue={f.manufacturer}
+            placeholder={t("common.all")}
+            options={facets.manufacturers.map((m) => ({ value: m, label: familyLabel(t, m) }))}
+          />
+        </Field>
+        <Field label={t("catalog.filter.material")}>
+          <Select
+            name="family"
+            defaultValue={f.family}
+            placeholder={t("common.all")}
+            options={MATERIAL_FAMILIES.filter((m) => facets.families.includes(m)).map((m) => ({ value: m, label: familyLabel(t, m) }))}
+          />
+        </Field>
+        <Field label={t("catalog.filter.status")}>
+          <Select
+            name="status"
+            defaultValue={f.status}
+            placeholder={t("common.all")}
+            options={[
+              { value: "instock", label: t("catalog.status.instock") },
+              { value: "sealed", label: t("catalog.status.sealed") },
+              { value: "open", label: t("catalog.status.open") },
+              { value: "low", label: t("catalog.status.low") },
+              { value: "empty", label: t("catalog.status.empty") },
+              { value: "discarded", label: t("catalog.status.discarded") },
+              { value: "none", label: t("catalog.status.none") },
+            ]}
+          />
+        </Field>
+        <Field label={t("catalog.filter.sort")}>
+          <Select
+            name="sort"
+            defaultValue={f.sort}
+            options={SORTS.map((v) => ({ value: v, label: t(`catalog.sort.${v || "default"}`) }))}
+          />
+        </Field>
       </div>
       <details className="mt-3" open={advancedOn || !!f.color || !!f.diameter}>
         <summary className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-fg">
           <span className="chev">▸</span> {t("catalog.filter.more")}
         </summary>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-          <label>
-            <span className="label">{t("catalog.filter.color")}</span>
+          <Field label={t("catalog.filter.color")}>
             <input name="color" defaultValue={f.color} placeholder={t("catalog.filter.colorPlaceholder")} className="input" />
-          </label>
-          <label>
-            <span className="label">{t("catalog.filter.diameter")}</span>
-            <select name="diameter" defaultValue={f.diameter} className="input">
-              <option value="">{t("common.all")}</option>
-              {facets.diameters.map((d) => (
-                <option key={d} value={d}>
-                  {d} mm
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="label">{t("catalog.filter.effect")}</span>
+          </Field>
+          <Field label={t("catalog.filter.diameter")}>
+            <Select
+              name="diameter"
+              defaultValue={f.diameter}
+              placeholder={t("common.all")}
+              options={facets.diameters.map((d) => ({ value: String(d), label: <>{d} mm</> }))}
+            />
+          </Field>
+          <Field label={t("catalog.filter.effect")}>
             <input name="effect" defaultValue={f.effect} placeholder={t("catalog.filter.effectPlaceholder")} className="input" />
-          </label>
-          <label>
-            <span className="label">{t("catalog.filter.from")}</span>
+          </Field>
+          <Field label={t("catalog.filter.from")}>
             <input type="date" name="from" defaultValue={f.from} className="input" />
-          </label>
-          <label>
-            <span className="label">{t("catalog.filter.to")}</span>
+          </Field>
+          <Field label={t("catalog.filter.to")}>
             <input type="date" name="to" defaultValue={f.to} className="input" />
-          </label>
-          <label>
-            <span className="label">{t("catalog.filter.seller")}</span>
-            <select name="seller" defaultValue={f.seller} className="input">
-              <option value="">{t("common.all")}</option>
-              {facets.sellers.map((m) => (
-                <option key={m} value={m}>
-                  {familyLabel(t, m)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="label">{t("catalog.filter.location")}</span>
-            <select name="location" defaultValue={f.location} className="input">
-              <option value="">{t("common.all")}</option>
-              {facets.locations.map((m) => (
-                <option key={m} value={m}>
-                  {familyLabel(t, m)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="label">
-              {t("catalog.filter.nozzleMin")} <span className="font-normal text-faint">°C</span>
-            </span>
+          </Field>
+          <Field label={t("catalog.filter.seller")}>
+            <Select
+              name="seller"
+              defaultValue={f.seller}
+              placeholder={t("common.all")}
+              options={facets.sellers.map((m) => ({ value: m, label: familyLabel(t, m) }))}
+            />
+          </Field>
+          <Field label={t("catalog.filter.location")}>
+            <Select
+              name="location"
+              defaultValue={f.location}
+              placeholder={t("common.all")}
+              options={facets.locations.map((m) => ({ value: m, label: familyLabel(t, m) }))}
+            />
+          </Field>
+          <Field
+            label={
+              <>
+                {t("catalog.filter.nozzleMin")} <span className="font-normal text-faint">°C</span>
+              </>
+            }
+          >
             <input
               name="nozzleMin"
               inputMode="numeric"
@@ -147,11 +137,14 @@ export function FilterBar({ f, view, facets, t }: { f: CatalogFilters; view: str
               placeholder={t("catalog.filter.nozzleMinPlaceholder")}
               className="input"
             />
-          </label>
-          <label>
-            <span className="label">
-              {t("catalog.filter.bedMax")} <span className="font-normal text-faint">°C</span>
-            </span>
+          </Field>
+          <Field
+            label={
+              <>
+                {t("catalog.filter.bedMax")} <span className="font-normal text-faint">°C</span>
+              </>
+            }
+          >
             <input
               name="bedMax"
               inputMode="numeric"
@@ -159,11 +152,14 @@ export function FilterBar({ f, view, facets, t }: { f: CatalogFilters; view: str
               placeholder={t("catalog.filter.bedMaxPlaceholder")}
               className="input"
             />
-          </label>
-          <label>
-            <span className="label">
-              {t("catalog.filter.dryMax")} <span className="font-normal text-faint">°C</span>
-            </span>
+          </Field>
+          <Field
+            label={
+              <>
+                {t("catalog.filter.dryMax")} <span className="font-normal text-faint">°C</span>
+              </>
+            }
+          >
             <input
               name="dryMax"
               inputMode="numeric"
@@ -171,23 +167,29 @@ export function FilterBar({ f, view, facets, t }: { f: CatalogFilters; view: str
               placeholder={t("catalog.filter.dryMaxPlaceholder")}
               className="input"
             />
-          </label>
-          <label>
-            <span className="label">{t("catalog.filter.chamber")}</span>
-            <select name="chamber" defaultValue={f.chamber} className="input">
-              <option value="">{t("common.any")}</option>
-              <option value="yes">{t("catalog.filter.chamberYes")}</option>
-              <option value="no">{t("catalog.filter.chamberNo")}</option>
-            </select>
-          </label>
-          <label>
-            <span className="label">{t("field.abrasive")}</span>
-            <select name="abrasive" defaultValue={f.abrasive} className="input">
-              <option value="">{t("common.any")}</option>
-              <option value="yes">{t("catalog.filter.abrasiveYes")}</option>
-              <option value="no">{t("catalog.filter.abrasiveNo")}</option>
-            </select>
-          </label>
+          </Field>
+          <Field label={t("catalog.filter.chamber")}>
+            <Select
+              name="chamber"
+              defaultValue={f.chamber}
+              placeholder={t("common.any")}
+              options={[
+                { value: "yes", label: t("catalog.filter.chamberYes") },
+                { value: "no", label: t("catalog.filter.chamberNo") },
+              ]}
+            />
+          </Field>
+          <Field label={t("field.abrasive")}>
+            <Select
+              name="abrasive"
+              defaultValue={f.abrasive}
+              placeholder={t("common.any")}
+              options={[
+                { value: "yes", label: t("catalog.filter.abrasiveYes") },
+                { value: "no", label: t("catalog.filter.abrasiveNo") },
+              ]}
+            />
+          </Field>
           <label className="flex items-center gap-2 self-end pb-2 text-sm text-muted">
             <input
               type="checkbox"
