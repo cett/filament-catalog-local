@@ -43,7 +43,6 @@ const HAND_BUILT_CONTROLS = [
 const HAND_BUILT_ALLOWED = {
   "src/app/data/page.tsx": "table, to be moved to DataTable",
   "src/components/catalog-page/filter-bar.tsx": "inputs and selects, to be moved to Field and Select",
-  "src/components/catalog-page/profiles-table.tsx": "table, to be moved to DataTable",
   "src/components/catalog-page/spools-table.tsx": "table, to be moved to DataTable",
   "src/components/filament-page/purchases.tsx": "table, to be moved to DataTable",
   "src/components/filament-page/specs.tsx": "table, to be moved to DataTable",

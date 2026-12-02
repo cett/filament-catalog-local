@@ -301,7 +301,6 @@ describe("forms and tables are built from the templates (Field, Select, DataTabl
   const EXPECTED_ALLOWED = [
     "src/app/data/page.tsx",
     "src/components/catalog-page/filter-bar.tsx",
-    "src/components/catalog-page/profiles-table.tsx",
     "src/components/catalog-page/spools-table.tsx",
     "src/components/compare-view.tsx",
     "src/components/filament-page/documents.tsx",
@@ -322,7 +321,6 @@ describe("forms and tables are built from the templates (Field, Select, DataTabl
   const EXPECTED_COUNT: Record<string, number> = {
     "src/app/data/page.tsx": 1,
     "src/components/catalog-page/filter-bar.tsx": 17,
-    "src/components/catalog-page/profiles-table.tsx": 1,
     "src/components/catalog-page/spools-table.tsx": 1,
     "src/components/compare-view.tsx": 2,
     "src/components/filament-page/documents.tsx": 1,
