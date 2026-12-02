@@ -1,33 +1,13 @@
 import { desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema, type DBX } from "@/db/client";
-import { tk } from "@/i18n/core";
 import { AppError, appMsg } from "@/i18n/errors";
 import { SPOOL_EVENT_TYPES, SPOOL_STATUSES, spoolStatusKey } from "@/lib/fields";
-import { emptyToNull, optionalDecimal } from "@/lib/parse";
+import { emptyToNull } from "@/lib/parse";
 import { audit } from "./audit";
 import { reindexProfile } from "./search";
 import { storedT } from "./settings";
-
-const optText = (max: number) => z.preprocess(emptyToNull, z.string().trim().max(max).nullable());
-/** Opcionális szám. Ha `labelKey` van, a hibaüzenet lefordított és megnevezi a mezőt (pl. a „Használtam” űrlapnál). */
-const optNum = (min: number, max: number, labelKey?: string) => {
-  const field = labelKey ? tk(labelKey) : null;
-  const num = z.number(field ? { error: appMsg("validation.number", { field }) } : undefined).finite();
-  const ranged = num
-    .min(min, field ? appMsg("validation.min", { field, min }) : undefined)
-    .max(max, field ? appMsg("validation.max", { field, max }) : undefined);
-  return z.preprocess(optionalDecimal, ranged.nullable());
-};
-const optDate = z.preprocess(
-  emptyToNull,
-  z
-    .string()
-    .trim()
-    .max(40)
-    .refine((v) => !Number.isNaN(Date.parse(v)), appMsg("validation.invalidDate"))
-    .nullable(),
-);
+import { optDate, optNum, optText } from "./stock/input";
 
 export function nextSpoolCode(db: DBX): string {
   const row = db
