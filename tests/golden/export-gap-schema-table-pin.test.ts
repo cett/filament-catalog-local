@@ -119,6 +119,22 @@ describe("importJsonExport: the schema, table driven", () => {
     }
   });
 
+  it("refuses a profile `fields` that is not an object, with one issue on that key", () => {
+    // an absent key is refused by the schema itself (zod 4 reports a missing key of any type); the TYPE is what a loosened
+    // `z.unknown()` or `z.any()` would stop checking
+    for (const value of [null, "text", 5, [1, 2]]) {
+      const report = importJsonExport(
+        edit(["profiles", "0", "fields"], (parent, key) => {
+          parent[key] = value;
+        }),
+        en,
+      );
+      expect(report.errors, JSON.stringify(value)).toHaveLength(1);
+      expect(report.errors[0].startsWith("profiles.0.fields:"), `${JSON.stringify(value)}: ${report.errors[0]}`).toBe(true);
+      expect(report.created, JSON.stringify(value)).toBe(0);
+    }
+  });
+
   it("fills the default of an absent provenance, purchases and spools key", () => {
     const withoutDefaults = valid() as Record<string, unknown>;
     delete (withoutDefaults.profiles as Record<string, unknown>[])[0].provenance;

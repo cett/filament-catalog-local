@@ -1,0 +1,118 @@
+{
+ "reports": {
+  "brand shared, manufacturer new: matches, skipped": {
+   "created": 0,
+   "skipped": 1,
+   "spools": 0,
+   "purchases": 0,
+   "errors": []
+  },
+  "manufacturer shared, brand new: matches, skipped": {
+   "created": 0,
+   "skipped": 1,
+   "spools": 0,
+   "purchases": 0,
+   "errors": []
+  },
+  "same SKU, another name: matches, skipped": {
+   "created": 0,
+   "skipped": 1,
+   "spools": 0,
+   "purchases": 0,
+   "errors": []
+  },
+  "another SKU, same name: new": {
+   "created": 1,
+   "skipped": 0,
+   "spools": 0,
+   "purchases": 0,
+   "errors": []
+  },
+  "same raw material name: matches, skipped": {
+   "created": 0,
+   "skipped": 1,
+   "spools": 0,
+   "purchases": 0,
+   "errors": []
+  },
+  "another raw material name, same family: new": {
+   "created": 1,
+   "skipped": 0,
+   "spools": 0,
+   "purchases": 0,
+   "errors": []
+  },
+  "an empty spec value is a value, a null one is skipped": {
+   "created": 1,
+   "skipped": 0,
+   "spools": 0,
+   "purchases": 0,
+   "errors": []
+  }
+ },
+ "profiles": [
+  {
+   "manufacturer": "MakerA",
+   "brand": "BrandA",
+   "productName": "Prod A",
+   "sku": null,
+   "materialNameRaw": "PLA+"
+  },
+  {
+   "manufacturer": "MakerB",
+   "brand": "BrandB",
+   "productName": "Prod B",
+   "sku": null,
+   "materialNameRaw": "PLA+"
+  },
+  {
+   "manufacturer": "MakerC",
+   "brand": "BrandC",
+   "productName": "Prod C",
+   "sku": "C-1",
+   "materialNameRaw": "PLA+"
+  },
+  {
+   "manufacturer": "MakerD",
+   "brand": "BrandD",
+   "productName": "Prod D",
+   "sku": null,
+   "materialNameRaw": "PLA+"
+  },
+  {
+   "manufacturer": "MakerC",
+   "brand": "BrandC",
+   "productName": "Prod C",
+   "sku": "C-2",
+   "materialNameRaw": "PLA+"
+  },
+  {
+   "manufacturer": "MakerD",
+   "brand": "BrandD",
+   "productName": "Prod D",
+   "sku": null,
+   "materialNameRaw": "Silk PLA"
+  },
+  {
+   "manufacturer": "SpecMaker",
+   "brand": "SpecBrand",
+   "productName": "Spec PLA",
+   "sku": null,
+   "materialNameRaw": "PLA+"
+  }
+ ],
+ "specs": [
+  {
+   "key": "empty",
+   "label": "Empty text",
+   "valueNum": null,
+   "valueText": ""
+  },
+  {
+   "key": "text",
+   "label": "A text",
+   "valueNum": null,
+   "valueText": "soft"
+  }
+ ]
+}
