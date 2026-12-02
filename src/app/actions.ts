@@ -8,6 +8,7 @@ import { getT } from "@/i18n/server";
 import { FIELDS, ORIGINS, type Origin } from "@/lib/fields";
 import type { FormState } from "@/lib/form-state";
 import { loadDemo, removeDemo } from "@/server/demo";
+import { back, guard, zmsg } from "@/server/action";
 import { importJsonExport, importProfilesCsv } from "@/server/export";
 import {
   addNote,
@@ -33,23 +34,6 @@ import { deleteDocument, saveUpload, type DocKind } from "@/server/uploads";
 // the readers of the form data live in server/form-data.ts; the short names keep the actions below readable
 const str = formString;
 const int = formPositiveInt;
-/** A HATÁR: az elkapott hibát itt fordítjuk a felhasználó nyelvére (AppError, Zod appMsg). */
-const zmsg = async (e: unknown) => translateError(e, (await getT()).t);
-const back = (path: string, kind: "ok" | "err", msg: string, hash = ""): never =>
-  redirect(`${path}${path.includes("?") ? "&" : "?"}${kind}=${encodeURIComponent(msg)}${hash}`);
-
-/** Kis űrlapok közös hibakezelése: hiba esetén visszairányít az üzenettel. `okKey`: a sikerüzenet szótári kulcsa. */
-async function guard(path: string, hash: string, okKey: string, fn: () => void) {
-  const { t } = await getT();
-  let err: string | null = null;
-  try {
-    fn();
-  } catch (e) {
-    err = (await zmsg(e)).join(" · ");
-  }
-  revalidatePath("/", "layout");
-  back(path, err ? "err" : "ok", err ?? t(okKey), hash);
-}
 
 // ---- anyagprofil ------------------------------------------------------------------------
 
