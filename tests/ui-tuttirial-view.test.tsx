@@ -142,7 +142,9 @@ describe("the tutorial: the filters", () => {
 
   it("the chamber filter separates the entries that want a heated chamber from the rest", () => {
     renderView();
+    expect(selects()[3].value).toBe(""); // nothing is filtered before the user picks
     fireEvent.change(selects()[3], { target: { value: "heated" } });
+    expect(selects()[3].value).toBe("heated");
     const heated = TUTTIRIAL.filter((e) => e.chamberMode === "recommended" || e.chamberMode === "required");
     expect(headings()).toHaveLength(heated.length);
     expect(headings()).toContain(nameOf("abs"));
@@ -212,6 +214,17 @@ describe("the tutorial: the filters", () => {
     expect((screen.getByPlaceholderText(t("tut.search.placeholder")) as HTMLInputElement).value).toBe("");
     expect(headings()).toHaveLength(TOTAL);
     expect(selects()[0].value).toBe("name");
+  });
+
+  it("the clear button puts the fit, nozzle and chamber selects back to their empty choice", () => {
+    renderView();
+    expect(selects().map((s) => s.value)).toEqual(["group", "", "", ""]);
+    fireEvent.change(selects()[1], { target: { value: "printable" } });
+    fireEvent.change(selects()[2], { target: { value: "yes" } });
+    fireEvent.change(selects()[3], { target: { value: "heated" } });
+    expect(selects().map((s) => s.value)).toEqual(["group", "printable", "yes", "heated"]);
+    fireEvent.click(screen.getByRole("button", { name: t("catalog.filter.clear", { count: 3 }) }));
+    expect(selects().map((s) => s.value)).toEqual(["group", "", "", ""]);
   });
 
   it("the clear button is not shown while no filter is set", () => {
