@@ -34,7 +34,29 @@ describe("the purchase form: the order header", () => {
     const { container } = renderLocalized(<PurchaseForm profiles={PROFILES} today="2026-12-01" />, "en");
     expect(itemsOf(container)).toHaveLength(1);
     expect(container.querySelector<HTMLInputElement>('input[name="purchasedAt"]')?.value).toBe("2026-12-01");
-    expect(container.querySelector<HTMLInputElement>('input[name="currency"]')?.value).toBeTruthy();
+    expect(container.querySelector<HTMLInputElement>('input[name="currency"]')?.value).toBe("HUF");
+  });
+
+  it("the calculated total is the items plus the shipping minus the discount", () => {
+    const { container } = renderLocalized(<PurchaseForm profiles={PROFILES} today="2026-12-01" />, "en");
+    const unitPrice = screen.getByLabelText(t("purchase.form.unitPrice"));
+    fireEvent.change(unitPrice, { target: { value: "1000" } });
+    fireEvent.change(container.querySelector('input[type="number"][max="200"]')!, { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText(t("purchase.form.shipping")), { target: { value: "300" } });
+    // items 2 x 1000 + shipping 300 = 2300: without a discount nothing is subtracted
+    expect(container.textContent).toContain("calculated total: 2,300 HUF");
+    fireEvent.change(screen.getByLabelText(t("purchase.form.discount")), { target: { value: "500" } });
+    // 2300 - 500 = 1800 (a discount that is added instead would read 2,800)
+    expect(container.textContent).toContain("calculated total: 1,800 HUF");
+    expect(container.querySelector<HTMLInputElement>('input[name="orderTotal"]')!.placeholder).toBe("calculated: 1,800 HUF");
+    expect(container.textContent).not.toContain("2,800");
+  });
+
+  it("an item without a price leaves the total unknown, shipping and discount do not change that", () => {
+    const { container } = renderLocalized(<PurchaseForm profiles={PROFILES} today="2026-12-01" />, "en");
+    fireEvent.change(screen.getByLabelText(t("purchase.form.shipping")), { target: { value: "300" } });
+    fireEvent.change(screen.getByLabelText(t("purchase.form.discount")), { target: { value: "500" } });
+    expect(container.textContent).not.toContain("calculated total");
   });
 
   it("the currency is kept to three capital letters", () => {
@@ -77,6 +99,20 @@ describe("the purchase form: the item rows", () => {
     expect(itemsOf(container)).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: t("purchase.form.itemDeleteAria", { n: 2 }) }));
     expect(itemsOf(container)).toHaveLength(1);
+  });
+
+  it("the only row cannot be removed, with two rows each can, and removing one locks the last again", () => {
+    const { container } = renderLocalized(<PurchaseForm profiles={PROFILES} today="2026-12-01" />, "en");
+    const remove = (n: number) => screen.getByRole("button", { name: t("purchase.form.itemDeleteAria", { n }) }) as HTMLButtonElement;
+    expect(remove(1).disabled).toBe(true);
+    fireEvent.click(remove(1));
+    expect(itemsOf(container)).toHaveLength(1);
+    fireEvent.click(addButton(container));
+    expect(remove(1).disabled).toBe(false);
+    expect(remove(2).disabled).toBe(false);
+    fireEvent.click(remove(1));
+    expect(itemsOf(container)).toHaveLength(1);
+    expect(remove(1).disabled).toBe(true);
   });
 
   it("the profile list narrows to the words typed in the filter, keeping the chosen profiles", () => {

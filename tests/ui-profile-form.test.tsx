@@ -54,6 +54,13 @@ describe("the profile form: new and existing profiles", () => {
     expect(container.querySelector('a[href="/filaments/42"]')).not.toBeNull();
   });
 
+  it("the three mandatory fields are marked required, the optional ones are not", () => {
+    const { container } = renderForm();
+    const control = (key: string) => container.querySelector<HTMLInputElement | HTMLSelectElement>(`[name="f.${key}"]`)!;
+    for (const key of ["manufacturer", "productName", "materialFamily"]) expect(control(key).required, key).toBe(true);
+    for (const key of ["brand", "colorName", "sku"]) expect(control(key).required, key).toBe(false);
+  });
+
   it("the stored values fill the fields, and the origin of a field is preselected", () => {
     const { container } = renderForm();
     expect(field(container, "manufacturer").value).toBe("DEMO Polymers");
@@ -79,6 +86,23 @@ describe("the profile form: validation and saving", () => {
     expect(alert.textContent).toContain("Diameter is not a number");
   });
 
+  it("the save button is disabled while the action runs, and usable again once it returns", async () => {
+    let finish: (state: { errors: string[] }) => void = () => {};
+    actions.saveProfileAction.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+    const { container } = renderForm();
+    const button = container.querySelector<HTMLButtonElement>("button.btn-primary")!;
+    expect(button.disabled).toBe(false);
+    expect(button.textContent).toBe(t("profile.form.create"));
+    fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+    await waitFor(() => expect(button.disabled).toBe(true));
+    expect(button.textContent).toBe(t("common.saving"));
+    // a second click while the first save runs is not possible, so the action ran once
+    expect(actions.saveProfileAction).toHaveBeenCalledTimes(1);
+    finish({ errors: [] });
+    await waitFor(() => expect(button.disabled).toBe(false));
+    expect(button.textContent).toBe(t("profile.form.create"));
+  });
+
   it("without errors there is no alert", async () => {
     const { container } = renderForm();
     fireEvent.submit(container.querySelector("form") as HTMLFormElement);
@@ -96,6 +120,19 @@ describe("the profile form: the technical specification rows", () => {
     expect(labelsOf()).toEqual(["Tensile strength", ""]);
     fireEvent.click(screen.getByRole("button", { name: t("profile.form.rowDeleteAria", { label: "Tensile strength" }) }));
     expect(labelsOf()).toEqual([""]);
+  });
+
+  it("only rows with both a key and a value are submitted", () => {
+    const keyOnly: SpecRow = { ...SPEC, key: "elongation", label: "Elongation", value: "" };
+    const valueOnly: SpecRow = { ...SPEC, key: "", label: "", value: "9" };
+    const blanks: SpecRow = { ...SPEC, key: "  ", label: "", value: "  " };
+    const { container } = renderForm({ specs: [SPEC, keyOnly, valueOnly, blanks] });
+    const submitted = () =>
+      JSON.parse(container.querySelector<HTMLInputElement>('input[name="specs"]')!.value) as Array<{ key: string; value: string }>;
+    expect(submitted().map((s) => s.key)).toEqual(["tensile"]);
+    // emptying the value of the complete row takes it out of the payload as well
+    fireEvent.change(container.querySelector<HTMLInputElement>('input[value="50"]')!, { target: { value: "" } });
+    expect(submitted()).toEqual([]);
   });
 
   it("typing in a row changes its value and its unit", () => {
