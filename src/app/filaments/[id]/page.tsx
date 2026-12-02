@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { deleteProfileAction } from "@/app/actions";
-import { Flash, OriginBadge, Section } from "@/components/ui";
+import { Flash, OriginBadge } from "@/components/ui";
 import { getT } from "@/i18n/server";
-
 import { makeFormat } from "@/lib/format";
+import { FilamentAudit } from "@/components/filament-page/audit";
+import { FilamentDangerZone } from "@/components/filament-page/danger-zone";
 import { FilamentDatasheet } from "@/components/filament-page/datasheet";
 import { FilamentDocuments } from "@/components/filament-page/documents";
 import { FilamentHeader } from "@/components/filament-page/header";
@@ -106,29 +106,9 @@ export default async function FilamentPage({ params, searchParams }: { params: P
 
           <FilamentSources sources={sources} hidden={hidden} t={t} fm={fm} />
 
-          <Section title={t("filament.audit.title")}>
-            <p className="mb-3 text-xs text-faint">
-              {t("filament.audit.dates", { created: fm.dateTime(p.createdAt), updated: fm.dateTime(p.updatedAt) })}
-            </p>
-            <ol className="space-y-2 border-l border-line pl-3 text-xs">
-              {auditTrail.map((a) => (
-                <li key={a.id}>
-                  <span className="text-faint">{fm.dateTime(a.at)}</span>
-                  <br />
-                  <span className="text-muted">{a.summary}</span>
-                </li>
-              ))}
-            </ol>
-          </Section>
+          <FilamentAudit createdAt={p.createdAt} updatedAt={p.updatedAt} auditTrail={auditTrail} t={t} fm={fm} />
 
-          <section className="card border-danger/25 no-print">
-            <h2 className="mb-2 text-sm font-semibold text-danger">{t("filament.danger.title")}</h2>
-            <p className="mb-3 text-xs text-muted">{t("filament.danger.text")}</p>
-            <form action={deleteProfileAction}>
-              <input type="hidden" name="id" value={p.id} />
-              <button className="btn btn-danger btn-sm">{t("filament.danger.delete")}</button>
-            </form>
-          </section>
+          <FilamentDangerZone profileId={p.id} t={t} />
         </div>
       </div>
     </>
