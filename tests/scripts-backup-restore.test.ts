@@ -154,6 +154,14 @@ describe("scripts/backup.ts: the database and the uploads, kept as the newest N"
     expect(fs.existsSync(path.join(cwd, "backups"))).toBe(true);
   });
 
+  it("closes the database when it is done, so no WAL or SHM file is left beside it", async () => {
+    seedStore(1);
+    expect(fs.existsSync(`${store.db}-wal`)).toBe(true); // the premise: an open database in WAL mode has them
+    await runBackup(["--dir", path.join(store.dir, "backups")]);
+    expect(fs.existsSync(`${store.db}-wal`)).toBe(false);
+    expect(fs.existsSync(`${store.db}-shm`)).toBe(false);
+  });
+
   it("a backup that cannot be made says so on stderr and exits 1, and writes no copy", async () => {
     seedStore(1);
     const blocker = path.join(store.dir, "a-file");
@@ -271,6 +279,32 @@ describe("scripts/restore.ts: a backup back in place, after the checks", () => {
     expect(profilesIn(store.db)).toBe(2);
     expect(r.log.some((l) => l.startsWith("A jelenlegi adatbázis elmentve"))).toBe(false);
     expect(r.log[0]).toBe(`Visszaállítva: ${backup} → ${store.db}`);
+  });
+
+  it("a flag in the place of the path is not a path, even when a file of that name exists in the working directory", async () => {
+    const backup = await backupOf(1);
+    const cwd = path.join(store.dir, "work");
+    fs.mkdirSync(cwd);
+    fs.copyFileSync(backup, path.join(cwd, "--yes")); // a valid backup, named like the flag
+    const r = await runScript(restoreScript, ["--yes"], { cwd });
+    expect(r.exit).toBe(1);
+    expect(r.error).toEqual(["Add meg a visszaállítandó mentés útvonalát."]);
+    expect(fs.existsSync(store.db)).toBe(false);
+  });
+
+  it("a second restore keeps the safety copy of the first: every copy has a name of its own", async () => {
+    const backup = await backupOf(1);
+    seedStore(4);
+    closeDb();
+    await run([backup, "--yes"]); // the 4-profile database is kept as the first safety copy
+    closeDb();
+    await new Promise((resolve) => setTimeout(resolve, 5)); // the name carries the time in milliseconds
+    await run([backup, "--yes"]); // the 1-profile database that the first restore put in place is the second
+    const dir = path.dirname(store.db);
+    const safety = names(dir).filter((f) => f.startsWith("test.db.before-restore-"));
+    expect(safety).toHaveLength(2);
+    for (const f of safety) expect(f).toMatch(/^test\.db\.before-restore-\d{13}$/);
+    expect(safety.map((f) => profilesIn(path.join(dir, f))).sort()).toEqual([1, 4]);
   });
 
   it("takes a backup path relative to the working directory", async () => {
