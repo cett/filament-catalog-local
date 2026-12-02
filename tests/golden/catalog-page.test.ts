@@ -31,7 +31,7 @@
 // reader sees, because Flash itself treats a blank message as none (src/components/ui.tsx). The pin cannot and need not catch it.
 //
 // Coverage (v8, the three R6 pins together, over src/app/catalog/page.tsx): every branch of the render is reached (100%). The
-// only code not reached is `generateMetadata` (lines 14-17), a separate export that is not part of a render of the default
+// only code not reached is the `generateMetadata` export, a separate export that is not part of a render of the default
 // export: tests/pages-catalog.test.ts and tests/pages-other.test.ts own it. No branch is left out.
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";

@@ -19,7 +19,7 @@
 // default one and is not given its own cell.
 //
 // Coverage (v8, the three R6 pins together, over src/app/purchases/page.tsx): every statement and branch of the render is reached
-// except the `#<id>` label named above (the one unreached branch) and `generateMetadata` (lines 11-14, a separate export of
+// except the `#<id>` label named above (the one unreached branch) and the `generateMetadata` export (a separate export of
 // the page, not part of a render).
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, it, vi } from "vitest";
