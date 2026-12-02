@@ -63,6 +63,20 @@ describe("the tutorial: the search and the list", () => {
     expect(shown.length).toBeLessThan(TOTAL);
   });
 
+  it("two words that never occur in the same entry give no result, although each finds entries alone", () => {
+    renderView();
+    const box = screen.getByPlaceholderText(t("tut.search.placeholder"));
+    const hits = (q: string) => {
+      fireEvent.change(box, { target: { value: q } });
+      return headings().length;
+    };
+    expect(hits("tpu")).toBeGreaterThan(0);
+    expect(hits("polycarbonate")).toBeGreaterThan(0);
+    // "every word must match" and not "any word": the combination is empty
+    expect(hits("tpu polycarbonate")).toBe(0);
+    expect(screen.getByText(t("tut.empty.title"))).toBeTruthy();
+  });
+
   it("a search with no hit shows the empty state and a zero count", () => {
     renderView();
     fireEvent.change(screen.getByPlaceholderText(t("tut.search.placeholder")), { target: { value: "zz-no-such-material" } });

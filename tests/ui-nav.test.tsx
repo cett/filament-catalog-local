@@ -146,6 +146,26 @@ describe("the keyboard shortcuts", () => {
     expect(nav.push).not.toHaveBeenCalled();
   });
 
+  it("a select or a textarea in focus keeps the keys for itself, while any other element lets them through", () => {
+    renderLocalized(<Nav />, "en");
+    for (const tag of ["select", "textarea"]) {
+      const el = document.body.appendChild(document.createElement(tag));
+      const slash = new KeyboardEvent("keydown", { key: "/", cancelable: true, bubbles: true });
+      el.dispatchEvent(slash);
+      expect(slash.defaultPrevented, `/ in a ${tag}`).toBe(false);
+      fireEvent.keyDown(el, { key: "n" });
+      fireEvent.keyDown(el, { key: "g" });
+      fireEvent.keyDown(el, { key: "k" });
+      expect(nav.push, `n and g k in a ${tag}`).not.toHaveBeenCalled();
+      el.remove();
+    }
+    // control: the same key from a plain element is a shortcut
+    const div = document.body.appendChild(document.createElement("div"));
+    fireEvent.keyDown(div, { key: "n" });
+    expect(nav.push).toHaveBeenCalledWith("/filaments/new");
+    div.remove();
+  });
+
   it("the listener is removed on unmount", () => {
     const { unmount } = renderLocalized(<Nav />, "en");
     unmount();

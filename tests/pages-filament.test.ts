@@ -66,6 +66,20 @@ describe("the filament page with the demo data", () => {
     expect(html).toContain('href="https://example.com');
   });
 
+  it("the stock summary counts the open spools together with the sealed ones", async () => {
+    const spools = getDb().select().from(schema.spools).all();
+    const open = spools.find((s) => s.status === "open");
+    // the demo data holds one opened spool; if that ever changes this cell has to be given its own fixture
+    expect(open, "the demo data has an open spool").toBeTruthy();
+    const ofProfile = spools.filter((s) => s.profileId === open!.profileId);
+    const sealed = ofProfile.filter((s) => s.status === "sealed").length;
+    const active = ofProfile.filter((s) => s.status === "sealed" || s.status === "open").length;
+    expect(active).toBeGreaterThan(sealed);
+    const html = await detail(String(open!.profileId));
+    const count = html.match(/(\d+) active spools?/);
+    expect(count?.[1]).toBe(String(active));
+  });
+
   it("a success message in the query is shown as a status on the filament page", async () => {
     const html = await detail(String(idOf("DEMO PETG")), { ok: "Note added" });
     expect(html).toContain('role="status"');

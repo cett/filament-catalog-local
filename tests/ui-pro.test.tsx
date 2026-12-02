@@ -87,13 +87,19 @@ describe("the PRO button and its dialog", () => {
     expect(document.activeElement).toBe(last);
   });
 
-  it("a Tab that starts outside the dialog brings the focus into it", () => {
+  it("a Tab that starts outside the dialog brings the focus to its FIRST element, Shift+Tab as well", () => {
     open();
-    const outside = document.createElement("button");
-    document.body.appendChild(outside);
-    outside.focus();
-    fireEvent.keyDown(document, { key: "Tab" });
-    expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true);
+    const items = Array.from(screen.getByRole("dialog").querySelectorAll<HTMLElement>("button, a[href]"));
+    expect(items.length).toBeGreaterThan(1);
+    const outside = document.body.appendChild(document.createElement("button"));
+    for (const shiftKey of [false, true]) {
+      outside.focus();
+      expect(document.activeElement).toBe(outside);
+      const ev = new KeyboardEvent("keydown", { key: "Tab", shiftKey, cancelable: true });
+      document.dispatchEvent(ev);
+      expect(ev.defaultPrevented).toBe(true);
+      expect(document.activeElement, `shiftKey ${shiftKey}`).toBe(items[0]);
+    }
     outside.remove();
   });
 

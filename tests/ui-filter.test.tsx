@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode, Ref } from "react";
 import { FilterForm } from "@/components/filter-form";
 import { renderLocalized } from "./ui-helpers";
@@ -82,5 +82,58 @@ describe("the filter form: the list refreshes as the filter changes", () => {
     const form = container.querySelector("form") as HTMLFormElement;
     expect(form.className).toBe("card mb-5");
     expect(form.textContent).toBe("inside");
+  });
+});
+
+// The timing is the contract here: a choice (select, radio, checkbox, date) goes out at once, typing after 380 ms.
+// The other cells wait on the real clock and would pass for a 380 ms select too, so these run on a fake one.
+describe("the filter form: when the submit goes out", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const choices: Array<[string, ReactNode, string, (el: HTMLInputElement) => void]> = [
+    [
+      "select",
+      <select key="s" name="status" defaultValue="">
+        <option value="">all</option>
+        <option value="sealed">sealed</option>
+      </select>,
+      "select",
+      (el) => fireEvent.change(el, { target: { value: "sealed" } }),
+    ],
+    ["radio", <input key="r" type="radio" name="kind" value="a" />, 'input[type="radio"]', (el) => fireEvent.click(el)],
+    ["checkbox", <input key="c" type="checkbox" name="demo" />, 'input[type="checkbox"]', (el) => fireEvent.click(el)],
+    [
+      "date",
+      <input key="d" type="date" name="from" />,
+      'input[type="date"]',
+      (el) => fireEvent.change(el, { target: { value: "2026-01-01" } }),
+    ],
+  ];
+
+  it.each(choices)("a %s change is submitted at once, not after the typing delay", (_name, control, selector, change) => {
+    const { container, submits } = renderFilter(control);
+    change(container.querySelector(selector) as HTMLInputElement);
+    expect(submits).toHaveLength(0);
+    vi.advanceTimersByTime(1);
+    expect(submits).toEqual(["/catalog"]);
+  });
+
+  it("typing in a text field is submitted only after 380 ms, once for a burst", () => {
+    const { container, submits } = renderFilter(<input type="search" name="q" />);
+    const box = container.querySelector("input") as HTMLInputElement;
+    fireEvent.change(box, { target: { value: "P" } });
+    vi.advanceTimersByTime(200);
+    fireEvent.change(box, { target: { value: "PE" } });
+    vi.advanceTimersByTime(379);
+    expect(submits).toHaveLength(0);
+    vi.advanceTimersByTime(1);
+    expect(submits).toHaveLength(1);
+    vi.advanceTimersByTime(1000);
+    expect(submits).toHaveLength(1);
   });
 });
