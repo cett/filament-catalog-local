@@ -1,10 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { translateError } from "@/i18n/errors";
-import { getT } from "@/i18n/server";
 import { DRYER_FIELDS, PRINTER_FIELDS, type EquipFieldDef, type Equipment } from "@/lib/equipment";
 import type { FormState } from "@/lib/form-state";
+import { runForm } from "@/server/action";
 import { formString } from "@/server/form-data";
 import { clearDryer, clearPrinter, getEquipment, saveDryer, savePrinter } from "@/server/equipment";
 
@@ -22,11 +21,8 @@ function read(fd: FormData, fields: readonly EquipFieldDef[]): Record<string, st
 
 async function save(fd: FormData, fields: readonly EquipFieldDef[], fn: (v: Record<string, string>) => unknown): Promise<FormState> {
   const values = read(fd, fields);
-  try {
-    fn(values);
-  } catch (e) {
-    return { ok: false, errors: translateError(e, (await getT()).t), values };
-  }
+  const r = await runForm(() => fn(values), values);
+  if (r.failed) return { ok: false, ...r.failed };
   revalidatePath("/", "layout");
   return { ok: true, errors: [] };
 }

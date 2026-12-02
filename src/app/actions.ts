@@ -1,14 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
-import { appMsg, translateError } from "@/i18n/errors";
+import { AppError, appMsg, translateError } from "@/i18n/errors";
 import { getT } from "@/i18n/server";
 import { FIELDS, ORIGINS, type Origin } from "@/lib/fields";
 import type { FormState } from "@/lib/form-state";
 import { loadDemo, removeDemo } from "@/server/demo";
-import { back, guard, zmsg } from "@/server/action";
+import { back, guard, runForm, stringEntries } from "@/server/action";
 import { importJsonExport, importProfilesCsv } from "@/server/export";
 import {
   addNote,
@@ -38,8 +37,7 @@ const int = formPositiveInt;
 // ---- anyagprofil ------------------------------------------------------------------------
 
 export async function saveProfileAction(_prev: FormState, fd: FormData): Promise<FormState> {
-  const raw: Record<string, string> = {};
-  for (const [k, v] of fd.entries()) if (typeof v === "string") raw[k] = v;
+  const raw = stringEntries(fd);
   const idRaw = str(fd, "id");
   const values: ProfileValues = {};
   const prov: ProvenanceMap = {};
@@ -48,31 +46,27 @@ export async function saveProfileAction(_prev: FormState, fd: FormData): Promise
     const o = str(fd, `o.${f.key}`);
     if ((ORIGINS as readonly string[]).includes(o)) prov[f.key] = { origin: o as Origin };
   }
-  let id: number;
-  try {
-    let specs: SpecInput[] = [];
+  const r = await runForm(() => {
     const parsedSpecs = z
       .array(specInputSchema)
       .max(80)
       .safeParse(JSON.parse(str(fd, "specs") || "[]"));
-    if (!parsedSpecs.success) return { errors: [(await getT()).t("profile.error.invalidSpecs")], values: raw };
-    specs = parsedSpecs.data;
-    if (idRaw) {
-      id = Number(idRaw);
-      updateProfile(id, values, prov, { specs });
-      // az űrlapon „nincs megadva”-ra állított eredetjelölést töröljük
-      clearProvenance(
-        id,
-        FIELDS.filter((f) => !prov[f.key]).map((f) => f.key),
-      );
-    } else {
-      id = createProfile(values, prov, { specs });
-    }
-  } catch (e) {
-    return { errors: await zmsg(e), values: raw };
-  }
+    // a thrown AppError reaches the user as the same single translated message the old early return gave
+    if (!parsedSpecs.success) throw new AppError("profile.error.invalidSpecs");
+    const specs: SpecInput[] = parsedSpecs.data;
+    if (!idRaw) return createProfile(values, prov, { specs });
+    const id = Number(idRaw);
+    updateProfile(id, values, prov, { specs });
+    // az űrlapon „nincs megadva”-ra állított eredetjelölést töröljük
+    clearProvenance(
+      id,
+      FIELDS.filter((f) => !prov[f.key]).map((f) => f.key),
+    );
+    return id;
+  }, raw);
+  if (r.failed) return r.failed;
   revalidatePath("/", "layout");
-  redirect(`/filaments/${id}?ok=${encodeURIComponent((await getT()).t("profile.saved"))}`);
+  back(`/filaments/${r.value}`, "ok", (await getT()).t("profile.saved"));
 }
 
 export async function deleteProfileAction(fd: FormData) {
@@ -194,9 +188,8 @@ export async function addSpoolEventAction(fd: FormData) {
 // ---- vásárlás ---------------------------------------------------------------------------
 
 export async function createPurchaseAction(_prev: FormState, fd: FormData): Promise<FormState> {
-  const raw: Record<string, string> = {};
-  for (const [k, v] of fd.entries()) if (typeof v === "string") raw[k] = v;
-  try {
+  const raw = stringEntries(fd);
+  const r = await runForm(() => {
     const items = z
       .array(
         z.object({
@@ -224,11 +217,10 @@ export async function createPurchaseAction(_prev: FormState, fd: FormData): Prom
       location: str(fd, "location"),
       items,
     });
-  } catch (e) {
-    return { errors: await zmsg(e), values: raw };
-  }
+  }, raw);
+  if (r.failed) return r.failed;
   revalidatePath("/", "layout");
-  redirect(`/purchases?ok=${encodeURIComponent((await getT()).t("purchase.created"))}`);
+  back("/purchases", "ok", (await getT()).t("purchase.created"));
 }
 
 export async function deletePurchaseAction(fd: FormData) {

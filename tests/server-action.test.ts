@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { tFor } from "@/i18n/core";
 import { AppError, appMsg } from "@/i18n/errors";
-import { back, flashUrl, guard, zmsg } from "@/server/action";
+import { back, flashUrl, guard, runForm, stringEntries, zmsg } from "@/server/action";
 
 // The action helpers in isolation: the flash URL as a pure string (against the old template copied verbatim), the order
 // of revalidate and redirect, and that `guard` revalidates on the error branch too. Both mocks write to one log.
@@ -171,5 +171,64 @@ describe("zmsg", () => {
     expect(await zmsg(new AppError("error.invalidId"))).toStrictEqual([t("error.invalidId")]);
     expect(await zmsg(new Error("raw"))).toStrictEqual(["raw"]);
     expect(await zmsg(42)).toStrictEqual([t("error.unknown")]);
+  });
+});
+
+describe("stringEntries", () => {
+  it("keeps every string entry, skips files, and the last duplicate wins", () => {
+    const fd = new FormData();
+    fd.append("a", "1");
+    fd.append("empty", "");
+    fd.append("dup", "first");
+    fd.append("dup", "second");
+    fd.append("file", new File(["x"], "x.txt"));
+    expect(stringEntries(fd)).toStrictEqual({ a: "1", empty: "", dup: "second" });
+  });
+
+  it("an empty form gives an empty object", () => {
+    expect(stringEntries(new FormData())).toStrictEqual({});
+  });
+});
+
+describe("runForm", () => {
+  it("success: returns the value of run, runs it exactly once, and touches neither revalidate nor redirect", async () => {
+    const run = vi.fn(() => 42);
+    log.length = 0;
+    expect(await runForm(run, { a: "1" })).toStrictEqual({ failed: null, value: 42 });
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(log).toStrictEqual([]);
+  });
+
+  it("a throw becomes exactly { errors, values } (no ok key), translated, with the values handed back as they are", async () => {
+    const values = { a: "1", b: "" };
+    const out = await runForm(() => {
+      throw new AppError("error.invalidId");
+    }, values);
+    expect(out).toStrictEqual({ failed: { errors: [t("error.invalidId")], values } });
+    expect(log).toStrictEqual([]);
+  });
+
+  it("a zod error lists its distinct messages, a plain Error keeps its text, a non-Error is the unknown error", async () => {
+    const schema = z.object({ a: z.string().min(1, appMsg("error.invalidId")), b: z.string().min(1, "second raw message") });
+    expect(await runForm(() => schema.parse({ a: "", b: "" }), {})).toStrictEqual({
+      failed: { errors: [t("error.invalidId"), "second raw message"], values: {} },
+    });
+    expect(
+      await runForm(() => {
+        throw new SyntaxError("Unexpected token");
+      }, {}),
+    ).toStrictEqual({ failed: { errors: ["Unexpected token"], values: {} } });
+    expect(
+      await runForm(() => {
+        throw "just a string";
+      }, {}),
+    ).toStrictEqual({ failed: { errors: [t("error.unknown")], values: {} } });
+  });
+
+  it("run is SYNC: a rejected promise it returns is the value, not a failure (do not widen run to async)", async () => {
+    const late = Promise.reject(new Error("late"));
+    late.catch(() => undefined);
+    const out = await runForm(() => late, {});
+    expect(out).toStrictEqual({ failed: null, value: late });
   });
 });
