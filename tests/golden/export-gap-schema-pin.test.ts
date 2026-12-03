@@ -63,7 +63,7 @@ describe("importJsonExport: the schema", () => {
   it("the defaults", () => {
     const report = importJsonExport(
       doc({
-        profiles: [{ ref: 1, fields, print_profiles: [{ name: "Bare" }] }],
+        profiles: [{ ref: 1, fields: { ...fields, product_name: "Schema PLA defaults" }, print_profiles: [{ name: "Bare" }] }],
         purchases: [{ ref: 1, items: [{ ref: 1, profile_ref: 1, quantity: 1 }] }],
         spools: [
           { code: "SCH-1", profile_ref: 1, status: "sealed" },

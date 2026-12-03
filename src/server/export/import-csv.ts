@@ -8,10 +8,27 @@ import { createProfile, profileInputSchema, type ProfileValues } from "../profil
 import { storedT } from "../settings";
 import { parseCsv } from "./csv";
 
+/** How many skipped uncertain profiles the report names; the count itself is always complete. */
+export const UNCERTAIN_NAMES_SHOWN = 3;
+
 export interface BulkImportReport {
   created: number;
+  /** Every row that was not imported because a stored profile exists: exact matches AND uncertain ones. */
   skipped: number;
   errors: string[];
+  /**
+   * The uncertain part of `skipped` (the matcher said `review`): the count and the first few profile names.
+   * Present only when at least one row was uncertain, so that a report of an import without any stays as it was.
+   */
+  uncertain?: { count: number; names: string[] };
+}
+
+/** One rule for both import branches: an uncertain row is skipped, counted in `skipped` and in its own counter. */
+export function skipUncertain(report: BulkImportReport, name: string): void {
+  report.skipped++;
+  const u = (report.uncertain ??= { count: 0, names: [] });
+  u.count++;
+  if (u.names.length < UNCERTAIN_NAMES_SHOWN) u.names.push(name);
 }
 
 /** CSV → anyagprofilok. Fejléc: a mezők snake_case kulcsai (az exporttal megegyezően, az egység-jelölés elhagyható). */
@@ -43,12 +60,17 @@ export function importProfilesCsv(text: string, t: TFn = tFor(DEFAULT_LOCALE)): 
         product_name: String(v.productName),
         sku: v.sku as string | null,
         material: v.materialNameRaw as string | null,
+        material_family: v.materialFamily as string,
         color: v.colorName as string | null,
         diameter_mm: v.diameterMm as number | null,
         net_weight_g: v.netWeightG as number | null,
       },
       db,
     );
+    if (d.kind === "review") {
+      skipUncertain(report, String(v.productName));
+      return;
+    }
     if (d.kind !== "new") {
       report.skipped++;
       return;
