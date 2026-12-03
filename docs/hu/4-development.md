@@ -51,14 +51,14 @@ A tesztek vitesttel készülnek, és a `tests/` mappában vannak. A komponenstes
 Mi van a `tests/` mappában:
 
 - A szerverfüggvények, az actionök, az oldalak és a parancssori scriptek tesztjei (a scriptek úgy futnak, ahogy parancsként, a tesztfolyamaton belül, hogy a lefedettség beszámítsa őket).
-- Golden fájlok a `tests/golden/` mappában: oldalak és exportok, amelyeket egyszer renderelt ki a rendszer, az őrzött változtatás előtti kódon, és bájtról bájtra összehasonlít velük. Kézzel nem szerkesztjük őket. Piros golden teszt azt jelenti, hogy a kimenet megváltozott: előbb nézd meg, miért. Az `UPDATE_GOLDEN=1 npx vitest run <tesztfájl>` újraírja a goldent, és soha nem ez a módja annak, hogy egy teszt zöld legyen.
+- Golden fájlok a `tests/golden/` mappában: oldalak és exportok, amelyeket egyszer renderelt ki a rendszer, az őrzött változtatás előtti kódon, és bájtról bájtra összehasonlít velük. Kézzel nem szerkesztjük őket. Piros golden teszt azt jelenti, hogy a kimenet megváltozott: előbb nézd meg, miért. Az `UPDATE_GOLDEN=1 npx vitest run <tesztfájl>` újraírja a goldent: ez csak egy szándékos kimenet-változtatásnál helyes (utána nézd meg a `git diff tests/golden` kimenetét), és soha nem ez a módja annak, hogy egy teszt zöld legyen. Egy refaktor után a `git diff tests/golden` üres kell legyen.
 - Maguknak a kapuknak a tesztjei: a lint-szabályoknak és kivétel-listáiknak, a naplózási szabályoknak, a changelog-ellenőrzésnek, a docs-ellenőrzésnek és a pull request sablonnak mind van tesztje, így egy szabály megváltoztatása piros tesztként látszik.
 
 Az `npm run test:coverage` ugyanezeket a teszteket futtatja, és a `src/` és a `scripts/` kódját méri a V8-cal. Az a fájl, amelyet egy teszt sem importál, lefedetlennek számít, így a mérés a kódra vonatkozik, nem csak a tesztelt fájlokra. Kimarad: a típusdeklarációk, a JSON fájlok, valamint a Windows-indító és a csomagoló script (`scripts/win/` és `scripts/package-win.mjs`), mert egy átlagos fejlesztői gépen nem futtathatók.
 
 A küszöb 80 százalék az utasításokon, a sorokon, a függvényeken és az ágakon, a `coverage-thresholds.json` fájlból olvasva. Alatta a futás 1-es kilépési kóddal ér véget, bár minden teszt átment, és kiír egy ilyen sort: `ERROR: Coverage for lines (..%) does not meet global threshold (80%)`. A küszöb alsó határ, nem cél.
 
-Az eredmény a terminálban lévő táblázat és a `coverage/` mappa (a HTML jelentés a `coverage/lcov-report/index.html` fájlnál kezdődik; a git figyelmen kívül hagyja a mappát). Egy teljes futás pár percig tart. A CI ugyanezeket a számokat mutatja (lásd a CI szakaszt).
+Az eredmény a terminálban lévő táblázat és a `coverage/` mappa (a HTML jelentés a `coverage/lcov-report/index.html` fájlnál kezdődik; a git figyelmen kívül hagyja a mappát). Egy teljes futás pár percig tart. A CI ugyanezeket a számokat mutatja (lásd [CI](#ci)).
 
 A piros teszt vagy a kód hibája, vagy egy olyan viselkedésváltozás, amelyet szándékosan kell csinálnod. Ne írj át tesztet azért, hogy zöld legyen a futás, hacsak a viselkedésnek nem kell megváltoznia.
 
@@ -70,10 +70,69 @@ Az utak sorban futnak, egy böngészőben, egyesével: egy adatbázison osztozna
 
 Az első helyi futás előtt telepítsd a böngészőt: `npx playwright install chromium`. A CI ugyanezt teszi, Linuxon kiegészítve a `--with-deps` kapcsolóval a rendszerkönyvtárak miatt.
 
+## Kódstílus és ellenőrzések
+
+Ezek kapuk, nem javaslatok: mindegyik elbuktatja a CI-t.
+
+- Az `npm run lint` (ESLint) a stílusszabályok mellett az architektúra-szabályokat is tartalmazza: a környezetet egy helyen olvassa az app (`src/config/env.ts`), az oldalak és a komponensek nem importálják az adatbázis-réteget, az üzenetes átirányítás egy helyen készül (`src/server/action.ts`), az űrlapok és a táblák a sablonokból jönnek (`Field`, `Select`, `DataTable`), nem kézzel épített vezérlőkből, és a `src/` nem hív `console`-t (használd a `src/lib/log.ts` fájlt). A teljes lista és a tesztek, amelyek rögzítik, a [docs/reference-slice.md](../reference-slice.md) fájlban vannak (angol nyelvű).
+- Az `npm run typecheck` a TypeScript-ellenőrzés.
+- Az `npm run format:check` a Prettier (sorszélesség 140, dupla idézőjel, pontosvessző, záró vessző mindenhol). Az `npm run format` kijavítja, amit talál, és közben átírja a fájlokat: commit előtt futtasd, és nézd meg a diffet.
+- Az `npm run i18n:check` a fordításokat ellenőrzi: minden szöveg megvan a `src/i18n/hu.json` és az `src/i18n/en.json` fájlban, a szabályok a `src/i18n/check.ts` fájlban vannak. A CI a `--full` nélkül futtatja; a Tuttirial fordítási körének a `-- --full` kapcsolóval kell zölden végződnie.
+- Az `npm run docs:check` a dokumentációt ellenőrzi: mindkét nyelven ugyanazok a fejezetek vannak ugyanazokkal a címsor-szintekkel, minden npm script szerepel ebben a fejezetben mindkét nyelven, a működtetési fejezet környezeti változók táblája egyezik a `src/config/env.ts` fájllal, a relatív linkek és a horgonyaik léteznek, és a README rövid marad. Egy új script a `package.json`-ban ezért új sort kér a Parancsok táblázatba, mindkét nyelven.
+
+## CI
+
+A `.github/workflows/ci.yml` workflow minden pull requesten és minden `main`-re érkező pushon lefut, Node 22-n (ez a tesztelt verzió). Három jobja van:
+
+- `checks`: `npm ci`, majd ebben a sorrendben typecheck, lint, formázás-ellenőrzés, i18n-ellenőrzés, docs-ellenőrzés, a tesztek lefedettséggel és a build. Egy elbukó lépés elbuktatja a jobot, ugyanígy egy teszt, a lefedettségi küszöb vagy a build is. A lefedettség és a tesztek eredménye a job összefoglalójába és egy artifactba kerül akkor is, ha egy lépés elbukott.
+- `e2e`: külön job, hogy egy időnként hibázó böngésző ne takarhassa el a unit tesztek eredményét. Telepíti a böngészőt (a Playwright verziója szerint gyorsítótárazva), és futtatja az `npm run e2e` parancsot. Hiba esetén feltölti a jelentést és a nyomokat.
+- `report`: csak az ebből a repóból érkező pull requestre fut (a forkról érkező pull request nem írhat kommentet, ott a job összefoglalója a jelentés). Egy kommentet tesz ki a lefedettséggel és a tesztek eredményével, amelyet a `<!-- ci-coverage-report -->` jelölő alapján talál meg, és helyben frissít. Akkor is lefut, ha a többi job elbukott, így egy piros fej soha nem tartja meg egy korábbi zöld futás kommentjét.
+
+A `.github/workflows/changelog.yml` workflow a changelog-szabályt ellenőrzi (lásd [Pull request nyitása](#pull-request-nyitása)), és újra lefut, ha átszerkeszted a pull request szövegét.
+
+Mit futtass helyben a pull request nyitása előtt: a `checks` job lépéseit és az `e2e` jobot.
+
+```bash
+npm run typecheck
+npm run lint
+npm run format:check
+npm run i18n:check
+npm run docs:check
+npm run test:coverage
+npm run build
+npm run e2e
+```
+
+(A CI még egy fájlt ír, a JSON teszt-jelentést az összefoglalóhoz; a tesztek és a küszöb ugyanaz.)
+
 ## Új funkció hozzáadása
 
-Új funkció írásakor a minta a referencia-szelet (a felszerelés oldal): a fájljait, a segédeket és a védőkorlátokat a [docs/reference-slice.md](../reference-slice.md) fájl írja le.
+Új funkció írásakor a minta a referencia-szelet (a felszerelés oldal): a fájljait, a segédeket és a védőkorlátokat a [docs/reference-slice.md](../reference-slice.md) fájl írja le. A fájl angol nyelvű.
+
+A referencia-szelet egy ültő helyben végigolvasható: egy action-fájl, egy oldal, egy űrlap, egy szervermodul a zod bemenetével, és tesztek minden rétegre. Akkor nyisd meg, ha oldalt, űrlapot, táblát vagy oszlopot adsz hozzá. Megmondja, mikor melyik sablont használd: az űrlap a `Field`, a `Select` és a `FormErrors` sablonból épül, az actionben `runForm`-mal, a tábla a `DataTable`-ből, az összecsukható szakasz a `Disclosure`-ből, a párbeszédablak a `Dialog`-ból, az üzenetes átirányítás a `guard` és a `back` függvényből. Felsorolja a buildet elbuktató védőkorlátokat is, és egy végigvezetett példával zárul (új szöveges mező egy tekercsen). Ha a `src/db/schema.ts` fájlt módosítod, futtasd az `npm run db:generate` parancsot, és told be a `drizzle/` alatti új fájlokat; a migráció az app indulásakor magától lefut.
+
+## Pull request nyitása
+
+- Dolgozz saját, beszédes nevű ágon: `feature/<rövid-név>`.
+- A pull request szövegét a `.github/pull_request_template.md` sablonból írd (magyarul és angolul): a változtatás típusa, rövid leírás (a probléma és a technikai megközelítés), a kapcsolódó issue, a changelog-sor és az ellenőrzőlista.
+- Kapcsolódó issue: `Closes #N`, ha a pull request lezárja az issue-t, `Refs #N`, ha csak egy szelete a többinek. Ha nincs nyitott issue, írd ki ezt; ne találj ki számot.
+- Changelog: a `src/`, `drizzle/` vagy `scripts/win/` alatti változtatás sort kér a `CHANGELOG.md` `[Unreleased]` része alá (angol felsorolásjel, amely a pull request vagy az issue számával végződik, és a következő sorban a magyar párja `HU:` kezdettel). Ha nincs, a pull request szövegében kell egy `Changelog: none` kezdetű sor, az indoklással ugyanabban a sorban, például `Changelog: none - refactor only`. Ennek hiányában a `Changelog` ellenőrzés elbukik. Az a változtatás, amely ezek közül egyik mappát sem érinti (például a csak dokumentációs), nem kér sort. A szabály a [CONTRIBUTING.md](../../CONTRIBUTING.md) fájlban van; ide nem másoljuk.
+- Előbb futtasd a [CI](#ci) szakasz listáját, és frissítsd a `docs/` mappát, ha a változtatás kéri.
 
 ## Windows-csomag építése
 
-A csomagkészítéshez használd az `npm ci --ignore-scripts` parancsot, majd `npm run package:win`. A kiadási sablon a [6-release.md](6-release.md) fájlban van.
+A csomagkészítéshez használd az `npm ci --ignore-scripts` parancsot, majd `npm run package:win`. Windows x64 gép kell hozzá. A kiadás lépései a [6-release.md](6-release.md) fájlban vannak.
+
+Az `npm run package:win` (`scripts/package-win.mjs`) ebben a sorrendben ezt teszi:
+
+1. Tiszta éles buildet készít standalone módban (nem látja a `DATABASE_URL` és az `UPLOAD_DIR` változódat).
+2. Összeállítja az appot: a standalone kimenetet, a statikus fájlokat, a `drizzle/` mappát és az indítót.
+3. Letölti a Node futtatót Windows x64-re a `runtime/` mappába (ez gyorsítótár, ezért az első futáshoz hálózat kell), és ellenőrzi a SHA256 értékét a scriptben rögzített értékkel és a nodejs.org által közzétettel is. A csomagolt Node verzióját a script `NODE_VERSION` állandója rögzíti; ha módosítod, a hozzá tartozó ellenőrző összeget is cseréld.
+4. Hozzáadja a `start.bat`, a `stop.bat`, a `README.txt` és a licencfájlokat. Megáll, ha egy csomagolt függőség GPL vagy ismeretlen licencű.
+5. Kipróbálja az adatbázis-modult a csomagolt `node.exe`-vel, ellenőrzi a tartalmat és az útvonalak hosszát, és megírja a ZIP-et.
+
+A kimenet a `dist/FilamentCatalog-<verzió>-win-x64.zip` és a `dist/FilamentCatalog-<verzió>-win-x64.zip.sha256` (az ellenőrző összeg, majd a ZIP neve), a kicsomagolt mappa mellett. A `<verzió>` a `package.json` `version` mezője. A `dist/` és a `runtime/` nincs a gitben.
+
+A csomag `README.txt` fájlja a `scripts/win/README.txt` fájlból készül, három helykitöltő kitöltésével: `{{VERSION}}` (a `package.json` verziója), `{{NODE}}` (a csomagolt Node verziója) és `{{PORT}}` (az első port, amelyet az indító megpróbál).
+
+A csomag futtatásához csomagold ki, és indítsd a `start.bat` fájlt: a felhasználói lépések a csomag `README.txt` fájljában és az [1-install.md](1-install.md) fájlban vannak, az adatmappa, a frissítés és az eltávolítás a [3-operations.md](3-operations.md) fájlban. Az indító és a csomagoló script kívül esik a lefedettségen és a formázás-ellenőrzésen, és a CI sem építi a csomagot, ezért egy ottani változtatást próbálj ki Windows gépen.
