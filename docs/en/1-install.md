@@ -10,7 +10,7 @@ Requirements: **Windows 10 or 11, 64-bit**. No installer is needed, you don't ne
 
 **Quitting:** click the **"Quit"** button at the bottom of the app's left menu. The app runs in the background, so closing the browser tab does not stop it; `start.bat` then just reopens it, and `stop.bat` stops it.
 
-The app only listens on your own computer (`127.0.0.1`), so the firewall will not ask, and nobody else can reach it. If port 3210 is busy, or another copy is already running, the app uses the next free port; the browser shows the exact address when it opens.
+The app only listens on your own computer (`127.0.0.1`), so the firewall will not ask, and nobody else can reach it. If port 3210 is busy, the app uses the next free port; the browser shows the exact address when it opens.
 
 ## Windows warning (SmartScreen)
 
