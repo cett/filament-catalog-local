@@ -79,6 +79,14 @@ export default defineConfig([
       ],
     },
   },
+  // no console in src: a message goes through the logging helper (src/lib/log.ts), which is the one file allowed to call it.
+  // Scripts, tests and the config files are outside src and are not covered. `no-console` is a rule of its own, so it composes
+  // with the blocks below instead of replacing them (tests/lint-no-console.test.ts checks that both still fire).
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/lib/log.ts"],
+    rules: { "no-console": "error" },
+  },
   // the flash redirect contract (see REDIRECT_ONLY_IN_ACTION_HELPER): every file in src except the helper module itself.
   // src/app and src/components get the same entry again in the data-boundary block below, which replaces this one for them.
   {
