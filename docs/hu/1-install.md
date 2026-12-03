@@ -10,7 +10,7 @@ Rendszerkövetelmény: **Windows 10 vagy 11, 64 bites**. Nem kell telepítő, ne
 
 **Kilépés:** kattints az alkalmazás bal oldali menüjének alján a **„Kilépés”** gombra. Az app a háttérben fut, ezért a böngészőlap bezárása nem állítja le; ilyenkor a `start.bat` újra megnyitja, a `stop.bat` pedig leállítja.
 
-Az app csak a saját gépeden figyel (`127.0.0.1`), ezért a tűzfal nem kérdez, és más nem éri el. Ha a 3210-es port foglalt, vagy már fut egy másik példány, a következő szabad portot használja; a pontos címet megnyitáskor a böngésző mutatja.
+Az app csak a saját gépeden figyel (`127.0.0.1`), ezért a tűzfal nem kérdez, és más nem éri el. Ha a 3210-es port foglalt, a következő szabad portot használja; a pontos címet megnyitáskor a böngésző mutatja.
 
 ## Windows-figyelmeztetés (SmartScreen)
 
