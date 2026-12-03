@@ -1,0 +1,36 @@
+name: Changelog
+
+# A pull request that changes src/, drizzle/ or scripts/win/ must change CHANGELOG.md, or its text has a line that starts
+# with `Changelog: none` and gives a reason (rules and examples: scripts/changelog-check.mjs, CONTRIBUTING.md).
+#
+# `edited` re-runs the check when the pull request text is changed: the author fixes a failed check by editing the text.
+# The workflow only reads the repository and has no secrets: no pull_request_target, no write permission.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  changelog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The whole history, so that the base commit of the pull request is there to diff against.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # SECURITY: the pull request text is written by the author. It reaches the script through the environment only and
+      # is never placed in the run: line, where the shell would read it as commands.
+      - name: Check the changelog rule
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/changelog-check.mjs "$BASE_SHA" "$HEAD_SHA"
