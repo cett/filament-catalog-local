@@ -4,13 +4,13 @@ The equipment page (the user's printer and dryer) is the reference slice of this
 
 ## Why this feature
 
-- One action file (`src/app/equipment-actions.ts`) with one `FormState` result, built on `runForm`.
+- One action file (`src/app/equipment-actions.ts`) whose two save actions return one `FormState` and are built on `runForm`.
 - One page, one form component, built on `Field`, `Select` and `FormErrors`.
 - One server module with its zod input and translated errors, one shared types and field list.
 - Its own tests on every layer (server, action, form, page), and no hand-built control on the allowlist.
 - It is small enough to read in one sitting.
 
-Weak points, named on purpose: it has no redirect (`guard` and `back`), no route handler and no log call. Those live in other files, listed under "Not in this slice".
+Weak points, named on purpose: it has no redirect (`guard` and `back`), no route handler and no log call. Those live in other files, listed under "Not in this slice". And not every action in the file goes through `runForm`: only the two save actions do. `getEquipmentAction`, `clearPrinterAction` and `clearDryerAction` are plain actions (no `runForm`, no flash message), documented exceptions in the header of `src/server/action.ts`.
 
 ## The files, in the order you write them
 
