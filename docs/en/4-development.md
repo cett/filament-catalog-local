@@ -22,7 +22,7 @@ Every script of `package.json` is in the table. Options go after a `--`: `npm ru
 
 | Command | What it does | What it writes, what to watch |
 | --- | --- | --- |
-| `npm run dev` | Development mode (`next dev`) on `127.0.0.1`, default port 3000. | Writes `.next/`. Change the port with `-p` (see [Port and health check](3-operations.md#port-and-health-check)). |
+| `npm run dev` | Development mode (`next dev`) on `127.0.0.1`, default port 3000. | Writes `.next/`. Change the port with `-p`, for example `npm run dev -- -p 3100` (see [Port and health check](3-operations.md#port-and-health-check)). |
 | `npm run build` | Production build (`next build`, standalone output). | Writes `.next/`. Run it before `npm start`. |
 | `npm run start` (or `npm start`) | Starts the built app (`next start`) on `127.0.0.1`. | Needs a build first. Prints the standalone warning described in [Setup](#setup). Writes nothing. |
 | `npm run lint` | Code style (ESLint), including the architecture rules. | Prints nothing when clean. Writes nothing. |
@@ -42,7 +42,7 @@ Every script of `package.json` is in the table. Options go after a `--`: `npm ru
 | `npm run db:restore` | Restores a backup over the database: `npm run db:restore -- <file> --yes`. | **Overwrites** the database that `DATABASE_URL` names, after a safety copy next to it. Stop the app first. The uploads are not restored. Details: same section as above. |
 | `npm run package:win` | Build the Windows package (`dist/`), on Windows x64. | See [Building the Windows package](#building-the-windows-package). |
 
-The messages of the `db:*` scripts are printed in Hungarian.
+The messages of `db:migrate`, `db:seed`, `db:backup` and `db:restore` are printed in Hungarian. `db:generate` is drizzle-kit and prints English.
 
 ## Tests and coverage
 
@@ -54,7 +54,7 @@ What is in `tests/`:
 - Golden files in `tests/golden/`: pages and exports that were rendered once, on the code before the change they guard, and are compared byte for byte. They are not edited by hand. A red golden test means the output changed: look at why first. `UPDATE_GOLDEN=1 npx vitest run <test file>` rewrites a golden: that is right only for an output change you meant to make (look at `git diff tests/golden` afterwards), and it is never the way to turn a test green. A refactor must leave `git diff tests/golden` empty.
 - Tests of the gates themselves: the lint rules and their exception lists, the logging rules, the changelog check, the docs check and the pull request template each have a test, so a change to a rule shows up as a red test.
 
-`npm run test:coverage` runs the same tests and measures the code of `src/` and `scripts/` with V8. A file that no test imports counts as uncovered, so the measure covers the code, not only the tested files. Left out: the type declarations, the JSON files, and the Windows launcher and packaging script (`scripts/win/` and `scripts/package-win.mjs`), because they cannot be run on an ordinary development machine.
+`npm run test:coverage` runs the same tests and measures the code of `src/` and `scripts/` with V8. A file that no test imports counts as uncovered, so the measure covers the code, not only the tested files. Left out: the type declarations, the JSON files, and the Windows launcher and packaging script (`scripts/win/` and `scripts/package-win.mjs`). That is the decision of the project owner: they are Windows only, and they are kept as they are, not formatted and not measured.
 
 The floor is 80 percent on statements, lines, functions and branches, read from `coverage-thresholds.json`. Below it the run ends with exit code 1 although every test passed, and prints a line like `ERROR: Coverage for lines (..%) does not meet global threshold (80%)`. The floor is a minimum, not a target.
 
@@ -109,7 +109,7 @@ npm run e2e
 
 When you add a feature, follow the reference slice (the equipment page): its files, helpers and guards are described in [docs/reference-slice.md](../reference-slice.md).
 
-The reference slice is small enough to read in one sitting: one action file, one page, one form, one server module with its zod input, and tests on every layer. Open it when you add a page, a form, a table or a column. It says which template to use for what: a form is built from `Field`, `Select` and `FormErrors` with `runForm` in the action, a table from `DataTable`, a collapsible section from `Disclosure`, a modal from `Dialog`, a redirect with a message from `guard` and `back`. It also lists the guards that fail the build, and it ends with a worked example (a new text field on a spool). If you change `src/db/schema.ts`, run `npm run db:generate` and commit the new files under `drizzle/`; the migration runs by itself when the app starts.
+The reference slice is small enough to read in one sitting: one action file, one page, one form, one server module with its zod input, and tests on every layer. Open it when you add a page, a form, a table or a column. It says which template to use for what: a form is built from `Field`, `Select` and `FormErrors` with `runForm` in the action, a table from `DataTable`, a collapsible section from `Disclosure`, a modal from `Dialog`, a redirect with a message from `guard` and `back`. It also lists the guards that fail the build, and it ends with a worked example (a new text field on a spool). If you change `src/db/schema.ts`, run `npm run db:generate` and commit the new files under `drizzle/`; the migration runs by itself at the app's first request.
 
 ## Opening a pull request
 

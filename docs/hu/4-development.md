@@ -22,7 +22,7 @@ A `package.json` minden scriptje szerepel a táblázatban. A kapcsolók elé `--
 
 | Parancs | Mit csinál | Mit ír a lemezre, mire figyelj |
 | --- | --- | --- |
-| `npm run dev` | Fejlesztői mód (`next dev`) a `127.0.0.1` címen, alapértelmezett port: 3000. | Írja a `.next/` mappát. A portot a `-p` kapcsolóval változtathatod (lásd [Port és állapotellenőrzés](3-operations.md#port-és-állapotellenőrzés)). |
+| `npm run dev` | Fejlesztői mód (`next dev`) a `127.0.0.1` címen, alapértelmezett port: 3000. | Írja a `.next/` mappát. A portot a `-p` kapcsolóval változtathatod, például `npm run dev -- -p 3100` (lásd [Port és állapotellenőrzés](3-operations.md#port-és-állapotellenőrzés)). |
 | `npm run build` | Éles build (`next build`, standalone kimenet). | Írja a `.next/` mappát. Az `npm start` előtt futtasd. |
 | `npm run start` (vagy `npm start`) | Elindítja az elkészült appot (`next start`) a `127.0.0.1` címen. | Előbb build kell. Kiírja a [Beállítás](#beállítás) szakaszban leírt standalone figyelmeztetést. Nem ír semmit. |
 | `npm run lint` | Kódstílus (ESLint), az architektúra-szabályokkal együtt. | Tiszta kódnál nem ír ki semmit. Nem ír semmit a lemezre. |
@@ -42,7 +42,7 @@ A `package.json` minden scriptje szerepel a táblázatban. A kapcsolók elé `--
 | `npm run db:restore` | Visszaállít egy mentést az adatbázis helyére: `npm run db:restore -- <fájl> --yes`. | **Felülírja** a `DATABASE_URL` által megnevezett adatbázist, előtte biztonsági másolatot készít mellé. Előbb állítsd le az appot. A feltöltéseket nem állítja vissza. Részletek: ugyanabban a szakaszban. |
 | `npm run package:win` | Windows-csomag készítése (`dist/`), Windows x64-en. | Lásd [Windows-csomag építése](#windows-csomag-építése). |
 
-A `db:*` scriptek üzenetei magyarul íródnak ki.
+A `db:migrate`, `db:seed`, `db:backup` és `db:restore` scriptek üzenetei magyarul íródnak ki. A `db:generate` a drizzle-kit, és angolul ír.
 
 ## Tesztek és lefedettség
 
@@ -54,7 +54,7 @@ Mi van a `tests/` mappában:
 - Golden fájlok a `tests/golden/` mappában: oldalak és exportok, amelyeket egyszer renderelt ki a rendszer, az őrzött változtatás előtti kódon, és bájtról bájtra összehasonlít velük. Kézzel nem szerkesztjük őket. Piros golden teszt azt jelenti, hogy a kimenet megváltozott: előbb nézd meg, miért. Az `UPDATE_GOLDEN=1 npx vitest run <tesztfájl>` újraírja a goldent: ez csak egy szándékos kimenet-változtatásnál helyes (utána nézd meg a `git diff tests/golden` kimenetét), és soha nem ez a módja annak, hogy egy teszt zöld legyen. Egy refaktor után a `git diff tests/golden` üres kell legyen.
 - Maguknak a kapuknak a tesztjei: a lint-szabályoknak és kivétel-listáiknak, a naplózási szabályoknak, a changelog-ellenőrzésnek, a docs-ellenőrzésnek és a pull request sablonnak mind van tesztje, így egy szabály megváltoztatása piros tesztként látszik.
 
-Az `npm run test:coverage` ugyanezeket a teszteket futtatja, és a `src/` és a `scripts/` kódját méri a V8-cal. Az a fájl, amelyet egy teszt sem importál, lefedetlennek számít, így a mérés a kódra vonatkozik, nem csak a tesztelt fájlokra. Kimarad: a típusdeklarációk, a JSON fájlok, valamint a Windows-indító és a csomagoló script (`scripts/win/` és `scripts/package-win.mjs`), mert egy átlagos fejlesztői gépen nem futtathatók.
+Az `npm run test:coverage` ugyanezeket a teszteket futtatja, és a `src/` és a `scripts/` kódját méri a V8-cal. Az a fájl, amelyet egy teszt sem importál, lefedetlennek számít, így a mérés a kódra vonatkozik, nem csak a tesztelt fájlokra. Kimarad: a típusdeklarációk, a JSON fájlok, valamint a Windows-indító és a csomagoló script (`scripts/win/` és `scripts/package-win.mjs`). Ez a projekt tulajdonosának döntése: Windows-specifikusak, és úgy maradnak, ahogy vannak, nem formázzuk és nem mérjük őket.
 
 A küszöb 80 százalék az utasításokon, a sorokon, a függvényeken és az ágakon, a `coverage-thresholds.json` fájlból olvasva. Alatta a futás 1-es kilépési kóddal ér véget, bár minden teszt átment, és kiír egy ilyen sort: `ERROR: Coverage for lines (..%) does not meet global threshold (80%)`. A küszöb alsó határ, nem cél.
 
@@ -109,7 +109,7 @@ npm run e2e
 
 Új funkció írásakor a minta a referencia-szelet (a felszerelés oldal): a fájljait, a segédeket és a védőkorlátokat a [docs/reference-slice.md](../reference-slice.md) fájl írja le. A fájl angol nyelvű.
 
-A referencia-szelet egy ültő helyben végigolvasható: egy action-fájl, egy oldal, egy űrlap, egy szervermodul a zod bemenetével, és tesztek minden rétegre. Akkor nyisd meg, ha oldalt, űrlapot, táblát vagy oszlopot adsz hozzá. Megmondja, mikor melyik sablont használd: az űrlap a `Field`, a `Select` és a `FormErrors` sablonból épül, az actionben `runForm`-mal, a tábla a `DataTable`-ből, az összecsukható szakasz a `Disclosure`-ből, a párbeszédablak a `Dialog`-ból, az üzenetes átirányítás a `guard` és a `back` függvényből. Felsorolja a buildet elbuktató védőkorlátokat is, és egy végigvezetett példával zárul (új szöveges mező egy tekercsen). Ha a `src/db/schema.ts` fájlt módosítod, futtasd az `npm run db:generate` parancsot, és told be a `drizzle/` alatti új fájlokat; a migráció az app indulásakor magától lefut.
+A referencia-szelet egy ültő helyben végigolvasható: egy action-fájl, egy oldal, egy űrlap, egy szervermodul a zod bemenetével, és tesztek minden rétegre. Akkor nyisd meg, ha oldalt, űrlapot, táblát vagy oszlopot adsz hozzá. Megmondja, mikor melyik sablont használd: az űrlap a `Field`, a `Select` és a `FormErrors` sablonból épül, az actionben `runForm`-mal, a tábla a `DataTable`-ből, az összecsukható szakasz a `Disclosure`-ből, a párbeszédablak a `Dialog`-ból, az üzenetes átirányítás a `guard` és a `back` függvényből. Felsorolja a buildet elbuktató védőkorlátokat is, és egy végigvezetett példával zárul (új szöveges mező egy tekercsen). Ha a `src/db/schema.ts` fájlt módosítod, futtasd az `npm run db:generate` parancsot, és told be a `drizzle/` alatti új fájlokat; a migráció az app első kérésénél magától lefut.
 
 ## Pull request nyitása
 

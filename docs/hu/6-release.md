@@ -19,7 +19,7 @@ A szabályok a [CONTRIBUTING.md](../../CONTRIBUTING.md) fájlban vannak; rövide
 
 ## A kiadási szöveg sablonja
 
-Az alábbi szöveget másold a Release leírásába, a `<…>` helyeket töltsd ki. Az Újdonságok és a Javítások listát nem kézzel írod: a `CHANGELOG.md` új verzió-szakaszából jönnek (a Fixed alatti pontok a Javítások alá, a többi az Újdonságok alá). A Release szövege mindkét nyelvet tartalmazza: ez a magyar blokk, az angol blokk az [angol fejezetben](../en/6-release.md) van.
+Az alábbi szöveget másold a Release leírásába, a `<…>` helyeket töltsd ki. Az Újdonságok és a Javítások listát nem kézzel írod: a `CHANGELOG.md` új verzió-szakaszából jönnek (a Fixed és a Security alatti pontok a Javítások alá, az Added, a Changed és a Removed alatti pontok az Újdonságok alá). A Release szövege mindkét nyelvet tartalmazza: ez a magyar blokk, az angol blokk az [angol fejezetben](../en/6-release.md) van.
 
 macOS és Linux alá nincs kész csomag: forrásból futtathatók, lásd [4-development.md](4-development.md).
 
@@ -37,7 +37,7 @@ Nem kell telepíteni semmit: csomagold ki, és kattints duplán a `start.bat` f�
 **Javítások**
 - <…>
 
-**Frissítés korábbi verzióról:** csomagold ki az új ZIP-et egy új mappába, és indítsd onnan.
+**Frissítés korábbi verzióról:** előbb lépj ki a régi alkalmazásból (vagy futtasd a `stop.bat`-ot), különben a `start.bat` a még futó régit nyitja meg. Utána csomagold ki az új ZIP-et egy új mappába, és indítsd onnan.
 Az adataid (`%LOCALAPPDATA%\FilamentCatalog`) megmaradnak; a régi programmappa törölhető.
 Frissítés előtt érdemes az Adatkezelés oldalon biztonsági mentést letölteni.
 

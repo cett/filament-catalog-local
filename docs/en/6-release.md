@@ -19,7 +19,7 @@ The rules are in [CONTRIBUTING.md](../../CONTRIBUTING.md); in short:
 
 ## The release text template
 
-Copy the text below into the Release description and fill in the `<…>` parts. The lists What's new and Fixes are not written by hand: they come from the new version section of `CHANGELOG.md` (the bullets under Fixed go under Fixes, the others under What's new). The Release text has both languages: this is the English block, and the Hungarian block is in [the Hungarian chapter](../hu/6-release.md).
+Copy the text below into the Release description and fill in the `<…>` parts. The lists What's new and Fixes are not written by hand: they come from the new version section of `CHANGELOG.md` (the bullets under Fixed and Security go under Fixes, the bullets under Added, Changed and Removed go under What's new). The Release text has both languages: this is the English block, and the Hungarian block is in [the Hungarian chapter](../hu/6-release.md).
 
 For macOS and Linux there is no prebuilt package: they run from source, see [4-development.md](4-development.md).
 
@@ -37,7 +37,7 @@ Nothing to install: extract it and double-click `start.bat`.
 **Fixes**
 - <…>
 
-**Updating from an earlier version:** extract the new ZIP into a new folder and start it from there.
+**Updating from an earlier version:** first quit the old app (or run `stop.bat`), otherwise `start.bat` opens the old one that is still running. Then extract the new ZIP into a new folder and start it from there.
 Your data (`%LOCALAPPDATA%\FilamentCatalog`) is kept; the old program folder can be deleted.
 Before updating, consider downloading a backup on the Data page.
 
