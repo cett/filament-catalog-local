@@ -22,22 +22,12 @@ export const CHAPTERS = ["1-install.md", "2-features.md", "3-operations.md", "4-
 // after a final newline (what `wc -l` shows for a file that ends with a newline): 180 passes, 181 does not.
 export const README_MAX_LINES = 180;
 
-// npm scripts that 4-development.md does not name yet. The development chapter is rewritten by slice D3, which names them and
-// empties this list; until then C3 does not fail for them and prints one informational line. The list can only SHRINK: a name
-// that is not a script of package.json, or a script that both languages already name, is a problem of its own (C4), so the
-// slice that documents a script must take it off the list.
-export const PENDING_D3 = [
-  { name: "test:coverage", reason: "documented by D3" },
-  { name: "tuttirial:dump", reason: "documented by D3" },
-  { name: "db:generate", reason: "documented by D3" },
-  { name: "db:migrate", reason: "documented by D3" },
-  { name: "db:seed", reason: "documented by D3" },
-  { name: "db:backup", reason: "documented by D3" },
-  { name: "db:restore", reason: "documented by D3" },
-  { name: "format", reason: "documented by D3" },
-  { name: "format:check", reason: "documented by D3" },
-  { name: "e2e", reason: "documented by D3" },
-];
+// npm scripts that 4-development.md does not name yet. The list is EMPTY: slice D3 rewrote the development chapter, named every
+// script in both languages and emptied it. It stays exported because its rule stays: an entry here is allowed to be undocumented
+// (C3 does not fail for it and prints one informational line), and the list can only SHRINK: a name that is not a script of
+// package.json, or a script that both languages already name, is a problem of its own (C4). A script added later is named in
+// 4-development.md in the same change; do not add a name here.
+export const PENDING_D3 = [];
 
 const DEVELOPMENT = "4-development.md";
 const OPERATIONS = "3-operations.md";

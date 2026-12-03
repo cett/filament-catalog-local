@@ -638,14 +638,24 @@ describe("the disk reader and the command", () => {
       expect(bad.err[0]).toBe('docs/hu/4-development.md: the npm script "zzz" is not named (npm run zzz)');
     });
 
-    it("hands the real PENDING_D3 to the check by default", () => {
+    it("hands the real PENDING_D3 to the check by default: it is empty, so a good repository gives 0 and no informational line", () => {
       const out: string[] = [];
       const err: string[] = [];
       const code = main([], "/r", () => repoOf(good()), { log: (l) => out.push(l), error: (l) => err.push(l) });
+      expect(code).toBe(0);
+      expect(err).toEqual([]);
+      expect(out).toEqual(["docs check: ok"]);
+    });
+
+    it("with the real PENDING_D3 by default, a script that no chapter names fails: nothing is allowed to be undocumented any more", () => {
+      const out: string[] = [];
+      const err: string[] = [];
+      // `test:coverage` was on the list before D3: the first of the names it would be allowed to leave out
+      const repo = () => repoOf(good(), { scripts: ["dev", "test", "start", "lint", "test:coverage"] });
+      const code = main([], "/r", repo, { log: (l) => out.push(l), error: (l) => err.push(l) });
       expect(code).toBe(1);
-      expect(err[0]).toBe(
-        `scripts/docs-check.mjs: PENDING_D3 lists "${PENDING_D3[0].name}", which is not a script of package.json: remove it from the list`,
-      );
+      expect(err[0]).toBe('docs/hu/4-development.md: the npm script "test:coverage" is not named (npm run test:coverage)');
+      expect(out).toEqual([]);
     });
 
     it("exits 2 for more than one argument, without reading anything", () => {
