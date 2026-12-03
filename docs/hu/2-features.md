@@ -2,11 +2,49 @@
 
 Egy gyors áttekintés a bal oldali menüről: **Dashboard**, **Katalógus**, **Vásárlások**, **Összehasonlítás**, **Tuttirial**, **Felszerelés**, **Adatkezelés**. A jobb felső sarokban van a nyelvváltó és a **PRO** gomb.
 
+## A menü és a billentyűparancsok
+
+### A bal oldali menü
+
+Széles képernyőn a menü balra kerül. Hét eleme van; az alábbi táblázat első oszlopában a felirat pontosan olyan, ahogy az app mutatja.
+
+| Menüpont | Mire való | Hol van leírva |
+| --- | --- | --- |
+| Dashboard | A készleted pillanatképe | [A Dashboard](#a-dashboard) |
+| Katalógus | A filamentjeid, kereséssel, szűrőkkel és három nézettel | [8. A katalógus nézetei és szűrői](#8-a-katalógus-nézetei-és-szűrői) |
+| Vásárlások | A rögzített vásárlásaid, és az új vásárlás űrlapja | [3. Új vásárlás hozzáadása](#3-új-vásárlás-hozzáadása) |
+| Összehasonlítás | Legfeljebb hat anyag egymás mellett | [7. Összehasonlítás](#7-összehasonlítás) |
+| Tuttirial | A beépített filament-tudásbázis | [6. A Tuttirial használata és a keresés](#6-a-tuttirial-használata-és-a-keresés) |
+| Felszerelés | A nyomtatód és a szárítód adatai | [2. Állítsd be a felszerelésedet](#2-állítsd-be-a-felszerelésedet) |
+| Adatkezelés | Export, import, mentés és a változásnapló | [9. Adatkezelés: export, import, mentés](#9-adatkezelés-export-import-mentés) |
+
+A menü fölött keresőmező van: írj be egy szót, nyomj Entert, és a **Katalógus** megnyílik a találatokkal. A menü alján a **+ Új filament** és a **+ Új vásárlás** gomb új filamentet, illetve új vásárlást indít. Keskeny képernyőn a menü az oldal tetején van, kis gombok soraként.
+
+### Billentyűparancsok
+
+A parancsok fizikai billentyűzethez valók. Kisbetűvel működnek, Ctrl, Alt vagy Meta nélkül, és nem csinálnak semmit, amíg a kurzor beviteli mezőben, szövegmezőben vagy legördülő listában van.
+
+| Billentyűk | Mi történik |
+| --- | --- |
+| `/` | A kurzor a keresőmezőbe ugrik, és a tartalma ki van jelölve |
+| `n` | Megnyílik az új filament űrlap |
+| `g`, majd `d` | Megnyílik a Dashboard |
+| `g`, majd `k` | Megnyílik a Katalógus |
+| `g`, majd `v` | Megnyílik a Vásárlások oldal |
+| `g`, majd `o` | Megnyílik az Összehasonlítás oldal |
+| `g`, majd `t` | Megnyílik a Tuttirial |
+| `g`, majd `e` | Megnyílik a Felszerelés oldal |
+| `g`, majd `a` | Megnyílik az Adatkezelés oldal |
+
+A `g` után a második billentyűt akkor olvassa be az app, ha 900 ms-on belül megnyomod. Ha a táblázatban nem szereplő kisbetű jön, a sorozat megszakad és nem történik semmi, tehát a `g`, majd `n` nem nyit új filamentet.
+
+### A Dashboard
+
+A **Dashboard** a kezdőoldal. Felül öt csempe mutatja az **Összes tekercs**, a **Készleten**, a **Bontatlan**, a **Nyitott tekercs** és az **Anyagprofil** adatait; mindegyik csempe a katalógus megfelelő nézetét nyitja meg. Alattuk találod a **Készlet anyagtípusonként** részt (a mért, a becsült és a névleges mennyiség külön jelölve), az **Elfogyóban**, a **Nyitott tekercsek** és a **Legutóbbi beszerzések** listát. A lista **mind →** linkje a teljes listát nyitja meg.
+
 ## 1. Első indítás és nyelv
 
 Az első indításkor a „Válassz nyelvet” ablak jelenik meg. Ez lesz az alapértelmezett nyelv minden induláskor. Később a jobb felső sarokban lévő nyelvváltóval bármikor átállíthatod.
-
-<!-- kép: a „Válassz nyelvet” ablak -->
 
 ## 2. Állítsd be a felszerelésedet
 
@@ -47,8 +85,6 @@ A Tuttirial a beállításod alapján négy címke egyikét adja minden anyagra:
 
 A címke mellett a **Miért?** gombbal indoklást is látsz. Ha a szárítód hőfoktartománya nem éri el egy anyag javasolt szárítási hőfokát, azt is jelzi.
 
-<!-- kép: a Felszerelés oldal kitöltve -->
-
 ## 3. Új vásárlás hozzáadása
 
 A vásárlás két részből áll: előbb kell egy **filament** (anyagprofil), majd erre rögzíted a **vásárlást**.
@@ -61,8 +97,6 @@ A vásárlás két részből áll: előbb kell egy **filament** (anyagprofil), m
 Ha egy tekercset vásárlás nélkül szeretnél felvenni, a filament adatlapján a **Tekercs felvétele vásárlás nélkül** résznél megteheted.
 
 A **Vásárlások** oldalon visszanézheted az eddigi vásárlásaidat, a **Katalógus** oldalon a filamentjeidet.
-
-<!-- kép: az Új vásárlás űrlap -->
 
 ## 4. A filament paramétereinek kézi kitöltése
 
@@ -93,9 +127,7 @@ A maradék ekkor **becslésként (≈)** csökken. Ha a tekercs bontatlan volt, 
 
 Ettől kezdve a maradék mért értékként szerepel, nem becslésként.
 
-Ugyanitt rögzíthetsz „Szárítás” és „Állapotváltás” eseményeket is, és az adatlap alján a **Változásnapló** mutatja, mi történt a profillal.
-
-<!-- kép: a Használtam ablak -->
+Ugyanitt rögzíthetsz „Szárítás” és „Állapotváltás” eseményeket is. A filament-oldalon a **Változásnapló** külön szakasz: azt mutatja, mi történt magával a profillal, a tekercsek eseményeit nem (lásd [14. A változásnapló és a filament törlése](#14-a-változásnapló-és-a-filament-törlése)).
 
 ## 6. A Tuttirial használata és a keresés
 
@@ -107,8 +139,6 @@ A **Tuttirial** egy beépített filament-tudástár: minden filamenttípusról (
 - **Szűrők:** a gépre illeszkedés, a fúvóka (sima vagy edzett kell-e), a kamra (kér-e fűtött kamrát), a hőfok szerint, vagy a **csak ami van a saját készletemben** pipával.
 - **Rendezés:** például **Gépre illeszkedés**, **Legkönnyebb elöl**, **Legerősebb elöl**.
 - A kártyán a **Részletek** gombbal nyitod ki a nyomtatási és szárítási tippeket, a hátrányokat és a paramétereket. Ha van ilyen anyagból készleted, a **Saját … filamentjeim →** hivatkozás a katalógusba visz.
-
-<!-- kép: a Tuttirial a címkékkel -->
 
 ## 7. Összehasonlítás
 
@@ -124,9 +154,9 @@ Az **Összehasonlítás** oldalon legfeljebb hat anyagot (filamentet) hasonlíth
 A **Katalógus** három nézetben mutatja a filamentjeidet: **Kártyák**, **Táblázat** és **Tekercsek** (tekercsenként, tényleges árral, töltöttséggel és maradékkal). A nézetet az oldal tetején váltod.
 
 - **Keresés:** gyártóra, névre, SKU-ra, anyagra, színre, leírásra, megjegyzésre. A keresés szótöredékre és ékezet nélkül is működik. A bal oldali menüben is van gyorskereső.
-- **Szűrők:** anyag, gyártó, állapot (pl. „Készleten”, „Elfogyóban”, „Van bontatlan (zárt)”), fúvókahőfok, asztalhőfok, szárítás, kamra és más. A **További szűrők** kibontja a többit (szín, átmérő, dátum, eladó, tárhely…). A **Szűrők törlése** gombbal egy kattintással alaphelyzetbe állsz.
+- **Szűrők:** anyag, gyártó, állapot (pl. „Készleten (bontatlan + nyitott)”, „Elfogyóban”, „Van bontatlan (zárt)”), fúvókahőfok, asztalhőfok, szárítás, kamra és más. A **További szűrők** kibontja a többit (szín, átmérő, dátum, eladó, tárhely…). A **Szűrők törlése** gombbal egy kattintással alaphelyzetbe állsz.
 - **Rendezés:** például név, készlet, legutóbbi vásárlás szerint.
-- Az **Elfogyóban** jelzés azokra a tekercsekre vonatkozik, amelyekből 200 g alatt maradt.
+- Az **Elfogyóban** jelzés azokra a nyitott tekercsekre vonatkozik, amelyekből 200 g vagy kevesebb maradt.
 
 A **Dashboard** a készletedről ad pillanatképet: hány tekercs van, mennyi anyagtípusonként, mi fogy el és mik a legutóbbi beszerzések.
 
@@ -144,3 +174,54 @@ Az **Adatkezelés** oldalon:
 Ha az app még üres, és szeretnéd kipróbálni, kattints a **Demo adatok betöltése** gombra. Kitalált mintatételek jönnek létre, mindegyik **DEMO** jelölést kap. Ha végeztél, az **Adatkezelés** oldalon a **Demo adatok törlése** gombbal egy kattintással eltávolítod őket. A saját adataidhoz ez nem nyúl hozzá.
 
 A katalógus szűrői között a **DEMO rekordok elrejtése** is megtalálható.
+
+## 11. A filament-oldal
+
+A filament-oldal akkor nyílik meg, ha a **Katalógus** oldalon rákattintasz egy filamentre. Széles képernyőn két oszlopa van; keskeny képernyőn a szakaszok egymás alatt jönnek.
+
+Az oldal tetején négy gomb van. A **Tuttirial: …** gomb megnyitja a **Tuttirial** oldalt a filament anyagára keresve. Az **Összehasonlítás** gomb megnyitja az **Összehasonlítás** oldalt, csak ezzel a filamenttel kiválasztva. A **Másolás** új filamentet indít ennek az adataiból, a **Szerkesztés** pedig megnyitja a szerkesztőt (lásd a 3. és a 4. szakaszt). Alattuk csempék mutatják a **Fúvóka**, az **Asztal**, a **Kamra**, a **Szárítás**, a **Hűtés** és a **Max. térfogatáram** értékét.
+
+Az oldal szakaszai sorrendben:
+
+| Szakasz | Mire való |
+| --- | --- |
+| Készlet | A filament tekercsei, a **Használtam** gomb és az **Esemény rögzítése** rész (3. és 5. szakasz) |
+| Teljes adatlap | A filament összes mezője, minden érték eredetével; a **szerkesztés →** link megnyitja a szerkesztőt (4. szakasz) |
+| Műszaki adatok | A mért vagy közölt tulajdonságok táblázata: **Tulajdonság**, **Érték**, **Vizsgálati módszer** és **Eredet**; adat nélkül a szakasz ezt jelzi, és a szerkesztőre mutat |
+| Nyomtatási profilok | A filamenthez mentett szeletelő-beállításaid (12. szakasz) |
+| Vásárlási események | A filamentet tartalmazó vásárlások: **Rendelés**, **Eladó**, **Db**, **Egységár** és **Forrás**; az **új vásárlás →** link megnyitja az új vásárlás űrlapját |
+| Saját megjegyzések és tapasztalatok | A dátummal ellátott megjegyzéseid (13. szakasz) |
+| Fotók és dokumentumok | Feltöltött képek és PDF-ek, valamint a termékoldal, a TDS és az SDS linkje (13. szakasz) |
+| Források | Honnan származnak a filament adatai (13. szakasz) |
+| Változásnapló | A profil története (14. szakasz) |
+| Veszélyzóna | A filament törlése (14. szakasz) |
+
+Az első öt szakasz a bal oldali oszlopban van, a többi öt a jobb oldaliban.
+
+## 12. Nyomtatási profilok
+
+A **Nyomtatási profilok** szakaszban elmentheted a szeletelő azon beállításait, amelyek ehhez a filamenthez beváltak. Minden mentett profil egy kártya: a neve, alatta egy sorban a szeletelő, a nyomtató, a fúvóka és a profil verziója, a beállítások eredete, maguk a beállítások kulcs és érték párokként, és a megjegyzés.
+
+Újat az **Új nyomtatási profil** gombbal veszel fel; amíg a filamenthez nincs nyomtatási profil, az űrlap eleve nyitva van. Töltsd ki, amit tudsz:
+
+- **Profil neve** (kötelező), például „0,20 mm minőségi”.
+- **Szeletelő** (az „Orca Slicer” szöveggel indul), **Nyomtató**, **Fúvóka Ø (mm)** (0,4-gyel indul), **Fúvóka anyaga** és **Profil verziója**.
+- **Eredet**: úgy működik, ahogy a 4. szakasz leírja.
+- **Értékek**: soronként egy beállítás, „kulcs: érték” alakban. Az űrlap hat kitöltendő névvel indul: `nozzle_temp_c`, `bed_temp_c`, `chamber_temp_c`, `fan_pct`, `flow_ratio` és `pressure_advance`. Megváltoztathatod őket, és felvehetsz saját sorokat.
+- **Megjegyzés**.
+
+Kattints a **Profil mentése** gombra. Mentett profilt a kártyáján a **Szerkesztés** gombbal módosíthatsz: ugyanez az űrlap nyílik meg a mentett értékekkel. Benne a **Törlés** gomb azonnal, megerősítő kérdés nélkül törli a nyomtatási profilt.
+
+## 13. Jegyzetek, dokumentumok és források
+
+**Saját megjegyzések és tapasztalatok**. Írd be a szöveget, nézd meg a dátumot (alapból a mai), és kattints a **Hozzáadás** gombra. A legújabb megjegyzés van legfelül. A megjegyzés melletti **✕** törli.
+
+**Fotók és dokumentumok**. Válassz egy fájlt, válaszd ki a típusát (**Fotó**, **TDS**, **SDS** vagy **Egyéb**), és kattints a **Feltöltés** gombra. A fájl JPEG, PNG, WebP vagy PDF lehet, legfeljebb 10 MB, és az app a fájl tartalma alapján ellenőrzi a típust. A képek kis képként jelennek meg, a PDF-ek „PDF” csempeként; a kattintás új lapon nyitja meg a fájlt, a rajta lévő **✕** pedig törli. A fájlok alatt a **Termékoldal**, a **TDS** és az **SDS** sor mutatja a filament linkjeit, ha megadtad őket az adatlapján.
+
+**Források**. A szakasz felsorolja, honnan származnak a filament adatai: a címet, a linket, a típust, a lekérés dátumát, a rövid idézetet és az érintett mezőket. Újat a **Forrás hozzáadása** gombbal veszel fel. A cím kötelező. A többi mező: az URL, a típus (**Gyártó**, **Bolt**, **Másodlagos** vagy **Saját**), a lekérés dátuma (alapból a mai), az érintett mezők vesszővel elválasztva, és legfeljebb 600 karakteres rövid kivonat. Kattints a **Mentés** gombra. A forráson lévő **✕** törli.
+
+## 14. A változásnapló és a filament törlése
+
+A **Változásnapló** a jobb oldali oszlopban van, a **Források** után. Megmutatja, mikor jött létre és mikor módosult utoljára a profil, és a profil utolsó 30 eseményét, például amikor a profil létrejött vagy módosult, egy nyomtatási profilt elmentettek, vagy egy dokumentumot feltöltöttek vagy töröltek. A tekercsek és a vásárlások eseményei nincsenek benne. Az **Adatkezelés** oldalon is van **Változásnapló** (9. szakasz).
+
+A jobb oldali oszlop alján a **Veszélyzóna** az **Anyagprofil törlése** gombot tartalmazza. A profil csak akkor törölhető, ha nem tartozik hozzá tekercs vagy vásárlási tétel. Ellenkező esetben hibaüzenet jelenik meg, és a profil megmarad. A gomb nem kér megerősítést.

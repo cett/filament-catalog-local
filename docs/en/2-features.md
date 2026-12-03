@@ -2,11 +2,49 @@
 
 A quick overview of the left-hand menu: **Dashboard**, **Catalog**, **Purchases**, **Compare**, **Tuttirial**, **Equipment**, **Data**. The language switcher and the **PRO** button are in the top-right corner.
 
+## The menu and the keyboard shortcuts
+
+### The left-hand menu
+
+On a wide screen the menu is on the left. It has seven items; in the first column of the table below, the label is exactly as the app shows it.
+
+| Menu item | What it is for | Where it is described |
+| --- | --- | --- |
+| Dashboard | A snapshot of your stock | [The Dashboard](#the-dashboard) |
+| Catalog | Your filaments, with search, filters and three views | [8. Catalog views and filters](#8-catalog-views-and-filters) |
+| Purchases | Your recorded purchases, and the form for a new one | [3. Add a new purchase](#3-add-a-new-purchase) |
+| Compare | Up to six materials side by side | [7. Compare](#7-compare) |
+| Tuttirial | The built-in filament knowledge base | [6. Using the Tuttirial and searching](#6-using-the-tuttirial-and-searching) |
+| Equipment | Your printer and dryer details | [2. Set up your equipment](#2-set-up-your-equipment) |
+| Data | Export, import, backup and the change log | [9. Data management: export, import, backup](#9-data-management-export-import-backup) |
+
+Above the menu there is a search box: type a word and press Enter, and the **Catalog** opens with the results. At the bottom of the menu, the **+ New filament** and **+ New purchase** buttons start a new filament or a new purchase. On a narrow screen the menu is at the top of the page, as a row of small buttons.
+
+### Keyboard shortcuts
+
+The shortcuts are for a physical keyboard. They work with lowercase letters, without Ctrl, Alt or Meta, and they do nothing while the cursor is in an input field, a text area or a drop-down list.
+
+| Keys | What happens |
+| --- | --- |
+| `/` | The cursor goes to the search box, and its content is selected |
+| `n` | Opens the new filament form |
+| `g`, then `d` | Opens the Dashboard |
+| `g`, then `k` | Opens the Catalog |
+| `g`, then `v` | Opens the Purchases page |
+| `g`, then `o` | Opens the Compare page |
+| `g`, then `t` | Opens the Tuttirial |
+| `g`, then `e` | Opens the Equipment page |
+| `g`, then `a` | Opens the Data page |
+
+After `g`, the second key is read if you press it within 900 ms. A lowercase letter that is not in the table cancels the sequence and does nothing, so `g` then `n` does not open a new filament.
+
+### The Dashboard
+
+The **Dashboard** is the start page. At the top, five tiles show **Total spools**, **In stock**, **Sealed**, **Open spools** and **Material profiles**; each tile opens the matching view of the catalog. Below them you find **Stock by material type** (measured, estimated and nominal amounts are shown separately), **Running low**, **Open spools** and **Recent purchases**. The **all →** link of a list opens the full list.
+
 ## 1. First start and language
 
 On the first start, the “Choose your language” window appears. This becomes the default language every time you start the app. You can change it later at any time with the language switcher in the top-right corner.
-
-<!-- image: the “Choose your language” window -->
 
 ## 2. Set up your equipment
 
@@ -47,8 +85,6 @@ Based on your settings, the Tuttirial gives every material one of four labels:
 
 Next to the label, the **Why?** button shows the reasons. If your dryer's temperature range does not reach a material's recommended drying temperature, it also tells you.
 
-<!-- image: the Equipment page filled in -->
-
 ## 3. Add a new purchase
 
 A purchase has two parts: first you need a **filament** (a material profile), then you record the **purchase** for it.
@@ -61,8 +97,6 @@ A purchase has two parts: first you need a **filament** (a material profile), th
 If you want to add a spool without a purchase, you can do so in the **Add spool without a purchase** section on the filament's data sheet.
 
 On the **Purchases** page you can look back at your past purchases, and on the **Catalog** page at your filaments.
-
-<!-- image: the New purchase form -->
 
 ## 4. Fill in the filament parameters by hand
 
@@ -93,9 +127,7 @@ The remaining amount then goes down as an **estimate (≈)**. If the spool was s
 
 From then on, the remaining amount is shown as a measured value, not as an estimate.
 
-Here you can also record “Drying” and “Status change” events, and at the bottom of the data sheet the **Change log** shows what has happened to the profile.
-
-<!-- image: the I used some window -->
+Here you can also record “Drying” and “Status change” events. The **Change log** of the filament page is a separate section: it shows what has happened to the profile itself, not the events of its spools (see [14. The change log and deleting a filament](#14-the-change-log-and-deleting-a-filament)).
 
 ## 6. Using the Tuttirial and searching
 
@@ -107,8 +139,6 @@ The **Tuttirial** is a built-in filament knowledge base: for every filament type
 - **Filters:** fits my machine, nozzle (whether it must be hardened or not), enclosure (whether it needs a heated chamber), by temperature, or the **only what's in my own stock** tick box.
 - **Sorting:** for example **Fits my machine**, **Easiest first**, **Strongest first**.
 - On the card, the **Details** button opens the printing and drying tips, the drawbacks and the parameters. If you have stock of that material, the **My … filaments →** link takes you to the catalog.
-
-<!-- image: the Tuttirial with labels -->
 
 ## 7. Compare
 
@@ -124,9 +154,9 @@ On the **Compare** page you can compare up to six materials (filaments) side by 
 The **Catalog** shows your filaments in three views: **Cards**, **Table** and **Spools** (spool by spool, with the actual price, fill level and remaining amount). You switch the view at the top of the page.
 
 - **Search:** by manufacturer, name, SKU, material, colour, description or note. The search works with word fragments and without accents. There is also a quick search in the left-hand menu.
-- **Filters:** material, manufacturer, state (e.g. “In stock”, “Running low”, “Has sealed (unopened) spools”), nozzle temperature, bed temperature, drying, chamber and more. **More filters** expands the rest (colour, diameter, date, seller, location, …). The **Clear filters** button resets everything with one click.
+- **Filters:** material, manufacturer, state (e.g. “In stock (sealed + open)”, “Running low”, “Has sealed”), nozzle temperature, bed temperature, drying, chamber and more. **More filters** expands the rest (colour, diameter, date, seller, location, …). The **Clear filters** button resets everything with one click.
 - **Sorting:** for example by name, stock or latest purchase.
-- The **Running low** label applies to spools with less than 200 g left.
+- The **Running low** label applies to open spools with 200 g or less left.
 
 The **Dashboard** gives you a snapshot of your stock: how many spools you have, how much of each material type, what is running low, and your latest purchases.
 
@@ -144,3 +174,54 @@ On the **Data** page:
 If the app is still empty and you want to try it out, click the **Load demo data** button. Invented sample items are created, and each one is marked **DEMO**. When you are done, use the **Remove demo data** button on the **Data** page to remove them with one click. Your own data is not touched.
 
 In the catalog filters you will also find **Hide DEMO records**.
+
+## 11. The filament page
+
+The filament page opens when you click a filament in the **Catalog**. On a wide screen it has two columns; on a narrow screen the sections come one under the other.
+
+At the top of the page there are four buttons. **Tuttirial: …** opens the **Tuttirial** with a search for the material of this filament. **Compare** opens the **Compare** page with only this filament chosen. **Copy** starts a new filament from the data of this one, and **Edit** opens the editor (see sections 3 and 4). Under them, tiles show **Nozzle**, **Bed**, **Chamber**, **Drying**, **Cooling** and **Max. volumetric flow**.
+
+The sections of the page, in order:
+
+| Section | What it is for |
+| --- | --- |
+| Stock | The spools of the filament, the **I used some** button and the **Record event** section (sections 3 and 5) |
+| Full data sheet | All the fields of the filament, with the origin of each value; the **edit →** link opens the editor (section 4) |
+| Technical data | A table of the **Property**, **Value**, **Test method** and **Origin** of the measured or published properties; without data, the section says so and points to the editor |
+| Print profiles | Your saved slicer settings for this filament (section 12) |
+| Purchase events | The purchases that include this filament, with **Order**, **Seller**, **Qty**, **Unit price** and **Source**; the **new purchase →** link opens the new purchase form |
+| Your own notes and experience | Your notes with a date (section 13) |
+| Photos and documents | Uploaded images and PDFs, and the links to the product page, TDS and SDS (section 13) |
+| Sources | Where the data of the filament comes from (section 13) |
+| Change log | The history of the profile (section 14) |
+| Danger zone | Deleting the filament (section 14) |
+
+The first five sections are in the left column, the other five in the right one.
+
+## 12. Print profiles
+
+In the **Print profiles** section you can save the slicer settings that work for this filament. Every saved profile is a card with its name, then the slicer, the printer, the nozzle and the version of the profile on one line, the origin of the settings, the settings themselves as key and value pairs, and the note.
+
+To add one, click **New print profile**; while the filament has no print profile yet, the form is already open. Fill in what you know:
+
+- **Profile name** (required), for example “0.20 mm quality”.
+- **Slicer** (it starts with “Orca Slicer”), **Printer**, **Nozzle Ø (mm)** (it starts with 0.4), **Nozzle material** and **Profile version**.
+- **Origin**: it works as described in section 4.
+- **Values**: one setting per line, in the form “key: value”. The form starts with six names for you to fill in: `nozzle_temp_c`, `bed_temp_c`, `chamber_temp_c`, `fan_pct`, `flow_ratio` and `pressure_advance`. You can change them and add your own lines.
+- **Note**.
+
+Click **Save profile**. To change a saved profile, click **Edit** on its card: the same form opens with the saved values. The **Delete** button inside it removes the print profile at once, without a confirmation question.
+
+## 13. Notes, documents and sources
+
+**Your own notes and experience**. Write the text, check the date (it is today by default) and click **Add**. The newest note is at the top. The **✕** next to a note deletes it.
+
+**Photos and documents**. Choose a file, choose its type (**Photo**, **TDS**, **SDS** or **Other**) and click **Upload**. The file can be JPEG, PNG, WebP or PDF, up to 10 MB, and the app checks the type from the content of the file. Images appear as small pictures, PDFs as a “PDF” tile; a click opens the file in a new tab, and the **✕** on it deletes the file. Under the files, the **Product page**, **TDS** and **SDS** rows show the links of the filament, if you have entered them on its data sheet.
+
+**Sources**. The section lists where the data of the filament comes from: the title, the link, the type, the date of retrieval, the short quote and the fields it applies to. To add one, click **Add source**. The title is required. The other fields are the URL, the type (**Manufacturer**, **Seller**, **Secondary** or **Own**), the date of retrieval (today by default), the affected fields separated by commas, and a short excerpt of at most 600 characters. Click **Save**. The **✕** on a source deletes it.
+
+## 14. The change log and deleting a filament
+
+The **Change log** is in the right column, after **Sources**. It shows when the profile was created and last modified, and the last 30 events of the profile, for example when the profile was created or changed, a print profile was saved, or a document was uploaded or deleted. The events of the spools and the purchases are not in it. The **Data** page has its own **Change log** (section 9).
+
+The **Danger zone** at the bottom of the right column has the **Delete material profile** button. A profile can be deleted only if no spool and no purchase item belongs to it. Otherwise an error message appears and the profile stays. The button asks no confirmation question.

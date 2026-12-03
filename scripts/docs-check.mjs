@@ -1,8 +1,9 @@
 // The documentation check of the CI (`npm run docs:check`, a step of the checks job in .github/workflows/ci.yml).
 //
 // It fails when the two-language documentation drifts away from the code: the chapters and their heading structure, the npm
-// scripts named in 4-development.md, the environment table of 3-operations.md, the relative links and their anchors, and the
-// length of the README. checkDocs is a pure function over a small reader interface (a `repo`, see fsRepo for the real one and
+// scripts named in 4-development.md, the environment table of 3-operations.md, the relative links and their anchors, the
+// length of the README, the menu table of 2-features.md (every item of the left-hand menu, no other) and the image
+// placeholder comments. checkDocs is a pure function over a small reader interface (a `repo`, see fsRepo for the real one and
 // the tests for an in-memory one); the main part at the bottom only reads the disk, prints the problems and sets the exit code.
 // It starts no other command and writes nothing. No dependency: it must run before anything else is built.
 //
@@ -31,8 +32,10 @@ export const PENDING_D3 = [];
 
 const DEVELOPMENT = "4-development.md";
 const OPERATIONS = "3-operations.md";
+const FEATURES = "2-features.md";
 const PENDING_FILE = "scripts/docs-check.mjs";
 const ENV_FILE = "src/config/env.ts";
+const NAV_FILE = "src/components/nav.tsx";
 
 const lines = (text) => text.split(/\r?\n/);
 
@@ -96,6 +99,17 @@ export function extractEnvNames(envSource) {
   const end = envSource.indexOf("\n];", start);
   const block = envSource.slice(start, end < 0 ? undefined : end);
   return [...block.matchAll(/\bname:\s*"([A-Z][A-Z0-9_]*)"/g)].map((m) => m[1]);
+}
+
+/**
+ * The dictionary keys of the menu items, read from the text of src/components/nav.tsx (a .mjs cannot import TSX): every
+ * `labelKey: "nav.<name>"`, once each, in the order of the file. Block comments and whole-line `//` comments are left out, so
+ * a commented-out item is not a menu item; a `/*` or a leading `//` inside a string literal would be cut as well (the file has
+ * none). A form the pattern does not read (single quotes, a space before the colon) gives no key, which C7 reports as an error.
+ */
+export function extractNavKeys(navSource) {
+  const code = navSource.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^[ \t]*\/\/.*$/gm, "");
+  return [...new Set([...code.matchAll(/\blabelKey:\s*"(nav\.[A-Za-z.]+)"/g)].map((m) => m[1]))];
 }
 
 /** True when the text names the script: `npm run <name>` with no name character after it (`test` is not found in `test:coverage`). */
@@ -310,9 +324,97 @@ function checkReadme(repo, errors) {
   if (n > README_MAX_LINES) errors.push({ file: "README.md", message: `${n} lines, at most ${README_MAX_LINES} are allowed` });
 }
 
+const TABLE_ROW = /^ {0,3}\|/;
+const TABLE_SEPARATOR = /^ {0,3}\|[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
+
+/**
+ * The first table of a text outside code fences (a header row, a separator row, then the rows that start with `|`): the data
+ * rows as [{ line, cell }] with the 1-based line number and the first cell trimmed, or null when there is no table.
+ */
+function firstTable(text) {
+  const ls = lines(outsideFences(text));
+  for (let i = 0; i + 1 < ls.length; i++) {
+    if (!TABLE_ROW.test(ls[i]) || !TABLE_SEPARATOR.test(ls[i + 1])) continue;
+    const rows = [];
+    for (let j = i + 2; j < ls.length && TABLE_ROW.test(ls[j]); j++) {
+      // The first cell ends at the first `|` that is not escaped.
+      rows.push({
+        line: j + 1,
+        cell: ls[j]
+          .replace(/^ {0,3}\|/, "")
+          .split(/(?<!\\)\|/)[0]
+          .trim(),
+      });
+    }
+    return rows;
+  }
+  return null;
+}
+
+// C7: the menu table of the features chapter. The menu items are the `labelKey`s of nav.tsx and their label is the value in
+// the dictionary of the language. The FIRST table of docs/<lang>/2-features.md is the menu table: its first cells, as plain text
+// (no backtick, no bold) and compared exactly with the label (case too), are the labels, each once, and exactly the menu items:
+// a menu item without a row and a row that is not a menu item are both a problem, in each language on its own. The menu table
+// stays the first table of the chapter; a table put in front of it is read as the menu table.
+function checkMenu(repo, errors) {
+  if (repo.navKeys.length === 0) {
+    errors.push({ file: NAV_FILE, message: 'no labelKey of the form "nav.<name>" found (did the form of the menu change?)' });
+    return;
+  }
+  for (const lang of LANGS) {
+    const dictFile = `src/i18n/${lang}.json`;
+    const labels = [];
+    for (const key of repo.navKeys) {
+      const label = repo.dictionaries[lang]?.[key];
+      if (typeof label !== "string" || label.trim() === "") {
+        errors.push({ file: dictFile, message: `${key}, a menu item of ${NAV_FILE}, has no text in the dictionary` });
+      } else {
+        labels.push({ key, label });
+      }
+    }
+    const file = `docs/${lang}/${FEATURES}`;
+    const text = repo.read(file);
+    if (text === null) continue; // C1 reports the missing chapter
+    const rows = firstTable(text);
+    if (rows === null) {
+      errors.push({ file, message: "no menu table found (the first table of the chapter, whose first cells are the menu labels)" });
+      continue;
+    }
+    const seen = new Set();
+    for (const { line, cell } of rows) {
+      if (!labels.some((l) => l.label === cell)) {
+        errors.push({
+          file,
+          message: `line ${line}: the menu table has a row "${cell}", which is not a menu item (the ${lang} labels: ${labels.map((l) => l.label).join(", ")})`,
+        });
+      } else if (seen.has(cell)) {
+        errors.push({ file, message: `line ${line}: the menu table has the row "${cell}" twice` });
+      }
+      seen.add(cell);
+    }
+    for (const { key, label } of labels) {
+      if (!seen.has(label)) errors.push({ file, message: `the menu table has no row for "${label}" (${key} in ${NAV_FILE})` });
+    }
+  }
+}
+
+// C8: no image placeholder comment (`<!-- image: ... -->` or `<!-- kép: ... -->`, any case) in a document, outside code fences
+// and code spans. The guide has no screenshots: a placeholder left in a file is a missing image.
+function checkImagePlaceholders(repo, errors) {
+  for (const file of markdownFiles(repo)) {
+    const ls = lines(outsideFences(repo.read(file) ?? "").replace(/`[^`\n]*`/g, "``"));
+    ls.forEach((line, i) => {
+      const m = /<!--\s*(kép|image)\s*:/iu.exec(line);
+      if (m)
+        errors.push({ file, message: `line ${i + 1}: an image placeholder comment ("<!-- ${m[1]}: ... -->"), remove it or add the image` });
+    });
+  }
+}
+
 /**
  * @param {{ read(file: string): string | null, readdir(dir: string): string[] | null, exists(file: string): boolean,
- *   envNames: string[], scripts: string[] }} repo paths are relative to the repository root, with `/`
+ *   envNames: string[], scripts: string[], navKeys: string[], dictionaries: Record<string, Record<string, string>> }} repo
+ *   paths are relative to the repository root, with `/`
  * @param {{ name: string, reason: string }[]} [pending] the scripts allowed to be undocumented (PENDING_D3)
  * @returns {{ errors: { file: string, message: string }[], info: string[] }}
  */
@@ -324,6 +426,8 @@ export function checkDocs(repo, pending = PENDING_D3) {
   checkScripts(repo, pending, errors, info);
   checkLinks(repo, errors);
   checkReadme(repo, errors);
+  checkMenu(repo, errors);
+  checkImagePlaceholders(repo, errors);
   return { errors, info };
 }
 
@@ -358,7 +462,31 @@ export function fsRepo(root) {
   }
   const envSource = read(ENV_FILE);
   if (envSource === null) throw new Error(`no ${ENV_FILE} in ${root}: is this the repository root?`);
-  return { read, readdir, exists: (rel) => fs.existsSync(abs(rel)), envNames: extractEnvNames(envSource), scripts };
+  const navSource = read(NAV_FILE);
+  if (navSource === null) throw new Error(`no ${NAV_FILE} in ${root}: is this the repository root?`);
+  const dictionaries = {};
+  for (const lang of LANGS) {
+    const file = `src/i18n/${lang}.json`;
+    const dictText = read(file);
+    if (dictText === null) throw new Error(`no ${file} in ${root}: is this the repository root?`);
+    let parsed;
+    try {
+      parsed = JSON.parse(dictText);
+    } catch (e) {
+      throw new Error(`${file} is not valid JSON: ${e.message}`);
+    }
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error(`${file} must be a JSON object`);
+    dictionaries[lang] = parsed;
+  }
+  return {
+    read,
+    readdir,
+    exists: (rel) => fs.existsSync(abs(rel)),
+    envNames: extractEnvNames(envSource),
+    scripts,
+    navKeys: extractNavKeys(navSource),
+    dictionaries,
+  };
 }
 
 /**
