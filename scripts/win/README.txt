@@ -5,7 +5,7 @@ MAGYARUL
 --------
 Indítás
   1. Csomagold ki a teljes ZIP-et egy mappába (jobb gomb > Az összes kibontása).
-  2. Kattints duplán az start.bat fájlra.
+  2. Kattints duplán a start.bat fájlra.
   3. Egy rövid ablak megjelenik, majd bezárul, és megnyílik a böngésző. Az
      alkalmazás a háttérben fut, csak a saját gépeden (127.0.0.1), internet
      és telepítés nélkül.
