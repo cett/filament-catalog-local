@@ -1,0 +1,71 @@
+# Changelog
+
+<!--
+How to add a line (the full rules are in CONTRIBUTING.md):
+- One bullet per change the user can see, in English, under [Unreleased], in the right heading (Added, Changed, Fixed,
+  Removed, Security). End it with the pull request or issue number, for example (#42).
+- On the next line, indented by two spaces, the Hungarian twin that starts with `HU:`.
+- A pure refactor or test change gets no line: write `Changelog: none - <reason>` in the pull request text instead.
+-->
+
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Semantic Versioning](https://semver.org/) in the 0.x form.
+HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban.
+
+## [Unreleased]
+
+### Fixed
+
+- In the compare view, "differences only" no longer hides every row when a single material is chosen. (#13)
+  HU: Az összehasonlításnál a "csak az eltérők" kapcsoló egyetlen kiválasztott anyagnál már nem rejti el az összes sort. (#13)
+- The success message of an action (for example "Demo data loaded") is shown on the catalog page instead of an empty box. (#13)
+  HU: Egy művelet sikerüzenete (például "Demo adatok betöltve") a katalógus oldalon látszik, nem üres doboz. (#13)
+- The tutorial page no longer crashes when its saved view and sort preference is a stored `null`. (#41)
+  HU: A Tuttirial oldal nem omlik össze, ha a mentett nézet- és rendezésbeállítás egy eltárolt `null`. (#41)
+
+## [0.2.0] - 2026-11-24
+
+### Added
+
+- Windows package: `start.bat` starts the app in the background without a window; when it is already running it only opens the browser.
+  HU: Windows-csomag: a `start.bat` ablak nélkül, a háttérben indítja az appot; ha már fut, csak megnyitja a böngészőt.
+- A Quit button in the left menu (enabled only in the Windows package) and `stop.bat` to stop the app.
+  HU: Kilépés gomb a bal oldali menüben (csak a Windows-csomagban engedélyezett), és `stop.bat` az app leállításához.
+
+### Changed
+
+- Windows package: `indito.bat` and `OLVASSEL.txt` are now `start.bat` and `README.txt` (English file names).
+  HU: Windows-csomag: az `indito.bat` és az `OLVASSEL.txt` neve `start.bat` és `README.txt` (angol fájlnevek).
+- The author link in the left menu points to the author's new web address.
+  HU: A szerzői link a bal oldali menüben a szerző új webcímére mutat.
+
+## [0.1.1] - 2026-11-23
+
+### Changed
+
+- The "Notify me" button of the PRO window opens the external sign-up form. The app itself neither sends nor stores an e-mail address.
+  HU: A PRO ablak "Értesítést kérek" gombja a külső feliratkozó űrlapot nyitja. Maga az app nem küld el és nem tárol e-mail címet.
+
+## [0.1.0] - 2026-11-23
+
+First release. JSON export format version 1.
+
+### Added
+
+- A free, local-first filament inventory and knowledge base for 3D printing, in Hungarian and English. It runs on your own computer: no account, no cloud.
+  HU: Ingyenes, helyben futó filament-leltár és tudástár 3D-nyomtatáshoz, magyarul és angolul. A saját gépeden fut: nincs fiók, nincs felhő.
+- Filament profiles filled in by hand: unknown values stay empty, each value can name its source, estimates are marked with "≈", with own notes, photos and documents (JPEG, PNG, WebP or PDF, up to 10 MB).
+  HU: Kézzel kitöltött filament-profilok: az ismeretlen érték üres marad, minden értéknél megadható az eredet, a becslések "≈" jelet kapnak, saját megjegyzésekkel, fotókkal és dokumentumokkal (JPEG, PNG, WebP vagy PDF, legfeljebb 10 MB).
+- Purchases with several items; each item creates spools of its own, and a spool can also be added without a purchase.
+  HU: Vásárlások több tétellel; minden tételből külön tekercsek jönnek létre, és tekercs vásárlás nélkül is felvehető.
+- Stock tracking: "I used it" lowers the remainder of a spool as an estimate, a weighing records the measured remainder, and a change log lists the events (drying, state changes).
+  HU: Készletkövetés: a "Használtam" becslésként csökkenti a tekercs maradékát, a mérés a mért maradékot rögzíti, a változásnapló pedig az eseményeket (szárítás, állapotváltás) listázza.
+- The Tuttirial, a built-in knowledge base of filament types with search, filters and sorting, and a label per material (ideal, works well, borderline, not printable) computed from the printer and dryer on the Equipment page.
+  HU: A Tuttirial, beépített filament-tudástár keresővel, szűrőkkel és rendezéssel, anyagonként egy címkével (ideális, jól megy, határeset, nem nyomtatható), amelyet a Felszerelés oldalon megadott nyomtatóból és szárítóból számol.
+- A compare view for up to six materials, and a catalog with card, table and spool views, search and filters, and a dashboard of the stock.
+  HU: Összehasonlító nézet legfeljebb hat anyaghoz, katalógus kártya-, táblázat- és tekercsnézettel, kereséssel és szűrőkkel, és egy dashboard a készletről.
+- A data page: database backup, export (profiles as CSV, spools as CSV, everything as JSON), import of the JSON and CSV files without doubling identical profiles, and demo data that can be loaded and removed.
+  HU: Adatkezelés oldal: adatbázis-mentés, export (profilok CSV-ben, tekercsek CSV-ben, minden JSON-ban), a JSON és CSV fájlok visszaolvasása az azonos profilok duplázása nélkül, és betölthető, majd törölhető demo adatok.
+- A Windows 10/11 (64-bit) package as a ZIP: no installer, no Node, no administrator rights; the data lives in `%LOCALAPPDATA%\FilamentCatalog`.
+  HU: Windows 10/11 (64 bites) csomag ZIP-ben: nem kell telepítő, Node és rendszergazdai jog; az adatok a `%LOCALAPPDATA%\FilamentCatalog` mappában vannak.
+- A PRO window that shows what the planned PRO version will contain.
+  HU: PRO ablak, amely megmutatja, mi lesz a tervezett PRO verzióban.
