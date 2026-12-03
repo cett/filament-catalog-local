@@ -33,13 +33,14 @@ export function TuttirialView({ initialQ, stock, equipment }: { initialQ: string
   // a nézet és a rendezés megjegyzése (csak kényelmi beállítás)
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem("tuttirial-prefs") ?? "{}") as Partial<Filters>;
+      const parsed: unknown = JSON.parse(localStorage.getItem("tuttirial-prefs") ?? "{}");
+      // Only an object can hold saved prefs: JSON null (and a number, a string, a boolean) carries none. Both values are worked out
+      // here, inside the try, so the updater below reads no property of the parsed value (a read on null there threw during render).
+      const saved: Partial<Filters> = typeof parsed === "object" && parsed !== null ? (parsed as Partial<Filters>) : {};
+      const view: Filters["view"] = saved.view === "table" ? "table" : "cards";
+      const sort = saved.sort && SORT_KEYS.includes(saved.sort) ? saved.sort : null;
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setF((x) => ({
-        ...x,
-        view: saved.view === "table" ? "table" : "cards",
-        sort: saved.sort && SORT_KEYS.includes(saved.sort) ? saved.sort : x.sort,
-      }));
+      setF((x) => ({ ...x, view, sort: sort ?? x.sort }));
     } catch {
       /* nincs mentett beállítás */
     }

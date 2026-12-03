@@ -11,7 +11,7 @@ import type { FormState } from "@/lib/form-state";
 // Documented exceptions (they do not go through `guard`, because their flow differs and a template would change it):
 //   - deleteProfileAction: returns a result object and revalidates BEFORE the redirect, ok or err
 //   - uploadAction: revalidates `/filaments/<id>` (not the layout) and redirects to the documents section
-//   - importFileAction: three outcomes (the silent catch in it is a separate concern)
+//   - importFileAction: three outcomes (its catch logs a warning and answers with the unreadable message)
 //   - clearPrinterAction, clearDryerAction, getEquipmentAction, setLanguageAction: no redirect, no flash
 // Those that redirect still build their URL through `back`, so nothing else spells a `?ok=` URL. The form-state actions
 // (profile, purchase, printer, dryer) share `runForm` for the failure half; their success step stays in the action.

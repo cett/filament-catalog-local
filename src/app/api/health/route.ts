@@ -1,3 +1,4 @@
+import { errFields, log } from "@/lib/log";
 import { json } from "@/server/api-response";
 import { pingDatabase } from "@/server/database-ops";
 
@@ -9,7 +10,8 @@ export function GET() {
   try {
     pingDatabase();
     return json({ status: "ok", db: "ok" }, { noStore: true });
-  } catch {
+  } catch (e) {
+    log.warn("health.db_unavailable", errFields(e));
     return json({ status: "error", db: "unavailable" }, { status: 503 });
   }
 }

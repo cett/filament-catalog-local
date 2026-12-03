@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { NextResponse } from "next/server";
+import { errKind, log } from "@/lib/log";
 import { CACHE_NO_STORE, jsonError } from "@/server/api-response";
 import { backupDatabaseTo } from "@/server/database-ops";
 
@@ -31,7 +32,9 @@ export async function GET() {
         "Cache-Control": CACHE_NO_STORE,
       },
     });
-  } catch {
+  } catch (e) {
+    // the kind of error only: a file system error quotes a path, and the path holds the user's folder names
+    log.error("backup.failed", errKind(e));
     return jsonError("backup_failed", 500);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

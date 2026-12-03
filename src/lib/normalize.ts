@@ -16,6 +16,7 @@ export function isHttpUrl(v: string): boolean {
     const u = new URL(v);
     return u.protocol === "http:" || u.protocol === "https:";
   } catch {
+    // new URL threw: the string is not a URL at all, so the answer is simply false
     return false;
   }
 }
