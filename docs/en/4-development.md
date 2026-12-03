@@ -17,6 +17,7 @@ npm test                # tests (vitest)
 npm run typecheck       # type checking
 npm run lint            # code style
 npm run i18n:check      # check translations (missing keys)
+npm run docs:check      # check the docs (chapter structure, scripts, environment table, links)
 npm run package:win     # build the Windows package (dist/), on Windows x64
 ```
 

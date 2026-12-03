@@ -17,6 +17,7 @@ npm test                # tesztek (vitest)
 npm run typecheck       # típusellenőrzés
 npm run lint            # kódstílus
 npm run i18n:check      # a fordítások ellenőrzése (hiányzó kulcsok)
+npm run docs:check      # a dokumentáció ellenőrzése (fejezetszerkezet, scriptek, környezeti változók táblája, linkek)
 npm run package:win     # Windows-csomag készítése (dist/), Windows x64-en
 ```
 
