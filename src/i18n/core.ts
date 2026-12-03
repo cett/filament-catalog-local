@@ -9,6 +9,7 @@
 // Fallback    hiányzó EN → HU, hiányzó HU → maga a kulcs; fejlesztői módban hangos figyelmeztetés.
 
 import { isDevelopment } from "@/config/env";
+import { log } from "@/lib/log";
 import en from "./en.json";
 import hu from "./hu.json";
 
@@ -35,7 +36,8 @@ const warned = new Set<string>();
 function warn(msg: string) {
   if (!isDevelopment() || warned.has(msg)) return;
   warned.add(msg);
-  console.warn(`\n[i18n] ⚠⚠⚠ ${msg}\n`);
+  // the text and the channel stay exactly as they were: log.raw writes this one string as one warning, with nothing added
+  log.raw("warn", `\n[i18n] ⚠⚠⚠ ${msg}\n`);
 }
 
 /** Fordító készítése egy nyelvhez. A szótárak csak tesztben térnek el az alapértelmezettől. */
