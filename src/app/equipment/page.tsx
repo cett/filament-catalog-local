@@ -1,3 +1,5 @@
+// Reference slice: see docs/reference-slice.md
+
 import { EquipmentForms } from "@/components/equipment-form";
 import { PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";

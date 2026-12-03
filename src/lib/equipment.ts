@@ -1,3 +1,4 @@
+// Reference slice: see docs/reference-slice.md
 // Felszerelés-profil (a felhasználó nyomtatója és szárítója): típusok + mezőleírás EGY helyen.
 // Ebből épül a validáció (src/server/equipment.ts) és ebből rajzolhat űrlapot a beállítás oldal:
 //   címke: t(equipmentLabelKey("printer", f.key)), a tristate értékei: "yes" | "no" | "" (ismeretlen).

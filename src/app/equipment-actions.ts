@@ -1,5 +1,7 @@
 "use server";
 
+// Reference slice: see docs/reference-slice.md
+
 import { revalidatePath } from "next/cache";
 import { DRYER_FIELDS, PRINTER_FIELDS, type EquipFieldDef, type Equipment } from "@/lib/equipment";
 import type { FormState } from "@/lib/form-state";

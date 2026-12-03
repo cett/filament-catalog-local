@@ -1,3 +1,5 @@
+// Reference slice: see docs/reference-slice.md
+
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import EquipmentPage, { generateMetadata } from "@/app/equipment/page";
 import { tFor } from "@/i18n/core";

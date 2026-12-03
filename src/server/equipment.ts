@@ -1,3 +1,5 @@
+// Reference slice: see docs/reference-slice.md
+
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema, type DBX } from "@/db/client";

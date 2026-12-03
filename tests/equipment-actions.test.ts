@@ -1,3 +1,5 @@
+// Reference slice: see docs/reference-slice.md
+
 import { describe, expect, it, vi } from "vitest";
 import { clearPrinterAction, getEquipmentAction, savePrinterAction, saveDryerAction } from "@/app/equipment-actions";
 

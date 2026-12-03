@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// Reference slice: see docs/reference-slice.md
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EquipmentForms } from "@/components/equipment-form";
