@@ -63,6 +63,7 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
           product_name: String(v.productName),
           sku: v.sku as string | null,
           material: v.materialNameRaw as string | null,
+          material_family: v.materialFamily as string,
           color: v.colorName as string | null,
           diameter_mm: v.diameterMm as number | null,
           net_weight_g: v.netWeightG as number | null,
