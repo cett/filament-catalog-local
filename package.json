@@ -13,6 +13,7 @@
     "test:coverage": "vitest run --coverage",
     "package:win": "node scripts/package-win.mjs",
     "i18n:check": "tsx scripts/i18n-check.ts",
+    "docs:check": "node scripts/docs-check.mjs",
     "tuttirial:dump": "tsx scripts/tuttirial-dump.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
