@@ -39,7 +39,7 @@ Eltávolítás
   %LOCALAPPDATA%\FilamentCatalog mappát is. Más nyomot nem hagy a gépen.
 
 Ha nem indul
-  Az indító ablak kiírja az okot (a napló: %LOCALAPPDATA%FilamentCataloglauncher.log). A port foglaltsága nem gond: az alkalmazás
+  Az indító ablak kiírja az okot (a napló: %LOCALAPPDATA%\FilamentCatalog\launcher.log). A port foglaltsága nem gond: az alkalmazás
   magától a következő szabad portot választja ({{PORT}}-től felfelé).
 
 
@@ -80,7 +80,7 @@ Uninstalling
   %LOCALAPPDATA%\FilamentCatalog. Nothing else is left on the computer.
 
 If it does not start
-  The launcher window tells you why (log: %LOCALAPPDATA%FilamentCataloglauncher.log). A busy port is not a problem: the app
+  The launcher window tells you why (log: %LOCALAPPDATA%\FilamentCatalog\launcher.log). A busy port is not a problem: the app
   picks the next free port by itself (from {{PORT}} upwards).
 
 
