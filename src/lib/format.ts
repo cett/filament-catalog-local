@@ -21,6 +21,7 @@ export function fmtMoney(v: number | null | undefined, currency = "HUF", locale:
       maximumFractionDigits: currency === "HUF" ? 0 : 2,
     }).format(v);
   } catch {
+    // a currency code the runtime does not know: the number and the code are the designed fallback
     return `${fmtNum(v, 2, locale)} ${currency}`;
   }
 }

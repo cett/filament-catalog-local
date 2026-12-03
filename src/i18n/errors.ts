@@ -27,6 +27,7 @@ function decode(msg: string, t: TFn): string {
     const { k, p } = JSON.parse(msg.slice(PREFIX.length)) as { k: string; p?: Params };
     return t(k, p);
   } catch {
+    // the payload after the prefix cannot be decoded: a normal path, not an error, and the raw message is the answer
     return msg;
   }
 }
