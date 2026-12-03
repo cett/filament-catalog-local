@@ -3,7 +3,9 @@
 <!--
 How to add a line (the full rules are in CONTRIBUTING.md):
 - One bullet per change the user can see, in English, under [Unreleased], in the right heading (Added, Changed, Fixed,
-  Removed, Security). End it with the pull request or issue number, for example (#42).
+  Removed, Security). End it with the number of an issue or pull request of this repository, for example (#42). A line taken
+  over from another repository, a fork for example, ends with the full URL instead, because a bare number would mean a
+  different issue or pull request here.
 - On the next line, indented by two spaces, the Hungarian twin that starts with `HU:`.
 - A pure refactor or test change gets no line: write `Changelog: none - <reason>` in the pull request text instead.
 -->
@@ -15,14 +17,14 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ### Fixed
 
-- Importing your own full JSON export again no longer doubles the profiles. A profile without a SKU and without a raw material name is now recognised as the same one, and a profile the import cannot tell apart with certainty is skipped (as in the CSV import) and counted on its own in the result line, with the first three names. Profiles that earlier imports already doubled stay as they are. (#11)
-  HU: A saját teljes JSON export újraimportálása már nem duplázza meg a profilokat. Az SKU és nyers anyagnév nélküli profilt az import azonosnak ismeri fel, a bizonytalanul azonosíthatót pedig kihagyja (mint a CSV import), és külön számolja az eredménysorban, az első három névvel. A korábbi importok által már megduplázott profilok megmaradnak. (#11)
-- In the compare view, "differences only" no longer hides every row when a single material is chosen. (#13)
-  HU: Az összehasonlításnál a "csak az eltérők" kapcsoló egyetlen kiválasztott anyagnál már nem rejti el az összes sort. (#13)
-- The success message of an action (for example "Demo data loaded") is shown on the catalog page instead of an empty box. (#13)
-  HU: Egy művelet sikerüzenete (például "Demo adatok betöltve") a katalógus oldalon látszik, nem üres doboz. (#13)
-- The tutorial page no longer crashes when its saved view and sort preference is a stored `null`. (#41)
-  HU: A Tuttirial oldal nem omlik össze, ha a mentett nézet- és rendezésbeállítás egy eltárolt `null`. (#41)
+- Importing your own full JSON export again no longer doubles the profiles. A profile without a SKU and without a raw material name is now recognised as the same one, and a profile the import cannot tell apart with certainty is skipped (as in the CSV import) and counted on its own in the result line, with the first three names. Profiles that earlier imports already doubled stay as they are. (https://github.com/cett/filament-catalog-local/issues/11)
+  HU: A saját teljes JSON export újraimportálása már nem duplázza meg a profilokat. Az SKU és nyers anyagnév nélküli profilt az import azonosnak ismeri fel, a bizonytalanul azonosíthatót pedig kihagyja (mint a CSV import), és külön számolja az eredménysorban, az első három névvel. A korábbi importok által már megduplázott profilok megmaradnak. (https://github.com/cett/filament-catalog-local/issues/11)
+- In the compare view, "differences only" no longer hides every row when a single material is chosen. (https://github.com/cett/filament-catalog-local/pull/13)
+  HU: Az összehasonlításnál a "csak az eltérők" kapcsoló egyetlen kiválasztott anyagnál már nem rejti el az összes sort. (https://github.com/cett/filament-catalog-local/pull/13)
+- The success message of an action (for example "Demo data loaded") is shown on the catalog page instead of an empty box. (https://github.com/cett/filament-catalog-local/pull/13)
+  HU: Egy művelet sikerüzenete (például "Demo adatok betöltve") a katalógus oldalon látszik, nem üres doboz. (https://github.com/cett/filament-catalog-local/pull/13)
+- The tutorial page no longer crashes when its saved view and sort preference is a stored `null`. (https://github.com/cett/filament-catalog-local/pull/41)
+  HU: A Tuttirial oldal nem omlik össze, ha a mentett nézet- és rendezésbeállítás egy eltárolt `null`. (https://github.com/cett/filament-catalog-local/pull/41)
 
 ## [0.2.0] - 2026-11-24
 
