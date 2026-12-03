@@ -31,8 +31,9 @@ Mentés
   fenti mappát.
 
 Frissítés
-  Töltsd le az új ZIP-et, csomagold ki, és indítsd onnan. A régi programmappa
-  törölhető; az adataid megmaradnak.
+  Előbb lépj ki a régi alkalmazásból (vagy futtasd a stop.bat-ot), különben a
+  start.bat a még futó régit nyitja meg. Töltsd le az új ZIP-et, csomagold ki, és
+  indítsd onnan. A régi programmappa törölhető; az adataid megmaradnak.
 
 Eltávolítás
   Előbb lépj ki az alkalmazásból (vagy futtasd a stop.bat-ot), majd töröld a programmappát. Ha az adataidra sincs szükség, töröld a
@@ -72,8 +73,9 @@ Backup
   documents) close the app and copy the folder above.
 
 Updating
-  Download the new ZIP, extract it and start it from there. The old program
-  folder can be deleted; your data stays.
+  First quit the old app (or run stop.bat), otherwise start.bat opens the old
+  one that is still running. Download the new ZIP, extract it and start it from
+  there. The old program folder can be deleted; your data stays.
 
 Uninstalling
   First quit the app (or run stop.bat), then delete the program folder. If you do not need your data either, also delete
