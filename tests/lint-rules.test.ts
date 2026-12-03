@@ -307,7 +307,7 @@ describe("forms and tables are built from the templates (Field, Select, DataTabl
     "src/components/nav.tsx",
     "src/components/profile-form.tsx",
     "src/components/purchase-form.tsx",
-    "src/components/tuttirial-view.tsx",
+    "src/components/tuttirial/filter-panel.tsx",
   ];
   // The number of findings of the three selectors per allowed file (the count ratchet): a new hand-built control in an
   // allowed file raises its count and fails the test; an adopted site lowers it and the number is lowered here too.
@@ -320,7 +320,7 @@ describe("forms and tables are built from the templates (Field, Select, DataTabl
     "src/components/nav.tsx": 2,
     "src/components/profile-form.tsx": 4,
     "src/components/purchase-form.tsx": 1,
-    "src/components/tuttirial-view.tsx": 1,
+    "src/components/tuttirial/filter-panel.tsx": 1,
   };
   const TEMPLATES = ["src/components/select.tsx", "src/components/data-table.tsx"];
 
