@@ -126,8 +126,14 @@ describe(".github/workflows/ci.yml: the comment job after a failed checks job", 
 
   it("the report job runs with always(), and still only for a pull request of this repository", () => {
     expect(report).toMatch(
-      /^ {4}if: always\(\) && github\.event_name == 'pull_request' && github\.event\.pull_request\.head\.repo\.full_name == github\.repository$/m,
+      /^ {4}if: always\(\) && github\.event_name == 'pull_request' && github\.event\.pull_request\.head\.repo\.full_name == github\.repository(?: && .+)?$/m,
     );
+  });
+
+  // A Dependabot branch is in this repository, but its run gets a read-only token: the comment step would fail and put a red cross
+  // on a pull request whose checks are green. The clause is the last term of the condition, with the actor compared by !=.
+  it("the report job does not run for Dependabot", () => {
+    expect(report).toMatch(/^ {4}if: always\(\) && .+ && github\.actor != 'dependabot\[bot\]'$/m);
   });
 
   it("a missing coverage artifact does not fail the job, and both steps get the result of the checks job", () => {

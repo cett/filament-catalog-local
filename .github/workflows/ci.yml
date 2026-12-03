@@ -131,9 +131,12 @@ jobs:
   # It runs when the checks job FAILED too (always()): without that, a red head would keep the comment of an earlier green run.
   # A failed run may have written no coverage (the artifact can be missing), so the download may fail without failing this job;
   # the script then says that the checks failed and that there is no coverage, and that text replaces the old comment.
+  #
+  # Not for Dependabot: its pull requests live in this repository, but GitHub gives a Dependabot run a read-only token,
+  # so posting the comment would fail and put a red cross on a pull request whose checks are green.
   report:
     needs: [checks, e2e]
-    if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
