@@ -93,15 +93,35 @@ The messages of these commands are printed in Hungarian.
 
 ## Update
 
-1. Download the new ZIP and extract it into a **new folder**.
-2. Start `start.bat` from there.
-3. You can delete the old program folder.
+### Windows package
+
+1. Make a backup: [Quick backup](#quick-backup).
+2. Quit the old app (Quit button), or run `stop.bat`. If you skip this, `start.bat` from the new folder opens the old instance that is still running ([The old version opens after an update](5-troubleshooting.md#the-old-version-opens-after-an-update)).
+3. Download the new ZIP and extract it into a **new folder**.
+4. Start `start.bat` from there.
+5. You can delete the old program folder.
 
 Your data is kept, because the data folder is outside the program folder.
 
+The new version runs the necessary database migrations by itself on its first start: the launcher opens the database with its first request (`/api/health`), and the migrations run then. Your existing data is kept. Do not go back to an older version with the migrated database (see [Restore](#restore)).
+
+### Run from source
+
+1. Stop the app and make a backup with the **old** code: `npm run db:backup` (see [Backup and restore from the command line](#backup-and-restore-from-the-command-line)). The new code would migrate the database before the backup.
+2. Get the new code (for example `git pull`, or `git fetch` and checkout of the new version).
+3. `npm ci` (if it stops with a compile error, see the `--ignore-scripts` note in [4-development.md](4-development.md)).
+4. `npm run build`
+5. `npm start`
+
+`npm run db:migrate` is not a required step: the app runs the pending migrations by itself at the first request, and so does every other command that opens the database (for example `db:backup`). You need `db:migrate` when you want to run the migration without starting the app: it also rebuilds the search index and prints the result: `Migráció kész:`.
+
+Your data is kept: the `data` folder is not part of the repository, so `git pull` does not touch it.
+
 ## Uninstall
 
-Delete the program folder. If you also want to delete your data, delete the `%LOCALAPPDATA%\FilamentCatalog` folder too. The app does not write to the system: there is no registry entry, no service, and no Start menu icon.
+First quit the app (or run `stop.bat`), then delete the program folder. If you also want to delete your data, delete the `%LOCALAPPDATA%\FilamentCatalog` folder too. The app does not write to the system: there is no registry entry, no service, and no Start menu icon.
+
+When run from source, delete the project folder: the data is inside it by default, in the `data` folder.
 
 ## Environment variables (optional)
 

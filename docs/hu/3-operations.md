@@ -93,15 +93,35 @@ A parancsok üzenetei magyarul íródnak ki.
 
 ## Frissítés
 
-1. Töltsd le az új ZIP-et, és csomagold ki egy **új mappába**.
-2. Indítsd onnan az `start.bat` fájlt.
-3. A régi programmappát törölheted.
+### Windows-csomag
+
+1. Készíts mentést: [Gyors mentés](#gyors-mentés).
+2. Lépj ki a régi appból (Kilépés gomb), vagy futtasd a `stop.bat` fájlt. Ha ezt kihagyod, a `start.bat` az új mappából a még futó régi példányt nyitja meg ([Frissítés után a régi verzió nyílik meg](5-troubleshooting.md#frissítés-után-a-régi-verzió-nyílik-meg)).
+3. Töltsd le az új ZIP-et, és csomagold ki egy **új mappába**.
+4. Indítsd onnan a `start.bat` fájlt.
+5. A régi programmappát törölheted.
 
 Az adataid megmaradnak, mert az adatmappa a programmappán kívül van.
 
+Az új verzió az első induláskor magától lefuttatja a szükséges adatbázis-migrációkat: az indító az első kérésével (`/api/health`) nyitja meg az adatbázist, és ilyenkor a migrációk lefutnak. A meglévő adataid megmaradnak. Régebbi verzióhoz ne térj vissza az átmigrált adatbázissal (lásd [Visszaállítás](#visszaállítás)).
+
+### Forrásból futtatva
+
+1. Állítsd le az appot, és készíts mentést a **régi** kóddal: `npm run db:backup` (lásd [Mentés és visszaállítás parancssorból](#mentés-és-visszaállítás-parancssorból)). Az új kód a mentés előtt migrálná az adatbázist.
+2. Töltsd le az új kódot (például `git pull`, vagy `git fetch` és az új verzió kiválasztása).
+3. `npm ci` (ha fordítási hibával áll meg, lásd a `--ignore-scripts` megjegyzést a [4-development.md](4-development.md) fájlban).
+4. `npm run build`
+5. `npm start`
+
+Az `npm run db:migrate` nem kötelező lépés: az app maga lefuttatja a függő migrációkat az első kérésnél, és ugyanezt teszi minden más parancs is, amely megnyitja az adatbázist (például `db:backup`). A `db:migrate` akkor kell, ha az app indítása nélkül akarod a migrációt lefuttatni, mert a keresőindexet is újraépíti, és kiírja az eredményt: `Migráció kész:`.
+
+Az adataid megmaradnak: a `data` mappa nem része a tárolónak, a `git pull` nem érinti.
+
 ## Eltávolítás
 
-Töröld a programmappát. Ha az adataidat is törölni szeretnéd, töröld a `%LOCALAPPDATA%\FilamentCatalog` mappát is. Az app nem ír a rendszerbe: nincs regisztrációs bejegyzés, szolgáltatás vagy Start menü-ikon.
+Előbb lépj ki az alkalmazásból (vagy futtasd a `stop.bat` fájlt), majd töröld a programmappát. Ha az adataidat is törölni szeretnéd, töröld a `%LOCALAPPDATA%\FilamentCatalog` mappát is. Az app nem ír a rendszerbe: nincs regisztrációs bejegyzés, szolgáltatás vagy Start menü-ikon.
+
+Forrásból futtatva töröld a projektmappát: az adatok alapból benne vannak, a `data` mappában.
 
 ## Környezeti változók (opcionális)
 
