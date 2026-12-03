@@ -2,6 +2,10 @@
 
 ## Where is your data?
 
+Where the data goes depends on how you run the app. In the Windows package the launcher chooses it; when run from source it is set by the environment variables and the working directory (the folder you start the app or the command from).
+
+### Windows package
+
 The program folder holds no data. Your data is stored here:
 
 ```
@@ -10,11 +14,82 @@ The program folder holds no data. Your data is stored here:
 
 This is usually `C:\Users\<your name>\AppData\Local\FilamentCatalog`. The app creates the folder by itself on the first start. It holds the database (`filament-catalog.db`) and the uploaded documents (the `uploads` folder). The **Data** page also shows the exact path (“Your data is here (this folder is on your computer)”).
 
+### Run from source
+
+If you set nothing, the data goes into the `data` folder of the working directory:
+
+- the database: `data/filament-catalog.db` (the default of `DATABASE_URL` is `file:./data/filament-catalog.db`),
+- the uploaded documents: `data/uploads` (the default of `UPLOAD_DIR` is `./data/uploads`).
+
+The app resolves a relative path against the **working directory**, not the project root. So start the app and the `npm run db:*` commands from the project root. If you start `next start` from another folder, for example, a new empty database is created there, and `/api/health` answers 503, because the app looks for the `drizzle` folder in the working directory too.
+
+`DATABASE_URL` can take three forms:
+
+- `file:<path>`, for example `file:./data/filament-catalog.db`,
+- a plain path, relative or absolute (`./data/other.db`),
+- `:memory:` (`file::memory:` gives the same): the database lives only in memory, nothing is written to a file, and it is lost when the app stops.
+
+An empty value does not work: `npm run db:migrate` stops with an error. The variables are described in [Environment variables](#environment-variables-optional).
+
+The app creates the folder of the database if it is missing. The file itself is created at the first request (not at start-up), and the migrations run then too. The uploads folder is created only at the first upload. While the app runs, two side files sit next to the database: `filament-catalog.db-wal` and `filament-catalog.db-shm`. They can stay there after the app has stopped (see [Full backup](#full-backup)).
+
+The Windows package and an app run from source do **not** share data: the package uses the `%LOCALAPPDATA%\FilamentCatalog` folder (the launcher sets its own `DATABASE_URL` and `UPLOAD_DIR`, and reads no `.env` file). You can move data between the two with a backup. A backup made by `npm run db:backup` on a source run is used by the package when you copy it into the package data folder as `filament-catalog.db` (see [Restore](#restore)), and the Quick backup of the package is restored into a source run by `npm run db:restore` (see [Backup and restore from the command line](#backup-and-restore-from-the-command-line)).
+
 ## Backup
 
-- **Quick backup:** **Data → Download backup**. This is a full copy of the database (filaments, spools, purchases, settings), and it is safe to do while the app is running. It does **not** include uploaded documents.
-- **Full backup:** quit the app (Quit button), then copy the data folder (`%LOCALAPPDATA%\FilamentCatalog`) to a safe place, for example a USB stick.
-- **Restore:** close the app. Delete the `filament-catalog.db` files from the data folder, then copy your backup into it and name it `filament-catalog.db`. For a full backup, replace the entire contents of the folder.
+### Quick backup
+
+**Data → Download backup**. This is a full copy of the database (filaments, spools, purchases, settings), and it is safe to do while the app is running. It does **not** include uploaded documents.
+
+The downloaded file is a single SQLite file. Its name starts with `filament-catalog-backup-`, followed by the local date and time, for example `filament-catalog-backup-20261203-0825.db`. When run from source you can also download it from the command line: `curl -o backup.db http://127.0.0.1:3000/api/backup`.
+
+### Full backup
+
+Quit the app (Quit button), then copy the data folder (`%LOCALAPPDATA%\FilamentCatalog`) to a safe place, for example a USB stick.
+
+Copy the whole contents of the folder. After quitting, a `filament-catalog.db-wal` and a `filament-catalog.db-shm` file can remain in the folder, and the latest changes may be only in the `-wal` file, so a copy of `filament-catalog.db` alone can be incomplete.
+
+When run from source, the data folder is the folder of the database (`data` by default). If `UPLOAD_DIR` points elsewhere, copy the uploads folder separately: the Data page shows it on its own line in that case.
+
+### Restore
+
+Close the app. Delete the `filament-catalog.db` files from the data folder, then copy your backup into it and name it `filament-catalog.db`. For a full backup, replace the entire contents of the folder.
+
+The next time the app starts, the pending migrations run, so a backup made by an older version can be restored (see [Update](#update)). The other way round it cannot: the app does not check whether a newer version has migrated the database, does not refuse it and does not warn, so do not move a database to an older version.
+
+### Backup and restore from the command line
+
+This is for an installation from source: the Windows package has no `npm`, so the manual steps above are the guide there. The commands run from the project root and read `DATABASE_URL` and `UPLOAD_DIR` the same way the app does (see [Environment variables](#environment-variables-optional)). After the command name the options need a `--` before them, otherwise `npm` swallows them and the command runs with the defaults.
+
+**Backup:**
+
+```bash
+npm run db:backup -- [--keep 14] [--dir ./backups]
+```
+
+- It uses SQLite's online backup, so the copy is consistent while the app runs.
+- The backup goes into the `--dir` folder (default: `./backups`, relative to the working directory; it is created if missing). The file name holds the date and time to the second, for example `filament-catalog-20261203-072139.db`, and the time is UTC. Two runs in the same second give the same name.
+- If the uploads folder exists and is not empty, a folder like `uploads-20261203-072139` with the same time stamp is copied next to it. With an empty or missing uploads folder there is no uploads copy and no message.
+- The latest `--keep` backups stay (default: 14) and the command deletes the older ones. `--keep` should be a positive whole number: `0` and a non-number silently mean 14, and the `--keep=2` form does not work (the command uses the default).
+- Careful: the pruning treats every file and folder in the `--dir` folder that starts with `filament-catalog-` or `uploads-` as a backup. Do not keep your own files with such names there.
+- The messages: `Adatbázis mentve:` (with the path of the backup and of the source), `Feltöltések mentve:`, `Régi mentés törölve:`. On an error it prints `A mentés sikertelen:` and exits with code 1.
+- The command opens the database the same way the app does, so on an older database it runs the pending migrations before it copies (see [Update](#update)).
+
+**Restore:**
+
+```bash
+npm run db:restore -- ./backups/filament-catalog-20261203-072139.db --yes
+```
+
+- Stop the app first.
+- The path of the backup is required, and without `--yes` the command does nothing: `A visszaállítás felülírja a jelenlegi adatbázist. Megerősítéshez add hozzá: --yes`.
+- If the path is missing, or the file does not exist, the same message appears: `Add meg a visszaállítandó mentés útvonalát.`
+- The command checks the file: the `integrity_check` result must be `ok` and it must contain a `material_profiles` table. Otherwise it stops with `A megadott fájl nem érvényes Filament Catalog mentés` and changes nothing.
+- If there is a current database, a safety copy named `<database>.before-restore-<time>` is made next to it (`<time>` is epoch milliseconds), and `A jelenlegi adatbázis elmentve:` is printed. This copy is the main database file only: if the latest changes were still in the `-wal` file when the app stopped, they are not in it, and the command deletes the `-wal` and `-shm` files. So make a fresh `npm run db:backup` before a restore too.
+- Then the backup is copied to the place given by `DATABASE_URL` (`Visszaállítva:`). The command does **not** restore the uploads: copy the contents of the `uploads-...` folder back into the `UPLOAD_DIR` folder by hand.
+- At the end it prints: `Indítsd újra az alkalmazást; a függő migrációk induláskor lefutnak. A feltöltéseket (uploads-*) kézzel másold vissza az UPLOAD_DIR mappába.`
+
+The messages of these commands are printed in Hungarian.
 
 ## Update
 

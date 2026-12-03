@@ -2,6 +2,10 @@
 
 ## Hová kerülnek az adataid?
 
+Az adatok helye attól függ, hogyan futtatod az appot. A Windows-csomagban az indító választja ki, forrásból futtatva a környezeti változók és a munkakönyvtár (az a mappa, ahonnan az appot vagy a parancsot elindítod).
+
+### Windows-csomag
+
 A programmappában nincs adat. Az adataid ide kerülnek:
 
 ```
@@ -10,11 +14,82 @@ A programmappában nincs adat. Az adataid ide kerülnek:
 
 Ez általában `C:\Users\<neved>\AppData\Local\FilamentCatalog`. A mappát az app az első indításkor magától létrehozza. Itt van az adatbázis (`filament-catalog.db`) és a feltöltött dokumentumok (`uploads` mappa). A pontos útvonalat az app **Adatkezelés** oldala is mutatja („Itt vannak az adataid”).
 
+### Forrásból futtatva
+
+Ha nem állítasz be semmit, az adatok a munkakönyvtár `data` mappájába kerülnek:
+
+- az adatbázis: `data/filament-catalog.db` (a `DATABASE_URL` alapértéke `file:./data/filament-catalog.db`),
+- a feltöltött dokumentumok: `data/uploads` (az `UPLOAD_DIR` alapértéke `./data/uploads`).
+
+A relatív útvonalat az app a **munkakönyvtárhoz** képest értelmezi, nem a projekt gyökeréhez. Ezért az appot és az `npm run db:*` parancsokat a projekt gyökeréből indítsd. Ha például a `next start` parancsot másik mappából indítod, ott új, üres adatbázis jön létre, a `/api/health` pedig 503-at ad, mert az app a `drizzle` mappát is a munkakönyvtárban keresi.
+
+A `DATABASE_URL` értéke háromféle lehet:
+
+- `file:<útvonal>`, például `file:./data/filament-catalog.db`,
+- sima útvonal, relatív vagy abszolút (`./data/masik.db`),
+- `:memory:` (a `file::memory:` is ugyanezt adja): az adatbázis csak a memóriában van, nem kerül fájlba, és az app leállásakor elvész.
+
+Üres érték nem jó: az `npm run db:migrate` hibával áll meg. A környezeti változók leírása a [Környezeti változók](#környezeti-változók-opcionális) részben van.
+
+Az adatbázis mappáját az app létrehozza, ha nincs meg. A fájl az első kérésnél jön létre (nem az indításkor), és ilyenkor futnak le a migrációk is. A feltöltések mappája csak az első feltöltéskor jön létre. Amíg az app fut, az adatbázis mellett két segédfájl is van: `filament-catalog.db-wal` és `filament-catalog.db-shm`. Leállítás után is ottmaradhatnak (lásd [Teljes mentés](#teljes-mentés)).
+
+A Windows-csomag és a forrásból futtatott app **nem** osztozik az adatokon: a csomag a `%LOCALAPPDATA%\FilamentCatalog` mappát használja (az indító saját `DATABASE_URL` és `UPLOAD_DIR` értéket állít be, és nem olvas `.env` fájlt). Adatot mentéssel vihetsz át a kettő között. Forrásból futtatva az `npm run db:backup` mentését a csomag adatmappájába másolva `filament-catalog.db` néven a csomag használja (lásd [Visszaállítás](#visszaállítás)), a csomag Gyors mentését pedig az `npm run db:restore` állítja vissza forrásból futtatott appba (lásd [Mentés és visszaállítás parancssorból](#mentés-és-visszaállítás-parancssorból)).
+
 ## Mentés
 
-- **Gyors mentés:** **Adatkezelés → Biztonsági mentés letöltése**. Ez az adatbázis teljes másolata (filamentek, tekercsek, vásárlások, beállítások), futás közben is biztonságos. A feltöltött dokumentumokat **nem** tartalmazza.
-- **Teljes mentés:** lépj ki az appból (Kilépés gomb), majd másold az adatmappát (`%LOCALAPPDATA%\FilamentCatalog`) egy biztonságos helyre, például pendrive-ra.
-- **Visszaállítás:** zárd be az appot. Töröld az adatmappából a `filament-catalog.db` kezdetű fájlokat, majd másold oda a mentést `filament-catalog.db` néven. Teljes mentésnél cseréld le a mappa teljes tartalmát.
+### Gyors mentés
+
+**Adatkezelés → Biztonsági mentés letöltése**. Ez az adatbázis teljes másolata (filamentek, tekercsek, vásárlások, beállítások), futás közben is biztonságos. A feltöltött dokumentumokat **nem** tartalmazza.
+
+A letöltött fájl egyetlen SQLite-fájl. A neve `filament-catalog-backup-` kezdetű, utána a helyi idő szerinti dátum és idő áll, például `filament-catalog-backup-20261203-0825.db`. Forrásból futtatva parancssorból is letölthető: `curl -o mentes.db http://127.0.0.1:3000/api/backup`.
+
+### Teljes mentés
+
+Lépj ki az appból (Kilépés gomb), majd másold az adatmappát (`%LOCALAPPDATA%\FilamentCatalog`) egy biztonságos helyre, például pendrive-ra.
+
+Másold a mappa teljes tartalmát. Kilépés után is maradhat a mappában `filament-catalog.db-wal` és `filament-catalog.db-shm` fájl, és a legutóbbi módosítások csak a `-wal` fájlban lehetnek, ezért a `filament-catalog.db` egyedül hiányos másolat lehet.
+
+Forrásból futtatva az adatmappa az adatbázis mappája (alapból `data`). Ha az `UPLOAD_DIR` máshová mutat, a feltöltések mappáját külön másold le: az Adatkezelés oldal ilyenkor külön sorban mutatja.
+
+### Visszaállítás
+
+Zárd be az appot. Töröld az adatmappából a `filament-catalog.db` kezdetű fájlokat, majd másold oda a mentést `filament-catalog.db` néven. Teljes mentésnél cseréld le a mappa teljes tartalmát.
+
+Az app következő indításakor a függő migrációk lefutnak, ezért régebbi verzióból készült mentés is visszaállítható (lásd [Frissítés](#frissítés)). Fordítva nem: az app nem ellenőrzi, hogy az adatbázist újabb verzió migrálta-e, nem utasítja vissza és nem is figyelmeztet, ezért adatbázist ne vigyél régebbi verzióba.
+
+### Mentés és visszaállítás parancssorból
+
+Ez forrásból telepített példányra vonatkozik: a Windows-csomagban nincs `npm`, ott a fenti kézi lépések az útmutatók. A parancsok a projekt gyökeréből futnak, és a `DATABASE_URL` és `UPLOAD_DIR` beállítást ugyanúgy olvassák, mint az app (lásd [Környezeti változók](#környezeti-változók-opcionális)). A parancs neve után a kapcsolók elé `--` kell, különben az `npm` elnyeli őket, és a parancs az alapértékekkel fut.
+
+**Mentés:**
+
+```bash
+npm run db:backup -- [--keep 14] [--dir ./backups]
+```
+
+- Az SQLite online mentését használja, ezért futó app mellett is konzisztens másolatot ad.
+- A mentés a `--dir` mappába kerül (alapérték: `./backups`, a munkakönyvtárhoz képest; ha nincs meg, létrejön). A fájl neve a dátumot és az időt másodpercre pontosan tartalmazza, például `filament-catalog-20261203-072139.db`, az idő UTC. Két futás ugyanabban a másodpercben ugyanazt a nevet adja.
+- Ha a feltöltések mappája létezik és nem üres, mellé másolódik egy `uploads-20261203-072139` formájú mappa ugyanazzal az időbélyeggel. Üres vagy hiányzó mappánál nincs feltöltés-mentés és nincs üzenet.
+- A legutóbbi `--keep` darab mentés marad (alapérték: 14), a régebbieket a parancs törli. A `--keep` pozitív egész szám legyen: a `0` és a nem szám érték némán 14-et jelent, a `--keep=2` alak nem működik (a parancs az alapértéket használja).
+- Figyelem: a törlés a `--dir` mappában minden `filament-catalog-` és `uploads-` kezdetű fájlt és mappát mentésnek tekint. Ne tarts ott ilyen nevű saját fájlt.
+- Az üzenetek: `Adatbázis mentve:` (a mentés és a forrás útvonalával), `Feltöltések mentve:`, `Régi mentés törölve:`. Hiba esetén `A mentés sikertelen:` és a kilépési kód 1.
+- A parancs az adatbázist az appal azonos módon nyitja meg, ezért egy régebbi adatbázison a függő migrációkat is lefuttatja, mielőtt másol (lásd [Frissítés](#frissítés)).
+
+**Visszaállítás:**
+
+```bash
+npm run db:restore -- ./backups/filament-catalog-20261203-072139.db --yes
+```
+
+- Előbb állítsd le az appot.
+- A mentés útvonala kötelező, és `--yes` nélkül a parancs nem csinál semmit: `A visszaállítás felülírja a jelenlegi adatbázist. Megerősítéshez add hozzá: --yes`.
+- Ha az útvonal hiányzik, vagy a fájl nincs meg, ugyanaz az üzenet jelenik meg: `Add meg a visszaállítandó mentés útvonalát.`
+- A parancs ellenőrzi a fájlt: az `integrity_check` eredménye `ok`, és van benne `material_profiles` tábla. Egyébként `A megadott fájl nem érvényes Filament Catalog mentés` üzenettel áll meg, és semmit nem változtat.
+- Ha van jelenlegi adatbázis, mellé `<adatbázis>.before-restore-<idő>` néven biztonsági másolat készül (`<idő>` az epoch ezredmásodpercekben), és megjelenik: `A jelenlegi adatbázis elmentve:`. Ez a másolat csak a fő adatbázisfájl: ha az app leállása után a legutóbbi módosítások még a `-wal` fájlban voltak, azok nincsenek benne, és a parancs a `-wal` és `-shm` fájlokat törli. Ezért visszaállítás előtt készíts egy friss `npm run db:backup` mentést is.
+- Ezután a mentés a `DATABASE_URL` által megadott helyre másolódik (`Visszaállítva:`). A feltöltéseket a parancs **nem** állítja vissza: az `uploads-...` mappa tartalmát kézzel másold vissza az `UPLOAD_DIR` mappába.
+- A parancs végén ezt írja ki: `Indítsd újra az alkalmazást; a függő migrációk induláskor lefutnak. A feltöltéseket (uploads-*) kézzel másold vissza az UPLOAD_DIR mappába.`
+
+A parancsok üzenetei magyarul íródnak ki.
 
 ## Frissítés
 
