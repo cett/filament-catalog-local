@@ -1,5 +1,7 @@
 "use client";
 
+// Reference slice: see docs/reference-slice.md
+
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { clearDryerAction, clearPrinterAction, saveDryerAction, savePrinterAction } from "@/app/equipment-actions";

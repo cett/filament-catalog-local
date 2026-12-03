@@ -280,6 +280,8 @@ export function getProfileFull(id: number, db: DBX = getDb()) {
   return { profile, specs, sources, provenance, notes, printProfiles, documents, spools, events, items, purchases, allItems, auditTrail };
 }
 export type ProfileFull = NonNullable<ReturnType<typeof getProfileFull>>;
+export type Spool = typeof schema.spools.$inferSelect;
+export type PrintProfileRow = typeof schema.printProfiles.$inferSelect;
 
 // ---- jegyzetek, források, nyomtatási profilok -------------------------------------------
 

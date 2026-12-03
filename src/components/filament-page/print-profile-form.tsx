@@ -3,8 +3,7 @@ import { Field } from "@/components/field";
 import { Select } from "@/components/select";
 import { getT } from "@/i18n/server";
 import { ORIGINS, originKey } from "@/lib/fields";
-
-type PrintProfileRow = typeof import("@/db/schema").printProfiles.$inferSelect;
+import type { PrintProfileRow } from "@/server/profiles";
 
 export async function PrintProfileForm({ profileId, pp }: { profileId: number; pp?: PrintProfileRow }) {
   const { t } = await getT();

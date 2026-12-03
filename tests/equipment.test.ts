@@ -1,3 +1,5 @@
+// Reference slice: see docs/reference-slice.md
+
 import { beforeEach, describe, expect, it } from "vitest";
 import { ZodError } from "zod";
 import { tFor } from "@/i18n/core";

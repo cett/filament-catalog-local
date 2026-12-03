@@ -3,16 +3,9 @@ import { Field } from "@/components/field";
 import { Select } from "@/components/select";
 import { getT } from "@/i18n/server";
 import { SPOOL_STATUSES, spoolStatusKey } from "@/lib/fields";
+import type { Spool } from "@/server/profiles";
 
-export async function SpoolForm({
-  s,
-  profileId,
-  defaultWeight,
-}: {
-  s?: import("@/db/schema").Spool;
-  profileId: number;
-  defaultWeight?: number | null;
-}) {
+export async function SpoolForm({ s, profileId, defaultWeight }: { s?: Spool; profileId: number; defaultWeight?: number | null }) {
   const { t } = await getT();
   return (
     <form action={s ? updateSpoolAction : addSpoolAction} className="mt-3 grid gap-2 sm:grid-cols-4">

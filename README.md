@@ -266,6 +266,8 @@ npm run package:win     # Windows-csomag készítése (dist/), Windows x64-en
 
 A csomagkészítéshez használd az `npm ci --ignore-scripts` parancsot, majd `npm run package:win`. A kiadási sablon a [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) fájlban van.
 
+Új funkció írásakor a minta a referencia-szelet (a felszerelés oldal): a fájljait, a segédeket és a védőkorlátokat a [docs/reference-slice.md](docs/reference-slice.md) fájl írja le.
+
 Technika dióhéjban: Next.js (App Router), React, TypeScript, SQLite (`better-sqlite3` + Drizzle). Forrásból futtatva az adatok a `data/` mappába kerülnek (a `DATABASE_URL` és az `UPLOAD_DIR` környezeti változóval átirányíthatók). A Windows-csomag indítója az adatmappát a `FILAMENT_CATALOG_DATA_DIR` változóval állítja.
 
 ### Környezeti változók (opcionális)
@@ -556,6 +558,8 @@ npm run package:win     # build the Windows package (dist/), on Windows x64
 ```
 
 To build the package, use `npm ci --ignore-scripts`, then `npm run package:win`. The release template is in [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md).
+
+When you add a feature, follow the reference slice (the equipment page): its files, helpers and guards are described in [docs/reference-slice.md](docs/reference-slice.md).
 
 The stack in brief: Next.js (App Router), React, TypeScript, SQLite (`better-sqlite3` + Drizzle). When run from source, the data goes to the `data/` folder (you can redirect it with the `DATABASE_URL` and `UPLOAD_DIR` environment variables). The Windows package launcher sets the data folder with the `FILAMENT_CATALOG_DATA_DIR` variable.
 
