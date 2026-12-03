@@ -2,6 +2,10 @@
 
 ## Where is your data?
 
+Where the data goes depends on how you run the app. In the Windows package the launcher chooses it; when run from source it is set by the environment variables and the working directory (the folder you start the app or the command from).
+
+### Windows package
+
 The program folder holds no data. Your data is stored here:
 
 ```
@@ -10,27 +14,133 @@ The program folder holds no data. Your data is stored here:
 
 This is usually `C:\Users\<your name>\AppData\Local\FilamentCatalog`. The app creates the folder by itself on the first start. It holds the database (`filament-catalog.db`) and the uploaded documents (the `uploads` folder). The **Data** page also shows the exact path (“Your data is here (this folder is on your computer)”).
 
+### Run from source
+
+If you set nothing, the data goes into the `data` folder of the working directory:
+
+- the database: `data/filament-catalog.db` (the default of `DATABASE_URL` is `file:./data/filament-catalog.db`),
+- the uploaded documents: `data/uploads` (the default of `UPLOAD_DIR` is `./data/uploads`).
+
+The app resolves a relative path against the **working directory**, not the project root. So start the app and the `npm run db:*` commands from the project root. If you start `next start` from another folder, for example, a new empty database is created there, and `/api/health` answers 503, because the app looks for the `drizzle` folder in the working directory too.
+
+`DATABASE_URL` can take three forms:
+
+- `file:<path>`, for example `file:./data/filament-catalog.db`,
+- a plain path, relative or absolute (`./data/other.db`),
+- `:memory:` (`file::memory:` gives the same): the database lives only in memory, nothing is written to a file, and it is lost when the app stops.
+
+An empty value does not work: `npm run db:migrate` stops with an error. The variables are described in [Environment variables](#environment-variables-optional).
+
+The app creates the folder of the database if it is missing. The file itself is created at the first request (not at start-up), and the migrations run then too. The uploads folder is created only at the first upload. While the app runs, two side files sit next to the database: `filament-catalog.db-wal` and `filament-catalog.db-shm`. They can stay there after the app has stopped (see [Full backup](#full-backup)).
+
+The Windows package and an app run from source do **not** share data: the package uses the `%LOCALAPPDATA%\FilamentCatalog` folder (the launcher sets its own `DATABASE_URL` and `UPLOAD_DIR`, and reads no `.env` file). You can move data between the two with a backup. A backup made by `npm run db:backup` on a source run is used by the package when you copy it into the package data folder as `filament-catalog.db` (see [Restore](#restore)), and the Quick backup of the package is restored into a source run by `npm run db:restore` (see [Backup and restore from the command line](#backup-and-restore-from-the-command-line)).
+
 ## Backup
 
-- **Quick backup:** **Data → Download backup**. This is a full copy of the database (filaments, spools, purchases, settings), and it is safe to do while the app is running. It does **not** include uploaded documents.
-- **Full backup:** quit the app (Quit button), then copy the data folder (`%LOCALAPPDATA%\FilamentCatalog`) to a safe place, for example a USB stick.
-- **Restore:** close the app. Delete the `filament-catalog.db` files from the data folder, then copy your backup into it and name it `filament-catalog.db`. For a full backup, replace the entire contents of the folder.
+### Quick backup
+
+**Data → Download backup**. This is a full copy of the database (filaments, spools, purchases, settings), and it is safe to do while the app is running. It does **not** include uploaded documents.
+
+The downloaded file is a single SQLite file. Its name starts with `filament-catalog-backup-`, followed by the local date and time, for example `filament-catalog-backup-20261203-0825.db`. When run from source you can also download it from the command line: `curl -o backup.db http://127.0.0.1:3000/api/backup`.
+
+### Full backup
+
+Quit the app (Quit button), then copy the data folder (`%LOCALAPPDATA%\FilamentCatalog`) to a safe place, for example a USB stick.
+
+Copy the whole contents of the folder. After quitting, a `filament-catalog.db-wal` and a `filament-catalog.db-shm` file can remain in the folder, and the latest changes may be only in the `-wal` file, so a copy of `filament-catalog.db` alone can be incomplete.
+
+When run from source, the data folder is the folder of the database (`data` by default). If `UPLOAD_DIR` points elsewhere, copy the uploads folder separately: the Data page shows it on its own line in that case.
+
+### Restore
+
+Close the app. Delete the `filament-catalog.db` files from the data folder, then copy your backup into it and name it `filament-catalog.db`. For a full backup, replace the entire contents of the folder.
+
+The next time the app starts, the pending migrations run, so a backup made by an older version can be restored (see [Update](#update)). The other way round it cannot: the app does not check whether a newer version has migrated the database, does not refuse it and does not warn, so do not move a database to an older version.
+
+### Backup and restore from the command line
+
+This is for an installation from source: the Windows package has no `npm`, so the manual steps above are the guide there. The commands run from the project root and read `DATABASE_URL` and `UPLOAD_DIR` the same way the app does (see [Environment variables](#environment-variables-optional)). After the command name the options need a `--` before them, otherwise `npm` swallows them and the command runs with the defaults.
+
+**Backup:**
+
+```bash
+npm run db:backup -- [--keep 14] [--dir ./backups]
+```
+
+- It uses SQLite's online backup, so the copy is consistent while the app runs.
+- The backup goes into the `--dir` folder (default: `./backups`, relative to the working directory; it is created if missing). The file name holds the date and time to the second, for example `filament-catalog-20261203-072139.db`, and the time is UTC. Two runs in the same second give the same name.
+- If the uploads folder exists and is not empty, a folder like `uploads-20261203-072139` with the same time stamp is copied next to it. With an empty or missing uploads folder there is no uploads copy and no message.
+- The latest `--keep` backups stay (default: 14) and the command deletes the older ones. `--keep` should be a positive whole number: `0` and a non-number silently mean 14, and the `--keep=2` form does not work (the command uses the default).
+- Careful: the pruning treats every file and folder in the `--dir` folder that starts with `filament-catalog-` or `uploads-` as a backup. Do not keep your own files with such names there.
+- The messages: `Adatbázis mentve:` (with the path of the backup and of the source), `Feltöltések mentve:`, `Régi mentés törölve:`. On an error it prints `A mentés sikertelen:` and exits with code 1.
+- The command opens the database the same way the app does, so on an older database it runs the pending migrations before it copies (see [Update](#update)).
+
+**Restore:**
+
+```bash
+npm run db:restore -- ./backups/filament-catalog-20261203-072139.db --yes
+```
+
+- Stop the app first.
+- The path of the backup is required, and without `--yes` the command does nothing: `A visszaállítás felülírja a jelenlegi adatbázist. Megerősítéshez add hozzá: --yes`.
+- If the path is missing, or the file does not exist, the same message appears: `Add meg a visszaállítandó mentés útvonalát.`
+- The command checks the file: the `integrity_check` result must be `ok` and it must contain a `material_profiles` table. Otherwise it stops with `A megadott fájl nem érvényes Filament Catalog mentés` and changes nothing.
+- If there is a current database, a safety copy named `<database>.before-restore-<time>` is made next to it (`<time>` is epoch milliseconds), and `A jelenlegi adatbázis elmentve:` is printed. This copy is the main database file only: if the latest changes were still in the `-wal` file when the app stopped, they are not in it, and the command deletes the `-wal` and `-shm` files. So make a fresh `npm run db:backup` before a restore too.
+- Then the backup is copied to the place given by `DATABASE_URL` (`Visszaállítva:`). The command does **not** restore the uploads: copy the contents of the `uploads-...` folder back into the `UPLOAD_DIR` folder by hand.
+- At the end it prints: `Indítsd újra az alkalmazást; a függő migrációk induláskor lefutnak. A feltöltéseket (uploads-*) kézzel másold vissza az UPLOAD_DIR mappába.`
+
+The messages of these commands are printed in Hungarian.
 
 ## Update
 
-1. Download the new ZIP and extract it into a **new folder**.
-2. Start `start.bat` from there.
-3. You can delete the old program folder.
+### Windows package
+
+1. Make a backup: [Quick backup](#quick-backup).
+2. Quit the old app (Quit button), or run `stop.bat`. If you skip this, `start.bat` from the new folder opens the old instance that is still running ([The old version opens after an update](5-troubleshooting.md#the-old-version-opens-after-an-update)).
+3. Download the new ZIP and extract it into a **new folder**.
+4. Start `start.bat` from there.
+5. You can delete the old program folder.
 
 Your data is kept, because the data folder is outside the program folder.
 
+The new version runs the necessary database migrations by itself on its first start: the launcher opens the database with its first request (`/api/health`), and the migrations run then. Your existing data is kept. Do not go back to an older version with the migrated database (see [Restore](#restore)).
+
+### Run from source
+
+1. Stop the app and make a backup with the **old** code: `npm run db:backup` (see [Backup and restore from the command line](#backup-and-restore-from-the-command-line)). The new code would migrate the database before the backup.
+2. Get the new code (for example `git pull`, or `git fetch` and checkout of the new version).
+3. `npm ci` (if it stops with a compile error, see the `--ignore-scripts` note in [4-development.md](4-development.md)).
+4. `npm run build`
+5. `npm start`
+
+`npm run db:migrate` is not a required step: the app runs the pending migrations by itself at the first request, and so does every other command that opens the database (for example `db:backup`). You need `db:migrate` when you want to run the migration without starting the app: it also rebuilds the search index and prints the result: `Migráció kész:`.
+
+Your data is kept: the `data` folder is not part of the repository, so `git pull` does not touch it.
+
 ## Uninstall
 
-Delete the program folder. If you also want to delete your data, delete the `%LOCALAPPDATA%\FilamentCatalog` folder too. The app does not write to the system: there is no registry entry, no service, and no Start menu icon.
+First quit the app (or run `stop.bat`), then delete the program folder. If you also want to delete your data, delete the `%LOCALAPPDATA%\FilamentCatalog` folder too. The app does not write to the system: there is no registry entry, no service, and no Start menu icon.
+
+When run from source, delete the project folder: the data is inside it by default, in the `data` folder.
 
 ## Environment variables (optional)
 
 The app starts with no environment variable set: each one has a working default, so usually you do not have to set anything. You only need them if, for example, you want the database or the folder of the uploaded documents somewhere else (`DATABASE_URL`, `UPLOAD_DIR`).
+
+| Name | Default | Who sets it | What it does |
+| --- | --- | --- | --- |
+| `DATABASE_URL` | `file:./data/filament-catalog.db` | you (the Windows launcher sets its own value) | The SQLite database: `file:<path>`, a plain path, or `:memory:`. A relative path is relative to the working directory. |
+| `UPLOAD_DIR` | `./data/uploads` | you (the Windows launcher sets its own value) | Where uploaded documents are stored. A relative path is relative to the working directory. |
+| `FILAMENT_CATALOG_ALLOW_QUIT` | none | the Windows launcher | Only the value `1` enables `POST /api/quit`. The Windows launcher sets it; leave it unset everywhere else. |
+| `NODE_ENV` | none | Next.js and the launcher | Set by Next.js and the launcher. `development` turns on the missing-translation warnings. |
+| `FILAMENT_CATALOG_DATA_DIR` | none | you (the launcher reads it) | Windows launcher: the folder of the data (default: `%LOCALAPPDATA%\FilamentCatalog`). |
+| `FILAMENT_CATALOG_PORT` | none | you (the launcher reads it) | Windows launcher: a fixed port, 1024 to 65535 (default: the first free port from 3210 up). |
+| `FILAMENT_CATALOG_NO_BROWSER` | none | you (the launcher reads it) | Windows launcher: `1` does not open a browser. |
+| `PORT` | none | the Windows launcher (from source you can give it too) | Set by the launcher for the Next.js server it starts. |
+| `HOSTNAME` | none | the Windows launcher | Set by the launcher for the Next.js server it starts (the loopback address). |
+| `NEXT_TELEMETRY_DISABLED` | none | the Windows launcher | Set by the launcher to `1`. |
+
+The variables of the build and test tooling (`E2E_*`, `CI` and the like) are not settings of the running app, so they are not in the table (`src/config/env.ts` says so too).
 
 When running from source, copy the example file and change what you want in the copy:
 
@@ -43,3 +153,34 @@ Every line of `.env.local` is commented out (a default or an empty value): remov
 The single source of the list of variables is `src/config/env.ts` (name, default, description); `.env.example` mirrors it, and the test `tests/config-env.test.ts` keeps the two in step (it also checks that the source code uses no variable, and the launcher no `FILAMENT_CATALOG_*` name, that is not on the list). A new variable has to be added in both places.
 
 The Windows package launcher does not read `.env` files, and the package contains none. It sets its own variables itself (`NODE_ENV`, `HOSTNAME`, `PORT`, `DATABASE_URL`, `UPLOAD_DIR`, `NEXT_TELEMETRY_DISABLED`), and these cannot be overridden from outside; it also sets `FILAMENT_CATALOG_ALLOW_QUIT` when it runs in the background. The data folder is given by `FILAMENT_CATALOG_DATA_DIR`. Of the app-specific variables the launcher reads only three from the environment: `FILAMENT_CATALOG_DATA_DIR` (the data folder), `FILAMENT_CATALOG_PORT` (a fixed port, 1024 to 65535) and `FILAMENT_CATALOG_NO_BROWSER` (`1` does not open a browser). The variables of the operating system itself (`LOCALAPPDATA`, `SystemRoot`, `ComSpec`) it uses to find the default data folder and to open the browser.
+
+## Port and health check
+
+When run from source, `npm start` and `npm run dev` listen on port **3000** by default, on the `127.0.0.1` address. You can change the port with the `PORT` variable or the `-p` option: `PORT=3100 npm start` or `npm start -- -p 3100`. The address cannot be changed: the `-H 127.0.0.1` option in the script is stronger than the `HOSTNAME` variable. A busy port has no fallback: the server stops with `Error: listen EADDRINUSE: address already in use 127.0.0.1:<port>`. `npm start` prints that `"next start" does not work with "output: standalone" configuration`, but run from source the app serves nevertheless.
+
+The Windows package starts from port 3210 and goes upward; this is described in the troubleshooting chapter: [A busy port](5-troubleshooting.md#a-busy-port).
+
+`GET /api/health` shows whether the database can be opened:
+
+```bash
+curl -i http://127.0.0.1:3000/api/health
+```
+
+- `200`, body `{"status":"ok","db":"ok"}`, and a `Cache-Control: no-store` header.
+- `503`, body `{"status":"error","db":"unavailable"}`, when the database cannot be opened (for example, the folder is not writable). This response has no `Cache-Control` header. Once the cause is gone, the app answers `200` again without a restart.
+
+`GET /api/quit` tells whether the quit endpoint is switched on (`{"enabled":false}`); `POST /api/quit` works only with `FILAMENT_CATALOG_ALLOW_QUIT=1`, otherwise the answer is `403`.
+
+## Logs
+
+When run from source, the app writes to the terminal on two channels: the Next.js lines of its own (the start banner, `Ready in ...`) go to standard output, and the app's own log lines go to the error output (stderr). The app logs only when something goes wrong or is refused; `npm start` writes no line per request. A line is one JSON object, the keys in the order `level`, `event`, `ts`, then the fields:
+
+```
+{"level":"warn","event":"health.db_unavailable","ts":"2026-12-03T07:25:39.001Z","err":"Error: EACCES: permission denied, mkdir '<path>'"}
+```
+
+`npm run dev` prints the same readably, `[warn] health.db_unavailable err=...`, and it lists the requests too. The log lines are produced by `src/lib/log.ts`; the `event` is a short, stable identifier (for example `health.db_unavailable`, `backup.failed`).
+
+In the Windows package the output of the app goes to the `launcher.log` file: [The launcher.log](5-troubleshooting.md#the-launcherlog).
+
+Building and running the Windows package is described in [4-development.md](4-development.md) and [6-release.md](6-release.md).
