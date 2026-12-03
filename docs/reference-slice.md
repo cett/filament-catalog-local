@@ -88,7 +88,9 @@ npm run typecheck
 npm run lint
 npm run format:check
 npm run i18n:check
+npm run docs:check
 npm test
 npm run test:coverage
+npm run build
 npm run e2e
 ```
