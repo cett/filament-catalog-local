@@ -6,6 +6,7 @@ import { AppError, appMsg, translateError } from "@/i18n/errors";
 import { getT } from "@/i18n/server";
 import { FIELDS, ORIGINS, type Origin } from "@/lib/fields";
 import type { FormState } from "@/lib/form-state";
+import { errKind, log } from "@/lib/log";
 import { loadDemo, removeDemo } from "@/server/demo";
 import { back, guard, runForm, stringEntries } from "@/server/action";
 import { importJsonExport, importProfilesCsv } from "@/server/export";
@@ -270,7 +271,10 @@ export async function importFileAction(fd: FormData) {
         ? t("data.import.summaryWithErrors", { ...counts, count: r.errors.length, list: r.errors.slice(0, 3).join(" | ") })
         : t("data.import.summary", counts);
       if (r.created === 0 && r.errors.length) kind = "err";
-    } catch {
+    } catch (e) {
+      // Only the kind of error goes to the log (errKind: its name and string code), never its message: the message of a JSON.parse
+      // error quotes a piece of the file. Never the file name or its content either; the user still gets the same message.
+      log.warn("import_file.unreadable", errKind(e));
       kind = "err";
       msg = t("data.import.unreadable");
     }

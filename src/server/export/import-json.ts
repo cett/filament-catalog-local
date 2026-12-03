@@ -1,6 +1,7 @@
 import { getDb, schema } from "@/db/client";
 import { DEFAULT_LOCALE, tFor, type TFn } from "@/i18n/core";
 import { FIELD_BY_SNAKE, ORIGINS, type Origin } from "@/lib/fields";
+import { errFields, log } from "@/lib/log";
 import { translateError } from "@/i18n/errors";
 import { audit } from "../audit";
 import { matchProfile } from "../match";
@@ -101,7 +102,9 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
               tx,
             ),
           );
-        } catch {
+        } catch (e) {
+          // the profile reference is already in the report line; the log gets the error only
+          log.warn("import_json.bad_source", errFields(e));
           report.errors.push(t("import.error.badSource", { ref: p.ref }));
         }
       }
