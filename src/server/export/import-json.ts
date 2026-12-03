@@ -18,13 +18,13 @@ import {
 import { reindexProfile } from "../search";
 import { storedT } from "../settings";
 import { nextSpoolCode } from "../stock";
-import { type BulkImportReport } from "./import-csv";
+import { skipUncertain, type BulkImportReport } from "./import-csv";
 import { exportFileSchema } from "./import-schema";
 
 /**
  * Saját JSON export visszaolvasása (költöztetés / visszaállítás). Hozzáfűző jellegű:
- * a pontosan egyező meglévő profilokat nem duplikálja, és csak az ÚJ profilokhoz tartozó
- * vásárlásokat/tekercseket hozza létre.
+ * a pontosan egyező meglévő profilokat nem duplikálja, a bizonytalan egyezésűeket (`review`) kihagyja és külön számolja,
+ * és csak az ÚJ profilokhoz tartozó vásárlásokat/tekercseket hozza létre.
  */
 export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): BulkImportReport & { spools: number; purchases: number } {
   const parsed = exportFileSchema.safeParse(raw);
@@ -37,7 +37,7 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
       errors: parsed.error.issues.slice(0, 10).map((i) => `${i.path.join(".")}: ${i.message}`),
     };
   const data = parsed.data;
-  const report = { created: 0, skipped: 0, spools: 0, purchases: 0, errors: [] as string[] };
+  const report: BulkImportReport & { spools: number; purchases: number } = { created: 0, skipped: 0, spools: 0, purchases: 0, errors: [] };
   const db = getDb();
   const isOrigin = (o: unknown): o is Origin => (ORIGINS as readonly string[]).includes(o as string);
 
@@ -70,6 +70,12 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
         },
         tx,
       );
+      // The same rule as the CSV branch: only `new` is created. A `review` (uncertain) is skipped and counted on its own, so
+      // re-importing the own export (or two identical stored profiles) can never double a profile.
+      if (d.kind === "review") {
+        skipUncertain(report, String(v.productName));
+        continue;
+      }
       if (d.kind === "match") {
         report.skipped++;
         continue;

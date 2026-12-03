@@ -213,6 +213,7 @@
   "data.import.summaryWithErrors": "{created} new profiles, {purchases} purchases, {spools} spools; {skipped} matching skipped — {count} errors: {list}",
   "data.import.title": "Import (JSON / CSV)",
   "data.import.tooLarge": "File too large (max. 20 MB)",
+  "data.import.uncertain": "{count} uncertain skipped (not sure whether a stored profile is the same): {list}",
   "data.import.unreadable": "The file can't be read (invalid JSON/CSV)",
   "data.sub": "Export and import, backup, change log. The export includes sources, field-level origin marks and units.",
   "demo.add": "Add a new purchase",

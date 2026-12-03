@@ -1,13 +1,19 @@
 {
  "first": {
-  "created": 4,
-  "skipped": 1,
+  "created": 3,
+  "skipped": 2,
   "spools": 5,
   "purchases": 2,
   "errors": [
    "Profile #20: one source is invalid, skipped",
    "Profile #30: Diameter: enter a number"
-  ]
+  ],
+  "uncertain": {
+   "count": 1,
+   "names": [
+    "Json A"
+   ]
+  }
  },
  "second": {
   "created": 0,
@@ -16,22 +22,28 @@
   "purchases": 0,
   "errors": [
    "Profil #30: Átmérő: számot adj meg"
-  ]
+  ],
+  "uncertain": {
+   "count": 1,
+   "names": [
+    "Json A"
+   ]
+  }
  },
  "state": {
   "counts": {
-   "audit_events": 17,
+   "audit_events": 16,
    "documents": 0,
    "dryer_profiles": 0,
    "field_provenance": 2,
    "imports": 0,
-   "material_profiles": 9,
+   "material_profiles": 8,
    "notes": 2,
    "print_profiles": 2,
    "printer_profiles": 0,
    "purchase_items": 3,
    "purchases": 2,
-   "search_index": 9,
+   "search_index": 8,
    "settings": 0,
    "sources": 2,
    "spool_events": 2,
@@ -149,27 +161,19 @@
      "entity": "profile",
      "entity_id": 8,
      "action": "create",
-     "summary": "Új anyagprofil: JsonCo Json A (JSON visszaolvasás)",
-     "at": "<sql-now>"
-    },
-    {
-     "id": 15,
-     "entity": "profile",
-     "entity_id": 9,
-     "action": "create",
      "summary": "Új anyagprofil: JsonCo Json E (JSON visszaolvasás)",
      "at": "<sql-now>"
     },
     {
-     "id": 16,
+     "id": 15,
      "entity": "system",
      "entity_id": null,
      "action": "json-import",
-     "summary": "JSON visszaolvasás: 4 profil, 2 vásárlás, 5 tekercs",
+     "summary": "JSON visszaolvasás: 3 profil, 2 vásárlás, 5 tekercs",
      "at": "<sql-now>"
     },
     {
-     "id": 17,
+     "id": 16,
      "entity": "system",
      "entity_id": null,
      "action": "json-import",
@@ -713,79 +717,6 @@
     {
      "id": 8,
      "manufacturer": "JsonCo",
-     "brand": "JsonBrand",
-     "product_name": "Json A",
-     "product_type": null,
-     "sku": "J-A",
-     "material_family": "PLA",
-     "material_name_raw": "PLA",
-     "color_name": "Orange",
-     "color_code": null,
-     "color_hex": null,
-     "color_description": null,
-     "transparency": null,
-     "finish": null,
-     "effect": null,
-     "diameter_mm": 1.75,
-     "diameter_tolerance_mm": null,
-     "net_weight_g": 1000,
-     "gross_weight_g": null,
-     "spool_empty_weight_g": null,
-     "spool_material": null,
-     "spool_dimensions": null,
-     "spool_recyclable": null,
-     "description": null,
-     "features": null,
-     "use_cases": null,
-     "recommended_uses": null,
-     "not_recommended_uses": null,
-     "mechanical_props": null,
-     "thermal_props": null,
-     "chemical_props": null,
-     "uv_outdoor_props": null,
-     "flexibility": null,
-     "shrinkage": null,
-     "impact_resistance": null,
-     "layer_adhesion": null,
-     "surface_quality": null,
-     "nozzle_requirement": null,
-     "abrasive": null,
-     "build_plate": null,
-     "adhesive": null,
-     "enclosure": null,
-     "ventilation_notes": null,
-     "nozzle_temp_min_c": null,
-     "nozzle_temp_max_c": null,
-     "bed_temp_min_c": null,
-     "bed_temp_max_c": null,
-     "chamber_temp_min_c": null,
-     "chamber_temp_max_c": null,
-     "print_speed_min_mms": null,
-     "print_speed_max_mms": null,
-     "flow_ratio": null,
-     "fan_min_pct": null,
-     "fan_max_pct": null,
-     "retract_direct_mm": null,
-     "retract_bowden_mm": null,
-     "retract_speed_mms": null,
-     "max_volumetric_flow_mm3s": null,
-     "layer_height_min_mm": null,
-     "layer_height_max_mm": null,
-     "slicer_notes": null,
-     "drying_temp_c": null,
-     "drying_time_h": null,
-     "storage_notes": null,
-     "compatibility": null,
-     "datasheet_url": null,
-     "tds_url": null,
-     "sds_url": null,
-     "is_demo": 0,
-     "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
-    },
-    {
-     "id": 9,
-     "manufacturer": "JsonCo",
      "brand": null,
      "product_name": "Json E",
      "product_type": null,
@@ -1008,10 +939,6 @@
     },
     {
      "profile_id": 8,
-     "content": "JsonCo \n JsonBrand \n Json A \n J-A \n PLA \n PLA \n Orange \n 1.75 \n 1000"
-    },
-    {
-     "profile_id": 9,
      "content": "JsonCo \n Json E \n J-E \n PLA \n PLA \n Gold \n 1.75 \n 1000"
     }
    ],

@@ -213,6 +213,7 @@
   "data.import.summaryWithErrors": "{created} új profil, {purchases} vásárlás, {spools} tekercs; {skipped} egyező kihagyva — {count} hiba: {list}",
   "data.import.title": "Visszaolvasás (JSON / CSV)",
   "data.import.tooLarge": "A fájl túl nagy (max. 20 MB)",
+  "data.import.uncertain": "{count} bizonytalan kihagyva (nem biztos, hogy egy tárolt profillal azonos): {list}",
   "data.import.unreadable": "A fájl nem olvasható (érvénytelen JSON/CSV)",
   "data.sub": "Export és visszaolvasás, mentés, változásnapló. Az export tartalmazza a forrásokat, a mezőszintű eredetjelölést és a mértékegységeket.",
   "demo.add": "Új vásárlás hozzáadása",

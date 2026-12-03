@@ -166,7 +166,7 @@ Az **Adatkezelés** oldalon:
 
 - **Mentés és visszaállítás:** itt a **Biztonsági mentés letöltése** gomb és a leírás a teljes mentésről és a visszaállításról (lásd a [Mentés](3-operations.md#mentés) részt is).
 - **Export:** „Anyagprofilok – CSV”, „Tekercsek / készlet – CSV” és „Teljes export – JSON”. A CSV Excelben közvetlenül megnyitható.
-- **Visszaolvasás (JSON / CSV):** a fenti exportokat itt olvashatod vissza a **Fájl importálása** gombbal. A pontosan egyező profilokat nem duplikálja, tehát biztonságosan újra lefuttathatod.
+- **Visszaolvasás (JSON / CSV):** a fenti exportokat itt olvashatod vissza a **Fájl importálása** gombbal. A pontosan egyező profilokat nem duplikálja, tehát biztonságosan újra lefuttathatod. Azt a profilt, amelyről nem eldönthető, hogy azonos-e egy tárolttal, szintén kihagyja; az eredménysor ezeket külön számolja, és megnevezi az első hármat.
 - **Változásnapló:** az utolsó 60 esemény.
 
 ## 10. Demo adatok betöltése és törlése

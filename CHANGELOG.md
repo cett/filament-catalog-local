@@ -15,6 +15,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ### Fixed
 
+- Importing your own full JSON export again no longer doubles the profiles. A profile without a SKU and without a raw material name is now recognised as the same one, and a profile the import cannot tell apart with certainty is skipped (as in the CSV import) and counted on its own in the result line, with the first three names. Profiles that earlier imports already doubled stay as they are. (#11)
+  HU: A saját teljes JSON export újraimportálása már nem duplázza meg a profilokat. Az SKU és nyers anyagnév nélküli profilt az import azonosnak ismeri fel, a bizonytalanul azonosíthatót pedig kihagyja (mint a CSV import), és külön számolja az eredménysorban, az első három névvel. A korábbi importok által már megduplázott profilok megmaradnak. (#11)
 - In the compare view, "differences only" no longer hides every row when a single material is chosen. (#13)
   HU: Az összehasonlításnál a "csak az eltérők" kapcsoló egyetlen kiválasztott anyagnál már nem rejti el az összes sort. (#13)
 - The success message of an action (for example "Demo data loaded") is shown on the catalog page instead of an empty box. (#13)

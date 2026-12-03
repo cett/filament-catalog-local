@@ -41,7 +41,13 @@
    "Row 5: Diameter: enter a number",
    "Row 6: Material family: invalid value; Diameter: enter a number; Net filament weight: enter a number",
    "Row 9: Material family: invalid value"
-  ]
+  ],
+  "uncertain": {
+   "count": 1,
+   "names": [
+    "Known PLA"
+   ]
+  }
  },
  "same rows again (hu): everything new is now skipped": {
   "created": 0,
@@ -50,7 +56,13 @@
    "5. sor: Átmérő: számot adj meg",
    "6. sor: Anyagcsalád: érvénytelen érték; Átmérő: számot adj meg; Nettó filamenttömeg: számot adj meg",
    "9. sor: Anyagcsalád: érvénytelen érték"
-  ]
+  ],
+  "uncertain": {
+   "count": 1,
+   "names": [
+    "Known PLA"
+   ]
+  }
  },
  "semicolon file": {
   "created": 1,

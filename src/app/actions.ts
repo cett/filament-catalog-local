@@ -9,7 +9,7 @@ import type { FormState } from "@/lib/form-state";
 import { errKind, log } from "@/lib/log";
 import { loadDemo, removeDemo } from "@/server/demo";
 import { back, guard, runForm, stringEntries } from "@/server/action";
-import { importJsonExport, importProfilesCsv } from "@/server/export";
+import { importJsonExport, importProfilesCsv, importSummary } from "@/server/export";
 import {
   addNote,
   addSource,
@@ -266,10 +266,7 @@ export async function importFileAction(fd: FormData) {
       const r = /\.csv$/i.test(file.name)
         ? { ...importProfilesCsv(text, t), spools: 0, purchases: 0 }
         : importJsonExport(JSON.parse(text), t);
-      const counts = { created: r.created, purchases: r.purchases, spools: r.spools, skipped: r.skipped };
-      msg = r.errors.length
-        ? t("data.import.summaryWithErrors", { ...counts, count: r.errors.length, list: r.errors.slice(0, 3).join(" | ") })
-        : t("data.import.summary", counts);
+      msg = importSummary(r, t);
       if (r.created === 0 && r.errors.length) kind = "err";
     } catch (e) {
       // Only the kind of error goes to the log (errKind: its name and string code), never its message: the message of a JSON.parse

@@ -62,6 +62,44 @@ test.describe.serial("export, import and backup", () => {
     expect(await profileRows(page)).toBe(before);
   });
 
+  test("importing the own full JSON export again adds nothing, also for a profile with no SKU and no raw material name", async ({
+    page,
+    request,
+  }) => {
+    // EXPORTED was created in the form: no SKU, no raw material name (the shape that used to be doubled)
+    const full = await (await request.get("/api/export?format=json")).text();
+    const before = await profileRows(page);
+    await importFile(page, "full-export.json", "application/json", full);
+
+    await expect(page.getByRole("status")).toContainText(/^0 new profiles, 0 purchases, 0 spools; \d+ matching skipped/);
+    expect(await profileRows(page)).toBe(before);
+  });
+
+  test("a row the import is unsure about is skipped and named, not created", async ({ page, request }) => {
+    // a stored profile WITH a raw material name; the file carries the same profile WITHOUT one: the one case that stays uncertain
+    const RAW = "Journey Raw PLA";
+    await importFile(
+      page,
+      "raw.csv",
+      "text/csv",
+      `manufacturer,product_name,material_family,material_name_raw\nAcme Testfil,${RAW},PLA,PLA\n`,
+    );
+    await expect(page.getByRole("status")).toContainText("1 new profiles");
+
+    const doc = JSON.parse(await (await request.get("/api/export?format=json")).text());
+    doc.profiles = doc.profiles.filter((p: { fields: { product_name: string } }) => p.fields.product_name === RAW);
+    delete doc.profiles[0].fields.material_name_raw;
+    doc.purchases = [];
+    doc.spools = [];
+    const before = await profileRows(page);
+    await importFile(page, "unsure.json", "application/json", JSON.stringify(doc));
+
+    await expect(page.getByRole("status")).toContainText(
+      `0 new profiles, 0 purchases, 0 spools; 0 matching skipped. 1 uncertain skipped (not sure whether a stored profile is the same): ${RAW}`,
+    );
+    expect(await profileRows(page)).toBe(before);
+  });
+
   test("a file that is not JSON is refused with a message and nothing is added", async ({ page }) => {
     const before = await profileRows(page);
     await importFile(page, "broken.json", "application/json", "{ this is not json");

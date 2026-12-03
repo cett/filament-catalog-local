@@ -257,6 +257,9 @@ describe("importJsonExport: the merge", () => {
     const first = importJsonExport(document, en);
     const second = importJsonExport(document, hu);
     pinJson(GOLDEN_DIR, "export-input-json", { first, second, state: dumpAll() });
-    expect(first.created).toBe(4);
+    // ref 60 shares the SKU of the stored profile A but has another colour: the matcher is unsure, so it is skipped and counted
+    // as uncertain (it used to be created as a fourth new profile)
+    expect(first.created).toBe(3);
+    expect(first.uncertain).toEqual({ count: 1, names: ["Json A"] });
   });
 });
