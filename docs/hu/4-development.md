@@ -20,7 +20,7 @@ npm run i18n:check      # a fordítások ellenőrzése (hiányzó kulcsok)
 npm run package:win     # Windows-csomag készítése (dist/), Windows x64-en
 ```
 
-A csomagkészítéshez használd az `npm ci --ignore-scripts` parancsot, majd `npm run package:win`. A kiadási sablon a [docs/RELEASE-NOTES.md](6-release.md) fájlban van.
+A csomagkészítéshez használd az `npm ci --ignore-scripts` parancsot, majd `npm run package:win`. A kiadási sablon a [6-release.md](6-release.md) fájlban van.
 
 Új funkció írásakor a minta a referencia-szelet (a felszerelés oldal): a fájljait, a segédeket és a védőkorlátokat a [docs/reference-slice.md](../reference-slice.md) fájl írja le.
 

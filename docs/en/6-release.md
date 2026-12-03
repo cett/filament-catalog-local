@@ -2,9 +2,9 @@
 
 Making a release:
 
-1. `package.json` → `version` (pl. `0.2.0`), commit, tag: `v0.2.0`.
+1. `package.json` → `version` (e.g. `0.2.0`), commit, tag: `v0.2.0`.
 2. `npm ci --ignore-scripts && npm run package:win` (on a Windows x64 machine).
-3. files to attach to the GitHub Release:
+3. Files to attach to the GitHub Release:
    - `dist/FilamentCatalog-<version>-win-x64.zip`
    - `dist/FilamentCatalog-<version>-win-x64.zip.sha256`
 4. Copy the text below into the Release description and fill in the `<…>` parts.

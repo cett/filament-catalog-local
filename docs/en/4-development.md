@@ -20,7 +20,7 @@ npm run i18n:check      # check translations (missing keys)
 npm run package:win     # build the Windows package (dist/), on Windows x64
 ```
 
-To build the package, use `npm ci --ignore-scripts`, then `npm run package:win`. The release template is in [docs/RELEASE-NOTES.md](6-release.md).
+To build the package, use `npm ci --ignore-scripts`, then `npm run package:win`. The release template is in [6-release.md](6-release.md).
 
 When you add a feature, follow the reference slice (the equipment page): its files, helpers and guards are described in [docs/reference-slice.md](../reference-slice.md).
 
