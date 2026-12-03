@@ -2,11 +2,49 @@
 
 A quick overview of the left-hand menu: **Dashboard**, **Catalog**, **Purchases**, **Compare**, **Tuttirial**, **Equipment**, **Data**. The language switcher and the **PRO** button are in the top-right corner.
 
+## The menu and the keyboard shortcuts
+
+### The left-hand menu
+
+On a wide screen the menu is on the left. It has seven items; in the first column of the table below, the label is exactly as the app shows it.
+
+| Menu item | What it is for | Where it is described |
+| --- | --- | --- |
+| Dashboard | A snapshot of your stock | [The Dashboard](#the-dashboard) |
+| Catalog | Your filaments, with search, filters and three views | [8. Catalog views and filters](#8-catalog-views-and-filters) |
+| Purchases | Your recorded purchases, and the form for a new one | [3. Add a new purchase](#3-add-a-new-purchase) |
+| Compare | Up to six materials side by side | [7. Compare](#7-compare) |
+| Tuttirial | The built-in filament knowledge base | [6. Using the Tuttirial and searching](#6-using-the-tuttirial-and-searching) |
+| Equipment | Your printer and dryer details | [2. Set up your equipment](#2-set-up-your-equipment) |
+| Data | Export, import, backup and the change log | [9. Data management: export, import, backup](#9-data-management-export-import-backup) |
+
+Above the menu there is a search box: type a word and press Enter, and the **Catalog** opens with the results. At the bottom of the menu, the **+ New filament** and **+ New purchase** buttons start a new filament or a new purchase. On a narrow screen the menu is at the top of the page, as a row of small buttons.
+
+### Keyboard shortcuts
+
+The shortcuts are for a physical keyboard. They work with lowercase letters, without Ctrl, Alt or Meta, and they do nothing while the cursor is in an input field, a text area or a drop-down list.
+
+| Keys | What happens |
+| --- | --- |
+| `/` | The cursor goes to the search box, and its content is selected |
+| `n` | Opens the new filament form |
+| `g`, then `d` | Opens the Dashboard |
+| `g`, then `k` | Opens the Catalog |
+| `g`, then `v` | Opens the Purchases page |
+| `g`, then `o` | Opens the Compare page |
+| `g`, then `t` | Opens the Tuttirial |
+| `g`, then `e` | Opens the Equipment page |
+| `g`, then `a` | Opens the Data page |
+
+After `g`, the second key is read if you press it within 900 ms. A lowercase letter that is not in the table cancels the sequence and does nothing, so `g` then `n` does not open a new filament.
+
+### The Dashboard
+
+The **Dashboard** is the start page. At the top, five tiles show **Total spools**, **In stock**, **Sealed**, **Open spools** and **Material profiles**; each tile opens the matching view of the catalog. Below them you find **Stock by material type** (measured, estimated and nominal amounts are shown separately), **Running low**, **Open spools** and **Recent purchases**. The **all →** link of a list opens the full list.
+
 ## 1. First start and language
 
 On the first start, the “Choose your language” window appears. This becomes the default language every time you start the app. You can change it later at any time with the language switcher in the top-right corner.
-
-<!-- image: the “Choose your language” window -->
 
 ## 2. Set up your equipment
 
@@ -47,8 +85,6 @@ Based on your settings, the Tuttirial gives every material one of four labels:
 
 Next to the label, the **Why?** button shows the reasons. If your dryer's temperature range does not reach a material's recommended drying temperature, it also tells you.
 
-<!-- image: the Equipment page filled in -->
-
 ## 3. Add a new purchase
 
 A purchase has two parts: first you need a **filament** (a material profile), then you record the **purchase** for it.
@@ -61,8 +97,6 @@ A purchase has two parts: first you need a **filament** (a material profile), th
 If you want to add a spool without a purchase, you can do so in the **Add spool without a purchase** section on the filament's data sheet.
 
 On the **Purchases** page you can look back at your past purchases, and on the **Catalog** page at your filaments.
-
-<!-- image: the New purchase form -->
 
 ## 4. Fill in the filament parameters by hand
 
@@ -95,8 +129,6 @@ From then on, the remaining amount is shown as a measured value, not as an estim
 
 Here you can also record “Drying” and “Status change” events, and at the bottom of the data sheet the **Change log** shows what has happened to the profile.
 
-<!-- image: the I used some window -->
-
 ## 6. Using the Tuttirial and searching
 
 The **Tuttirial** is a built-in filament knowledge base: for every filament type (PLA, PETG, ABS, nylon, carbon-fibre materials and many more) you can learn what it is good for, which settings work best for printing and drying, and what the pitfalls are.
@@ -107,8 +139,6 @@ The **Tuttirial** is a built-in filament knowledge base: for every filament type
 - **Filters:** fits my machine, nozzle (whether it must be hardened or not), enclosure (whether it needs a heated chamber), by temperature, or the **only what's in my own stock** tick box.
 - **Sorting:** for example **Fits my machine**, **Easiest first**, **Strongest first**.
 - On the card, the **Details** button opens the printing and drying tips, the drawbacks and the parameters. If you have stock of that material, the **My … filaments →** link takes you to the catalog.
-
-<!-- image: the Tuttirial with labels -->
 
 ## 7. Compare
 

@@ -2,11 +2,49 @@
 
 Egy gyors áttekintés a bal oldali menüről: **Dashboard**, **Katalógus**, **Vásárlások**, **Összehasonlítás**, **Tuttirial**, **Felszerelés**, **Adatkezelés**. A jobb felső sarokban van a nyelvváltó és a **PRO** gomb.
 
+## A menü és a billentyűparancsok
+
+### A bal oldali menü
+
+Széles képernyőn a menü balra kerül. Hét eleme van; az alábbi táblázat első oszlopában a felirat pontosan olyan, ahogy az app mutatja.
+
+| Menüpont | Mire való | Hol van leírva |
+| --- | --- | --- |
+| Dashboard | A készleted pillanatképe | [A Dashboard](#a-dashboard) |
+| Katalógus | A filamentjeid, kereséssel, szűrőkkel és három nézettel | [8. A katalógus nézetei és szűrői](#8-a-katalógus-nézetei-és-szűrői) |
+| Vásárlások | A rögzített vásárlásaid, és az új vásárlás űrlapja | [3. Új vásárlás hozzáadása](#3-új-vásárlás-hozzáadása) |
+| Összehasonlítás | Legfeljebb hat anyag egymás mellett | [7. Összehasonlítás](#7-összehasonlítás) |
+| Tuttirial | A beépített filament-tudásbázis | [6. A Tuttirial használata és a keresés](#6-a-tuttirial-használata-és-a-keresés) |
+| Felszerelés | A nyomtatód és a szárítód adatai | [2. Állítsd be a felszerelésedet](#2-állítsd-be-a-felszerelésedet) |
+| Adatkezelés | Export, import, mentés és a változásnapló | [9. Adatkezelés: export, import, mentés](#9-adatkezelés-export-import-mentés) |
+
+A menü fölött keresőmező van: írj be egy szót, nyomj Entert, és a **Katalógus** megnyílik a találatokkal. A menü alján a **+ Új filament** és a **+ Új vásárlás** gomb új filamentet, illetve új vásárlást indít. Keskeny képernyőn a menü az oldal tetején van, kis gombok soraként.
+
+### Billentyűparancsok
+
+A parancsok fizikai billentyűzethez valók. Kisbetűvel működnek, Ctrl, Alt vagy Meta nélkül, és nem csinálnak semmit, amíg a kurzor beviteli mezőben, szövegmezőben vagy legördülő listában van.
+
+| Billentyűk | Mi történik |
+| --- | --- |
+| `/` | A kurzor a keresőmezőbe ugrik, és a tartalma ki van jelölve |
+| `n` | Megnyílik az új filament űrlap |
+| `g`, majd `d` | Megnyílik a Dashboard |
+| `g`, majd `k` | Megnyílik a Katalógus |
+| `g`, majd `v` | Megnyílik a Vásárlások oldal |
+| `g`, majd `o` | Megnyílik az Összehasonlítás oldal |
+| `g`, majd `t` | Megnyílik a Tuttirial |
+| `g`, majd `e` | Megnyílik a Felszerelés oldal |
+| `g`, majd `a` | Megnyílik az Adatkezelés oldal |
+
+A `g` után a második billentyűt akkor olvassa be az app, ha 900 ms-on belül megnyomod. Ha a táblázatban nem szereplő kisbetű jön, a sorozat megszakad és nem történik semmi, tehát a `g`, majd `n` nem nyit új filamentet.
+
+### A Dashboard
+
+A **Dashboard** a kezdőoldal. Felül öt csempe mutatja az **Összes tekercs**, a **Készleten**, a **Bontatlan**, a **Nyitott tekercs** és az **Anyagprofil** adatait; mindegyik csempe a katalógus megfelelő nézetét nyitja meg. Alattuk találod a **Készlet anyagtípusonként** részt (a mért, a becsült és a névleges mennyiség külön jelölve), az **Elfogyóban**, a **Nyitott tekercsek** és a **Legutóbbi beszerzések** listát. A lista **mind →** linkje a teljes listát nyitja meg.
+
 ## 1. Első indítás és nyelv
 
 Az első indításkor a „Válassz nyelvet” ablak jelenik meg. Ez lesz az alapértelmezett nyelv minden induláskor. Később a jobb felső sarokban lévő nyelvváltóval bármikor átállíthatod.
-
-<!-- kép: a „Válassz nyelvet” ablak -->
 
 ## 2. Állítsd be a felszerelésedet
 
@@ -47,8 +85,6 @@ A Tuttirial a beállításod alapján négy címke egyikét adja minden anyagra:
 
 A címke mellett a **Miért?** gombbal indoklást is látsz. Ha a szárítód hőfoktartománya nem éri el egy anyag javasolt szárítási hőfokát, azt is jelzi.
 
-<!-- kép: a Felszerelés oldal kitöltve -->
-
 ## 3. Új vásárlás hozzáadása
 
 A vásárlás két részből áll: előbb kell egy **filament** (anyagprofil), majd erre rögzíted a **vásárlást**.
@@ -61,8 +97,6 @@ A vásárlás két részből áll: előbb kell egy **filament** (anyagprofil), m
 Ha egy tekercset vásárlás nélkül szeretnél felvenni, a filament adatlapján a **Tekercs felvétele vásárlás nélkül** résznél megteheted.
 
 A **Vásárlások** oldalon visszanézheted az eddigi vásárlásaidat, a **Katalógus** oldalon a filamentjeidet.
-
-<!-- kép: az Új vásárlás űrlap -->
 
 ## 4. A filament paramétereinek kézi kitöltése
 
@@ -95,8 +129,6 @@ Ettől kezdve a maradék mért értékként szerepel, nem becslésként.
 
 Ugyanitt rögzíthetsz „Szárítás” és „Állapotváltás” eseményeket is, és az adatlap alján a **Változásnapló** mutatja, mi történt a profillal.
 
-<!-- kép: a Használtam ablak -->
-
 ## 6. A Tuttirial használata és a keresés
 
 A **Tuttirial** egy beépített filament-tudástár: minden filamenttípusról (PLA, PETG, ABS, nylon, szénszálas anyagok és még sok más) megtudhatod, mire jó, milyen paraméterekkel érdemes nyomtatni és szárítani, és mik a buktatói.
@@ -107,8 +139,6 @@ A **Tuttirial** egy beépített filament-tudástár: minden filamenttípusról (
 - **Szűrők:** a gépre illeszkedés, a fúvóka (sima vagy edzett kell-e), a kamra (kér-e fűtött kamrát), a hőfok szerint, vagy a **csak ami van a saját készletemben** pipával.
 - **Rendezés:** például **Gépre illeszkedés**, **Legkönnyebb elöl**, **Legerősebb elöl**.
 - A kártyán a **Részletek** gombbal nyitod ki a nyomtatási és szárítási tippeket, a hátrányokat és a paramétereket. Ha van ilyen anyagból készleted, a **Saját … filamentjeim →** hivatkozás a katalógusba visz.
-
-<!-- kép: a Tuttirial a címkékkel -->
 
 ## 7. Összehasonlítás
 
