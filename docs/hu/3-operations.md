@@ -127,6 +127,21 @@ Forrásból futtatva töröld a projektmappát: az adatok alapból benne vannak,
 
 Az app egyetlen környezeti változó nélkül is elindul: mindegyiknek van működő alapértéke, ezért általában semmit nem kell beállítanod. Csak akkor van rá szükség, ha például az adatbázist vagy a feltöltött dokumentumok mappáját máshová szeretnéd tenni (`DATABASE_URL`, `UPLOAD_DIR`).
 
+| Név | Alapérték | Ki állítja be | Mit csinál |
+| --- | --- | --- | --- |
+| `DATABASE_URL` | `file:./data/filament-catalog.db` | te (a Windows-indító saját értéket állít be) | Az SQLite adatbázis: `file:<útvonal>`, sima útvonal vagy `:memory:`. A relatív útvonal a munkakönyvtárhoz képest értendő. |
+| `UPLOAD_DIR` | `./data/uploads` | te (a Windows-indító saját értéket állít be) | Ide kerülnek a feltöltött dokumentumok. A relatív útvonal a munkakönyvtárhoz képest értendő. |
+| `FILAMENT_CATALOG_ALLOW_QUIT` | nincs | a Windows-indító | Csak az `1` érték engedélyezi a `POST /api/quit` végpontot. A Windows-indító állítja be, máshol hagyd beállítatlanul. |
+| `NODE_ENV` | nincs | a Next.js és az indító | A Next.js és az indító állítja be. A `development` bekapcsolja a hiányzó fordítások figyelmeztetéseit. |
+| `FILAMENT_CATALOG_DATA_DIR` | nincs | te (az indító olvassa) | Windows-indító: az adatok mappája (alapérték: `%LOCALAPPDATA%\FilamentCatalog`). |
+| `FILAMENT_CATALOG_PORT` | nincs | te (az indító olvassa) | Windows-indító: rögzített port, 1024 és 65535 között (alapérték: az első szabad port 3210-től felfelé). |
+| `FILAMENT_CATALOG_NO_BROWSER` | nincs | te (az indító olvassa) | Windows-indító: az `1` érték esetén nem nyit böngészőt. |
+| `PORT` | nincs | a Windows-indító (forrásból te is megadhatod) | Az indító állítja be az általa indított Next.js szervernek. |
+| `HOSTNAME` | nincs | a Windows-indító | Az indító állítja be az általa indított Next.js szervernek (a loopback cím). |
+| `NEXT_TELEMETRY_DISABLED` | nincs | a Windows-indító | Az indító állítja `1`-re. |
+
+A fejlesztői és tesztelő eszközök változói (`E2E_*`, `CI` és hasonlók) nem a futó app beállításai, ezért nincsenek a táblázatban (a `src/config/env.ts` is ezt írja).
+
 Forrásból futtatva másold le a mintafájlt, és a másolatban állítsd be, amit át akarsz írni:
 
 ```bash
@@ -138,3 +153,34 @@ Az `.env.local` minden sora ki van kommentezve (alapérték vagy üres érték):
 A változók listájának egyetlen forrása a `src/config/env.ts` (név, alapérték, leírás); az `.env.example` ennek tükre, és a `tests/config-env.test.ts` teszt tartja szinkronban a kettőt (a teszt azt is ellenőrzi, hogy a forráskód nem használ a listán kívüli változót, az indító pedig a listán kívüli `FILAMENT_CATALOG_*` nevet). Új változót mindkét helyen fel kell venni.
 
 A Windows-csomag indítója nem olvas `.env` fájlt, és a csomagba ilyen nem is kerül. A saját változóit maga állítja be (`NODE_ENV`, `HOSTNAME`, `PORT`, `DATABASE_URL`, `UPLOAD_DIR`, `NEXT_TELEMETRY_DISABLED`), ezeket kívülről nem lehet felülírni; háttérben futva a `FILAMENT_CATALOG_ALLOW_QUIT` értékét is beállítja. Az adatmappát a `FILAMENT_CATALOG_DATA_DIR` adja meg. Az app-specifikus változók közül az indító csak hármat olvas a környezetből: `FILAMENT_CATALOG_DATA_DIR` (az adatmappa), `FILAMENT_CATALOG_PORT` (fix port, 1024 és 65535 között) és `FILAMENT_CATALOG_NO_BROWSER` (`1` esetén nem nyit böngészőt). Az operációs rendszer saját változóit (`LOCALAPPDATA`, `SystemRoot`, `ComSpec`) az alapértelmezett adatmappa meghatározásához és a böngésző megnyitásához használja.
+
+## Port és állapotellenőrzés
+
+Forrásból futtatva az `npm start` és az `npm run dev` alapból a **3000-es** porton figyel, a `127.0.0.1` címen. A portot a `PORT` változóval vagy a `-p` kapcsolóval változtathatod: `PORT=3100 npm start` vagy `npm start -- -p 3100`. A címet nem lehet megváltoztatni: a szkript `-H 127.0.0.1` kapcsolója erősebb a `HOSTNAME` változónál. Foglalt portnál nincs tartalék: a szerver ezzel áll meg: `Error: listen EADDRINUSE: address already in use 127.0.0.1:<port>`. Az `npm start` kiírja, hogy `"next start" does not work with "output: standalone" configuration`, de forrásból az app ennek ellenére kiszolgál.
+
+A Windows-csomag a 3210-es portról indul felfelé, ennek leírása a hibaelhárításban van: [Foglalt port](5-troubleshooting.md#foglalt-port).
+
+`GET /api/health` megmutatja, hogy az adatbázis megnyílik-e:
+
+```bash
+curl -i http://127.0.0.1:3000/api/health
+```
+
+- `200`, törzs: `{"status":"ok","db":"ok"}`, és `Cache-Control: no-store` fejléc.
+- `503`, törzs: `{"status":"error","db":"unavailable"}`, ha az adatbázis nem nyitható meg (például a mappa nem írható). Ennél a válasznál nincs `Cache-Control` fejléc. A hiba megszűnése után az app újraindítás nélkül is újra `200`-at ad.
+
+A `GET /api/quit` megmondja, hogy a leállító végpont be van-e kapcsolva (`{"enabled":false}`); a `POST /api/quit` csak a `FILAMENT_CATALOG_ALLOW_QUIT=1` beállítással működik, egyébként `403` a válasz.
+
+## Naplók
+
+Forrásból futtatva az app a terminálba ír, két csatornán: a Next.js saját sorai (az induló szalag, `Ready in ...`) a standard kimenetre mennek, az app saját naplósorai pedig a hibakimenetre (stderr). Az app csak akkor naplóz, ha valami elromlik vagy elutasít valamit; az `npm start` kérésenként nem ír sort. Egy sor egy JSON-objektum, a kulcsok sorrendje `level`, `event`, `ts`, majd a mezők:
+
+```
+{"level":"warn","event":"health.db_unavailable","ts":"2026-12-03T07:25:39.001Z","err":"Error: EACCES: permission denied, mkdir '<útvonal>'"}
+```
+
+Az `npm run dev` ugyanezt olvashatóan írja ki: `[warn] health.db_unavailable err=...`, és a kéréseket is sorolja. A naplósorok a `src/lib/log.ts` fájlon át készülnek; az `event` neve rövid, állandó azonosító (például `health.db_unavailable`, `backup.failed`).
+
+A Windows-csomagban az app kimenete a `launcher.log` fájlba kerül: [A launcher.log](5-troubleshooting.md#a-launcherlog).
+
+A Windows-csomag összeállítását és futtatását a [4-development.md](4-development.md) és a [6-release.md](6-release.md) írja le.

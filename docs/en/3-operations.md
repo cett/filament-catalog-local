@@ -127,6 +127,21 @@ When run from source, delete the project folder: the data is inside it by defaul
 
 The app starts with no environment variable set: each one has a working default, so usually you do not have to set anything. You only need them if, for example, you want the database or the folder of the uploaded documents somewhere else (`DATABASE_URL`, `UPLOAD_DIR`).
 
+| Name | Default | Who sets it | What it does |
+| --- | --- | --- | --- |
+| `DATABASE_URL` | `file:./data/filament-catalog.db` | you (the Windows launcher sets its own value) | The SQLite database: `file:<path>`, a plain path, or `:memory:`. A relative path is relative to the working directory. |
+| `UPLOAD_DIR` | `./data/uploads` | you (the Windows launcher sets its own value) | Where uploaded documents are stored. A relative path is relative to the working directory. |
+| `FILAMENT_CATALOG_ALLOW_QUIT` | none | the Windows launcher | Only the value `1` enables `POST /api/quit`. The Windows launcher sets it; leave it unset everywhere else. |
+| `NODE_ENV` | none | Next.js and the launcher | Set by Next.js and the launcher. `development` turns on the missing-translation warnings. |
+| `FILAMENT_CATALOG_DATA_DIR` | none | you (the launcher reads it) | Windows launcher: the folder of the data (default: `%LOCALAPPDATA%\FilamentCatalog`). |
+| `FILAMENT_CATALOG_PORT` | none | you (the launcher reads it) | Windows launcher: a fixed port, 1024 to 65535 (default: the first free port from 3210 up). |
+| `FILAMENT_CATALOG_NO_BROWSER` | none | you (the launcher reads it) | Windows launcher: `1` does not open a browser. |
+| `PORT` | none | the Windows launcher (from source you can give it too) | Set by the launcher for the Next.js server it starts. |
+| `HOSTNAME` | none | the Windows launcher | Set by the launcher for the Next.js server it starts (the loopback address). |
+| `NEXT_TELEMETRY_DISABLED` | none | the Windows launcher | Set by the launcher to `1`. |
+
+The variables of the build and test tooling (`E2E_*`, `CI` and the like) are not settings of the running app, so they are not in the table (`src/config/env.ts` says so too).
+
 When running from source, copy the example file and change what you want in the copy:
 
 ```bash
@@ -138,3 +153,34 @@ Every line of `.env.local` is commented out (a default or an empty value): remov
 The single source of the list of variables is `src/config/env.ts` (name, default, description); `.env.example` mirrors it, and the test `tests/config-env.test.ts` keeps the two in step (it also checks that the source code uses no variable, and the launcher no `FILAMENT_CATALOG_*` name, that is not on the list). A new variable has to be added in both places.
 
 The Windows package launcher does not read `.env` files, and the package contains none. It sets its own variables itself (`NODE_ENV`, `HOSTNAME`, `PORT`, `DATABASE_URL`, `UPLOAD_DIR`, `NEXT_TELEMETRY_DISABLED`), and these cannot be overridden from outside; it also sets `FILAMENT_CATALOG_ALLOW_QUIT` when it runs in the background. The data folder is given by `FILAMENT_CATALOG_DATA_DIR`. Of the app-specific variables the launcher reads only three from the environment: `FILAMENT_CATALOG_DATA_DIR` (the data folder), `FILAMENT_CATALOG_PORT` (a fixed port, 1024 to 65535) and `FILAMENT_CATALOG_NO_BROWSER` (`1` does not open a browser). The variables of the operating system itself (`LOCALAPPDATA`, `SystemRoot`, `ComSpec`) it uses to find the default data folder and to open the browser.
+
+## Port and health check
+
+When run from source, `npm start` and `npm run dev` listen on port **3000** by default, on the `127.0.0.1` address. You can change the port with the `PORT` variable or the `-p` option: `PORT=3100 npm start` or `npm start -- -p 3100`. The address cannot be changed: the `-H 127.0.0.1` option in the script is stronger than the `HOSTNAME` variable. A busy port has no fallback: the server stops with `Error: listen EADDRINUSE: address already in use 127.0.0.1:<port>`. `npm start` prints that `"next start" does not work with "output: standalone" configuration`, but run from source the app serves nevertheless.
+
+The Windows package starts from port 3210 and goes upward; this is described in the troubleshooting chapter: [A busy port](5-troubleshooting.md#a-busy-port).
+
+`GET /api/health` shows whether the database can be opened:
+
+```bash
+curl -i http://127.0.0.1:3000/api/health
+```
+
+- `200`, body `{"status":"ok","db":"ok"}`, and a `Cache-Control: no-store` header.
+- `503`, body `{"status":"error","db":"unavailable"}`, when the database cannot be opened (for example, the folder is not writable). This response has no `Cache-Control` header. Once the cause is gone, the app answers `200` again without a restart.
+
+`GET /api/quit` tells whether the quit endpoint is switched on (`{"enabled":false}`); `POST /api/quit` works only with `FILAMENT_CATALOG_ALLOW_QUIT=1`, otherwise the answer is `403`.
+
+## Logs
+
+When run from source, the app writes to the terminal on two channels: the Next.js lines of its own (the start banner, `Ready in ...`) go to standard output, and the app's own log lines go to the error output (stderr). The app logs only when something goes wrong or is refused; `npm start` writes no line per request. A line is one JSON object, the keys in the order `level`, `event`, `ts`, then the fields:
+
+```
+{"level":"warn","event":"health.db_unavailable","ts":"2026-12-03T07:25:39.001Z","err":"Error: EACCES: permission denied, mkdir '<path>'"}
+```
+
+`npm run dev` prints the same readably, `[warn] health.db_unavailable err=...`, and it lists the requests too. The log lines are produced by `src/lib/log.ts`; the `event` is a short, stable identifier (for example `health.db_unavailable`, `backup.failed`).
+
+In the Windows package the output of the app goes to the `launcher.log` file: [The launcher.log](5-troubleshooting.md#the-launcherlog).
+
+Building and running the Windows package is described in [4-development.md](4-development.md) and [6-release.md](6-release.md).
