@@ -1,6 +1,6 @@
 # Reference slice: Equipment
 
-The equipment page (the user's printer and dryer) is the reference slice of this code base: one small feature that uses every template and helper the refactor produced. When you add a feature, copy this shape instead of inventing a new one. Every path below exists in the tree; `docs/` is checked by `npm run format:check` and the paths by the script named at the end.
+The equipment page (the user's printer and dryer) is the reference slice of this code base: one small feature that uses every template and helper the refactor produced. When you add a feature, copy this shape instead of inventing a new one. Every path below exists in the tree.
 
 ## Why this feature
 
