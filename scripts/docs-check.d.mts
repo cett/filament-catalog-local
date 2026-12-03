@@ -15,6 +15,10 @@ export interface DocsRepo {
   exists(file: string): boolean;
   envNames: string[];
   scripts: string[];
+  /** The dictionary keys (`nav.<name>`) of the menu items, read from the text of src/components/nav.tsx. */
+  navKeys: string[];
+  /** The parsed dictionary of each language (`hu`, `en`): key to text. */
+  dictionaries: Record<string, Record<string, string>>;
 }
 export interface DocsProblem {
   file: string;
@@ -27,6 +31,7 @@ export interface DocsResult {
 export declare function headings(text: string): { level: number; text: string }[];
 export declare function slugs(text: string): string[];
 export declare function extractEnvNames(envSource: string): string[];
+export declare function extractNavKeys(navSource: string): string[];
 export declare function namesScript(text: string, name: string): boolean;
 export declare function lineCount(text: string): number;
 export declare function checkDocs(repo: DocsRepo, pending?: PendingScript[]): DocsResult;

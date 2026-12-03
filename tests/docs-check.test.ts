@@ -10,6 +10,7 @@ import {
   README_MAX_LINES,
   checkDocs,
   extractEnvNames,
+  extractNavKeys,
   fsRepo,
   headings,
   lineCount,
@@ -22,7 +23,8 @@ import {
 
 // The documentation check (scripts/docs-check.mjs, `npm run docs:check`, a step of the checks job of the CI): the chapter files and
 // their heading structure (C1), the environment table (C2), the npm scripts in the development chapter (C3, C4), the relative links
-// and anchors (C5) and the length of the README (C6). The cells run on an in-memory repository; one cell runs on the real one.
+// and anchors (C5), the length of the README (C6), the menu table of the features chapter (C7) and the image placeholder comments
+// (C8). The cells run on an in-memory repository; some cells run on the real one.
 const ROOT = path.resolve(import.meta.dirname, "..");
 
 type Files = Record<string, string>;
@@ -38,12 +40,22 @@ function repoOf(files: Files, extra: Partial<DocsRepo> = {}): DocsRepo {
     exists: (f) => Object.hasOwn(files, f) || keys.some((k) => k.startsWith(f + "/")),
     envNames: ["DATABASE_URL", "PORT"],
     scripts: ["dev", "test", "start", "lint"],
+    navKeys: ["nav.alpha", "nav.beta"],
+    dictionaries: {
+      hu: { "nav.alpha": "Alfa", "nav.beta": "Béta" },
+      en: { "nav.alpha": "Alpha", "nav.beta": "Beta" },
+    },
     ...extra,
   };
 }
 
 const ENV_TABLE = "| Name | Default |\n| --- | --- |\n| `DATABASE_URL` | x |\n| `PORT` | y |\n";
 const DEV_TEXT = "# Dev\n\n```bash\nnpm test\nnpm start\n```\n\nUse `npm run dev` and `npm run lint`.\n";
+
+const LABELS = { hu: ["Alfa", "Béta"], en: ["Alpha", "Beta"] };
+const FEATURES_HEAD = "# Title\n\n## Section\n\n### Part\n\n";
+/** A table with a header row, the separator row and one row per first cell. */
+const menuTable = (cells: string[]) => "| Menu item | What |\n| --- | --- |\n" + cells.map((c) => `| ${c} | text |\n`).join("");
 
 /** A repository that passes every check. */
 function good(): Files {
@@ -53,6 +65,7 @@ function good(): Files {
       let body = "# Title\n\n## Section\n\n### Part\n";
       if (chapter === "3-operations.md") body += "\n" + ENV_TABLE;
       if (chapter === "4-development.md") body = DEV_TEXT;
+      if (chapter === "2-features.md") body = FEATURES_HEAD + menuTable(LABELS[lang as "hu" | "en"]);
       files[`docs/${lang}/${chapter}`] = body;
     }
   }
@@ -196,7 +209,7 @@ describe("C1: chapters and heading structure", () => {
 
   it("names the first differing heading and both headings", () => {
     const f = good();
-    f["docs/en/2-features.md"] = "# Title\n\n### Section\n\n### Part\n";
+    f["docs/en/2-features.md"] = "# Title\n\n### Section\n\n### Part\n" + "\n" + menuTable(LABELS.en);
     expect(only(f)).toBe(
       'docs/hu/2-features.md: heading structure differs from docs/en/2-features.md at heading 2: hu has "## Section", en has "### Section"',
     );
@@ -204,7 +217,7 @@ describe("C1: chapters and heading structure", () => {
 
   it("names a heading that one side lacks", () => {
     const f = good();
-    f["docs/en/2-features.md"] = "# Title\n\n## Section\n";
+    f["docs/en/2-features.md"] = "# Title\n\n## Section\n" + "\n" + menuTable(LABELS.en);
     expect(only(f)).toBe(
       'docs/hu/2-features.md: heading structure differs from docs/en/2-features.md at heading 3: hu has "### Part", en has "(no heading)"',
     );
@@ -212,19 +225,20 @@ describe("C1: chapters and heading structure", () => {
 
   it("reports one problem per file pair, not one per heading", () => {
     const f = good();
-    f["docs/en/2-features.md"] = "## a\n## b\n## c\n";
+    f["docs/en/2-features.md"] = "## a\n## b\n## c\n" + "\n" + menuTable(LABELS.en);
     expect(texts(f)).toHaveLength(1);
   });
 
   it("does not compare the heading text, only the level", () => {
     const f = good();
-    f["docs/en/2-features.md"] = "# Totally\n\n## Different\n\n### Words\n";
+    f["docs/en/2-features.md"] = "# Totally\n\n## Different\n\n### Words\n" + "\n" + menuTable(LABELS.en);
     expect(texts(f)).toEqual([]);
   });
 
   it("does not count a # line inside a ``` or ~~~ fence as a heading", () => {
     const f = good();
-    f["docs/hu/2-features.md"] = "# Title\n\n```bash\n# a comment\n```\n\n~~~\n# another\n~~~\n\n## Section\n\n### Part\n";
+    f["docs/hu/2-features.md"] =
+      "# Title\n\n```bash\n# a comment\n```\n\n~~~\n# another\n~~~\n\n## Section\n\n### Part\n" + "\n" + menuTable(LABELS.hu);
     expect(texts(f)).toEqual([]);
   });
 });
@@ -509,6 +523,293 @@ describe("C6: the README length", () => {
   });
 });
 
+describe("extractNavKeys", () => {
+  it("reads every labelKey of the form nav.<name>, once each, in the order of the file", () => {
+    const src = `const ITEMS = [\n  { href: "/", labelKey: "nav.a" },\n  { href: "/b", labelKey: "nav.b.c" },\n  { href: "/a", labelKey: "nav.a" },\n];\n`;
+    expect(extractNavKeys(src)).toEqual(["nav.a", "nav.b.c"]);
+  });
+
+  it("does not read a labelKey of another dictionary group, or another property", () => {
+    expect(extractNavKeys(`{ labelKey: "equipment.x" }, { label: "nav.y" }, t("nav.z")`)).toEqual([]);
+  });
+
+  it("leaves out a commented-out item: a block comment and a whole-line comment", () => {
+    const src = `[\n  { labelKey: "nav.a" },\n  // { labelKey: "nav.old" },\n  /* { labelKey: "nav.gone" },\n  { labelKey: "nav.gone2" } */\n  { labelKey: "nav.b" },\n]`;
+    expect(extractNavKeys(src)).toEqual(["nav.a", "nav.b"]);
+  });
+
+  it("gives no key for a form it does not read (single quotes, a space before the colon, an empty text)", () => {
+    expect(extractNavKeys(`{ labelKey: 'nav.a' }, { labelKey : "nav.b" }`)).toEqual([]);
+    expect(extractNavKeys("")).toEqual([]);
+  });
+
+  it("reads the seven items of the real menu, in this order (a new menu item changes this cell and C7 together: intended)", () => {
+    const real = fs.readFileSync(path.join(ROOT, "src/components/nav.tsx"), "utf8");
+    expect(extractNavKeys(real)).toEqual([
+      "nav.dashboard",
+      "nav.catalog",
+      "nav.purchases",
+      "nav.compare",
+      "nav.tuttirial",
+      "nav.equipment",
+      "nav.data",
+    ]);
+  });
+});
+
+describe("C7: the menu table of the features chapter", () => {
+  const HU = "docs/hu/2-features.md";
+  const EN = "docs/en/2-features.md";
+  const withTable = (f: Files, file: string, cells: string[]) => {
+    f[file] = FEATURES_HEAD + menuTable(cells);
+    return f;
+  };
+
+  it("passes when each language lists exactly its own labels, in any order", () => {
+    const f = withTable(good(), HU, ["Béta", "Alfa"]);
+    expect(texts(f)).toEqual([]);
+  });
+
+  it("fails for a menu item without a row, in the language that lacks it only, and names the key", () => {
+    const f = withTable(good(), HU, ["Alfa"]);
+    expect(only(f)).toBe(`${HU}: the menu table has no row for "Béta" (nav.beta in src/components/nav.tsx)`);
+  });
+
+  it("fails for an English row with a wrong label: the row (with its line) and the missing label", () => {
+    const f = withTable(good(), EN, ["Alpha", "Betta"]);
+    expect(texts(f)).toEqual([
+      `${EN}: line 10: the menu table has a row "Betta", which is not a menu item (the en labels: Alpha, Beta)`,
+      `${EN}: the menu table has no row for "Beta" (nav.beta in src/components/nav.tsx)`,
+    ]);
+  });
+
+  it("fails for a row that is not a menu item (an extra row), with its line number", () => {
+    const f = withTable(good(), HU, ["Alfa", "Béta", "Gamma"]);
+    expect(only(f)).toBe(`${HU}: line 11: the menu table has a row "Gamma", which is not a menu item (the hu labels: Alfa, Béta)`);
+  });
+
+  it("fails for a row that is only the beginning of a label: every real row plus one prefix row", () => {
+    const f = withTable(good(), EN, ["Alpha", "Beta", "Alp"]);
+    expect(only(f)).toBe(`${EN}: line 11: the menu table has a row "Alp", which is not a menu item (the en labels: Alpha, Beta)`);
+    const g = withTable(good(), HU, ["Alfa", "Béta", "Bé"]);
+    expect(only(g)).toBe(`${HU}: line 11: the menu table has a row "Bé", which is not a menu item (the hu labels: Alfa, Béta)`);
+  });
+
+  it("fails on the real repository for a row that is the beginning of a real label (Cat / Kat), with all the real rows present", () => {
+    const real = fsRepo(ROOT);
+    for (const lang of ["hu", "en"]) {
+      const file = `docs/${lang}/2-features.md`;
+      const catalog = real.dictionaries[lang]["nav.catalog"];
+      const prefix = catalog.slice(0, 3);
+      const text = real.read(file) ?? "";
+      expect(text).toContain(`\n| ${catalog} |`);
+      const repo = {
+        ...real,
+        read: (f: string) => (f === file ? text.replace(`\n| ${catalog} |`, `\n| ${prefix} | x |\n| ${catalog} |`) : real.read(f)),
+      };
+      const errors = checkDocs(repo, NO_PENDING).errors;
+      expect(errors, lang).toHaveLength(1);
+      expect(errors[0].file).toBe(file);
+      expect(errors[0].message).toContain(`has a row "${prefix}", which is not a menu item`);
+    }
+  });
+
+  it("fails for a label of the other language: the English table with the Hungarian labels", () => {
+    const f = withTable(good(), EN, ["Alfa", "Béta"]);
+    const t = texts(f);
+    expect(t).toHaveLength(4);
+    expect(t[0]).toContain('has a row "Alfa"');
+    expect(t[2]).toBe(`${EN}: the menu table has no row for "Alpha" (nav.alpha in src/components/nav.tsx)`);
+  });
+
+  it("fails in both languages for a new menu item of nav.tsx that the guide does not describe", () => {
+    const extra = {
+      navKeys: ["nav.alpha", "nav.beta", "nav.gamma"],
+      dictionaries: {
+        hu: { "nav.alpha": "Alfa", "nav.beta": "Béta", "nav.gamma": "Gamma" },
+        en: { "nav.alpha": "Alpha", "nav.beta": "Beta", "nav.gamma": "Gamma" },
+      },
+    };
+    expect(texts(good(), extra)).toEqual([
+      `${HU}: the menu table has no row for "Gamma" (nav.gamma in src/components/nav.tsx)`,
+      `${EN}: the menu table has no row for "Gamma" (nav.gamma in src/components/nav.tsx)`,
+    ]);
+  });
+
+  it("fails for a menu item that has no text in the dictionary, in the file of that language (its table row has no label to match)", () => {
+    const extra = { dictionaries: { hu: { "nav.alpha": "Alfa", "nav.beta": "Béta" }, en: { "nav.alpha": "Alpha" } } };
+    expect(texts(good(), extra)).toEqual([
+      "src/i18n/en.json: nav.beta, a menu item of src/components/nav.tsx, has no text in the dictionary",
+      `${EN}: line 10: the menu table has a row "Beta", which is not a menu item (the en labels: Alpha)`,
+    ]);
+    // an empty text and a text that is not a string count as no text
+    const e2 = {
+      dictionaries: { hu: { "nav.alpha": "Alfa", "nav.beta": "  " }, en: { "nav.alpha": "Alpha", "nav.beta": 7 as unknown as string } },
+    };
+    expect(texts(good(), e2).filter((t) => t.startsWith("src/i18n/"))).toHaveLength(2);
+  });
+
+  it("fails with one problem when nav.tsx gives no menu item at all (the form of the menu changed), and checks nothing else of the menu", () => {
+    const f = withTable(good(), HU, ["Gamma"]);
+    expect(only(f, { navKeys: [] })).toBe(
+      'src/components/nav.tsx: no labelKey of the form "nav.<name>" found (did the form of the menu change?)',
+    );
+  });
+
+  it("fails for a table with no data row: every label is missing", () => {
+    const f = withTable(good(), HU, []);
+    expect(texts(f)).toEqual([
+      `${HU}: the menu table has no row for "Alfa" (nav.alpha in src/components/nav.tsx)`,
+      `${HU}: the menu table has no row for "Béta" (nav.beta in src/components/nav.tsx)`,
+    ]);
+  });
+
+  it("fails for a chapter with no table, in that language only", () => {
+    const f = good();
+    f[EN] = FEATURES_HEAD + "No table here.\n";
+    expect(only(f)).toBe(`${EN}: no menu table found (the first table of the chapter, whose first cells are the menu labels)`);
+  });
+
+  it("fails for a row listed twice, at the second line, and still counts the label as present", () => {
+    const f = withTable(good(), EN, ["Alpha", "Beta", "Alpha"]);
+    expect(only(f)).toBe(`${EN}: line 11: the menu table has the row "Alpha" twice`);
+  });
+
+  it("wants the plain label: backticks, bold, a link or another case are a different text", () => {
+    for (const cell of ["`Alpha`", "**Alpha**", "[Alpha](1-install.md)", "alpha", "Alpha."]) {
+      const t = texts(withTable(good(), EN, [cell, "Beta"]));
+      expect(t, cell).toHaveLength(2);
+      expect(t[0], cell).toContain("is not a menu item");
+      expect(t[1], cell).toBe(`${EN}: the menu table has no row for "Alpha" (nav.alpha in src/components/nav.tsx)`);
+    }
+  });
+
+  it("trims the spaces around the first cell, and reads a row with no closing pipe and a cell with an escaped pipe after the first", () => {
+    const f = good();
+    f[EN] = FEATURES_HEAD + "| Menu item | What |\n| --- | --- |\n|   Alpha   | a \\| b |\n| Beta | x\n";
+    expect(texts(f)).toEqual([]);
+  });
+
+  it("reads a separator row with colons, an indented table and CRLF line ends", () => {
+    const f = good();
+    f[EN] = FEATURES_HEAD.replace(/\n/g, "\r\n") + "   | A | B |\r\n   |:---|---:|\r\n   | Alpha | x |\r\n   | Beta | y |\r\n";
+    expect(texts(f)).toEqual([]);
+  });
+
+  it("reads only the first table: a second table with other first cells is not looked at", () => {
+    const f = good();
+    f[HU] += "\n| Other | x |\n| --- | --- |\n| Gamma | y |\n";
+    expect(texts(f)).toEqual([]);
+  });
+
+  it("does not read a table inside a code fence, and reads the one after it", () => {
+    const f = good();
+    f[EN] = FEATURES_HEAD + "```\n| X | Y |\n| --- | --- |\n| Gamma | 1 |\n```\n\n" + menuTable(["Alpha", "Beta"]);
+    expect(texts(f)).toEqual([]);
+  });
+
+  it("takes a table in front of the menu table for the menu table (the rule: the first table)", () => {
+    const f = good();
+    f[EN] = FEATURES_HEAD + "| X | Y |\n| --- | --- |\n| Gamma | 1 |\n\n" + menuTable(["Alpha", "Beta"]);
+    expect(texts(f).some((t) => t.includes('has a row "Gamma"'))).toBe(true);
+  });
+
+  it("does not take a line with pipes but no separator row for a table", () => {
+    const f = good();
+    f[EN] = FEATURES_HEAD + "| not | a table |\ntext\n\n" + menuTable(["Alpha", "Beta"]);
+    expect(texts(f)).toEqual([]);
+  });
+
+  it("stays quiet about a missing chapter file: C1 reports it", () => {
+    const f = good();
+    delete f[EN];
+    expect(only(f)).toBe("docs/en/2-features.md: chapter file is missing");
+  });
+});
+
+describe("C8: image placeholder comments", () => {
+  const placeholder = (kind: string) => `<!-- ${kind}: the Equipment page filled in -->`;
+  const withLine = (file: string, line: string) => {
+    const f = good();
+    f[file] = (f[file] ?? "") + `\nText.\n\n${line}\n`;
+    return f;
+  };
+
+  it("fails for an English and a Hungarian placeholder, with the file and the line", () => {
+    const en = withLine("docs/en/2-features.md", placeholder("image"));
+    const hu = withLine("docs/hu/2-features.md", placeholder("kép"));
+    const lineOf = (f: Files, file: string) => f[file].split("\n").findIndex((l) => l.startsWith("<!--")) + 1;
+    expect(only(en)).toBe(
+      `docs/en/2-features.md: line ${lineOf(en, "docs/en/2-features.md")}: an image placeholder comment ("<!-- image: ... -->"), remove it or add the image`,
+    );
+    expect(only(hu)).toBe(
+      `docs/hu/2-features.md: line ${lineOf(hu, "docs/hu/2-features.md")}: an image placeholder comment ("<!-- kép: ... -->"), remove it or add the image`,
+    );
+  });
+
+  it("reads the comment with no space, with more spaces and in another case", () => {
+    for (const line of [
+      "<!--image:x-->",
+      "<!--   image   : x -->",
+      "<!-- Image: x -->",
+      "<!-- KÉP: x -->",
+      "text <!-- image: x --> text",
+    ]) {
+      expect(texts(withLine("docs/en/3-operations.md", line)), line).toHaveLength(1);
+    }
+  });
+
+  it("checks the README, CONTRIBUTING.md, the files at the root of docs/ and nested folders, and names each", () => {
+    for (const file of ["README.md", "CONTRIBUTING.md", "docs/reference-slice.md", "docs/hu/notes/extra.md"]) {
+      const f = good();
+      f[file] = (f[file] ?? "# Extra\n") + `\n${placeholder("image")}\n`;
+      const t = texts(f);
+      expect(t, file).toHaveLength(1);
+      expect(t[0].startsWith(file + ": line "), file).toBe(true);
+    }
+  });
+
+  it("reports every placeholder, one problem per line, in the order of the lines", () => {
+    const f = good();
+    f["README.md"] = "# App\n\n<!-- image: a -->\n\ntext\n<!-- kép: b -->\n";
+    const t = texts(f);
+    expect(t).toHaveLength(2);
+    expect(t[0]).toContain("README.md: line 3:");
+    expect(t[1]).toContain("README.md: line 6:");
+  });
+
+  it("does not count a placeholder inside a ``` or ~~~ fence, or inside a code span", () => {
+    expect(texts(withLine("docs/en/2-features.md", "```\n" + placeholder("image") + "\n```"))).toEqual([]);
+    expect(texts(withLine("docs/en/2-features.md", "~~~md\n" + placeholder("kép") + "\n~~~"))).toEqual([]);
+    expect(texts(withLine("docs/en/2-features.md", "Write `" + placeholder("image") + "` in the file."))).toEqual([]);
+  });
+
+  it("keeps the line numbers right after a fence", () => {
+    const f = good();
+    f["README.md"] = "# App\n\n```\ncode\n```\n\n<!-- image: x -->\n";
+    expect(only(f)).toContain("README.md: line 7:");
+  });
+
+  it("does not count another comment, a comment without the colon, or the word outside a comment", () => {
+    for (const line of [
+      "<!-- TODO: write this -->",
+      "<!-- image -->",
+      "<!-- images: x -->",
+      "<!-- the image: x -->",
+      "image: the form",
+      "kép: az űrlap",
+    ]) {
+      expect(texts(withLine("docs/en/3-operations.md", line)), line).toEqual([]);
+    }
+  });
+
+  it("is quiet when README.md and CONTRIBUTING.md do not exist", () => {
+    const f = good();
+    delete f["CONTRIBUTING.md"];
+    expect(texts(f)).toEqual([]);
+  });
+});
+
 describe("the real repository", () => {
   it("has no problem and says so only with the pending scripts line", () => {
     const r = checkDocs(fsRepo(ROOT));
@@ -523,6 +824,28 @@ describe("the real repository", () => {
     for (const p of PENDING_D3) {
       expect(scripts).toContain(p.name);
       expect(p.reason).not.toBe("");
+    }
+  });
+
+  it("reads the seven menu items of nav.tsx and the two dictionaries as they are on the disk", () => {
+    const repo = fsRepo(ROOT);
+    expect(repo.navKeys).toEqual(extractNavKeys(fs.readFileSync(path.join(ROOT, "src/components/nav.tsx"), "utf8")));
+    expect(repo.navKeys).toHaveLength(7);
+    for (const lang of ["hu", "en"]) {
+      expect(repo.dictionaries[lang]).toEqual(JSON.parse(fs.readFileSync(path.join(ROOT, `src/i18n/${lang}.json`), "utf8")));
+      for (const key of repo.navKeys) expect(typeof repo.dictionaries[lang][key]).toBe("string");
+    }
+  });
+
+  it("has a menu table in each language with exactly the labels of the real menu, and no image placeholder", () => {
+    const repo = fsRepo(ROOT);
+    for (const lang of ["hu", "en"]) {
+      const text = repo.read(`docs/${lang}/2-features.md`) ?? "";
+      for (const key of repo.navKeys) {
+        const label = repo.dictionaries[lang][key];
+        expect(text, `${lang} ${key}`).toMatch(new RegExp(`^\\| ${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\|`, "m"));
+      }
+      expect(text).not.toMatch(/<!--\s*(kép|image)\s*:/iu);
     }
   });
 
@@ -582,6 +905,32 @@ describe("the disk reader and the command", () => {
     expect(() => fsRepo(empty)).toThrow("not valid JSON");
     fs.writeFileSync(path.join(empty, "package.json"), "{}");
     expect(() => fsRepo(empty)).toThrow("no src/config/env.ts");
+  });
+
+  it("fsRepo throws a clear message for the menu file and each dictionary that is missing or unusable", () => {
+    const empty = fs.mkdtempSync(path.join(os.tmpdir(), "docs-check-menu-"));
+    dirs.push(empty);
+    const put = (rel: string, text: string) => {
+      fs.mkdirSync(path.dirname(path.join(empty, rel)), { recursive: true });
+      fs.writeFileSync(path.join(empty, rel), text);
+    };
+    put("package.json", "{}");
+    put("src/config/env.ts", "export const ENV_VARS = [\n];\n");
+    expect(() => fsRepo(empty)).toThrow("no src/components/nav.tsx");
+    put("src/components/nav.tsx", '{ labelKey: "nav.a" }');
+    expect(() => fsRepo(empty)).toThrow("no src/i18n/hu.json");
+    put("src/i18n/hu.json", "{ not json");
+    expect(() => fsRepo(empty)).toThrow("src/i18n/hu.json is not valid JSON");
+    put("src/i18n/hu.json", "[]");
+    expect(() => fsRepo(empty)).toThrow("src/i18n/hu.json must be a JSON object");
+    put("src/i18n/hu.json", "null");
+    expect(() => fsRepo(empty)).toThrow("src/i18n/hu.json must be a JSON object");
+    put("src/i18n/hu.json", '{ "nav.a": "A" }');
+    expect(() => fsRepo(empty)).toThrow("no src/i18n/en.json");
+    put("src/i18n/en.json", '{ "nav.a": "A" }');
+    const repo = fsRepo(empty);
+    expect(repo.navKeys).toEqual(["nav.a"]);
+    expect(repo.dictionaries).toEqual({ hu: { "nav.a": "A" }, en: { "nav.a": "A" } });
   });
 
   describe("main", () => {
@@ -688,6 +1037,52 @@ describe("the disk reader and the command", () => {
     expect(r.code).toBe(1);
     expect(r.err).toContain("docs/en/6-release.md: chapter file is missing");
     expect(r.err).toContain("problem(s)");
+  });
+
+  it("the command exits 1 on a scratch copy where a menu row is gone from the Hungarian table, and names the label and the key", () => {
+    const dir = scratch();
+    const file = path.join(dir, "docs/hu/2-features.md");
+    const text = fs.readFileSync(file, "utf8");
+    expect(text).toContain("\n| Felszerelés |");
+    fs.writeFileSync(file, text.replace(/^\| Felszerelés \|.*\n/m, ""));
+    const r = run([dir]);
+    expect(r.code).toBe(1);
+    expect(r.err).toContain('docs/hu/2-features.md: the menu table has no row for "Felszerelés" (nav.equipment in src/components/nav.tsx)');
+    expect(r.err).toContain("docs check: 1 problem(s)");
+  });
+
+  it("the command exits 1 on a scratch copy where nav.tsx has a new menu item that no document describes", () => {
+    const dir = scratch();
+    const nav = path.join(dir, "src/components/nav.tsx");
+    const text = fs.readFileSync(nav, "utf8");
+    expect(text).toContain('labelKey: "nav.data"');
+    fs.writeFileSync(nav, text.replace('labelKey: "nav.data"', 'labelKey: "nav.data" },\n  { href: "/x", labelKey: "nav.zzz"'));
+    const r = run([dir]);
+    expect(r.code).toBe(1);
+    expect(r.err).toContain("src/i18n/hu.json: nav.zzz, a menu item of src/components/nav.tsx, has no text in the dictionary");
+    expect(r.err).toContain("src/i18n/en.json: nav.zzz, a menu item of src/components/nav.tsx, has no text in the dictionary");
+  });
+
+  it("the command exits 1 on a scratch copy where nav.tsx is no longer read (no labelKey of the expected form)", () => {
+    const dir = scratch();
+    const nav = path.join(dir, "src/components/nav.tsx");
+    fs.writeFileSync(nav, fs.readFileSync(nav, "utf8").replaceAll("labelKey:", "labelkey:"));
+    const r = run([dir]);
+    expect(r.code).toBe(1);
+    expect(r.err).toContain('src/components/nav.tsx: no labelKey of the form "nav.<name>" found (did the form of the menu change?)');
+  });
+
+  it("the command exits 1 on a scratch copy with an image placeholder put back, with the line, and 0 for the same text in a code fence", () => {
+    const dir = scratch();
+    const features = path.join(dir, "docs/en/2-features.md");
+    const base = fs.readFileSync(features, "utf8");
+    fs.writeFileSync(features, base + "\n<!-- image: the Equipment page filled in -->\n");
+    const line = base.split("\n").length + 1;
+    const bad = run([dir]);
+    expect(bad.code).toBe(1);
+    expect(bad.err).toContain(`docs/en/2-features.md: line ${line}: an image placeholder comment ("<!-- image: ... -->")`);
+    fs.writeFileSync(features, base + "\n```\n<!-- image: the Equipment page filled in -->\n```\n");
+    expect(run([dir]).code).toBe(0);
   });
 
   it("the command exits 0 on an untouched scratch copy (the copy itself is sound)", () => {
