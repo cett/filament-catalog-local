@@ -1,4 +1,4 @@
-import { asc } from "drizzle-orm";
+import { and, asc, eq, isNull, type AnyColumn } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/db/client";
 import { DEFAULT_LOCALE, tFor, type TFn } from "@/i18n/core";
@@ -212,7 +212,8 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
 
   db.transaction((tx) => {
     const stored = storedT(tx);
-    const profileMap = new Map<number, number>();
+    const profileMap = new Map<number, number>(); // most létrehozott profilok: ref → új id
+    const existingMap = new Map<number, number>(); // már meglévő (egyező) profilok: ref → meglévő id
     for (const p of data.profiles) {
       const values: ProfileValues = {};
       for (const [k, v] of Object.entries(p.fields)) {
@@ -227,6 +228,8 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
       const v = check.data as ProfileValues;
       const d = matchProfile({ brand: String(v.brand ?? v.manufacturer), manufacturer: String(v.manufacturer), product_name: String(v.productName), sku: v.sku as string | null, material: v.materialNameRaw as string | null, color: v.colorName as string | null, diameter_mm: v.diameterMm as number | null, net_weight_g: v.netWeightG as number | null }, tx);
       if (d.kind === "match") {
+        // A profil már megvan: nem hozzuk létre újra, de a rendelések és tekercsek a meglévőhöz kötődnek.
+        existingMap.set(p.ref, d.profileId);
         report.skipped++;
         continue;
       }
@@ -255,10 +258,26 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
       report.created++;
     }
 
+    // Rendelések: egy rendelés vagy egészben kerül be (minden tételével), vagy egyáltalán nem. Korábban a meglévő profilhoz
+    // tartozó tétel kimaradt, a rendelés viszont a teljes összeggel bekerült (vegyes rendelésnél adatvesztés).
+    // Ugyanaz a rendelés (eladó, rendelésszám, dátum, pénznem, végösszeg) nem kerül be kétszer: így a saját export
+    // visszatöltése továbbra sem duplikál.
+    const resolveProfile = (ref: number) => profileMap.get(ref) ?? existingMap.get(ref);
+    const sameValue = (col: AnyColumn, v: string | number | null) => (v === null ? isNull(col) : eq(col, v));
     const itemMap = new Map<number, number>();
     for (const pu of data.purchases) {
-      const its = pu.items.filter((i) => profileMap.has(i.profile_ref));
-      if (!its.length) continue;
+      if (!pu.items.length) continue;
+      if (pu.items.some((i) => resolveProfile(i.profile_ref) === undefined)) {
+        report.errors.push(t("import.error.purchaseSkipped", { ref: pu.ref }));
+        continue;
+      }
+      const P = schema.purchases;
+      const dup = tx.select({ id: P.id }).from(P).where(and(
+        sameValue(P.seller, pu.seller ?? null), sameValue(P.orderReference, pu.order_reference ?? null), sameValue(P.purchasedAt, pu.purchased_at ?? null),
+        eq(P.currency, pu.currency), sameValue(P.orderTotal, pu.order_total ?? null),
+      )).get();
+      if (dup) continue;
+      const its = pu.items;
       const row = tx.insert(schema.purchases).values({
         purchasedAt: pu.purchased_at ?? null, seller: pu.seller ?? null, orderReference: pu.order_reference ?? null, currency: pu.currency,
         shippingTotal: pu.shipping_total ?? null, discountTotal: pu.discount_total ?? null, orderTotal: pu.order_total ?? null,
@@ -266,13 +285,16 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
       }).returning({ id: schema.purchases.id }).get();
       report.purchases++;
       for (const i of its) {
-        const ir = tx.insert(schema.purchaseItems).values({ purchaseId: row.id, profileId: profileMap.get(i.profile_ref) as number, variant: i.variant ?? null, quantity: i.quantity, unitPrice: i.unit_price ?? null, shippingShare: i.shipping_share ?? null, discountShare: i.discount_share ?? null }).returning({ id: schema.purchaseItems.id }).get();
+        const ir = tx.insert(schema.purchaseItems).values({ purchaseId: row.id, profileId: resolveProfile(i.profile_ref) as number, variant: i.variant ?? null, quantity: i.quantity, unitPrice: i.unit_price ?? null, shippingShare: i.shipping_share ?? null, discountShare: i.discount_share ?? null }).returning({ id: schema.purchaseItems.id }).get();
         itemMap.set(i.ref, ir.id);
       }
     }
     const taken = new Set(tx.select({ code: schema.spools.code }).from(schema.spools).all().map((s) => s.code));
     for (const s of data.spools) {
-      const profileId = profileMap.get(s.profile_ref);
+      // Tekercs: ha a profilja most jött létre, vagy most felvett rendelési tételhez tartozik. Egy meglévő profil
+      // rendelés nélküli tekercsét nem hozzuk be, mert nem dönthető el, hogy nem ugyanaz-e, ami már megvan.
+      const newItem = s.purchase_item_ref ? itemMap.get(s.purchase_item_ref) : undefined;
+      const profileId = profileMap.get(s.profile_ref) ?? (newItem !== undefined ? existingMap.get(s.profile_ref) : undefined);
       if (!profileId) continue;
       const code = taken.has(s.code) ? nextSpoolCode(tx) : s.code;
       taken.add(code);

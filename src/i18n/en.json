@@ -500,6 +500,7 @@
   "import.error.missingColumn": "Missing required column: {column}",
   "import.error.noRows": "The CSV has no data rows",
   "import.error.profile": "Profile #{ref}: {message}",
+  "import.error.purchaseSkipped": "Purchase #{ref}: skipped, because the profile of one of its items could not be imported",
   "import.error.row": "Row {row}: {message}",
   "import.untitled": "(untitled)",
   "kofi.aria": "Ko-fi support page (opens in a new tab)",
