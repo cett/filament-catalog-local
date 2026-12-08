@@ -35,6 +35,15 @@ Az adatbázis mappáját az app létrehozza, ha nincs meg. A fájl az első kér
 
 A Windows-csomag és a forrásból futtatott app **nem** osztozik az adatokon: a csomag a `%LOCALAPPDATA%\FilamentCatalog` mappát használja (az indító saját `DATABASE_URL` és `UPLOAD_DIR` értéket állít be, és nem olvas `.env` fájlt). Adatot mentéssel vihetsz át a kettő között. Forrásból futtatva az `npm run db:backup` mentését a csomag adatmappájába másolva `filament-catalog.db` néven a csomag használja (lásd [Visszaállítás](#visszaállítás)), a csomag Gyors mentését pedig az `npm run db:restore` állítja vissza forrásból futtatott appba (lásd [Mentés és visszaállítás parancssorból](#mentés-és-visszaállítás-parancssorból)).
 
+## A katalógus-keresés és az internet
+
+Az app magától semmit nem küld el, és internet nélkül is működik. Az egyetlen kivétel az Új filament oldal **Kitöltés katalógusból** keresése (lásd [Kitöltés katalógusból](2-features.md#kitöltés-katalógusból)).
+
+- **Mikor megy az internetre.** Csak ha valaki keres (nem az oldal megnyitásakor, és nem indításkor). Ilyenkor az app letölti a SpoolmanDB nyilvános filamentlistáját (kb. 6 MB, egyetlen fájl) a `FILAMENT_CATALOG_SPOOLMANDB_URL` címéről. A kérés csak ezt a fájlt kéri: a keresett szöveg, a profiljaid és a többi adatod nem megy el, a keresés maga a te gépeden fut. Mint minden webes kérésnél, a kiszolgáló látja, hogy a gépeden valaki lekérte a fájlt.
+- **Milyen gyakran.** A másolat 24 óráig érvényes; ezen belül a keresés a másolatot használja. Ha a letöltés nem sikerül, a régebbi másolat szolgál, és az oldal kiírja a dátumát; ha másolat sincs, az oldal azt mondja, hogy a katalógus nem érhető el, az app többi része pedig a szokásos módon működik. Hiba után az app egy percig nem próbálkozik magától újra; a **Frissítés most** gomb azonnal újra próbálja.
+- **Hol van a másolat.** Az adatbázisfájl melletti `cache/spoolmandb` mappában (két fájl: `filaments.json` és `meta.json`): a Windows-csomagban `%LOCALAPPDATA%\FilamentCatalog\cache\spoolmandb`, forrásból futtatva `data/cache/spoolmandb`. Ez gyorsítótár, nem a te adatod: nem része a mentésnek, és a mappát bármikor törölheted. Az app legközelebb, amikor szüksége van a listára, újra letölti (legkésőbb az app újraindítása után).
+- **Kikapcsolás.** Állítsd a `FILAMENT_CATALOG_SPOOLMANDB_URL` változót üres értékre (lásd [Környezeti változók](#környezeti-változók-opcionális)): a **Kitöltés katalógusból** szakasz nem jelenik meg, semmi nem töltődik le, és a gyorsítótár-mappába sem kerül semmi. Az app többi része nem érintett.
+
 ## Mentés
 
 ### Gyors mentés

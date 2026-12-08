@@ -58,4 +58,4 @@ It is on the spool rows of the filament data sheet and in the **Spools** view of
 Yes. The app runs in the background until you click "Quit" (or run `stop.bat`). You can reopen the browser with `start.bat`, or at the address (usually `http://127.0.0.1:3210`).
 
 **Do I need internet?**
-No. The app does not send anything on its own.
+No. The app does not send anything on its own. There is one exception: when you use the “Fill from the catalogue” search, the app reads the public SpoolmanDB catalogue from the internet (the text you search for stays on your computer). You can switch it off by setting `FILAMENT_CATALOG_SPOOLMANDB_URL` to empty (see [The catalogue search and the internet](3-operations.md#the-catalogue-search-and-the-internet)). Everything else works without internet.
