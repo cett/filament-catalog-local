@@ -1,0 +1,852 @@
+[
+  {
+    "id": "synthetic_pla_diameter9_1000_900_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "Synthetic synthetic_pla_diameter9_1000_900_p",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 9,
+    "color_hex": "112233",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_diameter0_1000_0_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "Synthetic synthetic_pla_diameter0_1000_0_p",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 0,
+    "color_hex": "112233",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_weight0_0_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "Synthetic synthetic_pla_weight0_0_175_p",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 0,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": "112233",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_weighthuge_99999_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "Synthetic synthetic_pla_weighthuge_99999_175_p",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 99999,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": "112233",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_spoolneg_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "Synthetic synthetic_pla_spoolneg_1000_175_p",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": -5,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": "112233",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_spoolhuge_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "Synthetic synthetic_pla_spoolhuge_1000_175_p",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 99999,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": "112233",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_nozzle900_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "Synthetic synthetic_pla_nozzle900_1000_175_p",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": "112233",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      100,
+      900
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_bed300_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "Synthetic synthetic_pla_bed300_1000_175_p",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": "112233",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      0,
+      300
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_rangeswapped_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "Synthetic synthetic_pla_rangeswapped_1000_175_p",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": "112233",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      250,
+      200
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_rangelen3_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "Synthetic synthetic_pla_rangelen3_1000_175_p",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": "112233",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      200,
+      210
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_rangestrings_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "Synthetic synthetic_pla_rangestrings_1000_175_p",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": "112233",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      "190",
+      "220"
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_hexbad_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "Synthetic synthetic_pla_hexbad_1000_175_p",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": "zzzzzz",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_hexhash_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "Synthetic synthetic_pla_hexhash_1000_175_p",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": "#112233",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_hex3_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "Synthetic synthetic_pla_hex3_1000_175_p",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": "123",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_weightstring_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "Synthetic synthetic_pla_weightstring_1000_175_p",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": "1000",
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": "112233",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_namenull_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": null,
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": "112233",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_nameempty_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": "112233",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_namehuge_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": "112233",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_nameangle_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "<script>alert(1)</script>",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": "112233",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_namectrl_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "bad\u0000name\u0007",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": "112233",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_nameedge_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "  padded  ",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": "112233",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_materialnull_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "Synthetic synthetic_pla_materialnull_1000_175_p",
+    "material": null,
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": "112233",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_unknownmat_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "Synthetic synthetic_unknownmat_1000_175_p",
+    "material": "Unobtainium-X",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": "112233",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_multi8_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "Synthetic synthetic_pla_multi8_1000_175_p",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": null,
+    "color_hexes": [
+      "112233",
+      "44556677",
+      "#aabbcc"
+    ],
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_multiempty_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "Synthetic synthetic_pla_multiempty_1000_175_p",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": null,
+    "color_hexes": [],
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_nohex_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "Synthetic synthetic_pla_nohex_1000_175_p",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": null,
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_missingkeys_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "Synthetic synthetic_pla_missingkeys_1000_175_p",
+    "material": "PLA",
+    "weight": 1000,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "color_hex": "112233",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null
+  },
+  {
+    "id": "synthetic_pla_extrakey_1000_175_p",
+    "manufacturer": "Synthetic Maker",
+    "name": "Synthetic synthetic_pla_extrakey_1000_175_p",
+    "material": "PLA",
+    "density": 1.24,
+    "weight": 1000,
+    "spool_weight": 200,
+    "spool_type": "plastic",
+    "diameter": 1.75,
+    "color_hex": "112233",
+    "color_hexes": null,
+    "transmission_distance": null,
+    "extruder_temp": null,
+    "extruder_temp_range": [
+      190,
+      220
+    ],
+    "bed_temp": null,
+    "bed_temp_range": [
+      50,
+      60
+    ],
+    "finish": null,
+    "multi_color_direction": null,
+    "pattern": null,
+    "translucent": false,
+    "glow": false,
+    "country_of_origin": null,
+    "surprise": {
+      "nested": [
+        1,
+        2,
+        3
+      ]
+    }
+  }
+]
