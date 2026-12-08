@@ -1,7 +1,10 @@
+import { CatalogFill } from "@/components/catalog-fill";
 import { ProfileForm } from "@/components/profile-form";
 import { PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
+import { countryOptions } from "@/lib/field-display";
 import { FIELDS } from "@/lib/fields";
+import { loadCatalogSection, parseCatalogQuery, prefillForForm } from "@/server/catalogdb/section";
 import { getProfileFull } from "@/server/profiles";
 
 export async function generateMetadata() {
@@ -9,11 +12,16 @@ export async function generateMetadata() {
   return { title: t("filament.new.title") };
 }
 
-export default async function NewFilamentPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
-  const { from } = await searchParams;
-  const { t } = await getT();
+export default async function NewFilamentPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const from = typeof sp.from === "string" ? sp.from : undefined;
+  const { t, locale } = await getT();
+  // the catalogue section: opening the page asks the catalogue nothing (see loadCatalogSection); a search or a picked entry does
+  const section = await loadCatalogSection(parseCatalogQuery(sp));
+  const picked = section.kind === "on" && section.pick?.found ? section.pick.prefill : null;
   // „Másolás” – meglévő profilból indulva új változat (pl. másik szín) rögzítése
-  const src = from && /^\d+$/.test(from) ? getProfileFull(Number(from)) : null;
+  // a picked catalogue entry is its own start: a copy source in the same address does not mix into it
+  const src = !picked && from && /^\d+$/.test(from) ? getProfileFull(Number(from)) : null;
   const initial: Record<string, string> = { diameterMm: "1.75" };
   const origins: Record<string, string> = {};
   if (src) {
@@ -24,6 +32,12 @@ export default async function NewFilamentPage({ searchParams }: { searchParams: 
       if (src.provenance[f.key] && initial[f.key] !== undefined) origins[f.key] = src.provenance[f.key].origin;
     }
   }
+  // a picked catalogue entry fills the form (the same way a copy does) with every origin "secondary", and the density row
+  const fill = picked ? prefillForForm(picked) : null;
+  if (fill) {
+    Object.assign(initial, fill.initial);
+    Object.assign(origins, fill.origins);
+  }
   return (
     <>
       <PageHeader
@@ -31,17 +45,26 @@ export default async function NewFilamentPage({ searchParams }: { searchParams: 
         title={src ? t("filament.new.copyTitle") : t("filament.new.title")}
         sub={t("filament.new.sub")}
       />
+      {section.kind === "on" && <CatalogFill section={section} />}
       <ProfileForm
+        // a new entry (or a new search result) is a new form: the fields are uncontrolled, so only a new key shows new values
+        key={picked ? `catalog:${picked.catalogId}` : (from ?? "new")}
         initial={initial}
         origins={origins}
-        specs={(src?.specs ?? []).map((s) => ({
-          key: s.key,
-          label: s.label,
-          value: String(s.valueNum ?? s.valueText ?? ""),
-          unit: s.unit ?? "",
-          testMethod: s.testMethod ?? "",
-          origin: s.origin ?? "",
-        }))}
+        countries={countryOptions(locale)}
+        catalog={picked ? { id: picked.catalogId, title: picked.source.title, retrievedAt: picked.source.retrievedAt ?? "" } : undefined}
+        specs={
+          fill
+            ? fill.specs
+            : (src?.specs ?? []).map((s) => ({
+                key: s.key,
+                label: s.label,
+                value: String(s.valueNum ?? s.valueText ?? ""),
+                unit: s.unit ?? "",
+                testMethod: s.testMethod ?? "",
+                origin: s.origin ?? "",
+              }))
+        }
       />
     </>
   );

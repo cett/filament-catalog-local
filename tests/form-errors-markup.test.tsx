@@ -45,7 +45,7 @@ describe("the error blocks of the three forms, byte for byte", () => {
 
   it("the profile form: a heading, the list with mt-1, one item per message", async () => {
     actions.saveProfileAction.mockImplementation(async () => ({ errors: ERRORS }));
-    const { container } = renderLocalized(<ProfileForm initial={{ manufacturer: "A" }} origins={{}} specs={[]} />, "en");
+    const { container } = renderLocalized(<ProfileForm initial={{ manufacturer: "A" }} origins={{}} specs={[]} countries={[]} />, "en");
     expect(await alertOf(container)).toBe(WITH_HEADING);
   });
 

@@ -3,6 +3,7 @@ import { getDb, schema, type DBX } from "@/db/client";
 import { LOW_STOCK_G, type SpoolStatus } from "@/lib/fields";
 import { norm } from "@/lib/normalize";
 import { decimal } from "@/lib/parse";
+import { LIST_SEPARATOR, splitList } from "@/lib/profile-values";
 import { searchProfileIds } from "./search";
 import { spoolCost, type SpoolCost } from "./stock";
 
@@ -95,6 +96,11 @@ export interface CatalogFilters {
   seller?: string;
   location?: string;
   effect?: string;
+  finishKind?: string; // a FINISH_KINDS value (matte | glossy)
+  pattern?: string; // a PATTERNS value (marble | sparkle)
+  translucent?: string; // yes | no (an unset tri-state matches neither)
+  glow?: string; // yes | no (an unset tri-state matches neither)
+  tags?: string; // one tag, or several separated by commas: the profile must carry ALL of them
   from?: string;
   to?: string;
   nozzleMin?: string; // a fúvóka-tartomány tartalmazza-e ezt a hőfokot
@@ -123,6 +129,11 @@ export function filterCatalog(rows: CatalogRow[], f: CatalogFilters): CatalogRow
   const sellerQ = norm(f.seller);
   const locQ = norm(f.location);
   const effQ = norm(f.effect);
+  // Stored tags are lower case (see parseTags), so the wanted ones are compared lower case and trimmed, empty parts dropped.
+  const wantTags = (f.tags ?? "")
+    .split(LIST_SEPARATOR)
+    .map((x) => x.trim().toLowerCase())
+    .filter(Boolean);
   const nozzle = num(f.nozzleMin),
     bedMax = num(f.bedMax),
     dryMax = num(f.dryMax),
@@ -134,6 +145,14 @@ export function filterCatalog(rows: CatalogRow[], f: CatalogFilters): CatalogRow
     if (f.family && p.materialFamily !== f.family) return false;
     if (colorQ && !norm(`${p.colorName} ${p.colorCode} ${p.colorDescription}`).includes(colorQ)) return false;
     if (effQ && !norm(`${p.effect} ${p.finish} ${p.transparency}`).includes(effQ)) return false;
+    // The structured markers are exact facts, not free text: an unset value (null) matches no marker filter.
+    if (f.finishKind && p.finishKind !== f.finishKind) return false;
+    if (f.pattern && p.pattern !== f.pattern) return false;
+    if (f.translucent === "yes" && p.translucent !== true) return false;
+    if (f.translucent === "no" && p.translucent !== false) return false;
+    if (f.glow === "yes" && p.glow !== true) return false;
+    if (f.glow === "no" && p.glow !== false) return false;
+    if (wantTags.length && !wantTags.every((tag) => splitList(p.tags).includes(tag))) return false;
     if (dia !== null && (p.diameterMm === null || Math.abs(p.diameterMm - dia) > 0.011)) return false;
     if (f.status === "none" && spools.length > 0) return false;
     if (f.status === "low" && !spools.some(isLowStock)) return false;
@@ -184,6 +203,10 @@ export function catalogFacets(rows: CatalogRow[]) {
     diameters: [...new Set(rows.map((r) => r.profile.diameterMm).filter((x): x is number => x !== null))].sort(),
     sellers: uniq(rows.flatMap((r) => r.sellers)),
     locations: uniq(rows.flatMap((r) => r.spools.map((s) => s.location))),
+    // Only the values some profile actually carries are offered (the same rule as the material families).
+    finishKinds: uniq(rows.map((r) => r.profile.finishKind)),
+    patterns: uniq(rows.map((r) => r.profile.pattern)),
+    tags: uniq(rows.flatMap((r) => splitList(r.profile.tags))),
   };
 }
 

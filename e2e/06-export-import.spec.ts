@@ -3,7 +3,7 @@ import { createProfile } from "./helpers";
 
 // Journey 6: the data page. What the app exports is complete and a download, what it imports is added and never doubled, a file
 // that cannot be read is refused with a message, a backup is a database file, and removing the demo data leaves the user's own
-// profiles. It is the last journey, because it removes the demo data the first journey loaded.
+// profiles. It runs after every other journey that works with the demo data, because it removes the demo data the first journey loaded (the journey after it, the catalogue fill, does not use it).
 
 const EXPORTED = "Journey Export PLA";
 const IMPORTED = "Journey Import PETG";

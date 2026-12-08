@@ -1,6 +1,7 @@
 import { CompareView, type CompareRow } from "@/components/compare-view";
 import { PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
+import { structuredText } from "@/lib/field-display";
 import { FIELDS, familyLabel, fieldLabelKey, groupLabelKey } from "@/lib/fields";
 import { makeFormat, safeHex } from "@/lib/format";
 import { norm } from "@/lib/normalize";
@@ -41,7 +42,9 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
           v === null || v === undefined || v === ""
             ? null
             : {
-                text: typeof v === "boolean" ? (v ? t("common.yes") : t("common.no")) : typeof v === "number" ? fm.num(v, 3) : String(v),
+                text:
+                  structuredText(f, v as string | number | boolean, t, locale) ??
+                  (typeof v === "boolean" ? (v ? t("common.yes") : t("common.no")) : typeof v === "number" ? fm.num(v, 3) : String(v)),
                 estimate: o === "estimate",
                 origin: o,
               };
