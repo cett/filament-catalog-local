@@ -177,6 +177,25 @@ describe("JSON import: the duplicate check of a purchase", () => {
     expect(spoolsOf(p).some((s) => s.purchaseItemId === its[0].id)).toBe(true);
   });
 
+  it("a purchase without currency and source kind is imported with the defaults (HUF, manual)", () => {
+    const b = brand();
+    const p = fresh(b, "Def");
+    createPurchase(order("GUARD-DEF", [item(p)]));
+    const doc = docOf(b);
+    const pu = doc.purchases[0] as unknown as Record<string, unknown>;
+    deletePurchase(pu.ref as number, getDb());
+    delete pu.currency;
+    delete pu.source_kind;
+
+    const r = importJsonExport(doc);
+
+    expect(r.errors).toEqual([]);
+    expect(r.purchases).toBe(1);
+    const row = ordersOf("GUARD-DEF")[0];
+    expect(row.currency).toBe("HUF");
+    expect(row.sourceKind).toBe("manual");
+  });
+
   it("a mixed file imported twice: the second run adds no purchase, item, spool or profile", () => {
     const b = brand();
     const kept = fresh(b, "Kept");

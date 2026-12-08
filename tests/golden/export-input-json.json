@@ -6,7 +6,8 @@
   "purchases": 2,
   "errors": [
    "Profile #20: one source is invalid, skipped",
-   "Profile #30: Diameter: enter a number"
+   "Profile #30: Diameter: enter a number",
+   "Purchase #3: skipped, because the profile of one of its items could not be imported"
   ],
   "uncertain": {
    "count": 1,
@@ -21,7 +22,8 @@
   "spools": 0,
   "purchases": 0,
   "errors": [
-   "Profil #30: Átmérő: számot adj meg"
+   "Profil #30: Átmérő: számot adj meg",
+   "Vásárlás #3: kihagyva, mert valamelyik tételének profilja nem olvasható be"
   ],
   "uncertain": {
    "count": 1,
@@ -41,7 +43,7 @@
    "notes": 2,
    "print_profiles": 2,
    "printer_profiles": 0,
-   "purchase_items": 3,
+   "purchase_items": 5,
    "purchases": 2,
    "search_index": 8,
    "settings": 0,
@@ -852,6 +854,17 @@
     {
      "id": 2,
      "purchase_id": 1,
+     "profile_id": 5,
+     "variant": null,
+     "quantity": 1,
+     "unit_price": 9,
+     "shipping_share": null,
+     "discount_share": null,
+     "created_at": "<sql-now>"
+    },
+    {
+     "id": 3,
+     "purchase_id": 1,
      "profile_id": 7,
      "variant": "v",
      "quantity": 1,
@@ -861,7 +874,18 @@
      "created_at": "<sql-now>"
     },
     {
-     "id": 3,
+     "id": 4,
+     "purchase_id": 2,
+     "profile_id": 5,
+     "variant": null,
+     "quantity": 1,
+     "unit_price": null,
+     "shipping_share": null,
+     "discount_share": null,
+     "created_at": "<sql-now>"
+    },
+    {
+     "id": 5,
      "purchase_id": 2,
      "profile_id": 7,
      "variant": null,
@@ -1042,7 +1066,7 @@
      "id": 3,
      "code": "J-FREE",
      "profile_id": 7,
-     "purchase_item_id": 2,
+     "purchase_item_id": 3,
      "status": "sealed",
      "initial_weight_g": null,
      "remaining_g": 400,
@@ -1062,7 +1086,7 @@
      "id": 4,
      "code": "J-NONE",
      "profile_id": 6,
-     "purchase_item_id": null,
+     "purchase_item_id": 2,
      "status": "sealed",
      "initial_weight_g": null,
      "remaining_g": null,
