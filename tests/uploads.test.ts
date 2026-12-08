@@ -156,14 +156,20 @@ describe("getDocument and deleteDocument: a stored name that is not a generated 
   ])("refuses a stored name with %s, even when a file of that path exists", (_what, storedName) => {
     const profileId = createProfile(profile());
     const target = path.join(resolveUploadDir(), storedName);
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, "outside", { flag: "w" });
+    // Windows allows no newline in a file name: there the file cannot exist, and the refusal is checked without it.
+    const canExist = !(process.platform === "win32" && storedName.includes("\n"));
+    if (canExist) {
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, "outside", { flag: "w" });
+    }
     const id = rowWithStoredName(profileId, storedName);
     expect(getDocument(id)).toBeNull();
     // the same name is not removed from the disk by the delete either: the row goes, the file the name points to stays
     deleteDocument(profileId, id);
-    expect(fs.existsSync(target)).toBe(true);
-    fs.rmSync(target, { force: true });
+    if (canExist) {
+      expect(fs.existsSync(target)).toBe(true);
+      fs.rmSync(target, { force: true });
+    }
   });
 
   it("a traversal name does not reach a file in the parent of the upload directory", () => {
