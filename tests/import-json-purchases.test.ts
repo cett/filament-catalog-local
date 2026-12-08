@@ -15,10 +15,28 @@ const counts = () => {
   };
 };
 
-const item = (profileId: number, unitPrice: number) => ({ profileId, quantity: 1, unitPrice, variant: null, shippingShare: null, discountShare: null });
+const item = (profileId: number, unitPrice: number) => ({
+  profileId,
+  quantity: 1,
+  unitPrice,
+  variant: null,
+  shippingShare: null,
+  discountShare: null,
+});
 const order = (ref: string, items: ReturnType<typeof item>[]) => ({
-  purchasedAt: "2026-12-01", seller: "Bolt", orderReference: ref, currency: "HUF", shippingTotal: 1000, discountTotal: null, orderTotal: 11000,
-  sourceKind: "manual" as const, sourceReference: null, notes: null, receivedAt: "2026-12-02", location: null, items,
+  purchasedAt: "2026-12-01",
+  seller: "Bolt",
+  orderReference: ref,
+  currency: "HUF",
+  shippingTotal: 1000,
+  discountTotal: null,
+  orderTotal: 11000,
+  sourceKind: "manual" as const,
+  sourceReference: null,
+  notes: null,
+  receivedAt: "2026-12-02",
+  location: null,
+  items,
 });
 
 /** Törli a profilt a tekercseivel együtt. */
@@ -45,14 +63,28 @@ describe("JSON-import: rendelések meglévő és új profillal", () => {
     const rep = importJsonExport(json);
     expect(rep.errors).toEqual([]);
     const db = getDb();
-    const imported = db.select().from(schema.purchases).all().filter((p) => p.orderReference === "MIX-1");
+    const imported = db
+      .select()
+      .from(schema.purchases)
+      .all()
+      .filter((p) => p.orderReference === "MIX-1");
     expect(imported).toHaveLength(1);
     expect(imported[0].orderTotal).toBe(11000);
-    const items = db.select().from(schema.purchaseItems).all().filter((i) => i.purchaseId === imported[0].id);
+    const items = db
+      .select()
+      .from(schema.purchaseItems)
+      .all()
+      .filter((i) => i.purchaseId === imported[0].id);
     expect(items).toHaveLength(2);
     expect(items.map((i) => i.profileId)).toContain(a); // a meglévő profilhoz kötve, nem új másolathoz
     const itemIds = new Set(items.map((i) => i.id));
-    expect(db.select().from(schema.spools).all().filter((s) => s.purchaseItemId !== null && itemIds.has(s.purchaseItemId))).toHaveLength(2);
+    expect(
+      db
+        .select()
+        .from(schema.spools)
+        .all()
+        .filter((s) => s.purchaseItemId !== null && itemIds.has(s.purchaseItemId)),
+    ).toHaveLength(2);
     expect(counts().profiles).toBe(before.profiles + 1); // csak B jött létre újra
   });
 
@@ -84,6 +116,12 @@ describe("JSON-import: rendelések meglévő és új profillal", () => {
 
     const rep = importJsonExport(json);
     expect(rep.errors.some((m) => m.includes(`#${pu.ref}`))).toBe(true);
-    expect(getDb().select().from(schema.purchases).all().filter((p) => p.orderReference === "BAD-1")).toHaveLength(0);
+    expect(
+      getDb()
+        .select()
+        .from(schema.purchases)
+        .all()
+        .filter((p) => p.orderReference === "BAD-1"),
+    ).toHaveLength(0);
   });
 });
