@@ -43,7 +43,7 @@ const HAND_BUILT_CONTROLS = [
 // are no per-line disables. The reasons that come back are: "named by aria-label only" (no visible label element: Field would
 // add one and change the markup) and "shares a flex row or one label with another control" (a Field wraps ONE control).
 const HAND_BUILT_ALLOWED = {
-  "src/components/filament-page/spools.tsx":
+  "src/components/filament-page/spool-event-fields.tsx":
     "stays: the drying temperature and hours share ONE label in a flex span, named by aria-label only",
   "src/components/filament-page/sources.tsx": "stays: named by aria-label only; the select and the date share a flex row",
   "src/components/profile-form.tsx":
