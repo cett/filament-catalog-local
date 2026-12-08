@@ -41,6 +41,8 @@ interface Props {
   initial: Record<string, string>;
   origins: Record<string, string>;
   specs: SpecRow[];
+  /** Set when the form was filled from a catalogue entry: the save checks the "already there" rule again and writes the source row. */
+  catalog?: { id: string; title: string; retrievedAt: string };
 }
 
 const OPEN_BY_DEFAULT = new Set(["identity", "color", "physical", "print", "drying"]);
@@ -48,7 +50,7 @@ const OPEN_BY_DEFAULT = new Set(["identity", "color", "physical", "print", "dryi
 /** The data-origin choices (measured, estimate...) of the origin pickers, labelled in the caller's locale. */
 const originOptionsFor = (t: ReturnType<typeof useT>) => ORIGINS.map((o) => ({ value: o, label: t(originKey(o)) }));
 
-export function ProfileForm({ id, initial, origins, specs: initialSpecs }: Props) {
+export function ProfileForm({ id, initial, origins, specs: initialSpecs, catalog }: Props) {
   const t = useT();
   const originOptions = originOptionsFor(t);
   const [state, action, pending] = useActionState<FormState, FormData>(saveProfileAction, { errors: [] });
@@ -61,6 +63,13 @@ export function ProfileForm({ id, initial, origins, specs: initialSpecs }: Props
   return (
     <form action={action} className="space-y-4" key={state.values ? JSON.stringify(state.errors) : "fresh"}>
       {id && <input type="hidden" name="id" value={id} />}
+      {catalog && (
+        <>
+          <input type="hidden" name="catalogId" value={catalog.id} />
+          <input type="hidden" name="catalogTitle" value={catalog.title} />
+          <input type="hidden" name="catalogRetrievedAt" value={catalog.retrievedAt} />
+        </>
+      )}
       <input
         type="hidden"
         name="specs"
