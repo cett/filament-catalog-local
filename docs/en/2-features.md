@@ -42,6 +42,8 @@ After `g`, the second key is read if you press it within 900 ms. A lowercase let
 
 The **Dashboard** is the start page. At the top, five tiles show **Total spools**, **In stock**, **Sealed**, **Open spools** and **Material profiles**; each tile opens the matching view of the catalog. Below them you find **Stock by material type** (measured, estimated and nominal amounts are shown separately), **Running low**, **Open spools** and **Recent purchases**. The **all →** link of a list opens the full list.
 
+The browser tab shows the icon of the app: the colored ring with the dot, the same as the logo at the top of the menu. The same picture is used as the icon when you add the page to the home screen of a phone or tablet.
+
 ## 1. First start and language
 
 On the first start, the “Choose your language” window appears. This becomes the default language every time you start the app. You can change it later at any time with the language switcher in the top-right corner.
