@@ -130,6 +130,15 @@ const NUM: Record<string, number> = {
   layerHeightMaxMm: 0.32,
   dryingTempC: 65,
   dryingTimeH: 4,
+  transmissionDistanceMm: 1.2,
+};
+
+/** Valid canonical values for the structured list and code fields (a select takes its first option). */
+const STRUCTURED: Record<string, string> = {
+  hexlist: "#00AA99,#FF8800",
+  tags: "alpha,beta",
+  eans: "4006381333931",
+  country: "HU",
 };
 
 /** Every profile field filled, so the datasheet has no empty group; text carries characters that need escaping. */
@@ -143,6 +152,8 @@ function richValues(): ProfileValues {
     else if (f.type === "url") v[f.key] = `https://example.com/rich/${f.key}`;
     else if (f.type === "color") v[f.key] = "#00aa99";
     else if (f.type === "textarea") v[f.key] = `${f.key} line one & "two"\nline <three>`;
+    else if (f.key !== "materialFamily" && f.type === "select") v[f.key] = f.options![0];
+    else if (STRUCTURED[f.type]) v[f.key] = STRUCTURED[f.type];
     else v[f.key] = `${f.key} text`;
   }
   return {

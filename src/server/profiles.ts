@@ -1,14 +1,31 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema, type DBX } from "@/db/client";
-import { tk } from "@/i18n/core";
+import { tk, type TParam } from "@/i18n/core";
 import { AppError, appMsg } from "@/i18n/errors";
 import { FIELDS, FIELD_BY_KEY, ORIGINS, fieldLabelKey, type FieldDef, type Origin, type ProfileFieldKey } from "@/lib/fields";
 import { isHttpUrl } from "@/lib/normalize";
+import { parseCountry, parseEans, parseHexList, parseTags, type ParseResult } from "@/lib/profile-values";
 import { decimal, emptyToNull } from "@/lib/parse";
 import { audit } from "./audit";
 import { reindexProfile, removeFromIndex } from "./search";
 import { storedT } from "./settings";
+
+/**
+ * A text input that is parsed into its canonical stored form (sorted tags, upper-case hex list...).
+ * A parse failure becomes a translated validation message; an input with no item at all becomes null.
+ */
+function normalizedText(parse: (raw: string) => ParseResult, field: TParam): z.ZodType {
+  return z
+    .string()
+    .max(2000)
+    .transform((raw, ctx): string | null => {
+      const r = parse(raw);
+      if (r.ok) return r.value;
+      ctx.addIssue({ code: "custom", message: appMsg(r.key, { field, ...r.params }) });
+      return z.NEVER;
+    });
+}
 
 export function fieldSchema(f: FieldDef): z.ZodType {
   // a mezőnév kulcs-paraméterként megy, így a hibaüzenet a határon a felhasználó nyelvén jelenik meg
@@ -17,7 +34,8 @@ export function fieldSchema(f: FieldDef): z.ZodType {
   switch (f.type) {
     case "number": {
       let n = z.number({ error: appMsg("validation.number", { field }) }).finite();
-      if (f.min !== undefined) n = n.min(f.min, appMsg("validation.min", { field, min: f.min }));
+      if (f.min !== undefined && f.exclusiveMin) n = n.gt(f.min, appMsg("validation.greaterThan", { field, min: f.min }));
+      else if (f.min !== undefined) n = n.min(f.min, appMsg("validation.min", { field, min: f.min }));
       if (f.max !== undefined) n = n.max(f.max, appMsg("validation.max", { field, max: f.max }));
       s = z.preprocess((v) => (typeof v === "string" ? decimal(v) : v), n);
       break;
@@ -36,6 +54,18 @@ export function fieldSchema(f: FieldDef): z.ZodType {
       break;
     case "select":
       s = z.enum(f.options as [string, ...string[]], { error: appMsg("validation.invalidValue", { field }) });
+      break;
+    case "hexlist":
+      s = normalizedText(parseHexList, field);
+      break;
+    case "tags":
+      s = normalizedText(parseTags, field);
+      break;
+    case "eans":
+      s = normalizedText(parseEans, field);
+      break;
+    case "country":
+      s = normalizedText(parseCountry, field);
       break;
     case "textarea":
       s = z.string().trim().max(20000);
