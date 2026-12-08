@@ -22,6 +22,7 @@ export type EnvVarSpec = {
 
 export const DEFAULT_DATABASE_URL = "file:./data/filament-catalog.db";
 export const DEFAULT_UPLOAD_DIR = "./data/uploads";
+export const DEFAULT_SPOOLMANDB_URL = "https://donkie.github.io/SpoolmanDB/filaments.json";
 
 /** Every environment variable of the app and its launcher, in the order `.env.example` lists them. */
 export const ENV_VARS: readonly EnvVarSpec[] = [
@@ -36,6 +37,13 @@ export const ENV_VARS: readonly EnvVarSpec[] = [
     owner: "app",
     defaultValue: DEFAULT_UPLOAD_DIR,
     description: "Where uploaded documents are stored. A relative path is relative to the working directory.",
+  },
+  {
+    name: "FILAMENT_CATALOG_SPOOLMANDB_URL",
+    owner: "app",
+    defaultValue: DEFAULT_SPOOLMANDB_URL,
+    description:
+      "The address of the SpoolmanDB filament list the new-filament search downloads. Only https (http only on this computer, for tests); empty switches the search off. Set it only if you host your own copy.",
   },
   {
     name: "FILAMENT_CATALOG_ALLOW_QUIT",
@@ -92,6 +100,12 @@ export const databaseUrl = (): string => process.env.DATABASE_URL ?? DEFAULT_DAT
 
 /** The upload directory setting as given, or the default. The path is resolved by the database layer. */
 export const uploadDirSetting = (): string => process.env.UPLOAD_DIR ?? DEFAULT_UPLOAD_DIR;
+
+/**
+ * The address of the SpoolmanDB list as given, or the default. An empty value is kept as it is: it switches the catalogue off.
+ * Whether the address is allowed (https, no credentials) is the downloader's decision, not this module's.
+ */
+export const spoolmanDbUrl = (): string => process.env.FILAMENT_CATALOG_SPOOLMANDB_URL ?? DEFAULT_SPOOLMANDB_URL;
 
 /** True only for the exact value "1". */
 export const quitEnabled = (): boolean => process.env.FILAMENT_CATALOG_ALLOW_QUIT === "1";

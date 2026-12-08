@@ -133,6 +133,7 @@ The app starts with no environment variable set: each one has a working default,
 | --- | --- | --- | --- |
 | `DATABASE_URL` | `file:./data/filament-catalog.db` | you (the Windows launcher sets its own value) | The SQLite database: `file:<path>`, a plain path, or `:memory:`. A relative path is relative to the working directory. |
 | `UPLOAD_DIR` | `./data/uploads` | you (the Windows launcher sets its own value) | Where uploaded documents are stored. A relative path is relative to the working directory. |
+| `FILAMENT_CATALOG_SPOOLMANDB_URL` | `https://donkie.github.io/SpoolmanDB/filaments.json` | you | The address of the SpoolmanDB filament list the new-filament search downloads. Only `https` (`http` only on this computer, for tests); empty switches the search off. Set it only if you host your own copy. |
 | `FILAMENT_CATALOG_ALLOW_QUIT` | none | the Windows launcher | Only the value `1` enables `POST /api/quit`. The Windows launcher sets it; leave it unset everywhere else. |
 | `NODE_ENV` | none | Next.js and the launcher | Set by Next.js and the launcher. `development` turns on the missing-translation warnings. |
 | `FILAMENT_CATALOG_DATA_DIR` | none | you (the launcher reads it) | Windows launcher: the folder of the data (default: `%LOCALAPPDATA%\FilamentCatalog`). |

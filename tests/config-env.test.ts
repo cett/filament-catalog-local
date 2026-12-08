@@ -8,6 +8,7 @@ import {
   databaseUrl,
   isDevelopment,
   quitEnabled,
+  spoolmanDbUrl,
   uploadDirSetting,
 } from "@/config/env";
 
@@ -34,6 +35,17 @@ describe("the getters read the environment when asked, exactly as the code did b
     expect(uploadDirSetting()).toBe("/srv/up");
     vi.stubEnv("UPLOAD_DIR", "");
     expect(uploadDirSetting()).toBe("");
+  });
+
+  it("spoolmanDbUrl: the default when absent, the value as it is otherwise (an empty one switches the catalogue off)", () => {
+    vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", undefined as unknown as string);
+    expect(spoolmanDbUrl()).toBe("https://donkie.github.io/SpoolmanDB/filaments.json");
+    vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", "https://mirror.example.test/f.json");
+    expect(spoolmanDbUrl()).toBe("https://mirror.example.test/f.json");
+    vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", "");
+    expect(spoolmanDbUrl()).toBe("");
+    vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", "  ");
+    expect(spoolmanDbUrl()).toBe("  ");
   });
 
   it("quitEnabled: only the exact value 1", () => {
