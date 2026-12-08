@@ -3,7 +3,7 @@ import { getDb, schema } from "@/db/client";
 import { tFor } from "@/i18n/core";
 import { spoolStatusKey } from "@/lib/fields";
 import { createProfile } from "@/server/profiles";
-import { addSpool, addSpoolEvent } from "@/server/stock";
+import { addSpool, addSpoolEvent, applySpoolEventChange, eventGoesLast, planSpoolEventChange } from "@/server/stock";
 import {
   BASE_EVENT_STATE,
   compareEvents,
@@ -458,20 +458,61 @@ describe("addSpoolEvent keeps the result of every chain recorded in order (oracl
   });
 });
 
-describe("addSpoolEvent with a back-dated event: the event list is the truth", () => {
-  it("recomputes the whole list by date and refreshes the snapshots of the later events", () => {
-    const pid = createProfile(profile({ sku: "BD-1" }));
+describe("a new event: at the END it is written as ever, BEFORE a stored one it needs the summary", () => {
+  const BAD_CHANGE = (input: unknown) => ({ kind: "add", input }) as never;
+  const plan = (id: number, e: EventFacts) => planSpoolEventChange(id, BAD_CHANGE(toInput(e)));
+  const rowsOf = (id: number) => readEvents(id).map((r) => ({ at: r.at, deltaG: r.deltaG, remainingG: r.remainingG }));
+
+  it("(a) at the end, on a spool whose fields the owner changed by hand: written on the CURRENT spool, hand edit kept", () => {
+    const pid = createProfile(profile({ sku: "D2-A" }));
+    const sp = addSpool(pid, { ...noSpool, initialWeightG: 1000 });
+    addSpoolEvent(sp.id, toInput(facts({ type: "print_use", at: "2026-04-01", usedG: 100 })));
+    getDb()
+      .update(schema.spools)
+      .set({ remainingG: 400, remainingOrigin: "measured", notes: "mine" })
+      .where(eq(schema.spools.id, sp.id))
+      .run();
+    expect(eventGoesLast(sp.id, toInput(facts({ type: "print_use", at: "2026-04-02", usedG: 50 })))).toBe(true);
+    addSpoolEvent(sp.id, toInput(facts({ type: "print_use", at: "2026-04-02", usedG: 50 })));
+    expect(readSpool(sp.id).state).toMatchObject({ remainingG: 350, remainingOrigin: "estimate" });
+    expect(readSpool(sp.id).row.notes).toBe("mine");
+  });
+
+  it("(b) before a stored event: addSpoolEvent refuses and writes nothing; the plan writes nothing, shows the later events and the hand-edit warning, and the fingerprint stops the save", () => {
+    const pid = createProfile(profile({ sku: "D2-B" }));
     const sp = addSpool(pid, { ...noSpool, initialWeightG: 1000 });
     addSpoolEvent(sp.id, toInput(facts({ type: "measure", at: "2026-05-10", remainingG: 600 })));
     addSpoolEvent(sp.id, toInput(facts({ type: "print_use", at: "2026-05-12", usedG: 50 })));
-    // entered last, dated first: a 100 g print before both
-    addSpoolEvent(sp.id, toInput(facts({ type: "print_use", at: "2026-05-01", usedG: 100 })));
-
-    const rows = readEvents(sp.id);
-    const [measure, laterPrint, backdated] = rows;
+    getDb().update(schema.spools).set({ remainingG: 123 }).where(eq(schema.spools.id, sp.id)).run();
+    const back = facts({ type: "print_use", at: "2026-05-01", usedG: 100 });
+    expect(eventGoesLast(sp.id, toInput(back))).toBe(false);
+    const before = { spool: readSpool(sp.id).row, rows: readEvents(sp.id), audits: getDb().select().from(schema.auditEvents).all().length };
+    expect(() => addSpoolEvent(sp.id, toInput(back))).toThrow(/eventBackdated/);
+    const p = plan(sp.id, back);
+    expect({
+      spool: readSpool(sp.id).row,
+      rows: readEvents(sp.id),
+      audits: getDb().select().from(schema.auditEvents).all().length,
+    }).toEqual(before);
+    expect(p.kind).toBe("add");
+    expect(p.event).toMatchObject({ id: null, before: null });
+    expect(p.snapshot.before).toBeNull();
+    expect(p.snapshot.after).toEqual({ deltaG: -100, remainingG: 900, isEstimate: true });
+    // the measurement that follows now has a change of -300 (it was null before)
+    expect(p.laterEvents).toHaveLength(1);
+    expect(p.laterEvents[0]).toMatchObject({ type: "measure", after: { deltaG: -300, remainingG: 600 } });
+    expect(p.drift).toEqual(expect.arrayContaining([expect.objectContaining({ field: "remainingG", stored: 123 })]));
+    // an event added meanwhile stops the save, nothing is written
+    addSpoolEvent(sp.id, toInput(facts({ type: "note", at: "2026-05-20" })));
+    const mid = { spool: readSpool(sp.id).row, rows: readEvents(sp.id) };
+    expect(() => applySpoolEventChange(sp.id, BAD_CHANGE(toInput(back)), p.fingerprint)).toThrow(/planChanged/);
+    expect({ spool: readSpool(sp.id).row, rows: readEvents(sp.id) }).toEqual(mid);
+    // the confirmed save: the later events and the spool are recalculated by date, one audit line
+    const fresh = plan(sp.id, back);
+    applySpoolEventChange(sp.id, BAD_CHANGE(toInput(back)), fresh.fingerprint);
+    const [measure, laterPrint, , backdated] = readEvents(sp.id);
     expect(backdated.remainingG).toBe(900);
-    expect(measure.deltaG).toBe(-300); // 600 measured, after the 900 g estimate
-    expect(measure.remainingG).toBe(600);
+    expect(measure.deltaG).toBe(-300);
     expect(laterPrint.remainingG).toBe(550);
     expect(readSpool(sp.id).state).toMatchObject({
       status: "open",
@@ -480,18 +521,41 @@ describe("addSpoolEvent with a back-dated event: the event list is the truth", (
       openedAt: "2026-05-01",
       lastMeasuredAt: "2026-05-10",
     });
+    expect(
+      getDb()
+        .select()
+        .from(schema.auditEvents)
+        .where(eq(schema.auditEvents.entityId, sp.id))
+        .all()
+        .filter((a) => a.action === "event_add"),
+    ).toHaveLength(1);
   });
 
-  it("refuses, before it writes anything, when a stored status event cannot be read", () => {
-    const pid = createProfile(profile({ sku: "BD-2" }));
+  it("(c) on the same date the id decides: the new event has the higher id, so it goes last and is written as ever", () => {
+    const pid = createProfile(profile({ sku: "D2-C" }));
     const sp = addSpool(pid, { ...noSpool, initialWeightG: 1000 });
-    addSpoolEvent(sp.id, toInput(facts({ type: "status", at: "2026-06-10", newStatus: "open" })));
+    addSpoolEvent(sp.id, toInput(facts({ type: "print_use", at: "2026-06-01", usedG: 100 })));
+    addSpoolEvent(sp.id, toInput(facts({ type: "measure", at: "2026-06-05", remainingG: 700 })));
+    const sameDay = facts({ type: "print_use", at: "2026-06-05", usedG: 20 });
+    expect(eventGoesLast(sp.id, toInput(sameDay))).toBe(true);
+    addSpoolEvent(sp.id, toInput(sameDay));
+    expect(rowsOf(sp.id)[2]).toEqual({ at: "2026-06-05", deltaG: -20, remainingG: 680 });
+    // one day earlier than the last stored event is NOT last
+    expect(eventGoesLast(sp.id, toInput(facts({ type: "note", at: "2026-06-04" })))).toBe(false);
+  });
+
+  it("an add plan is blocked while a stored status event cannot be read, and an invalid new event is refused", () => {
+    const pid = createProfile(profile({ sku: "D2-D" }));
+    const sp = addSpool(pid, { ...noSpool, initialWeightG: 1000 });
+    addSpoolEvent(sp.id, toInput(facts({ type: "status", at: "2026-07-10", newStatus: "open" })));
     getDb().update(schema.spoolEvents).set({ note: "hand written" }).where(eq(schema.spoolEvents.spoolId, sp.id)).run();
-    expect(() => addSpoolEvent(sp.id, toInput(facts({ type: "measure", at: "2026-06-01", remainingG: 700 })))).toThrow();
+    const p = plan(sp.id, facts({ type: "measure", at: "2026-07-01", remainingG: 500 }));
+    expect(p.blocked).toHaveLength(1);
+    expect(() =>
+      applySpoolEventChange(sp.id, BAD_CHANGE(toInput(facts({ type: "measure", at: "2026-07-01", remainingG: 500 }))), p.fingerprint),
+    ).toThrow(/eventChangeBlocked/);
+    expect(() => planSpoolEventChange(sp.id, BAD_CHANGE({ ...toInput(facts({ type: "measure", at: "2026-07-01" })) }))).toThrow();
     expect(readEvents(sp.id)).toHaveLength(1);
-    // an in-order event does not need the status of the old one and still works
-    addSpoolEvent(sp.id, toInput(facts({ type: "measure", at: "2026-06-20", remainingG: 700 })));
-    expect(readEvents(sp.id)).toHaveLength(2);
   });
 });
 

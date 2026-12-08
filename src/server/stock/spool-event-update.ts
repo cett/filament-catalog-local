@@ -29,7 +29,10 @@ import {
 // replay (spool-state.ts): the list of events is the truth, the spool is what the list gives from the base state.
 
 export type SpoolEventChange =
-  { kind: "edit"; eventId: number; input: z.input<typeof spoolEventInput> } | { kind: "delete"; eventId: number };
+  | { kind: "edit"; eventId: number; input: z.input<typeof spoolEventInput> }
+  | { kind: "delete"; eventId: number }
+  /** a new event that goes BEFORE a stored one (one that goes last is written by addSpoolEvent, no summary needed) */
+  | { kind: "add"; input: z.input<typeof spoolEventInput> };
 
 /** An event as the summary shows it: what the user typed (or would type) for it. */
 export interface EventView {
@@ -48,11 +51,11 @@ export type EventStateField = (typeof EVENT_STATE_FIELDS)[number];
 type FieldValue = string | number | null;
 
 export interface SpoolEventPlan {
-  kind: "edit" | "delete";
+  kind: "edit" | "delete" | "add";
   spool: { id: number; code: string };
-  event: { id: number; before: EventView; after: EventView | null };
+  event: { id: number | null; before: EventView | null; after: EventView | null };
   /** the changed event's own snapshot (change in grams, remaining after it) before and after; `after` is null for a delete */
-  snapshot: { before: EventSnapshot; after: EventSnapshot | null };
+  snapshot: { before: EventSnapshot | null; after: EventSnapshot | null };
   /** the six fields events manage, as stored now and as they will be; every field is listed, `changed` marks the real changes */
   fields: { field: EventStateField; before: FieldValue; after: FieldValue; changed: boolean }[];
   /** the OTHER events whose snapshot changes, in replay order */
@@ -85,7 +88,7 @@ const sameSnapshot = (a: EventSnapshot, b: EventSnapshot) =>
   a.deltaG === b.deltaG && a.remainingG === b.remainingG && a.isEstimate === b.isEstimate;
 
 /** The input of the edited event, read from the form values: the same fields a new event has, under the id of the stored one. */
-function editedInput(eventId: number, raw: z.input<typeof spoolEventInput>): EventInput {
+function editedInput(eventId: number | null, raw: z.input<typeof spoolEventInput>): EventInput {
   const v = spoolEventInput.parse(raw);
   return {
     id: eventId,
@@ -121,16 +124,16 @@ function computeChange(spoolId: number, change: SpoolEventChange, db: DBX): Comp
   const spool = db.select().from(S.spools).where(eq(S.spools.id, spoolId)).get();
   if (!spool) throw new AppError("stock.error.spoolNotFound");
   const rows = db.select().from(S.spoolEvents).where(eq(S.spoolEvents.spoolId, spoolId)).orderBy(asc(S.spoolEvents.id)).all();
-  const target = rows.find((r) => r.id === change.eventId);
-  if (!target) throw new AppError("stock.error.eventNotFound");
+  const target = change.kind === "add" ? null : (rows.find((r) => r.id === change.eventId) ?? null);
+  if (change.kind !== "add" && !target) throw new AppError("stock.error.eventNotFound");
 
   const ctx = spoolStepContext(spool.initialWeightG, storedT(db));
   const stored = rows.map((row) => ({ row, input: eventInputFromRow(row) }));
-  const unknownOthers = stored.filter((x) => x.input === null && x.row.id !== target.id).map((x) => x.row.id);
+  const unknownOthers = stored.filter((x) => x.input === null && x.row.id !== target?.id).map((x) => x.row.id);
 
-  const edited = change.kind === "edit" ? editedInput(target.id, change.input) : null;
+  const edited = change.kind === "delete" ? null : editedInput(target?.id ?? null, change.input);
 
-  const keep = stored.filter((x) => x.row.id !== target.id && x.input !== null).map((x) => x.input as EventInput);
+  const keep = stored.filter((x) => x.row.id !== target?.id && x.input !== null).map((x) => x.input as EventInput);
   const after = deriveSpoolState(BASE_EVENT_STATE, edited ? [...keep, edited] : keep, ctx);
   // the "before" replay needs every event readable, the target included
   const allReadable = stored.every((x) => x.input !== null);
@@ -156,35 +159,37 @@ function computeChange(spoolId: number, change: SpoolEventChange, db: DBX): Comp
   const storedSnapshot = new Map(rows.map((r) => [r.id, snapshotOf(r)]));
   const laterEvents: SpoolEventPlan["laterEvents"] = [];
   for (const e of after.events) {
-    if (e.id === null || e.id === target.id) continue;
+    if (e.id === null || e.id === target?.id) continue;
     const old = storedSnapshot.get(e.id) as EventSnapshot;
     if (sameSnapshot(old, e.snapshot)) continue;
     const row = rows.find((r) => r.id === e.id) as (typeof rows)[number];
     laterEvents.push({ id: e.id, at: row.at, type: row.type, before: old, after: e.snapshot });
   }
 
-  const beforeInput = stored.find((x) => x.row.id === target.id)?.input;
-  const beforeView: EventView = beforeInput
-    ? viewOf(beforeInput)
-    : {
-        type: target.type,
-        at: target.at,
-        remainingG: null,
-        usedG: null,
-        isEstimate: target.isEstimate,
-        dryTempC: target.dryTempC,
-        dryHours: target.dryHours,
-        newStatus: null,
-        note: target.note,
-      };
+  const beforeInput = stored.find((x) => x.row.id === target?.id)?.input;
+  const beforeView: EventView | null = !target
+    ? null
+    : beforeInput
+      ? viewOf(beforeInput)
+      : {
+          type: target.type,
+          at: target.at,
+          remainingG: null,
+          usedG: null,
+          isEstimate: target.isEstimate,
+          dryTempC: target.dryTempC,
+          dryHours: target.dryHours,
+          newStatus: null,
+          note: target.note,
+        };
 
   const plan: SpoolEventPlan = {
     kind: change.kind,
     spool: { id: spool.id, code: spool.code },
-    event: { id: target.id, before: beforeView, after: edited ? viewOf(edited) : null },
+    event: { id: target?.id ?? null, before: beforeView, after: edited ? viewOf(edited) : null },
     snapshot: {
-      before: snapshotOf(target),
-      after: edited ? (after.events.find((e) => e.id === target.id)?.snapshot ?? null) : null,
+      before: target ? snapshotOf(target) : null,
+      after: edited ? (after.events.find((e) => e.id === (target?.id ?? null))?.snapshot ?? null) : null,
     },
     fields,
     laterEvents,
@@ -242,35 +247,43 @@ export function applySpoolEventChange(
     if (plan.fingerprint !== expectedFingerprint) throw new AppError("stock.error.planChanged");
     const st = storedT(tx);
 
+    const eventId = change.kind === "add" ? null : change.eventId;
     if (edited) {
-      const snap = derived.events.find((e) => e.id === change.eventId)?.snapshot as EventSnapshot;
-      tx.update(S.spoolEvents)
-        .set({
-          type: edited.type,
-          at: edited.at,
-          dryTempC: edited.dryTempC,
-          dryHours: edited.dryHours,
-          note: storedEventNote(edited.type, edited.newStatus, edited.note, st),
-          deltaG: snap.deltaG,
-          remainingG: snap.remainingG,
-          isEstimate: snap.isEstimate,
-        })
-        .where(eq(S.spoolEvents.id, change.eventId))
-        .run();
+      const snap = derived.events.find((e) => e.id === eventId)?.snapshot as EventSnapshot;
+      const values = {
+        type: edited.type,
+        at: edited.at,
+        dryTempC: edited.dryTempC,
+        dryHours: edited.dryHours,
+        note: storedEventNote(edited.type, edited.newStatus, edited.note, st),
+        deltaG: snap.deltaG,
+        remainingG: snap.remainingG,
+        isEstimate: snap.isEstimate,
+      };
+      if (eventId === null)
+        tx.insert(S.spoolEvents)
+          .values({ spoolId, ...values })
+          .run();
+      else tx.update(S.spoolEvents).set(values).where(eq(S.spoolEvents.id, eventId)).run();
     } else {
-      tx.delete(S.spoolEvents).where(eq(S.spoolEvents.id, change.eventId)).run();
+      tx.delete(S.spoolEvents)
+        .where(eq(S.spoolEvents.id, eventId as number))
+        .run();
     }
-    const remaining = rows.filter((r) => r.id !== change.eventId || edited);
+    const remaining = rows.filter((r) => r.id !== eventId || edited);
     writeDerivedSpool(spoolId, derived, remaining, tx);
 
-    const beforeText = describeEvent(plan.event.before, st);
+    const afterText = plan.event.after ? describeEvent(plan.event.after, st) : "";
+    const beforeText = plan.event.before ? describeEvent(plan.event.before, st) : "";
     audit(
       "spool",
       spoolId,
-      change.kind === "edit" ? "event_edit" : "event_delete",
+      `event_${change.kind}`,
       change.kind === "edit"
-        ? st("audit.spool.eventEdit", { code: spool.code, before: beforeText, after: describeEvent(plan.event.after as EventView, st) })
-        : st("audit.spool.eventDelete", { code: spool.code, before: beforeText }),
+        ? st("audit.spool.eventEdit", { code: spool.code, before: beforeText, after: afterText })
+        : change.kind === "add"
+          ? st("audit.spool.eventAdd", { code: spool.code, after: afterText })
+          : st("audit.spool.eventDelete", { code: spool.code, before: beforeText }),
       tx,
     );
     reindexProfile(spool.profileId, tx);
