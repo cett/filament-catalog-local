@@ -48,6 +48,41 @@ export interface PurchaseCreated {
   spoolCodes: string[];
 }
 
+/**
+ * `count` new sealed spools for one purchase item (the shared creator of createPurchase and of the purchase update, so the two
+ * can never produce different spools). The caller reindexes the profile.
+ */
+export function insertSpoolsForItem(
+  tx: DBX,
+  item: { itemId: number; profileId: number; netWeightG: number | null },
+  count: number,
+  opts: { receivedAt: string | null; location: string | null; isDemo: boolean },
+): { ids: number[]; codes: string[] } {
+  const out: { ids: number[]; codes: string[] } = { ids: [], codes: [] };
+  for (let i = 0; i < count; i++) {
+    const code = nextSpoolCode(tx);
+    const spool = tx
+      .insert(schema.spools)
+      .values({
+        code,
+        profileId: item.profileId,
+        purchaseItemId: item.itemId,
+        status: "sealed",
+        initialWeightG: item.netWeightG,
+        remainingG: null,
+        remainingOrigin: null,
+        receivedAt: opts.receivedAt,
+        location: opts.location,
+        isDemo: opts.isDemo,
+      })
+      .returning({ id: schema.spools.id })
+      .get();
+    out.ids.push(spool.id);
+    out.codes.push(code);
+  }
+  return out;
+}
+
 /** Vásárlás rögzítése: tranzakció + tételek + tételenként `quantity` darab fizikai tekercs. */
 export function createPurchase(
   input: PurchaseInput,
@@ -93,27 +128,13 @@ export function createPurchase(
         .returning({ id: S.purchaseItems.id })
         .get();
       out.purchaseItemIds.push(item.id);
-      for (let i = 0; i < it.quantity; i++) {
-        const code = nextSpoolCode(tx);
-        const spool = tx
-          .insert(S.spools)
-          .values({
-            code,
-            profileId: it.profileId,
-            purchaseItemId: item.id,
-            status: "sealed",
-            initialWeightG: profile.netWeightG,
-            remainingG: null,
-            remainingOrigin: null,
-            receivedAt: v.receivedAt,
-            location: v.location,
-            isDemo: opts.isDemo ?? false,
-          })
-          .returning({ id: S.spools.id })
-          .get();
-        out.spoolIds.push(spool.id);
-        out.spoolCodes.push(code);
-      }
+      const made = insertSpoolsForItem(tx, { itemId: item.id, profileId: it.profileId, netWeightG: profile.netWeightG }, it.quantity, {
+        receivedAt: v.receivedAt,
+        location: v.location,
+        isDemo: opts.isDemo ?? false,
+      });
+      out.spoolIds.push(...made.ids);
+      out.spoolCodes.push(...made.codes);
       reindexProfile(it.profileId, tx);
     }
     audit(
