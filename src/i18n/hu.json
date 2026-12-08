@@ -501,6 +501,7 @@
   "import.error.missingColumn": "Hiányzó kötelező oszlop: {column}",
   "import.error.noRows": "A CSV-ben nincs adatsor",
   "import.error.profile": "Profil #{ref}: {message}",
+  "import.error.purchaseSkipped": "Vásárlás #{ref}: kihagyva, mert valamelyik tételének profilja nem olvasható be",
   "import.error.row": "{row}. sor: {message}",
   "import.untitled": "(cím nélkül)",
   "kofi.aria": "Ko-fi támogatói oldal (új lapon nyílik)",
