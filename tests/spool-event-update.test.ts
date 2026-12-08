@@ -4,6 +4,7 @@ import { ZodError } from "zod";
 import { getDb, getSqlite, schema } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 import { createProfile } from "@/server/profiles";
+import { setSetting } from "@/server/settings";
 import {
   addSpool,
   addSpoolEvent,
@@ -466,6 +467,46 @@ describe("a status event whose status cannot be read is never guessed", () => {
     expect(planSpoolEventChange(second.sp.id, del(second.rows[0].id)).blocked).toEqual([]);
     run(second.sp.id, del(second.rows[0].id));
     expect(eventRows(second.sp.id)).toHaveLength(2);
+  });
+
+  it("reads a status event recorded in the other language, and writes it back with the label of the CURRENT language, same format", () => {
+    setSetting("language", "en");
+    let sp: ReturnType<typeof spoolWith>;
+    try {
+      sp = spoolWith([status("2026-07-01", "open", "box – 2"), print("2026-07-02", 100)]);
+    } finally {
+      setSetting("language", "hu");
+    }
+    const rows = eventRows(sp.id);
+    expect(rows[0].note).toBe("Open – box – 2"); // recorded in English, the note itself holds the separator
+    // readable now that the app speaks Hungarian: nothing is blocked, and an edit of the print leaves the status note alone
+    expect(planSpoolEventChange(sp.id, edit(rows[1].id, print("2026-07-02", 150))).blocked).toEqual([]);
+    run(sp.id, edit(rows[1].id, print("2026-07-02", 150)));
+    expect(eventRows(sp.id)[0].note).toBe("Open – box – 2");
+    // the editor gets only the user's part, the save writes the Hungarian label in the same "label – note" format
+    run(sp.id, edit(rows[0].id, status("2026-07-01", "open", "box – 2")));
+    expect(eventRows(sp.id)[0].note).toBe("Nyitott – box – 2");
+    // an empty note: the label alone
+    run(sp.id, edit(rows[0].id, status("2026-07-01", "empty")));
+    expect(eventRows(sp.id)[0].note).toBe("Kiürült");
+  });
+
+  it("a delete of the unreadable event is blocked while ANOTHER unreadable status event stays, and allowed when it is the last one", () => {
+    const sp = spoolWith([status("2026-07-01", "open"), status("2026-07-02", "empty"), print("2026-07-03", 10)]);
+    const rows = eventRows(sp.id);
+    for (const r of rows.slice(0, 2))
+      getDb().update(schema.spoolEvents).set({ note: "hand written" }).where(eq(schema.spoolEvents.id, r.id)).run();
+    const first = planSpoolEventChange(sp.id, del(rows[0].id));
+    expect(first.blocked).toEqual([{ reason: "statusUnknown", eventIds: [rows[1].id] }]);
+    expect(() => applySpoolEventChange(sp.id, del(rows[0].id), first.fingerprint)).toThrow(AppError);
+    expect(eventRows(sp.id)).toHaveLength(3);
+    // while two stay unreadable the replay cannot be done at all: editing either one is blocked too, each names the OTHER
+    const second = planSpoolEventChange(sp.id, edit(rows[1].id, status("2026-07-02", "empty")));
+    expect(second.blocked).toEqual([{ reason: "statusUnknown", eventIds: [rows[0].id] }]);
+    // with only one unreadable event left, it can be deleted
+    getDb().update(schema.spoolEvents).set({ note: "Kiürült" }).where(eq(schema.spoolEvents.id, rows[1].id)).run();
+    run(sp.id, del(rows[0].id));
+    expect(eventRows(sp.id)).toHaveLength(2);
   });
 
   it("shows the unreadable event with no status in the summary instead of inventing one", () => {
