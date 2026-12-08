@@ -24,6 +24,7 @@
   "audit.spool.status": "{code}: {from} → {to}",
   "audit.upload.add": "Document uploaded: {name}",
   "audit.upload.delete": "Document deleted: {name}",
+  "audit.via.catalog": "catalogue fill",
   "audit.via.csv": "CSV import",
   "audit.via.json": "JSON import",
   "catalog.card.abrasive": "abrasive",
@@ -896,5 +897,6 @@
   "validation.required": "{field}: required",
   "validation.tagTooLong": "{field}: a tag can be at most {max} characters",
   "validation.tagsTooMany": "{field}: at most {max} tags",
-  "validation.url": "{field}: only http(s) URLs are allowed"
+  "validation.url": "{field}: only http(s) URLs are allowed",
+  "catalogFill.error.alreadyExists": "This product is already in the app: {name}. Open that profile instead of adding it again."
 }

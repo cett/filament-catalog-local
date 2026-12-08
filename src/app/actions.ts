@@ -7,6 +7,7 @@ import { getT } from "@/i18n/server";
 import { FIELDS, ORIGINS, type Origin } from "@/lib/fields";
 import type { FormState } from "@/lib/form-state";
 import { errKind, log } from "@/lib/log";
+import { createProfileFromCatalog, readCatalogHidden } from "@/server/catalogdb/save";
 import { loadDemo, removeDemo } from "@/server/demo";
 import { back, guard, runForm, stringEntries } from "@/server/action";
 import { importJsonExport, importProfilesCsv, importSummary } from "@/server/export";
@@ -55,7 +56,12 @@ export async function saveProfileAction(_prev: FormState, fd: FormData): Promise
     // a thrown AppError reaches the user as the same single translated message the old early return gave
     if (!parsedSpecs.success) throw new AppError("profile.error.invalidSpecs");
     const specs: SpecInput[] = parsedSpecs.data;
-    if (!idRaw) return createProfile(values, prov, { specs });
+    if (!idRaw) {
+      // a form that was filled from the catalogue carries the entry id: the save checks the "already there" rule once more
+      // and writes the source row; a manual save has no such field and creates the profile as before
+      const fromCatalog = readCatalogHidden((name) => str(fd, name));
+      return fromCatalog ? createProfileFromCatalog(values, prov, specs, fromCatalog) : createProfile(values, prov, { specs });
+    }
     const id = Number(idRaw);
     updateProfile(id, values, prov, { specs });
     // az űrlapon „nincs megadva”-ra állított eredetjelölést töröljük
