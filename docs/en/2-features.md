@@ -129,7 +129,30 @@ The remaining amount then goes down as an **estimate (≈)**. If the spool was s
 
 From then on, the remaining amount is shown as a measured value, not as an estimate.
 
-Here you can also record “Drying” and “Status change” events. The **Change log** of the filament page is a separate section: it shows what has happened to the profile itself, not the events of its spools (see [14. The change log and deleting a filament](#14-the-change-log-and-deleting-a-filament)).
+Here you can also record “Drying” and “Status change” events, and correct or delete an event later (see [Correcting or deleting an event afterwards](#correcting-or-deleting-an-event-afterwards)). The **Change log** of the filament page is a separate section: it shows what has happened to the profile itself, not the events of its spools (see [14. The change log and deleting a filament](#14-the-change-log-and-deleting-a-filament)).
+
+### Correcting or deleting an event afterwards
+
+In the log under a spool (the **Record event** section, newest event first), every line has an **Edit** and a **Delete** button. They are not printed.
+
+**The list of events is the truth.** The app works the state of a spool out of its events: it starts from the **base state** (sealed, nothing measured, not opened, not dried, the remaining amount unknown) and applies the events one after the other. The events are ordered by their **date**, and events of the same date by the order in which they were recorded. Events manage six things of a spool: its status, its remaining amount (and whether it is measured or an estimate), the date of the last measurement, the date it was opened and its moisture state. The other data of the spool (location, storage method, weight, price, note) are never touched by an event change. If you delete the last event of a spool, the spool goes back to what the remaining events give, and to the base state if none remains.
+
+**Edit** opens the fields of the **Record event** form, filled in with the stored event. Everything can be changed, the type too. **Continue to the summary** writes nothing. **Delete** goes straight to the summary.
+
+The summary shows, with nothing saved yet:
+
+- what changes in the event, with the old and the new value;
+- the spool before and after, field by field;
+- the **later events** whose values move, with the old and the new value: an event recorded earlier or changed in the middle of the log changes the estimates of the events after it;
+- the warnings and the reasons why a change cannot be saved (below).
+
+Only **Approve and save** (or **Approve and delete**) writes. **Back to editing** (for an edit) and **Cancel** write nothing. If something changed in the meantime, for example the same filament was open in another tab and an event was recorded there, nothing is saved: you get the message *The data changed in the meantime, please review the summary again* and a fresh summary.
+
+**A hand edit of the spool is overwritten.** If you also changed the spool's data by hand (**Edit spool data**) in a way its events do not give, the summary warns: *The spool's data was also edited by hand. Saving overwrites these with what its list of events gives*, with the old and the new value of every such field. If you approve, the spool follows its events.
+
+**An event dated before a stored one.** When you record a new event (with the **Record** form, or the **I used some** button) and its date is before an event already in the log, it is not recorded at once, because it changes the events after it. You are taken to the same kind of summary, and **Approve and record** saves it. An event dated after the last one is recorded at once, exactly as before, and values you edited by hand are kept.
+
+**An old status event that cannot be read.** A status change stores its new status only as the beginning of the event's note, in the language the app had then. The app reads it in every language it knows. If a note was changed so that it no longer begins with a status name, the app cannot tell what status that event set, and it never guesses. Then every change to the *other* events of the spool is refused, and the summary names both events: the one you wanted to change and the one that cannot be read. The unreadable event itself can be edited or deleted: its form opens with no status chosen and says why. Choose a status to keep it, or delete it. If two events of one spool cannot be read, neither can be changed: that is a known limit. Leave them as they are; the other data of the spool can still be corrected with **Edit spool data**.
 
 ## 6. Using the Tuttirial and searching
 
@@ -187,7 +210,7 @@ The sections of the page, in order:
 
 | Section | What it is for |
 | --- | --- |
-| Stock | The spools of the filament, the **I used some** button and the **Record event** section (sections 3 and 5) |
+| Stock | The spools of the filament, the **I used some** button and the **Record event** section with the event log and its **Edit** and **Delete** buttons (sections 3 and 5) |
 | Full data sheet | All the fields of the filament, with the origin of each value; the **edit →** link opens the editor (section 4) |
 | Technical data | A table of the **Property**, **Value**, **Test method** and **Origin** of the measured or published properties; without data, the section says so and points to the editor |
 | Print profiles | Your saved slicer settings for this filament (section 12) |
