@@ -67,15 +67,23 @@ export interface SpoolEventPlan {
   fingerprint: string;
 }
 
+/**
+ * An event as the summary shows it, BOTH sides (the stored event and the edited form) through this one function: it keeps only
+ * what the type of the event takes as input. A stored print carries `isEstimate: true`, but that is a RESULT of the replay, not
+ * something the user typed; a form for a print has the box unticked. Compared as they come, an untouched print would show a false
+ * "estimate: yes -> no" row. What is an input per type: measure: remaining and the estimate flag; print_use: the used amount;
+ * status: the new status; dry: the temperature and the hours (stored whatever the type, so kept for every type); the date and
+ * the note belong to every type.
+ */
 const viewOf = (e: EventInput): EventView => ({
   type: e.type,
   at: e.at,
-  remainingG: e.remainingG,
-  usedG: e.usedG,
-  isEstimate: e.isEstimate,
+  remainingG: e.type === "measure" ? e.remainingG : null,
+  usedG: e.type === "print_use" ? e.usedG : null,
+  isEstimate: e.type === "measure" && e.isEstimate,
   dryTempC: e.dryTempC,
   dryHours: e.dryHours,
-  newStatus: e.newStatus,
+  newStatus: e.type === "status" ? e.newStatus : null,
   note: e.note,
 });
 
@@ -131,7 +139,10 @@ function computeChange(spoolId: number, change: SpoolEventChange, db: DBX): Comp
   const stored = rows.map((row) => ({ row, input: eventInputFromRow(row) }));
   const unknownOthers = stored.filter((x) => x.input === null && x.row.id !== target?.id).map((x) => x.row.id);
 
-  const edited = change.kind === "delete" ? null : editedInput(target?.id ?? null, change.input);
+  const typed = change.kind === "delete" ? null : editedInput(target?.id ?? null, change.input);
+  // The edit form holds the DATE of the stored event (YYYY-MM-DD). A stored date that carries a time (an import) is kept as it
+  // is when the date is the same, so an untouched event is not rewritten and shows no false date row.
+  const edited = typed && target && typed.at === target.at.slice(0, 10) ? { ...typed, at: target.at } : typed;
 
   const keep = stored.filter((x) => x.row.id !== target?.id && x.input !== null).map((x) => x.input as EventInput);
   const after = deriveSpoolState(BASE_EVENT_STATE, edited ? [...keep, edited] : keep, ctx);
@@ -176,7 +187,7 @@ function computeChange(spoolId: number, change: SpoolEventChange, db: DBX): Comp
           at: target.at,
           remainingG: null,
           usedG: null,
-          isEstimate: target.isEstimate,
+          isEstimate: target.type === "measure" && target.isEstimate,
           dryTempC: target.dryTempC,
           dryHours: target.dryHours,
           newStatus: null,
