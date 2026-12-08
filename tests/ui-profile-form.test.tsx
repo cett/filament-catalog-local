@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProfileForm, type SpecRow } from "@/components/profile-form";
 import { tFor } from "@/i18n/core";
+import { countryOptions } from "@/lib/field-display";
 import { renderLocalized } from "./ui-helpers";
 
 // The save action is a server action: the cells control the state it returns and inspect what it receives.
@@ -32,6 +33,7 @@ function renderForm(over: Partial<Parameters<typeof ProfileForm>[0]> = {}) {
     initial: { manufacturer: "DEMO Polymers", productName: "DEMO PLA Basic", colorHex: "#ff8800" },
     origins: { manufacturer: "manual" },
     specs: [] as SpecRow[],
+    countries: countryOptions("en"),
     ...over,
   };
   return renderLocalized(<ProfileForm {...props} />, "en");

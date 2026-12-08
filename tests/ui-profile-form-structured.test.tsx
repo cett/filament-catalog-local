@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProfileForm } from "@/components/profile-form";
 import { tFor } from "@/i18n/core";
+import { countryOptions } from "@/lib/field-display";
 import { ISO_COUNTRY_CODES } from "@/lib/profile-values";
 import { renderLocalized } from "./ui-helpers";
 
@@ -13,7 +14,12 @@ afterEach(cleanup);
 
 const form = (initial: Record<string, string> = {}, locale: "en" | "hu" = "en") =>
   renderLocalized(
-    <ProfileForm initial={{ manufacturer: "TestCo", productName: "Test PLA", ...initial }} origins={{}} specs={[]} />,
+    <ProfileForm
+      initial={{ manufacturer: "TestCo", productName: "Test PLA", ...initial }}
+      origins={{}}
+      specs={[]}
+      countries={countryOptions(locale)}
+    />,
     locale,
   );
 
@@ -67,6 +73,27 @@ describe("the structured fields in the profile form", () => {
     cleanup();
     const hu = form({ countryOfOrigin: "HU" }, "hu");
     expect((control(hu.container, "countryOfOrigin") as HTMLSelectElement).selectedOptions[0].textContent).toBe("Magyarország");
+  });
+
+  it("takes the country labels from the countries prop and never computes them itself (the server's list is what hydrates)", () => {
+    // deliberately unlike anything Intl.DisplayNames returns, and in a non-alphabetical order: the select must show exactly this
+    const countries = [
+      { value: "HU", label: "Prop-supplied Hungary" },
+      { value: "HK", label: "Prop-supplied Hong Kong" },
+    ];
+    const { container } = renderLocalized(
+      <ProfileForm initial={{ manufacturer: "A", countryOfOrigin: "HK" }} origins={{}} specs={[]} countries={countries} />,
+      "en",
+    );
+    const select = control(container, "countryOfOrigin") as HTMLSelectElement;
+    expect(optionLabels(select).slice(1)).toEqual(["Prop-supplied Hungary", "Prop-supplied Hong Kong"]);
+    expect([...select.options].map((o) => o.value)).toEqual(["", "HU", "HK"]);
+    expect(select.value).toBe("HK");
+    expect(select.selectedOptions[0].textContent).toBe("Prop-supplied Hong Kong");
+    // an empty list gives only the empty choice: no hidden fallback to a client-side list
+    cleanup();
+    const none = renderLocalized(<ProfileForm initial={{ manufacturer: "A" }} origins={{}} specs={[]} countries={[]} />, "hu");
+    expect(optionLabels(control(none.container, "countryOfOrigin") as HTMLSelectElement)).toEqual([tFor("hu")("common.choose")]);
   });
 
   it("previews the typed colours as swatches while typing, and skips a half-typed or invalid item", () => {

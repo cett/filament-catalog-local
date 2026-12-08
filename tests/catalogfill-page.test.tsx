@@ -214,14 +214,16 @@ describe("the states", () => {
     expect(html).toContain('name="refresh"');
     expect(html).toContain(en("catalogFill.refresh"));
     expect(html).toContain('value="1.75"');
-    expect(html).toContain(en("catalogFill.results.none"));
+    // nothing was searched: "no such product" would contradict the error line
+    expect(html).not.toContain(en("catalogFill.results.none"));
   });
 
-  it("invalid: the message and the refresh button", async () => {
+  it("invalid: the message and the refresh button, and no 'no such product' line next to it", async () => {
     stubFetch(() => jsonResponse(JSON.stringify({ nope: true })));
     const html = await page({ q: "acme" });
     expect(html).toContain(en("catalogFill.state.invalid"));
     expect(html).toContain('name="refresh"');
+    expect(html).not.toContain(en("catalogFill.results.none"));
   });
 
   it("stale: the message with the date of the old copy, the old list is searched, and the refresh button", async () => {
@@ -239,12 +241,26 @@ describe("the states", () => {
     expect(html.match(/data-catalog-id=/g)).toHaveLength(20);
   });
 
+  it("stale: a search that finds nothing in the old copy still says so (it did search), next to the stale line", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-01-01T10:00:00Z"));
+    await page({ q: "acme" });
+    vi.setSystemTime(new Date("2026-01-03T10:00:00Z"));
+    stubFetch(() => {
+      throw new Error("offline");
+    });
+    const html = await page({ q: "zzzzzz" });
+    expect(html).toContain("older copy from");
+    expect(html).toContain(en("catalogFill.results.none"));
+  });
+
   it("the messages are Hungarian when the language is Hungarian", async () => {
     setSetting("language", "hu");
     stubFetch(() => {
       throw new Error("offline");
     });
     const html = await page({ q: "acme" });
+    expect(html).not.toContain(hu("catalogFill.results.none"));
     expect(html).toContain(hu("catalogFill.state.unavailable"));
     expect(html).toContain(hu("catalogFill.refresh"));
   });

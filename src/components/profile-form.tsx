@@ -8,9 +8,8 @@ import { Field } from "@/components/field";
 import { FormErrors } from "@/components/form-errors";
 import { Select } from "@/components/select";
 import { SwatchRow } from "@/components/swatch-row";
-import { useLocale, useT } from "@/i18n/client";
+import { useT } from "@/i18n/client";
 import { rich } from "@/i18n/rich";
-import { countryOptions } from "@/lib/field-display";
 import {
   FIELDS,
   FIELD_GROUPS,
@@ -41,6 +40,12 @@ interface Props {
   initial: Record<string, string>;
   origins: Record<string, string>;
   specs: SpecRow[];
+  /**
+   * The country select's options (code + name in the UI language, sorted), computed by the SERVER page and passed down. The client
+   * never asks Intl.DisplayNames for them: the browser's ICU names a few countries differently from the server's, so a client-side
+   * list would not match the server HTML and React would reject the hydration.
+   */
+  countries: { value: string; label: string }[];
   /** Set when the form was filled from a catalogue entry: the save checks the "already there" rule again and writes the source row. */
   catalog?: { id: string; title: string; retrievedAt: string };
 }
@@ -50,7 +55,7 @@ const OPEN_BY_DEFAULT = new Set(["identity", "color", "physical", "print", "dryi
 /** The data-origin choices (measured, estimate...) of the origin pickers, labelled in the caller's locale. */
 const originOptionsFor = (t: ReturnType<typeof useT>) => ORIGINS.map((o) => ({ value: o, label: t(originKey(o)) }));
 
-export function ProfileForm({ id, initial, origins, specs: initialSpecs, catalog }: Props) {
+export function ProfileForm({ id, initial, origins, specs: initialSpecs, countries, catalog }: Props) {
   const t = useT();
   const originOptions = originOptionsFor(t);
   const [state, action, pending] = useActionState<FormState, FormData>(saveProfileAction, { errors: [] });
@@ -111,6 +116,7 @@ export function ProfileForm({ id, initial, origins, specs: initialSpecs, catalog
                 f={f}
                 value={val(f.key)}
                 origin={org(f.key)}
+                countries={countries}
                 hex={f.type === "color" ? hex : undefined}
                 onHex={f.type === "color" ? setHex : undefined}
               />
@@ -221,17 +227,18 @@ function FieldInput({
   f,
   value,
   origin,
+  countries,
   hex,
   onHex,
 }: {
   f: FieldDef;
   value: string;
   origin: string;
+  countries: Props["countries"];
   hex?: string;
   onHex?: (v: string) => void;
 }) {
   const t = useT();
-  const locale = useLocale();
   const originOptions = originOptionsFor(t);
   const label = t(fieldLabelKey(f.key));
   const name = `f.${f.key}`;
@@ -275,7 +282,7 @@ function FieldInput({
           }))}
         />
       ) : f.type === "country" ? (
-        <Select {...common} className="input" placeholder={t("common.choose")} options={countryOptions(locale)} />
+        <Select {...common} className="input" placeholder={t("common.choose")} options={countries} />
       ) : f.type === "tristate" ? (
         <Select
           {...common}
