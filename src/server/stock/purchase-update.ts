@@ -101,6 +101,60 @@ const HEADER_FIELDS = [
   "notes",
 ] as const;
 
+/** The spools of the given purchase items, with the number of events of each (the facts `spoolIsTouched` needs). */
+function loadSpoolStates(itemRowIds: number[], db: DBX): { spools: schema.Spool[]; eventCount: Map<number, number> } {
+  const S = schema;
+  const spools = itemRowIds.length
+    ? db.select().from(S.spools).where(inArray(S.spools.purchaseItemId, itemRowIds)).orderBy(asc(S.spools.id)).all()
+    : [];
+  const eventCount = new Map<number, number>();
+  if (spools.length)
+    for (const r of db
+      .select({ spoolId: S.spoolEvents.spoolId, n: sql<number>`count(*)` })
+      .from(S.spoolEvents)
+      .where(
+        inArray(
+          S.spoolEvents.spoolId,
+          spools.map((s) => s.id),
+        ),
+      )
+      .groupBy(S.spoolEvents.spoolId)
+      .all())
+      eventCount.set(r.spoolId, r.n);
+  return { spools, eventCount };
+}
+
+export interface PurchaseEditItem {
+  row: schema.PurchaseItem;
+  /** codes of the spools that are in use or carry own data: they block a product change and a removal */
+  touchedCodes: string[];
+  /** the lowest quantity the item can be reduced to (the touched spools stay) */
+  minQuantity: number;
+}
+export interface PurchaseEditView {
+  purchase: schema.Purchase;
+  items: PurchaseEditItem[];
+}
+
+/** What the edit page needs: the purchase, its items and, per item, why a product change / removal / reduction is closed. */
+export function loadPurchaseEdit(id: number, db: DBX = getDb()): PurchaseEditView | null {
+  const S = schema;
+  const purchase = db.select().from(S.purchases).where(eq(S.purchases.id, id)).get();
+  if (!purchase) return null;
+  const stored = db.select().from(S.purchaseItems).where(eq(S.purchaseItems.purchaseId, id)).orderBy(asc(S.purchaseItems.id)).all();
+  const { spools, eventCount } = loadSpoolStates(
+    stored.map((i) => i.id),
+    db,
+  );
+  const items = stored.map((row) => {
+    const mine = spools.filter((s) => s.purchaseItemId === row.id);
+    const touchedCodes = mine.filter((s) => spoolIsTouched(s, eventCount.get(s.id) ?? 0)).map((s) => s.code);
+    // the quantity is judged against the stored quantity, exactly like the plan does
+    return { row, touchedCodes, minQuantity: Math.max(1, row.quantity - (mine.length - touchedCodes.length)) };
+  });
+  return { purchase, items };
+}
+
 const snapOf = (i: ItemSnap): ItemSnap => ({
   profileId: i.profileId,
   variant: i.variant,
@@ -139,33 +193,10 @@ export function planPurchaseUpdate(id: number, raw: PurchaseUpdateInput, db: DBX
     if (!storedById.has(it.id) || seen.has(it.id)) throw new AppError("stock.error.unknownItem", { id: it.id });
     seen.add(it.id);
   }
-  const spools = stored.length
-    ? db
-        .select()
-        .from(S.spools)
-        .where(
-          inArray(
-            S.spools.purchaseItemId,
-            stored.map((i) => i.id),
-          ),
-        )
-        .orderBy(asc(S.spools.id))
-        .all()
-    : [];
-  const eventCount = new Map<number, number>();
-  if (spools.length)
-    for (const r of db
-      .select({ spoolId: S.spoolEvents.spoolId, n: sql<number>`count(*)` })
-      .from(S.spoolEvents)
-      .where(
-        inArray(
-          S.spoolEvents.spoolId,
-          spools.map((s) => s.id),
-        ),
-      )
-      .groupBy(S.spoolEvents.spoolId)
-      .all())
-      eventCount.set(r.spoolId, r.n);
+  const { spools, eventCount } = loadSpoolStates(
+    stored.map((i) => i.id),
+    db,
+  );
   const touched = (s: schema.Spool) => spoolIsTouched(s, eventCount.get(s.id) ?? 0);
   const spoolsOf = (itemRowId: number) => spools.filter((s) => s.purchaseItemId === itemRowId);
 
