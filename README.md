@@ -4,6 +4,14 @@
 
 Ebben a leírásban megtalálod, hogyan telepítsd és használd. A magyar rész után jön az angol.
 
+## Gyors telepítés (Windows 10/11, 64 bit)
+
+1. Töltsd le a legfrissebb `FilamentCatalog-…-win-x64.zip` fájlt: **[Letöltés (Releases)](https://github.com/theGoodOldDeveloper/filament-catalog-local/releases/latest)**.
+2. Csomagold ki (jobb gomb → **Az összes kibontása**), majd kattints duplán a `start.bat` fájlra. Megnyílik a böngésző.
+3. **Kilépés:** a **„Kilépés”** gomb az app bal oldali menüjének alján. (A böngésző bezárása nem állítja le az appot.)
+
+Ha a Windows figyelmeztet („A Windows megvédte a számítógépet”): **További információ → Futtatás mindenképpen**. A részletek a [Telepítés](docs/hu/1-install.md) oldalon.
+
 - [Telepítés](docs/hu/1-install.md)
 - [Funkciók](docs/hu/2-features.md)
 - [Üzemeltetés](docs/hu/3-operations.md)
@@ -33,6 +41,14 @@ Szerző: [TheGoodOldDeveloper](https://thegoodolddeveloper.com/)
 **A local, offline filament inventory and knowledge base for 3D printing.** Your data stays on your computer: there is no account, no cloud, and no internet connection is needed. It is free.
 
 This guide shows you how to install and use it. The English part follows the Hungarian one.
+
+## Quick start (Windows 10/11, 64-bit)
+
+1. Download the latest `FilamentCatalog-…-win-x64.zip`: **[Download (Releases)](https://github.com/theGoodOldDeveloper/filament-catalog-local/releases/latest)**.
+2. Extract it (right-click → **Extract All**), then double-click `start.bat`. Your browser opens.
+3. **To quit:** the **"Quit"** button at the bottom of the app's left menu. (Closing the browser does not stop the app.)
+
+If Windows warns you ("Windows protected your PC"): **More info → Run anyway**. Details on the [Installation](docs/en/1-install.md) page.
 
 - [Installation](docs/en/1-install.md)
 - [Features](docs/en/2-features.md)

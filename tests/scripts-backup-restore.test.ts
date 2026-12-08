@@ -148,9 +148,15 @@ describe("scripts/backup.ts: the database and the uploads, kept as the newest N"
     const cwd = path.join(store.dir, "work");
     fs.mkdirSync(cwd);
     oldBackups(path.join(cwd, "backups"), 3);
-    await runBackup(["--keep"], cwd);
+    // The script opens the database with the migrations of its working directory, as the real command run from the project.
+    fs.cpSync(path.resolve("drizzle"), path.join(cwd, "drizzle"), { recursive: true });
+    const keep = await runBackup(["--keep"], cwd);
+    expect(keep.error).toEqual([]);
     expect(names(path.join(cwd, "backups")).filter((f) => /^filament-catalog-\d/.test(f))).toHaveLength(4); // the default keeps 14
-    await runBackup(["--dir"], cwd);
+    const dir = await runBackup(["--dir"], cwd);
+    // Before, this second run failed unnoticed (no migrations in the working directory); only the folder was checked.
+    expect(dir.error).toEqual([]);
+    expect(dir.log[0]).toMatch(/^Adatbázis mentve: /);
     expect(fs.existsSync(path.join(cwd, "backups"))).toBe(true);
   });
 

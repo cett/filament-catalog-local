@@ -104,6 +104,7 @@ const EXPECTED: Record<string, number> = {
   "src/components/quit-button.tsx|.catch(": 1,
   "src/components/quit-button.tsx|catch": 1,
   "src/components/tuttirial-view.tsx|catch": 2,
+  "src/db/client.ts|catch": 1,
   "src/i18n/errors.ts|catch": 1,
   "src/lib/format.ts|catch": 1,
   "src/lib/normalize.ts|catch": 1,
