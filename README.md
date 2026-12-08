@@ -1,6 +1,6 @@
 # Filament Catalog
 
-**Helyben futó filament-leltár és tudástár 3D-nyomtatáshoz.** Az adataid csak a te gépeden vannak: nincs fiók, nincs felhő, és nem kell hozzá internet. Ingyenes.
+**Helyben futó filament-leltár és tudástár 3D-nyomtatáshoz.** Az adataid csak a te gépeden vannak: nincs fiók, nincs felhő, az app magától semmit nem küld el, és internet nélkül is működik. Egyetlen kivétel az opcionális „Kitöltés katalógusból” keresés: ez a SpoolmanDB nyilvános listáját olvassa az internetről (a keresett szöveg a gépen marad), és kikapcsolható. Ingyenes.
 
 Ebben a leírásban megtalálod, hogyan telepítsd és használd. A magyar rész után jön az angol.
 
@@ -31,14 +31,14 @@ Szerző: [TheGoodOldDeveloper](https://thegoodolddeveloper.com/)
 
 ---
 
-**Licenc:** [MIT](LICENSE) – szabadon használható, módosítható és terjeszthető, garancia nélkül.
+**Licenc:** [MIT](LICENSE) – szabadon használható, módosítható és terjeszthető, garancia nélkül. A katalógus-keresés SpoolmanDB listájának licencét a [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) tartalmazza.
 
 
 <!-- ENGLISH-SECTION-BELOW -->
 
 # English
 
-**A local, offline filament inventory and knowledge base for 3D printing.** Your data stays on your computer: there is no account, no cloud, and no internet connection is needed. It is free.
+**A local filament inventory and knowledge base for 3D printing.** Your data stays on your computer: there is no account, no cloud, the app sends nothing on its own, and it works without an internet connection. The one exception is the optional “Fill from the catalogue” search: it reads the public SpoolmanDB list from the internet (the text you search for stays on your computer), and it can be switched off. It is free.
 
 This guide shows you how to install and use it. The English part follows the Hungarian one.
 
@@ -69,4 +69,4 @@ Author: [TheGoodOldDeveloper](https://thegoodolddeveloper.com/)
 
 ---
 
-**Licence:** [MIT](LICENSE) – free to use, modify and distribute, without warranty.
+**Licence:** [MIT](LICENSE) – free to use, modify and distribute, without warranty. The licence of the SpoolmanDB list behind the catalogue search is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

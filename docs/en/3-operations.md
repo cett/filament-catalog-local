@@ -35,6 +35,15 @@ The app creates the folder of the database if it is missing. The file itself is 
 
 The Windows package and an app run from source do **not** share data: the package uses the `%LOCALAPPDATA%\FilamentCatalog` folder (the launcher sets its own `DATABASE_URL` and `UPLOAD_DIR`, and reads no `.env` file). You can move data between the two with a backup. A backup made by `npm run db:backup` on a source run is used by the package when you copy it into the package data folder as `filament-catalog.db` (see [Restore](#restore)), and the Quick backup of the package is restored into a source run by `npm run db:restore` (see [Backup and restore from the command line](#backup-and-restore-from-the-command-line)).
 
+## The catalogue search and the internet
+
+The app sends nothing on its own and works without internet. The one exception is the **Fill from the catalogue** search on the New filament page (see [Fill from the catalogue](2-features.md#fill-from-the-catalogue)).
+
+- **When it goes online.** Only when someone searches (not when the page opens, and not at start-up). The app then downloads the public SpoolmanDB filament list (about 6 MB, one file) from the address in `FILAMENT_CATALOG_SPOOLMANDB_URL`. The request asks for that file only: your search text, your profiles and your other data are not sent, and the search itself runs on your computer. As with any web request, the server can see that your computer asked for the file.
+- **How often.** A copy is kept for 24 hours; a search within that time uses the copy. When the download fails, the older copy is used and the page tells its date; with no copy at all the page says the catalogue is not available, and the rest of the app works as usual. After a failure the app waits a minute before it tries again by itself; the **Refresh now** button tries at once.
+- **Where the copy is.** In the `cache/spoolmandb` folder next to the database file (two files, `filaments.json` and `meta.json`): in the Windows package `%LOCALAPPDATA%\FilamentCatalog\cache\spoolmandb`, run from source `data/cache/spoolmandb`. It is a cache, not your data: it is not part of the backup, and you can delete the folder at any time. The app downloads the list again the next time it needs it (at the latest after a restart of the app).
+- **Switching it off.** Set `FILAMENT_CATALOG_SPOOLMANDB_URL` to an empty value (see [Environment variables](#environment-variables-optional)): the **Fill from the catalogue** section does not appear, nothing is downloaded and nothing is written to the cache folder. The rest of the app is not affected.
+
 ## Backup
 
 ### Quick backup
