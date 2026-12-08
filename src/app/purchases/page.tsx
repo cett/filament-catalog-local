@@ -123,6 +123,9 @@ export default async function PurchasesPage({ searchParams }: { searchParams: Pr
                   })}
                 </ul>
                 {pu.notes && <p className="mt-2 text-xs text-muted">{pu.notes}</p>}
+                <Link href={`/purchases/${pu.id}/edit`} className="btn btn-sm mt-3 no-print">
+                  {t("purchases.edit.link")}
+                </Link>
                 <form action={deletePurchaseAction} className="mt-3 no-print">
                   <input type="hidden" name="id" value={pu.id} />
                   <details>

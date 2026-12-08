@@ -6,6 +6,7 @@ import { AppError, appMsg, translateError } from "@/i18n/errors";
 import { getT } from "@/i18n/server";
 import { FIELDS, ORIGINS, type Origin } from "@/lib/fields";
 import type { FormState } from "@/lib/form-state";
+import type { PurchaseReviewState } from "@/lib/purchase-review";
 import { errKind, log } from "@/lib/log";
 import { loadDemo, removeDemo } from "@/server/demo";
 import { back, guard, runForm, stringEntries } from "@/server/action";
@@ -28,7 +29,17 @@ import {
   type SpecInput,
 } from "@/server/profiles";
 import { formPositiveInt, formString } from "@/server/form-data";
-import { addSpool, addSpoolEvent, createPurchase, deletePurchase, deleteSpool, updateSpool } from "@/server/stock";
+import {
+  addSpool,
+  addSpoolEvent,
+  applyPurchaseUpdate,
+  createPurchase,
+  deletePurchase,
+  deleteSpool,
+  loadPurchaseEdit,
+  planPurchaseUpdate,
+  updateSpool,
+} from "@/server/stock";
 import { deleteDocument, saveUpload, type DocKind } from "@/server/uploads";
 
 // the readers of the form data live in server/form-data.ts; the short names keep the actions below readable
@@ -188,40 +199,85 @@ export async function addSpoolEventAction(fd: FormData) {
 
 // ---- vásárlás ---------------------------------------------------------------------------
 
+// The one reader of the purchase form (new and edit): the header fields and the items JSON. `id` is the stored item row of the
+// edit form; the create form has none (createPurchase strips it).
+const purchaseFormItems = z.array(
+  z.object({
+    id: z.union([z.string(), z.number()]).nullish(),
+    profileId: z.coerce.number().int().positive(appMsg("purchase.error.pickProfile")),
+    variant: z.string(),
+    quantity: z.string(),
+    unitPrice: z.string(),
+    shippingShare: z.string(),
+    discountShare: z.string(),
+  }),
+);
+
+function readPurchaseForm(fd: FormData) {
+  return {
+    purchasedAt: str(fd, "purchasedAt"),
+    seller: str(fd, "seller"),
+    orderReference: str(fd, "orderReference"),
+    currency: str(fd, "currency") || "HUF",
+    shippingTotal: str(fd, "shippingTotal"),
+    discountTotal: str(fd, "discountTotal"),
+    orderTotal: str(fd, "orderTotal"),
+    notes: str(fd, "notes"),
+    receivedAt: str(fd, "receivedAt"),
+    location: str(fd, "location"),
+    items: purchaseFormItems.parse(JSON.parse(str(fd, "items") || "[]")).map((i) => ({ ...i, id: i.id ?? null })),
+  };
+}
+
 export async function createPurchaseAction(_prev: FormState, fd: FormData): Promise<FormState> {
   const raw = stringEntries(fd);
   const r = await runForm(() => {
-    const items = z
-      .array(
-        z.object({
-          profileId: z.coerce.number().int().positive(appMsg("purchase.error.pickProfile")),
-          variant: z.string(),
-          quantity: z.string(),
-          unitPrice: z.string(),
-          shippingShare: z.string(),
-          discountShare: z.string(),
-        }),
-      )
-      .parse(JSON.parse(str(fd, "items") || "[]"));
-    createPurchase({
-      purchasedAt: str(fd, "purchasedAt"),
-      seller: str(fd, "seller"),
-      orderReference: str(fd, "orderReference"),
-      currency: str(fd, "currency") || "HUF",
-      shippingTotal: str(fd, "shippingTotal"),
-      discountTotal: str(fd, "discountTotal"),
-      orderTotal: str(fd, "orderTotal"),
-      sourceKind: "manual",
-      sourceReference: null,
-      notes: str(fd, "notes"),
-      receivedAt: str(fd, "receivedAt"),
-      location: str(fd, "location"),
-      items,
-    });
+    createPurchase({ ...readPurchaseForm(fd), sourceKind: "manual", sourceReference: null });
   }, raw);
   if (r.failed) return r.failed;
   revalidatePath("/", "layout");
   back("/purchases", "ok", (await getT()).t("purchase.created"));
+}
+
+/**
+ * Step one of a purchase edit: nothing is written. The form is read like the create form, the source of the purchase stays the
+ * stored one (the form has no field for it), and the plan comes back for the user to confirm.
+ */
+export async function previewPurchaseUpdateAction(_prev: PurchaseReviewState, fd: FormData): Promise<PurchaseReviewState> {
+  const raw = stringEntries(fd);
+  const r = await runForm(() => {
+    const id = int(fd, "id");
+    const stored = loadPurchaseEdit(id)?.purchase;
+    if (!stored) throw new AppError("stock.error.unknownPurchase", { id });
+    // the zod enum of the update input validates the stored kind at runtime
+    const input = {
+      ...readPurchaseForm(fd),
+      sourceKind: stored.sourceKind as "manual" | "purchase_email" | "web",
+      sourceReference: stored.sourceReference,
+    };
+    const plan = planPurchaseUpdate(id, input);
+    if (plan.blocked.length) throw new AppError("stock.error.updateBlocked");
+    return { plan, input: JSON.stringify(input) };
+  }, raw);
+  if (r.failed) return r.failed;
+  return { errors: [], values: raw, review: r.value };
+}
+
+/**
+ * Step two: the confirmed summary. The server recomputes the plan from the same input and writes only if its fingerprint is the
+ * one the user saw. If not (or on any other failure) the summary is rebuilt from the current state next to the message.
+ */
+export async function applyPurchaseUpdateAction(_prev: PurchaseReviewState, fd: FormData): Promise<PurchaseReviewState> {
+  const raw = stringEntries(fd);
+  const r = await runForm(() => {
+    applyPurchaseUpdate(int(fd, "id"), JSON.parse(str(fd, "input")), str(fd, "fingerprint"));
+  }, raw);
+  if (r.failed) {
+    const again = await runForm(() => planPurchaseUpdate(int(fd, "id"), JSON.parse(str(fd, "input"))), raw);
+    return again.failed ? r.failed : { ...r.failed, review: { plan: again.value, input: str(fd, "input") } };
+  }
+  revalidatePath("/", "layout");
+  back("/purchases", "ok", (await getT()).t("purchase.updated"));
 }
 
 export async function deletePurchaseAction(fd: FormData) {

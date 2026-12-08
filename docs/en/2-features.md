@@ -98,6 +98,24 @@ If you want to add a spool without a purchase, you can do so in the **Add spool 
 
 On the **Purchases** page you can look back at your past purchases, and on the **Catalog** page at your filaments.
 
+### Changing a purchase afterwards
+
+Every purchase on the **Purchases** page has an **Edit** button. The form opens filled in with the stored data, and everything can be corrected: the date, the seller, the order ID, the currency, the shipping, the discount, the total, the note, and for every item the filament, the variant, the quantity and the prices. You can also add an item.
+
+The spools of the purchase change only as far as this is safe for your stock history. A spool counts as **untouched** while it is still sealed, has no remaining weight, was never opened or measured, has no event and has no note, storage method or moisture state of its own. Any other spool is **in use or carries your data** and is never deleted or moved by an edit.
+
+| What you change | When it is allowed | What happens to the spools |
+|---|---|---|
+| Date, seller, order ID, currency, shipping, discount, total, note, prices, variant | Always | Nothing. The costs are recalculated at once. |
+| Quantity up, or a new item | Always | New sealed spools with new IDs are created. The received date and the location of the form apply to them only. |
+| Quantity down | While enough untouched spools are left | The most recently created untouched spools are deleted. Their IDs are listed in the summary. |
+| Another filament for an item | Only if every spool of the item is untouched | The spools move to the new filament. A starting weight that was the old filament's net weight becomes the new one's. |
+| Removing an item | Only if every spool of the item is untouched, and at least one item stays | The spools of the item are deleted. |
+
+A closed change is closed in the form and says why, for example: *The product cannot be changed: 2 spools are already in use or carry their own data (FC-0012, FC-0013)*, and the quantity field shows the lowest quantity that is possible.
+
+Saving takes two steps. **Continue to the summary** writes nothing: it shows what you are about to change: the changed fields with the old and the new value, the changed, added and removed items, how many spools are created, which IDs are deleted and which move to another filament, the actual price per spool before and after with the total of the purchase, and warnings (for example that the currency changes and the amounts are not converted, or that the total you entered differs from the total of the items). From there you can **Approve and save**, go **Back to editing** (what you typed is kept) or **Cancel**. If something changed in the meantime, for example a spool was opened in another tab, nothing is saved: the page says so and shows the summary again from the current data. A saved edit is recorded in the **Change log** of the **Data** page with one summary line.
+
 ## 4. Fill in the filament parameters by hand
 
 You can open a filament's data sheet with the **Edit** button. The fields are grouped: identification, colour, physical properties, manufacturer print recommendation (nozzle, bed and chamber temperature, speed…), drying and storage, and so on.
