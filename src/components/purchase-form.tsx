@@ -89,6 +89,11 @@ export function PurchaseForm({ profiles, today, edit }: { profiles: ProfileOptio
   const profileSelectOptions = useMemo(() => options.map((p) => ({ value: String(p.id), label: p.label })), [options]);
 
   const qty = items.reduce((a, i) => a + (Number(i.quantity) || 0), 0);
+  // an edit creates only the NEW spools: a new item makes its whole quantity, a stored one only what is above its stored quantity
+  const newSpools = items.reduce((a, i) => {
+    const q = Number(i.quantity) || 0;
+    return a + (i.id === "" ? q : Math.max(0, q - Number(stored.get(i.id)?.quantity ?? q)));
+  }, 0);
   const allPriced = items.every((i) => n(i.unitPrice) !== null);
   const value = items.reduce((a, i) => a + (n(i.unitPrice) ?? 0) * (Number(i.quantity) || 0), 0);
   const total = allPriced ? value + (n(shipping) ?? 0) - (n(discount) ?? 0) : null;
@@ -164,7 +169,7 @@ export function PurchaseForm({ profiles, today, edit }: { profiles: ProfileOptio
             </Field>
             {makesSpools && (
               <>
-                <Field label={t("purchase.form.receivedAt")}>
+                <Field label={edit ? t("purchase.edit.receivedAt") : t("purchase.form.receivedAt")}>
                   <input type="date" name="receivedAt" defaultValue={v("receivedAt")} className="input" />
                 </Field>
                 <Field className="sm:col-span-2" label={t("purchase.form.location")}>
@@ -182,7 +187,13 @@ export function PurchaseForm({ profiles, today, edit }: { profiles: ProfileOptio
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-base font-semibold">
               {t("purchase.form.items")}{" "}
-              <span className="ml-2 text-sm font-normal text-muted">{t("purchase.form.itemsCreated", { count: qty })}</span>
+              <span className="ml-2 text-sm font-normal text-muted">
+                {!edit
+                  ? t("purchase.form.itemsCreated", { count: qty })
+                  : newSpools > 0
+                    ? t("purchase.edit.itemsCreated", { count: newSpools })
+                    : t("purchase.edit.itemsCreatedNone")}
+              </span>
             </h2>
             <input
               type="search"

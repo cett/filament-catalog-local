@@ -182,6 +182,39 @@ describe("the purchase form in edit mode", () => {
     expect(itemsOf(container)[2].id).toBe("");
   });
 
+  it("the items header counts only the NEW spools (never the stored ones), and says so when there are none", () => {
+    const { container } = edit();
+    const headerOf = () =>
+      Array.from(container.querySelectorAll("h2")).find((h) => h.textContent!.startsWith(t("purchase.form.items")))!.textContent!;
+    // stored 2 + 3 pieces: nothing is created, the old create-mode sentence (5 spools) must not appear
+    expect(headerOf()).toContain(t("purchase.edit.itemsCreatedNone"));
+    expect(headerOf()).not.toContain(t("purchase.form.itemsCreated", { count: 5 }));
+    // one stored item grows by two
+    fireEvent.change(qtyInputs(container)[0], { target: { value: "4" } });
+    expect(headerOf()).toContain(t("purchase.edit.itemsCreated", { count: 2 }));
+    // a new item of one piece joins: 2 + 1
+    fireEvent.click(screen.getByRole("button", { name: t("purchase.form.addItem") }));
+    expect(headerOf()).toContain(t("purchase.edit.itemsCreated", { count: 3 }));
+    // a stored item that shrinks creates nothing and does not take away from the others
+    fireEvent.change(qtyInputs(container)[1], { target: { value: "2" } });
+    expect(headerOf()).toContain(t("purchase.edit.itemsCreated", { count: 3 }));
+    // the singular form
+    fireEvent.change(qtyInputs(container)[0], { target: { value: "2" } });
+    expect(headerOf()).toContain(t("purchase.edit.itemsCreated", { count: 1 }));
+  });
+
+  it("the received date label says it is for the new spools; the create form keeps its own wording and counts every piece", () => {
+    const { container } = edit();
+    fireEvent.change(qtyInputs(container)[0], { target: { value: "3" } });
+    expect(screen.getByLabelText(t("purchase.edit.receivedAt"))).toBeTruthy();
+    expect(screen.queryByLabelText(t("purchase.form.receivedAt"))).toBeNull();
+    const created = renderLocalized(<PurchaseForm profiles={PROFILES} today="2026-12-01" />, "en");
+    fireEvent.change(created.container.querySelector('input[type="number"][max="200"]')!, { target: { value: "2" } });
+    expect(created.container.textContent).toContain(t("purchase.form.itemsCreated", { count: 2 }));
+    expect(created.container.textContent).not.toContain(t("purchase.edit.itemsCreated", { count: 2 }));
+    expect(screen.getAllByLabelText(t("purchase.form.receivedAt"))).toHaveLength(1);
+  });
+
   it("a failure of the preview is listed and the typed values stay", async () => {
     actions.previewPurchaseUpdateAction.mockImplementation(async (_p, fd) => ({
       errors: ["The change cannot be carried out"],
