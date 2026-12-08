@@ -3,7 +3,7 @@ import { Field } from "@/components/field";
 import { FilterForm } from "@/components/filter-form";
 import { Select } from "@/components/select";
 import type { TFn } from "@/i18n/core";
-import { MATERIAL_FAMILIES, familyLabel } from "@/lib/fields";
+import { FINISH_KINDS, MATERIAL_FAMILIES, PATTERNS, familyLabel, fieldOptionKey } from "@/lib/fields";
 import type { CatalogFilters, catalogFacets } from "@/server/catalog";
 
 type Facets = ReturnType<typeof catalogFacets>;
@@ -18,9 +18,29 @@ const SORTS = ["", "relevance", "updated", "name", "material", "color", "stock_d
  */
 export function FilterBar({ f, view, facets, t }: { f: CatalogFilters; view: string; facets: Facets; t: TFn }) {
   const activeFilters = Object.entries(f).filter(([k, v]) => v && k !== "sort");
-  const advancedOn = ["seller", "location", "effect", "from", "to", "nozzleMin", "bedMax", "dryMax", "chamber", "abrasive", "demo"].some(
-    (k) => f[k as keyof CatalogFilters],
-  );
+  const advancedOn = [
+    "seller",
+    "location",
+    "effect",
+    "finishKind",
+    "pattern",
+    "translucent",
+    "glow",
+    "tags",
+    "from",
+    "to",
+    "nozzleMin",
+    "bedMax",
+    "dryMax",
+    "chamber",
+    "abrasive",
+    "demo",
+  ].some((k) => f[k as keyof CatalogFilters]);
+  // the same two options for both tri-state markers
+  const yesNo = [
+    { value: "yes", label: t("catalog.filter.markerYes") },
+    { value: "no", label: t("catalog.filter.markerNo") },
+  ];
   return (
     <FilterForm action="/catalog" className="card mb-5 !p-4">
       <input type="hidden" name="view" value={view} />
@@ -100,6 +120,42 @@ export function FilterBar({ f, view, facets, t }: { f: CatalogFilters; view: str
           </Field>
           <Field label={t("catalog.filter.effect")}>
             <input name="effect" defaultValue={f.effect} placeholder={t("catalog.filter.effectPlaceholder")} className="input" />
+          </Field>
+          <Field label={t("field.finishKind")}>
+            <Select
+              name="finishKind"
+              defaultValue={f.finishKind}
+              placeholder={t("common.any")}
+              options={FINISH_KINDS.filter((k) => facets.finishKinds.includes(k)).map((k) => ({
+                value: k,
+                label: t(fieldOptionKey("finishKind", k)),
+              }))}
+            />
+          </Field>
+          <Field label={t("field.pattern")}>
+            <Select
+              name="pattern"
+              defaultValue={f.pattern}
+              placeholder={t("common.any")}
+              options={PATTERNS.filter((k) => facets.patterns.includes(k)).map((k) => ({
+                value: k,
+                label: t(fieldOptionKey("pattern", k)),
+              }))}
+            />
+          </Field>
+          <Field label={t("field.translucent")}>
+            <Select name="translucent" defaultValue={f.translucent} placeholder={t("common.any")} options={yesNo} />
+          </Field>
+          <Field label={t("field.glow")}>
+            <Select name="glow" defaultValue={f.glow} placeholder={t("common.any")} options={yesNo} />
+          </Field>
+          <Field label={t("catalog.filter.tags")}>
+            <Select
+              name="tags"
+              defaultValue={f.tags}
+              placeholder={t("common.all")}
+              options={facets.tags.map((x) => ({ value: x, label: x }))}
+            />
           </Field>
           <Field label={t("catalog.filter.from")}>
             <input type="date" name="from" defaultValue={f.from} className="input" />
