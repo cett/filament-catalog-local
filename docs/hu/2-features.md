@@ -98,6 +98,24 @@ Ha egy tekercset vásárlás nélkül szeretnél felvenni, a filament adatlapjá
 
 A **Vásárlások** oldalon visszanézheted az eddigi vásárlásaidat, a **Katalógus** oldalon a filamentjeidet.
 
+### Vásárlás utólagos módosítása
+
+A **Vásárlások** oldalon minden vásárlásnál van **Szerkesztés** gomb. Az űrlap a mentett adatokkal töltve nyílik meg, és minden javítható: a dátum, az eladó, a rendelésazonosító, a pénznem, a szállítás, a kedvezmény, a végösszeg, a megjegyzés, tételenként pedig a filament, a változat, a darabszám és az árak. Új tételt is felvehetsz.
+
+A vásárlás tekercsei csak addig változnak, amíg ez nem veszélyezteti a készlet előzményeit. Egy tekercs **érintetlen**, amíg bontatlan, nincs maradék-súlya, soha nem bontottad meg és nem mérted, nincs eseménye, és nincs saját megjegyzése, tárolási módja vagy nedvesség-állapota. Minden más tekercs **használatban van, vagy saját adatod van rajta**, ezt a szerkesztés soha nem törli és nem viszi át másik termékhez.
+
+| Mit módosítasz | Mikor szabad | Mi történik a tekercsekkel |
+|---|---|---|
+| Dátum, eladó, rendelésazonosító, pénznem, szállítás, kedvezmény, végösszeg, megjegyzés, árak, változat | Mindig | Semmi. A költségek azonnal újraszámolódnak. |
+| Darabszám növelése, vagy új tétel | Mindig | Új, bontatlan tekercsek jönnek létre új azonosítóval. Az űrlap beérkezési dátuma és helye csak rájuk vonatkozik. |
+| Darabszám csökkentése | Amíg marad elég érintetlen tekercs | A legutóbb létrehozott érintetlen tekercsek törlődnek. Az azonosítóik az összegzőn látszanak. |
+| Másik filament egy tételhez | Csak ha a tétel minden tekercse érintetlen | A tekercsek átkerülnek az új filamenthez. Ha a kezdősúly a régi filament nettó súlya volt, az új filament nettó súlya lesz. |
+| Tétel törlése | Csak ha a tétel minden tekercse érintetlen, és marad legalább egy tétel | A tétel tekercsei törlődnek. |
+
+A zárt változtatás az űrlapon zárt, és megmondja, miért, például: *A termék nem cserélhető: 2 tekercs már használatban van vagy saját adat van rajta (FC-0012, FC-0013)*; a darabszám mezőnél pedig látszik a legkisebb lehetséges darabszám.
+
+A mentés két lépés. A **Tovább az összegzéshez** gomb nem ment semmit: megmutatja, mit fogsz módosítani: a megváltozott mezőket régi és új értékkel, a módosított, hozzáadott és törölt tételeket, hány tekercs jön létre, mely azonosítók törlődnek és melyek kerülnek másik filamenthez, a tényleges tekercsenkénti árat előtte és utána a vásárlás összegével, valamint a figyelmeztetéseket (például hogy a pénznem változik és az összegek nincsenek átváltva, vagy hogy a megadott végösszeg eltér a tételekből számítottól). Innen **Jóváhagyom és mentem**, **Vissza a szerkesztéshez** (a beírt adatok megmaradnak) vagy **Mégse**. Ha közben valami megváltozott, például egy másik lapon megnyitottak egy tekercset, a mentés nem fut le: az oldal jelzi, és az aktuális adatokból újra felépíti az összegzést. A mentett módosítás egy összegző sorral megjelenik az **Adatok** oldal **Változásnaplójában**.
+
 ## 4. A filament paramétereinek kézi kitöltése
 
 A filament adatlapját a **Szerkesztés** gombbal nyithatod meg. A mezők csoportokban vannak: azonosítás, szín, fizikai adatok, gyártói nyomtatási ajánlás (fúvóka-, asztal-, kamrahőfok, sebesség…), szárítás és tárolás, és így tovább.
