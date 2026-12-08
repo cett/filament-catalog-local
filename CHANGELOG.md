@@ -15,6 +15,11 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ## [Unreleased]
 
+### Added
+
+- A filament profile has structured fields for appearance, codes and tags: a colour swatch list, multicolour direction, finish, pattern, translucent and glow-in-the-dark markers, the HueForge transmission distance, the country of origin (chosen from the ISO codes), EAN codes for the spool and the refill, a refill flag and free tags. The form shows a colour preview and warns about a wrong EAN check digit, the filament page and the compare table show the values, the catalog can be filtered by finish, pattern, translucent, glow and tag, and the search finds tags, EAN codes, hex values and country codes. The CSV and JSON exports carry the new fields; an older export imports with them empty. The update migrates the database (twelve new empty columns): make a backup first. (https://github.com/theGoodOldDeveloper/filament-catalog-local/issues/8)
+  HU: A filamentprofilnak strukturált mezői vannak a megjelenésre, a kódokra és a címkékre: színmintalista, többszínű irány, felület-, mintázat-, áttetszőség- és sötétben világítás-jelölés, a HueForge áteresztési távolság, a származási ország (az ISO kódok közül választva), EAN kódok a tekercshez és az utántöltőhöz, utántöltő-jelző és szabad címkék. Az űrlap színelőnézetet mutat és figyelmeztet a hibás EAN-ellenőrzőszámra, a filament-oldal és az összehasonlító táblázat mutatja az értékeket, a katalógus szűrhető felületre, mintázatra, áttetszőségre, világításra és címkére, a keresés pedig megtalálja a címkéket, az EAN kódokat, a hex értékeket és az országkódokat. A CSV és a JSON export hordozza az új mezőket; a régebbi export üres mezőkkel olvasható be. A frissítés migrálja az adatbázist (tizenkét új, üres oszlop): előtte készíts mentést. (https://github.com/theGoodOldDeveloper/filament-catalog-local/issues/8)
+
 ## [0.2.2] - 2026-12-08
 
 ### Fixed

@@ -93,6 +93,8 @@ A parancsok üzenetei magyarul íródnak ki.
 
 ## Frissítés
 
+A strukturált megjelenés-, kód- és címkemezőket ([a filament paraméterei](2-features.md#4-a-filament-paramétereinek-kézi-kitöltése)) bevezető verzió migrálja az adatbázist: tizenkét üres oszlopot ad az anyagprofilokhoz, a meglévő adatok megmaradnak. A frissítés előtt készíts [mentést](#mentés). A migráció után nem garantált, hogy a régebbi verzió megnyitja az adatbázist, ezért a mentést tartsd meg, ha vissza akarsz térni.
+
 ### Windows-csomag
 
 1. Készíts mentést: [Gyors mentés](#gyors-mentés).

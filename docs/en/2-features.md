@@ -105,6 +105,7 @@ You can open a filament's data sheet with the **Edit** button. The fields are gr
 - **Unknown value = leave it empty.** The app does not fill it in by guessing. You can fill in an empty field later.
 - For every field you can record the **origin of the data**: manufacturer data, shop, secondary web source, your own measurement, or an estimate. This helps you decide later how much you can trust the value.
 - **“≈ estimate”**: the app marks estimated values separately everywhere. For example, a spool's remaining amount is an estimate if you calculate it from usage instead of weighing it.
+- **Appearance, codes and tags.** Besides the free-text fields, the data sheet has structured fields that the catalog can filter on: **Colour swatches (hex list)** (2 to 8 colours as `#RRGGBB`; the form shows a preview row of the colours while you type), **Multicolour direction** (coaxial or longitudinal), **Finish (marker)** (matte or glossy), **Pattern (marker)** (marble or sparkle), **Translucent (marker)** and **Glow in the dark (marker)** (yes, no or unknown), **Transmission distance (TD)** (the HueForge value in mm, above 0 and at most 100), **Country of origin** (chosen from a list of two-letter ISO 3166-1 codes and shown as the country name), **EAN codes** and **EAN codes (refill)** (8, 12, 13 or 14 digits, separated by commas or spaces), **Refill pack (no spool)** and **Tags** (free labels, comma separated, saved in lower case and sorted, at most 20 tags of 40 characters). A wrong EAN check digit only gives a warning in the form (and a mark on the filament page): you can still save it. Every other value outside these rules is rejected with a message when you save. All of them are optional, and the free-text finish, transparency and effect fields stay for the description.
 - On the data sheet, you can describe what you experienced in the **Your own notes and experience** section (e.g. “best at 215 °C”). In the **Photos and documents** section you can upload an image or a PDF (JPEG, PNG, WebP or PDF, up to 10 MB).
 
 ## 5. Reduce the stock after use (“I used some”)
@@ -149,12 +150,16 @@ On the **Compare** page you can compare up to six materials (filaments) side by 
 3. With the **differences only** and **hide empty rows** switches, you can make the table easier to read. You can also search among the table rows separately (e.g. “chamber”, “drying”).
 4. In the “My stock” row, you can see how many spools you have.
 
+The table also has rows for the structured appearance, code and tag fields (section 4); the colour swatches appear there as the list of hex values.
+
 ## 8. Catalog views and filters
 
 The **Catalog** shows your filaments in three views: **Cards**, **Table** and **Spools** (spool by spool, with the actual price, fill level and remaining amount). You switch the view at the top of the page.
 
 - **Search:** by manufacturer, name, SKU, material, colour, description or note. The search works with word fragments and without accents. There is also a quick search in the left-hand menu.
 - **Filters:** material, manufacturer, state (e.g. “In stock (sealed + open)”, “Running low”, “Has sealed”), nozzle temperature, bed temperature, drying, chamber and more. **More filters** expands the rest (colour, diameter, date, seller, location, …). The **Clear filters** button resets everything with one click.
+- **Marker filters** (under **More filters**): **Finish (marker)**, **Pattern (marker)**, **Translucent (marker)**, **Glow in the dark (marker)** and **Tag**. The finish, pattern and tag lists offer only the values that at least one of your filaments has. **Translucent** and **Glow in the dark** filter on a stated yes or no: a filament whose value is not known matches neither. A tag matches as a whole tag (“silk” does not find “silky”); in the address bar you can give several tags separated by commas (`tags=silk,fast`), and the filament must have all of them.
+- The search also finds the **tags**, the **EAN codes**, the hex values of the **colour swatches** (e.g. `FF0000`) and the two-letter **country code** (e.g. `HU`); the country name is not searched.
 - **Sorting:** for example by name, stock or latest purchase.
 - The **Running low** label applies to open spools with 200 g or less left.
 
@@ -167,6 +172,7 @@ On the **Data** page:
 - **Backup and restore:** here you find the **Download backup** button and the description of full backup and restore (see also the [Backup](3-operations.md#backup) section).
 - **Export:** “Material profiles – CSV”, “Spools / stock – CSV” and “Full export – JSON”. The CSV files can be opened directly in Excel.
 - **Import (JSON / CSV):** you can import the exports above back here with the **Import file** button. Exactly matching profiles are not duplicated, so it is safe to run the import again. A profile that may or may not be the same as a stored one is skipped too; the result line counts these separately and names the first three. A purchase is imported whole or not at all: if one of its items belongs to a skipped profile, the whole purchase is left out together with its spools and the result line says so. The same purchase (same seller, order reference, date, currency, total and the same items) is not imported again; two different purchases that only share the header stay two purchases. Purchases and spools attach to the profiles you already have, but a spool of an existing profile that belongs to no imported purchase is not imported.
+- **The structured fields in the files:** the twelve fields of section 4 are in both exports: in the CSV as the columns `color_hexes`, `multi_color_direction`, `finish_kind`, `pattern`, `translucent`, `glow`, `transmission_distance_mm`, `country_of_origin`, `eans`, `eans_refill`, `is_refill` and `tags` (after the `sds_url` column), in the JSON under the same names in each profile. The file format version is unchanged: an export made by an older version, which has none of them, imports fine and leaves them empty, and a key this version does not know is skipped. A value that breaks the rules of the field (for example an unknown country code) is not imported: that profile or row is reported as a line of the result, and the other profiles are still imported. Values typed loosely are tidied on import (hex and country in upper case, tags in lower case and sorted).
 - **Change log:** the last 60 events.
 
 ## 10. Load and remove demo data
@@ -197,6 +203,8 @@ The sections of the page, in order:
 | Danger zone | Deleting the filament (section 14) |
 
 The first five sections are in the left column, the other five in the right one.
+
+On the **Full data sheet**, the structured fields (section 4) are shown readably: the colour swatches as a row of colour squares, the country of origin as its name and code in the language of the app (for example “Hungary (HU)”), and the finish, pattern and direction markers by their translated labels.
 
 ## 12. Print profiles
 
