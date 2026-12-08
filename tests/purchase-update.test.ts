@@ -7,6 +7,8 @@ import {
   addSpoolEvent,
   applyPurchaseUpdate,
   createPurchase,
+  deleteSpool,
+  loadPurchaseEdit,
   planPurchaseUpdate,
   spoolCost,
   spoolIsTouched,
@@ -461,5 +463,76 @@ describe("the apply is guarded by the fingerprint, and does what the plan said",
       expect(after.length - (allBefore.size - plan.spoolsToDelete.length)).toBe(plan.spoolsToCreate.reduce((a, c) => a + c.count, 0));
       for (const mv of plan.spoolsToMove) expect(after.find((s) => s.id === mv.id)!.profileId).toBe(mv.toProfileId);
     }
+  });
+});
+
+describe("the codes of one save", () => {
+  it("a new spool never takes the code of a spool that the same save deletes", () => {
+    const a = fresh();
+    const b = fresh();
+    const item = (profileId: number, quantity: number) => ({
+      profileId,
+      variant: null,
+      quantity,
+      unitPrice: 5000,
+      shippingShare: null,
+      discountShare: null,
+    });
+    const made = createPurchase({
+      purchasedAt: "2026-12-01",
+      seller: `UpdShop${++n}`,
+      orderReference: `UPD-${n}`,
+      currency: "HUF",
+      shippingTotal: null,
+      discountTotal: null,
+      orderTotal: null,
+      sourceReference: null,
+      notes: null,
+      receivedAt: null,
+      location: null,
+      items: [item(a, 1), item(b, 2)],
+    });
+    // the newest spool of the whole database is the last one of the second item: it is the one the reduction deletes
+    const doomed = made.spoolCodes[2];
+    // item 1 grows (a new spool is created) and item 2 shrinks (its newest spool is deleted) in the same save
+    const input = inputOf(made.purchaseId, (i) => {
+      i.items[0].quantity = 2;
+      i.items[1].quantity = 1;
+    });
+    const plan = planPurchaseUpdate(made.purchaseId, input);
+    expect(plan.spoolsToDelete.map((d) => d.code)).toEqual([doomed]);
+    applyPurchaseUpdate(made.purchaseId, input, plan.fingerprint);
+    const rows = db().select().from(schema.spools).all();
+    const mine = rows.filter((s) => s.profileId === a || s.profileId === b);
+    expect(mine).toHaveLength(3);
+    expect(mine.map((s) => s.code)).not.toContain(doomed);
+    expect(new Set(rows.map((s) => s.code)).size).toBe(rows.length);
+  });
+});
+
+describe("a stored quantity above the number of spools (spools deleted one by one earlier)", () => {
+  it("a reduction never deletes a touched spool, blocks when it must, and the edit page and the plan name the same lowest quantity", () => {
+    const m = make(3);
+    touch(m.spoolIds[0]);
+    deleteSpool(m.spoolIds[2]); // 3 stored, 2 spools left: one touched, one untouched
+    const view = loadPurchaseEdit(m.purchaseId)!.items[0];
+    expect(view.touchedCodes).toEqual([m.codes[0]]);
+
+    // quantity 1 needs two untouched spools to go: only one exists, so it is blocked, and the plan's lowest quantity is the page's
+    const tooLow = planPurchaseUpdate(
+      m.purchaseId,
+      inputOf(m.purchaseId, (i) => (i.items[0].quantity = 1)),
+    );
+    expect(tooLow.blocked.map((b) => [b.reason, b.minQuantity])).toEqual([["quantity", view.minQuantity]]);
+    expect(view.minQuantity).toBe(2);
+    expect(tooLow.spoolsToDelete).toEqual([]);
+
+    // quantity 2 is allowed: the one untouched spool goes, the touched one stays
+    const ok = inputOf(m.purchaseId, (i) => (i.items[0].quantity = 2));
+    const plan = planPurchaseUpdate(m.purchaseId, ok);
+    expect(plan.blocked).toEqual([]);
+    expect(plan.spoolsToDelete.map((d) => d.id)).toEqual([m.spoolIds[1]]);
+    applyPurchaseUpdate(m.purchaseId, ok, plan.fingerprint);
+    expect(spoolsOfItem(m.itemId).map((s) => s.id)).toEqual([m.spoolIds[0]]);
   });
 });
