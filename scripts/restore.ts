@@ -18,13 +18,16 @@ if (!process.argv.includes("--yes")) {
 
 let integrity: unknown = "unreadable";
 let hasTable: unknown = null;
+let check: Database.Database | undefined;
 try {
-  const check = new Database(src, { readonly: true, fileMustExist: true });
+  check = new Database(src, { readonly: true, fileMustExist: true });
   integrity = check.pragma("integrity_check", { simple: true });
   hasTable = check.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='material_profiles'").get();
-  check.close();
 } catch {
   // nem SQLite fájl vagy sérült – az alábbi ellenőrzés kezeli
+} finally {
+  // akkor is lezárjuk, ha az ellenőrzés kivételt dobott: különben Windowson a fájl zárolva marad
+  check?.close();
 }
 if (integrity !== "ok" || !hasTable) {
   console.error("A megadott fájl nem érvényes Filament Catalog mentés (integrity_check:", integrity, ").");

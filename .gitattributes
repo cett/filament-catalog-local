@@ -1,1 +1,3 @@
+# Minden szövegfájl LF sorvéggel kerül a munkakönyvtárba, Windowson is (a Prettier és a tesztek LF-et várnak).
+* text=auto eol=lf
 *.bat text eol=crlf
