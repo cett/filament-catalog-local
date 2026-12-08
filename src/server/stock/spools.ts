@@ -10,11 +10,8 @@ import { reindexProfile } from "../search";
 import { storedT } from "../settings";
 import { optDate, optNum, optText } from "./input";
 import {
-  BASE_EVENT_STATE,
   composeStatusNote,
   compareEvents,
-  deriveSpoolState,
-  eventInputFromRow,
   eventStateOf,
   stepSpoolState,
   type DerivedSpool,
@@ -171,8 +168,8 @@ export function writeDerivedSpool(spoolId: number, derived: DerivedSpool, stored
  * Az esemény hatását a közös számítás adja (spool-state.ts), ugyanaz, mint a szerkesztésnél és a törlésnél.
  *  - Ha az új esemény nem előzi meg egyetlen tárolt eseményt sem (a megszokott eset: sorrendben vesszük fel), az eddigi
  *    tekercs-állapotból lépünk tovább: a kézzel átírt tekercs-adat megmarad, ahogy eddig is.
- *  - Ha visszamenőleges dátumú (egy tárolt esemény később van nála), az esemény-lista az igazság: az egész lista újraszámolódik
- *    a bontatlan alapállapotról, dátum szerinti sorrendben, és a későbbi események pillanatképe is frissül.
+ *  - Ha visszamenőleges dátumú (egy tárolt esemény később van nála), NEM ír semmit (AppError eventBackdated): az újraszámolás
+ *    összegzőt és jóváhagyást kér, lásd planSpoolEventChange / applySpoolEventChange `kind: "add"`.
  */
 export function addSpoolEvent(spoolId: number, input: z.input<typeof spoolEventInput>, db: DBX = getDb()) {
   const v = spoolEventInput.parse(input);
@@ -199,26 +196,17 @@ export function addSpoolEvent(spoolId: number, input: z.input<typeof spoolEventI
     note: storedEventNote(v.type, v.newStatus, v.note, st),
   };
 
-  if (!stored.some((e) => compareEvents(e, facts) > 0)) {
-    const step = stepSpoolState(eventStateOf(s), facts, ctx);
-    db.insert(schema.spoolEvents)
-      .values({ ...row, deltaG: step.snapshot.deltaG, remainingG: step.snapshot.remainingG, isEstimate: step.snapshot.isEstimate })
-      .run();
-    db.update(schema.spools)
-      .set({ ...step.state, updatedAt: new Date().toISOString() })
-      .where(eq(schema.spools.id, spoolId))
-      .run();
-  } else {
-    const inputs = stored.map(eventInputFromRow);
-    if (inputs.some((e) => e === null)) throw new AppError("stock.error.eventStatusUnknown");
-    const newId = db
-      .insert(schema.spoolEvents)
-      .values({ ...row, deltaG: null, remainingG: null, isEstimate: v.isEstimate })
-      .returning({ id: schema.spoolEvents.id })
-      .get().id;
-    const derived = deriveSpoolState(BASE_EVENT_STATE, [...(inputs as EventFacts[]), { ...facts, id: newId }], ctx);
-    writeDerivedSpool(spoolId, derived, [...stored, { id: newId, deltaG: null, remainingG: null, isEstimate: v.isEstimate }], db);
-  }
+  // a back-dated event recalculates the later events and the spool: it never goes in silently, it needs the summary
+  // (planSpoolEventChange with kind "add"), where the user sees what changes and confirms
+  if (stored.some((e) => compareEvents(e, facts) > 0)) throw new AppError("stock.error.eventBackdated");
+  const step = stepSpoolState(eventStateOf(s), facts, ctx);
+  db.insert(schema.spoolEvents)
+    .values({ ...row, deltaG: step.snapshot.deltaG, remainingG: step.snapshot.remainingG, isEstimate: step.snapshot.isEstimate })
+    .run();
+  db.update(schema.spools)
+    .set({ ...step.state, updatedAt: new Date().toISOString() })
+    .where(eq(schema.spools.id, spoolId))
+    .run();
   if (v.type === "status" && v.newStatus)
     audit(
       "spool",
@@ -228,4 +216,19 @@ export function addSpoolEvent(spoolId: number, input: z.input<typeof spoolEventI
       db,
     );
   reindexProfile(s.profileId, db);
+}
+
+/**
+ * Whether a new event would go to the END of the spool's event list (the usual case: `addSpoolEvent` writes it on the current
+ * spool, as always) or before a stored one (it needs the summary first). The server decides, not the form.
+ */
+export function eventGoesLast(spoolId: number, input: z.input<typeof spoolEventInput>, db: DBX = getDb()): boolean {
+  const v = spoolEventInput.parse(input);
+  const facts = { id: null, at: v.at };
+  return !db
+    .select()
+    .from(schema.spoolEvents)
+    .where(eq(schema.spoolEvents.spoolId, spoolId))
+    .all()
+    .some((e) => compareEvents(e, facts) > 0);
 }
