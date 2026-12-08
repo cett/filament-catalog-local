@@ -23,8 +23,12 @@ import { exportFileSchema } from "./import-schema";
 
 /**
  * Saját JSON export visszaolvasása (költöztetés / visszaállítás). Hozzáfűző jellegű:
- * a pontosan egyező meglévő profilokat nem duplikálja, a bizonytalan egyezésűeket (`review`) kihagyja és külön számolja,
- * és csak az ÚJ profilokhoz tartozó vásárlásokat/tekercseket hozza létre.
+ * - a pontosan egyező meglévő profilokat nem duplikálja, a rendelések és tekercsek viszont a meglévő profilhoz kötődnek;
+ * - a bizonytalan egyezésű (`review`) profilt kihagyja és külön számolja; az erre hivatkozó rendelés egészben kimarad
+ *   (hibasorral), mert egy rendelés vagy minden tételével kerül be, vagy sehogy; a kimaradt rendelés tekercsei is kimaradnak;
+ * - ugyanaz a rendelés (eladó, rendelésszám, dátum, pénznem, végösszeg és azonos tételek) nem kerül be újra;
+ * - tekercset csak az új profilokhoz, vagy a most felvett rendelési tételhez kötődőt hoz létre: egy meglévő profil
+ *   rendelés nélküli tekercse kimarad, mert nem dönthető el, hogy nem ugyanaz-e, ami már megvan.
  */
 export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): BulkImportReport & { spools: number; purchases: number } {
   const parsed = exportFileSchema.safeParse(raw);
@@ -43,7 +47,8 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
 
   db.transaction((tx) => {
     const stored = storedT(tx);
-    const profileMap = new Map<number, number>();
+    const profileMap = new Map<number, number>(); // profiles created now: ref -> new id
+    const existingMap = new Map<number, number>(); // existing (exactly matching) profiles: ref -> existing id
     for (const p of data.profiles) {
       const values: ProfileValues = {};
       for (const [k, v] of Object.entries(p.fields)) {
@@ -77,6 +82,10 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
         continue;
       }
       if (d.kind === "match") {
+        // The profile exists: it is not created again, but the purchases and spools of this file attach to the existing one.
+        // Only this branch fills the map: a skipped `review` profile is in neither map, so a purchase that refers to it is
+        // left out as a whole (see below).
+        existingMap.set(p.ref, d.profileId);
         report.skipped++;
         continue;
       }
@@ -152,10 +161,58 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
       report.created++;
     }
 
+    // A purchase goes in whole (with every item and spool) or not at all. Before, the item of an existing profile was dropped while the
+    // purchase still went in with the full total (data loss on a mixed purchase). The same purchase (seller, order reference,
+    // date, currency, total) WITH the same items is not inserted again, so re-importing the own export does not duplicate it.
+    // Two different purchases that share the header (a common case without an order reference) stay two purchases because
+    // the items are part of the identity. The check is a count: the stored purchases of each identity are counted before the
+    // first insert, and every purchase of the file that finds a free stored one uses it up and is skipped. A purchase inserted
+    // by this run is not counted, so two identical purchases inside one file are both imported unless the database had them.
+    const resolveProfile = (ref: number) => profileMap.get(ref) ?? existingMap.get(ref);
+    type ItemKey = [number, string | null, number, number | null, number | null, number | null];
+    const identity = (head: [string | null, string | null, string | null, string, number | null], items: ItemKey[]): string =>
+      JSON.stringify([...head, items.map((i) => JSON.stringify(i)).sort()]);
+    const storedCount = new Map<string, number>();
+    {
+      const itemsOf = new Map<number, ItemKey[]>();
+      for (const it of tx.select().from(schema.purchaseItems).all()) {
+        const list = itemsOf.get(it.purchaseId) ?? [];
+        list.push([it.profileId, it.variant, it.quantity, it.unitPrice, it.shippingShare, it.discountShare]);
+        itemsOf.set(it.purchaseId, list);
+      }
+      for (const p of tx.select().from(schema.purchases).all()) {
+        const key = identity([p.seller, p.orderReference, p.purchasedAt, p.currency, p.orderTotal], itemsOf.get(p.id) ?? []);
+        storedCount.set(key, (storedCount.get(key) ?? 0) + 1);
+      }
+    }
     const itemMap = new Map<number, number>();
+    // Items of a purchase that is left out because one of its profiles cannot be resolved. Their spools are left out too: the
+    // purchase is whole-or-nothing, and a spool imported without its purchase would be imported a second time (now linked to
+    // the purchase) when the same file is imported again after the uncertain profile has been resolved.
+    const skippedItems = new Set<number>();
     for (const pu of data.purchases) {
-      const its = pu.items.filter((i) => profileMap.has(i.profile_ref));
-      if (!its.length) continue;
+      if (!pu.items.length) continue;
+      if (pu.items.some((i) => resolveProfile(i.profile_ref) === undefined)) {
+        for (const i of pu.items) skippedItems.add(i.ref);
+        report.errors.push(t("import.error.purchaseSkipped", { ref: pu.ref }));
+        continue;
+      }
+      const key = identity(
+        [pu.seller ?? null, pu.order_reference ?? null, pu.purchased_at ?? null, pu.currency, pu.order_total ?? null],
+        pu.items.map((i): ItemKey => [
+          resolveProfile(i.profile_ref) as number,
+          i.variant ?? null,
+          i.quantity,
+          i.unit_price ?? null,
+          i.shipping_share ?? null,
+          i.discount_share ?? null,
+        ]),
+      );
+      const free = storedCount.get(key) ?? 0;
+      if (free > 0) {
+        storedCount.set(key, free - 1); // this stored purchase is used up: it stands for this one of the file
+        continue;
+      }
       const row = tx
         .insert(schema.purchases)
         .values({
@@ -174,12 +231,12 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
         .returning({ id: schema.purchases.id })
         .get();
       report.purchases++;
-      for (const i of its) {
+      for (const i of pu.items) {
         const ir = tx
           .insert(schema.purchaseItems)
           .values({
             purchaseId: row.id,
-            profileId: profileMap.get(i.profile_ref) as number,
+            profileId: resolveProfile(i.profile_ref) as number,
             variant: i.variant ?? null,
             quantity: i.quantity,
             unitPrice: i.unit_price ?? null,
@@ -199,7 +256,12 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
         .map((s) => s.code),
     );
     for (const s of data.spools) {
-      const profileId = profileMap.get(s.profile_ref);
+      // The spools of a purchase that was left out stay out, whatever profile they belong to.
+      if (s.purchase_item_ref != null && skippedItems.has(s.purchase_item_ref)) continue;
+      // A spool goes in if its profile was created now, or if it belongs to a purchase item inserted now (then it attaches to
+      // the existing profile of that item). A spool of an existing profile without such an item is left out.
+      const newItem = s.purchase_item_ref ? itemMap.get(s.purchase_item_ref) : undefined;
+      const profileId = profileMap.get(s.profile_ref) ?? (newItem !== undefined ? existingMap.get(s.profile_ref) : undefined);
       if (!profileId) continue;
       const code = taken.has(s.code) ? nextSpoolCode(tx) : s.code;
       taken.add(code);
