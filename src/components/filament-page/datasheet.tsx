@@ -1,9 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { SwatchRow } from "@/components/swatch-row";
 import { ExtLink, Section } from "@/components/ui";
+import type { Locale } from "@/i18n/core";
 import type { getT } from "@/i18n/server";
+import { structuredText } from "@/lib/field-display";
 import { FIELDS, FIELD_GROUPS, fieldLabelKey, groupLabelKey } from "@/lib/fields";
 import type { makeFormat } from "@/lib/format";
+import { eanWarnings, splitList } from "@/lib/profile-values";
 import type { ProfileFull } from "@/server/profiles";
 
 type T = Awaited<ReturnType<typeof getT>>["t"];
@@ -19,6 +23,7 @@ export function FilamentDatasheet({
   O,
   t,
   fm,
+  locale,
 }: {
   p: ProfileFull["profile"];
   prov: ProfileFull["provenance"];
@@ -26,6 +31,7 @@ export function FilamentDatasheet({
   O: (k: string) => ReactNode;
   t: T;
   fm: ReturnType<typeof makeFormat>;
+  locale: Locale;
 }) {
   const rec = p as unknown as Record<string, string | number | boolean | null>;
 
@@ -73,8 +79,19 @@ export function FilamentDatasheet({
                           ) : (
                             <>
                               {est ? "≈ " : ""}
-                              {typeof v === "number" ? fm.num(v, 3) : String(v)}
+                              {structuredText(f, v, t, locale) ?? (typeof v === "number" ? fm.num(v, 3) : String(v))}
                               {f.unit ? ` ${f.unit}` : ""}
+                              {f.type === "hexlist" && (
+                                <>
+                                  {" "}
+                                  <SwatchRow hexes={String(v)} label={t("ui.swatchRow.aria", { hexes: splitList(String(v)).join(", ") })} />
+                                </>
+                              )}
+                              {f.type === "eans" && eanWarnings(String(v)).length > 0 && (
+                                <span className="ml-2 text-warn" title={t("filament.ean.badCheck")}>
+                                  {t("filament.ean.badCheckList", { codes: eanWarnings(String(v)).join(", ") })}
+                                </span>
+                              )}
                             </>
                           )}
                           <span className="ml-2 inline-flex items-center gap-1 align-middle">

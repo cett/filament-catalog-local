@@ -86,16 +86,31 @@ export function parseEans(raw: string): ParseResult {
 /** The stored EAN codes whose check digit is wrong (empty when all are fine or the value is empty). */
 export const eanWarnings = (stored: string | null | undefined): string[] => splitList(stored).filter((c) => !eanCheckDigitOk(c));
 
-let regionNames: Intl.DisplayNames | null = null;
+/** Live form helper: the typed codes of the right shape whose check digit is wrong (a half-typed code is not warned about yet). */
+export const typedEanWarnings = (raw: string): string[] => items(raw, /[,\s;]+/).filter((c) => EAN_SHAPE.test(c) && !eanCheckDigitOk(c));
 
-/** ISO 3166-1 alpha-2 shape plus "the runtime knows this region". `ZZ` (unknown region) is not a country. */
-export function isCountryCode(code: string): boolean {
-  if (!/^[A-Z]{2}$/.test(code) || code === "ZZ") return false;
-  regionNames ??= new Intl.DisplayNames(["en"], { type: "region", fallback: "none" });
-  return regionNames.of(code) !== undefined;
-}
+/** Live form helper: the valid #RRGGBB items of what is typed so far, in the stored list form, for the swatch preview. */
+export const previewHexes = (raw: string): string =>
+  items(raw, /[,\s;]+/)
+    .filter((p) => HEX6.test(p))
+    .join(LIST_SEPARATOR);
 
-/** Country code: trimmed and upper-cased (lenient input, canonical storage), then checked against the runtime region list. */
+/**
+ * The 249 officially assigned ISO 3166-1 alpha-2 codes. Only the codes are listed here: the country NAMES come from the
+ * runtime (`Intl.DisplayNames`), so there is no translation file. A fixed list (and not "whatever the runtime knows") keeps
+ * the validation the same on every ICU build and rejects the retired and reserved codes the runtime still names
+ * (SU, YU, UK, EU, XK...).
+ */
+export const ISO_COUNTRY_CODES: readonly string[] =
+  "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(
+    " ",
+  );
+const COUNTRY_SET: ReadonlySet<string> = new Set(ISO_COUNTRY_CODES);
+
+/** True for an assigned ISO 3166-1 alpha-2 code in its canonical upper-case form. */
+export const isCountryCode = (code: string): boolean => COUNTRY_SET.has(code);
+
+/** Country code: trimmed and upper-cased (lenient input, canonical storage), then checked against the ISO list. */
 export function parseCountry(raw: string): ParseResult {
   const code = raw.trim().toUpperCase();
   if (code === "") return ok(null);

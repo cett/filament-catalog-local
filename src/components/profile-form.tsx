@@ -7,8 +7,10 @@ import { Disclosure } from "@/components/disclosure";
 import { Field } from "@/components/field";
 import { FormErrors } from "@/components/form-errors";
 import { Select } from "@/components/select";
-import { useT } from "@/i18n/client";
+import { SwatchRow } from "@/components/swatch-row";
+import { useLocale, useT } from "@/i18n/client";
 import { rich } from "@/i18n/rich";
+import { countryOptions } from "@/lib/field-display";
 import {
   FIELDS,
   FIELD_GROUPS,
@@ -17,10 +19,12 @@ import {
   familyLabel,
   fieldHintKey,
   fieldLabelKey,
+  fieldOptionKey,
   groupLabelKey,
   originKey,
   type FieldDef,
 } from "@/lib/fields";
+import { previewHexes, typedEanWarnings } from "@/lib/profile-values";
 import type { FormState } from "@/lib/form-state";
 
 export interface SpecRow {
@@ -218,9 +222,14 @@ function FieldInput({
   onHex?: (v: string) => void;
 }) {
   const t = useT();
+  const locale = useLocale();
   const originOptions = originOptionsFor(t);
   const label = t(fieldLabelKey(f.key));
   const name = `f.${f.key}`;
+  // the hex list and the EAN list are typed text with a live preview / warning under the input
+  const [text, setText] = useState(value);
+  const typedList = f.type === "hexlist" || f.type === "eans";
+  const badEans = f.type === "eans" ? typedEanWarnings(text) : [];
   const wide = f.type === "textarea";
   const common = { id: name, name, defaultValue: value, required: f.required, "aria-describedby": f.hint ? `${name}-hint` : undefined };
   return (
@@ -251,8 +260,13 @@ function FieldInput({
           {...common}
           className="input"
           placeholder={t("common.choose")}
-          options={f.options!.map((o) => ({ value: o, label: f.key === "materialFamily" ? familyLabel(t, o) : o }))}
+          options={f.options!.map((o) => ({
+            value: o,
+            label: f.key === "materialFamily" ? familyLabel(t, o) : t(fieldOptionKey(f.key, o)),
+          }))}
         />
+      ) : f.type === "country" ? (
+        <Select {...common} className="input" placeholder={t("common.choose")} options={countryOptions(locale)} />
       ) : f.type === "tristate" ? (
         <Select
           {...common}
@@ -285,11 +299,19 @@ function FieldInput({
       ) : (
         <input
           {...common}
-          className="input"
+          className={typedList ? "input mono" : "input"}
           type={f.type === "url" ? "url" : "text"}
           inputMode={f.type === "number" ? "decimal" : undefined}
-          placeholder={f.type === "url" ? "https://…" : undefined}
+          placeholder={f.type === "url" ? "https://…" : f.type === "hexlist" ? "#RRGGBB, #RRGGBB" : undefined}
+          // the hex and EAN lists are watched while typing (swatch preview, check digit warning); the input stays uncontrolled
+          onChange={typedList ? (e) => setText(e.target.value) : undefined}
         />
+      )}
+      {f.type === "hexlist" && <SwatchRow hexes={previewHexes(text)} label={t("profile.form.hexesAria")} />}
+      {badEans.length > 0 && (
+        <p className="mt-1 text-[11px] text-warn" role="status">
+          {t("profile.form.eanWarn", { codes: badEans.join(", ") })}
+        </p>
       )}
       {f.hint && (
         <p id={`${name}-hint`} className="mt-1 text-[11px] text-faint">
