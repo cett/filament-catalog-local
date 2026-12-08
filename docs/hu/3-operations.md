@@ -133,6 +133,7 @@ Az app egyetlen környezeti változó nélkül is elindul: mindegyiknek van műk
 | --- | --- | --- | --- |
 | `DATABASE_URL` | `file:./data/filament-catalog.db` | te (a Windows-indító saját értéket állít be) | Az SQLite adatbázis: `file:<útvonal>`, sima útvonal vagy `:memory:`. A relatív útvonal a munkakönyvtárhoz képest értendő. |
 | `UPLOAD_DIR` | `./data/uploads` | te (a Windows-indító saját értéket állít be) | Ide kerülnek a feltöltött dokumentumok. A relatív útvonal a munkakönyvtárhoz képest értendő. |
+| `FILAMENT_CATALOG_SPOOLMANDB_URL` | `https://donkie.github.io/SpoolmanDB/filaments.json` | te | Az új filament keresője által letöltött SpoolmanDB filamentlista címe. Csak `https` (`http` csak ezen a gépen, tesztekhez); üresen a keresés ki van kapcsolva. Csak akkor állítsd, ha saját másolatot üzemeltetsz. |
 | `FILAMENT_CATALOG_ALLOW_QUIT` | nincs | a Windows-indító | Csak az `1` érték engedélyezi a `POST /api/quit` végpontot. A Windows-indító állítja be, máshol hagyd beállítatlanul. |
 | `NODE_ENV` | nincs | a Next.js és az indító | A Next.js és az indító állítja be. A `development` bekapcsolja a hiányzó fordítások figyelmeztetéseit. |
 | `FILAMENT_CATALOG_DATA_DIR` | nincs | te (az indító olvassa) | Windows-indító: az adatok mappája (alapérték: `%LOCALAPPDATA%\FilamentCatalog`). |
