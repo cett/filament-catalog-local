@@ -118,7 +118,25 @@ export function createCache(dir: string | null, ops: FsOps = fsp) {
     }
   }
 
-  return { read, write };
+  /**
+   * Rewrites only the meta file (a 304 confirmed the copy: the data is the same, the fetch time moves). Same temporary file
+   * and rename; false (never a throw) when it fails, and then the old meta stays.
+   */
+  async function touch(meta: CacheMeta): Promise<boolean> {
+    if (dir === null) return false;
+    const tmpMeta = path.join(dir, `${META_FILE}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`);
+    try {
+      await ops.writeFile(tmpMeta, JSON.stringify(meta));
+      await ops.rename(tmpMeta, path.join(dir, META_FILE));
+      return true;
+    } catch (e) {
+      log.warn("spoolmandb.cache_write_failed", errKind(e));
+      await ops.rm(tmpMeta, { force: true }).then(undefined, () => undefined);
+      return false;
+    }
+  }
+
+  return { read, write, touch };
 }
 
 export type CatalogCache = ReturnType<typeof createCache>;

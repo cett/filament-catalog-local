@@ -341,10 +341,65 @@ describe("write: a failing disk leaves the previous copy as it was", () => {
   });
 });
 
+describe("touch: a 304 moves only the fetch time", () => {
+  const real: FsOps = fsp;
+  const failOn = (op: keyof FsOps): FsOps =>
+    ({ ...real, [op]: () => Promise.reject(Object.assign(new Error("injected failure"), { code: "EIO" })) }) as FsOps;
+  const dataBefore = () => Buffer.from(fs.readFileSync(path.join(dir, DATA_FILE)));
+
+  it("rewrites the meta (new time, same validators), leaves the data file byte for byte, leaves no temporary file", async () => {
+    const cache = createCache(dir);
+    await cache.write(BYTES, metaFor(BYTES, V1, NOW));
+    const before = dataBefore();
+    const later = { ...metaFor(BYTES, V1, NOW), fetchedAt: NOW + 5 * 60 * 1000 };
+    expect(await cache.touch(later)).toBe(true);
+    const back = await cache.read();
+    expect(back!.meta).toEqual(later);
+    expect(back!.meta.etag).toBe('"v1"');
+    expect(Buffer.from(back!.bytes).equals(before)).toBe(true);
+    expect(files()).toEqual([DATA_FILE, META_FILE]);
+  });
+
+  it.each(["writeFile", "rename"] as const)("%s failing: false, the old meta stays, no temporary file", async (op) => {
+    await createCache(dir).write(BYTES, metaFor(BYTES, V1, NOW));
+    const later = { ...metaFor(BYTES, V1, NOW), fetchedAt: NOW + 1000 };
+    expect(await createCache(dir, failOn(op)).touch(later)).toBe(false);
+    expect((await createCache(dir).read())!.meta.fetchedAt).toBe(NOW);
+    expect(leftovers()).toEqual([]);
+    expect(warned().some((l) => l.includes("spoolmandb.cache_write_failed"))).toBe(true);
+  });
+
+  it("a half-written meta file never replaces the old one", async () => {
+    await createCache(dir).write(BYTES, metaFor(BYTES, V1, NOW));
+    const ops = {
+      ...real,
+      writeFile: async (p: string, data: string) => {
+        await real.writeFile(p, data.slice(0, 7));
+        throw Object.assign(new Error("injected failure"), { code: "EIO" });
+      },
+    } as unknown as FsOps;
+    expect(await createCache(dir, ops).touch({ ...metaFor(BYTES, V1, NOW), fetchedAt: NOW + 1000 })).toBe(false);
+    expect((await createCache(dir).read())!.meta.fetchedAt).toBe(NOW);
+    expect(leftovers()).toEqual([]);
+  });
+
+  it("a failing clean-up does not turn the answer into a throw", async () => {
+    await createCache(dir).write(BYTES, metaFor(BYTES, V1, NOW));
+    const ops = { ...failOn("writeFile"), rm: () => Promise.reject(new Error("cannot remove")) } as FsOps;
+    await expect(createCache(dir, ops).touch(metaFor(BYTES, V1, NOW + 1))).resolves.toBe(false);
+  });
+
+  it("a missing folder: false, nothing is created", async () => {
+    expect(await createCache(dir).touch(metaFor(BYTES, V1, NOW))).toBe(false);
+    expect(fs.existsSync(dir)).toBe(false);
+  });
+});
+
 describe("no folder (an in-memory database)", () => {
-  it("write is false, read is null, nothing touches the disk", async () => {
+  it("write and touch are false, read is null, nothing touches the disk", async () => {
     const cache = createCache(null);
     expect(await cache.write(BYTES, metaFor(BYTES, V1, NOW))).toBe(false);
+    expect(await cache.touch(metaFor(BYTES, V1, NOW))).toBe(false);
     expect(await cache.read()).toBeNull();
     expect(fs.readdirSync(tmp)).toEqual([]);
   });
