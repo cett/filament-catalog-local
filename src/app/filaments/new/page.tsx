@@ -2,6 +2,7 @@ import { CatalogFill } from "@/components/catalog-fill";
 import { ProfileForm } from "@/components/profile-form";
 import { PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
+import { countryOptions } from "@/lib/field-display";
 import { FIELDS } from "@/lib/fields";
 import { loadCatalogSection, parseCatalogQuery, prefillForForm } from "@/server/catalogdb/section";
 import { getProfileFull } from "@/server/profiles";
@@ -14,7 +15,7 @@ export async function generateMetadata() {
 export default async function NewFilamentPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const from = typeof sp.from === "string" ? sp.from : undefined;
-  const { t } = await getT();
+  const { t, locale } = await getT();
   // the catalogue section: opening the page asks the catalogue nothing (see loadCatalogSection); a search or a picked entry does
   const section = await loadCatalogSection(parseCatalogQuery(sp));
   const picked = section.kind === "on" && section.pick?.found ? section.pick.prefill : null;
@@ -50,6 +51,7 @@ export default async function NewFilamentPage({ searchParams }: { searchParams: 
         key={picked ? `catalog:${picked.catalogId}` : (from ?? "new")}
         initial={initial}
         origins={origins}
+        countries={countryOptions(locale)}
         catalog={picked ? { id: picked.catalogId, title: picked.source.title, retrievedAt: picked.source.retrievedAt ?? "" } : undefined}
         specs={
           fill

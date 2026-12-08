@@ -157,13 +157,17 @@ export async function CatalogFill({ section }: { section: On }) {
 async function Results({ section }: { section: On }) {
   const { t, locale } = await getT();
   const r = section.results!;
-  const { query } = section;
-  if (r.total === 0)
+  const { query, status } = section;
+  if (r.total === 0) {
+    // nothing was searched when the catalogue is unreachable or not a catalogue: only the error line above speaks, "no such product"
+    // would contradict it
+    if (status === "unavailable" || status === "invalid") return null;
     return (
       <p role="status" className="mt-4 text-sm text-muted">
         {t("catalogFill.results.none")}
       </p>
     );
+  }
   const at = (page: number) => pageHref({ ...query, page });
   return (
     <div className="mt-4">
