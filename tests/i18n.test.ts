@@ -6,8 +6,21 @@ import { AppError, appMsg, translateError } from "@/i18n/errors";
 import { fmtDate, fmtMoney, fmtNum, makeFormat } from "@/lib/format";
 import { addSpoolEvent } from "@/server/stock";
 
-const HU = { "a.hello": "Szia, {name}!", "a.only": "csak magyar", "a.item_one": "{count} tekercs", "a.item_other": "{count} tekercs", "a.err": "{field}: legalább {min}", "f.sku": "Cikkszám" };
-const EN = { "a.hello": "Hi, {name}!", "a.item_one": "{count} spool", "a.item_other": "{count} spools", "a.err": "{field}: at least {min}", "f.sku": "SKU" };
+const HU = {
+  "a.hello": "Szia, {name}!",
+  "a.only": "csak magyar",
+  "a.item_one": "{count} tekercs",
+  "a.item_other": "{count} tekercs",
+  "a.err": "{field}: legalább {min}",
+  "f.sku": "Cikkszám",
+};
+const EN = {
+  "a.hello": "Hi, {name}!",
+  "a.item_one": "{count} spool",
+  "a.item_other": "{count} spools",
+  "a.err": "{field}: at least {min}",
+  "f.sku": "SKU",
+};
 
 describe("t()", () => {
   const hu = makeT("hu", HU, HU);
@@ -56,7 +69,10 @@ describe("hibák fordítása a határon", () => {
   });
 
   it("Zod-üzenet appMsg-gel, ismétlődés nélkül", () => {
-    const schema = z.object({ a: z.string().refine(() => false, appMsg("validation.invalidDate")), b: z.string().refine(() => false, appMsg("validation.invalidDate")) });
+    const schema = z.object({
+      a: z.string().refine(() => false, appMsg("validation.invalidDate")),
+      b: z.string().refine(() => false, appMsg("validation.invalidDate")),
+    });
     const r = schema.safeParse({ a: "x", b: "y" });
     expect(r.success).toBe(false);
     if (!r.success) expect(translateError(r.error, en)).toEqual(["Invalid date"]);
@@ -127,12 +143,25 @@ describe("i18n:check szabályok", () => {
 
   it("használat: hiányzó és nem használt kulcs, sablon-előtag, többes szám alapkulcs", () => {
     const scan = scanSource([
-      { path: "a.tsx", text: 't("nav.home"); t("nav.typo"); t(`field.${k}`); t("dash.spools", { count }); const x = { titleKey: "nav.title" }; import "x/y.css"; t(`nav.ghost.${k}`)' },
+      {
+        path: "a.tsx",
+        text: 't("nav.home"); t("nav.typo"); t(`field.${k}`); t("dash.spools", { count }); const x = { titleKey: "nav.title" }; import "x/y.css"; t(`nav.ghost.${k}`)',
+      },
     ]);
-    const issues = checkUsage(["nav.home", "nav.title", "nav.unused", "field.sku", "field.sku.hint", "dash.spools_one", "dash.spools_other"], scan);
-    expect(issues.filter((i) => i.rule === "missing").map((i) => i.key).sort()).toEqual(["nav.ghost.*", "nav.typo"]);
+    const issues = checkUsage(
+      ["nav.home", "nav.title", "nav.unused", "field.sku", "field.sku.hint", "dash.spools_one", "dash.spools_other"],
+      scan,
+    );
+    expect(
+      issues
+        .filter((i) => i.rule === "missing")
+        .map((i) => i.key)
+        .sort(),
+    ).toEqual(["nav.ghost.*", "nav.typo"]);
     expect(issues.filter((i) => i.rule === "unused").map((i) => i.key)).toEqual(["nav.unused"]);
-    expect(checkUsage(["nav.home", "nav.unused"], scanSource([{ path: "a.ts", text: 't("nav.home")' }]), { unused: ["nav.unused"] })).toEqual([]);
+    expect(
+      checkUsage(["nav.home", "nav.unused"], scanSource([{ path: "a.ts", text: 't("nav.home")' }]), { unused: ["nav.unused"] }),
+    ).toEqual([]);
   });
 
   it("overlay: ismeretlen kulcs és eltérő szám hiba; hiányzó kulcs csak --full módban", () => {

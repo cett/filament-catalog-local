@@ -1,0 +1,413 @@
+{
+ "counts": {
+  "audit_events": 23,
+  "documents": 0,
+  "dryer_profiles": 0,
+  "field_provenance": 0,
+  "imports": 0,
+  "material_profiles": 1,
+  "notes": 1,
+  "print_profiles": 0,
+  "printer_profiles": 0,
+  "purchase_items": 1,
+  "purchases": 2,
+  "search_index": 1,
+  "settings": 0,
+  "sources": 1,
+  "spool_events": 0,
+  "spools": 2,
+  "technical_specs": 0
+ },
+ "tables": {
+  "audit_events": [
+   {
+    "id": 1,
+    "entity": "profile",
+    "entity_id": 1,
+    "action": "create",
+    "summary": "Új anyagprofil: TestCo Test PLA",
+    "at": "<sql-now>"
+   },
+   {
+    "id": 2,
+    "entity": "spool",
+    "entity_id": 1,
+    "action": "create",
+    "summary": "Tekercs felvéve: FC-0001",
+    "at": "<sql-now>"
+   },
+   {
+    "id": 3,
+    "entity": "purchase",
+    "entity_id": 1,
+    "action": "create",
+    "summary": "Vásárlás rögzítve: Own Shop, 1 tekercs",
+    "at": "<sql-now>"
+   },
+   {
+    "id": 4,
+    "entity": "profile",
+    "entity_id": 2,
+    "action": "create",
+    "summary": "Új anyagprofil: TestCo Test PLA",
+    "at": "<sql-now>"
+   },
+   {
+    "id": 5,
+    "entity": "profile",
+    "entity_id": 3,
+    "action": "create",
+    "summary": "Új anyagprofil: DEMO Polymers DEMO PLA Basic (DEMO seed)",
+    "at": "<sql-now>"
+   },
+   {
+    "id": 6,
+    "entity": "profile",
+    "entity_id": 4,
+    "action": "create",
+    "summary": "Új anyagprofil: DEMO Polymers DEMO PLA Silk (DEMO seed)",
+    "at": "<sql-now>"
+   },
+   {
+    "id": 7,
+    "entity": "profile",
+    "entity_id": 5,
+    "action": "create",
+    "summary": "Új anyagprofil: DEMO Polymers DEMO PETG (DEMO seed)",
+    "at": "<sql-now>"
+   },
+   {
+    "id": 8,
+    "entity": "profile",
+    "entity_id": 6,
+    "action": "create",
+    "summary": "Új anyagprofil: DEMO Engineering Materials DEMO ASA (DEMO seed)",
+    "at": "<sql-now>"
+   },
+   {
+    "id": 9,
+    "entity": "profile",
+    "entity_id": 7,
+    "action": "create",
+    "summary": "Új anyagprofil: DEMO Engineering Materials DEMO PA12-CF (DEMO seed)",
+    "at": "<sql-now>"
+   },
+   {
+    "id": 10,
+    "entity": "profile",
+    "entity_id": 8,
+    "action": "create",
+    "summary": "Új anyagprofil: DEMO Flex Labs DEMO TPU 95A (DEMO seed)",
+    "at": "<sql-now>"
+   },
+   {
+    "id": 11,
+    "entity": "profile",
+    "entity_id": 9,
+    "action": "create",
+    "summary": "Új anyagprofil: DEMO Polymers DEMO PLA Matte (DEMO seed)",
+    "at": "<sql-now>"
+   },
+   {
+    "id": 12,
+    "entity": "purchase",
+    "entity_id": 2,
+    "action": "create",
+    "summary": "Vásárlás rögzítve: DEMO Filament Bolt, 4 tekercs",
+    "at": "<sql-now>"
+   },
+   {
+    "id": 13,
+    "entity": "purchase",
+    "entity_id": 3,
+    "action": "create",
+    "summary": "Vásárlás rögzítve: DEMO Mérnöki Anyagok Kft., 3 tekercs",
+    "at": "<sql-now>"
+   },
+   {
+    "id": 14,
+    "entity": "purchase",
+    "entity_id": 4,
+    "action": "create",
+    "summary": "Vásárlás rögzítve: DEMO Filament Bolt, 2 tekercs",
+    "at": "<sql-now>"
+   },
+   {
+    "id": 15,
+    "entity": "spool",
+    "entity_id": 3,
+    "action": "status",
+    "summary": "FC-0003: Bontatlan → Nyitott",
+    "at": "<sql-now>"
+   },
+   {
+    "id": 16,
+    "entity": "spool",
+    "entity_id": 6,
+    "action": "status",
+    "summary": "FC-0006: Bontatlan → Nyitott",
+    "at": "<sql-now>"
+   },
+   {
+    "id": 17,
+    "entity": "spool",
+    "entity_id": 6,
+    "action": "status",
+    "summary": "FC-0006: Nyitott → Kiürült",
+    "at": "<sql-now>"
+   },
+   {
+    "id": 18,
+    "entity": "spool",
+    "entity_id": 9,
+    "action": "status",
+    "summary": "FC-0009: Bontatlan → Nyitott",
+    "at": "<sql-now>"
+   },
+   {
+    "id": 19,
+    "entity": "profile",
+    "entity_id": 3,
+    "action": "print-profile",
+    "summary": "Nyomtatási profil mentve: DEMO – 0,20 mm minőségi",
+    "at": "<sql-now>"
+   },
+   {
+    "id": 20,
+    "entity": "profile",
+    "entity_id": 5,
+    "action": "print-profile",
+    "summary": "Nyomtatási profil mentve: DEMO – szívós funkcionális",
+    "at": "<sql-now>"
+   },
+   {
+    "id": 21,
+    "entity": "spool",
+    "entity_id": 12,
+    "action": "create",
+    "summary": "Tekercs felvéve: FC-0012",
+    "at": "<sql-now>"
+   },
+   {
+    "id": 22,
+    "entity": "spool",
+    "entity_id": 13,
+    "action": "create",
+    "summary": "Tekercs felvéve: FC-0013",
+    "at": "<sql-now>"
+   },
+   {
+    "id": 23,
+    "entity": "purchase",
+    "entity_id": 5,
+    "action": "create",
+    "summary": "Vásárlás rögzítve: Mixed Shop, 2 tekercs",
+    "at": "<sql-now>"
+   }
+  ],
+  "documents": [],
+  "dryer_profiles": [],
+  "field_provenance": [],
+  "imports": [],
+  "material_profiles": [
+   {
+    "id": 1,
+    "manufacturer": "TestCo",
+    "brand": "TestFil",
+    "product_name": "Test PLA",
+    "product_type": null,
+    "sku": "OWN-1",
+    "material_family": "PLA",
+    "material_name_raw": "PLA",
+    "color_name": "Own & <Mine>, \"quoted\"",
+    "color_code": null,
+    "color_hex": null,
+    "color_description": null,
+    "transparency": null,
+    "finish": null,
+    "effect": null,
+    "diameter_mm": 1.75,
+    "diameter_tolerance_mm": null,
+    "net_weight_g": 1000,
+    "gross_weight_g": null,
+    "spool_empty_weight_g": null,
+    "spool_material": null,
+    "spool_dimensions": null,
+    "spool_recyclable": null,
+    "description": null,
+    "features": null,
+    "use_cases": null,
+    "recommended_uses": null,
+    "not_recommended_uses": null,
+    "mechanical_props": null,
+    "thermal_props": null,
+    "chemical_props": null,
+    "uv_outdoor_props": null,
+    "flexibility": null,
+    "shrinkage": null,
+    "impact_resistance": null,
+    "layer_adhesion": null,
+    "surface_quality": null,
+    "nozzle_requirement": null,
+    "abrasive": null,
+    "build_plate": null,
+    "adhesive": null,
+    "enclosure": null,
+    "ventilation_notes": null,
+    "nozzle_temp_min_c": null,
+    "nozzle_temp_max_c": null,
+    "bed_temp_min_c": null,
+    "bed_temp_max_c": null,
+    "chamber_temp_min_c": null,
+    "chamber_temp_max_c": null,
+    "print_speed_min_mms": null,
+    "print_speed_max_mms": null,
+    "flow_ratio": null,
+    "fan_min_pct": null,
+    "fan_max_pct": null,
+    "retract_direct_mm": null,
+    "retract_bowden_mm": null,
+    "retract_speed_mms": null,
+    "max_volumetric_flow_mm3s": null,
+    "layer_height_min_mm": null,
+    "layer_height_max_mm": null,
+    "slicer_notes": null,
+    "drying_temp_c": null,
+    "drying_time_h": null,
+    "storage_notes": null,
+    "compatibility": null,
+    "datasheet_url": null,
+    "tds_url": null,
+    "sds_url": null,
+    "is_demo": 0,
+    "created_at": "<sql-now>",
+    "updated_at": "<sql-now>"
+   }
+  ],
+  "notes": [
+   {
+    "id": 1,
+    "profile_id": 1,
+    "body": "own note",
+    "noted_at": "2026-02-02",
+    "created_at": "<sql-now>"
+   }
+  ],
+  "print_profiles": [],
+  "printer_profiles": [],
+  "purchase_items": [
+   {
+    "id": 1,
+    "purchase_id": 1,
+    "profile_id": 1,
+    "variant": null,
+    "quantity": 1,
+    "unit_price": 0,
+    "shipping_share": null,
+    "discount_share": null,
+    "created_at": "<sql-now>"
+   }
+  ],
+  "purchases": [
+   {
+    "id": 1,
+    "purchased_at": "2026-02-04",
+    "seller": "Own Shop",
+    "order_reference": null,
+    "currency": "HUF",
+    "shipping_total": null,
+    "discount_total": null,
+    "order_total": null,
+    "source_kind": "manual",
+    "source_reference": null,
+    "import_id": null,
+    "notes": null,
+    "is_demo": 0,
+    "created_at": "<sql-now>",
+    "updated_at": "<sql-now>"
+   },
+   {
+    "id": 5,
+    "purchased_at": "2026-02-05",
+    "seller": "Mixed Shop",
+    "order_reference": null,
+    "currency": "HUF",
+    "shipping_total": null,
+    "discount_total": null,
+    "order_total": null,
+    "source_kind": "manual",
+    "source_reference": null,
+    "import_id": null,
+    "notes": null,
+    "is_demo": 0,
+    "created_at": "<sql-now>",
+    "updated_at": "<sql-now>"
+   }
+  ],
+  "search_index": [
+   {
+    "profile_id": 1,
+    "content": "TestCo \n TestFil \n Test PLA \n OWN-1 \n PLA \n PLA \n Own & <Mine>, \"quoted\" \n 1.75 \n 1000 \n own source \n https://example.test/own \n x \n own note \n FC-0001 \n FC-0002 \n Own Shop"
+   }
+  ],
+  "settings": [],
+  "sources": [
+   {
+    "id": 1,
+    "profile_id": 1,
+    "url": "https://example.test/own",
+    "title": "own source",
+    "source_type": "manufacturer",
+    "retrieved_at": "2026-02-03T10:00:00Z",
+    "fields": "[]",
+    "excerpt": "x",
+    "import_id": null,
+    "created_at": "<sql-now>"
+   }
+  ],
+  "spool_events": [],
+  "spools": [
+   {
+    "id": 1,
+    "code": "FC-0001",
+    "profile_id": 1,
+    "purchase_item_id": null,
+    "status": "sealed",
+    "initial_weight_g": 1000,
+    "remaining_g": 0,
+    "remaining_origin": "estimate",
+    "received_at": null,
+    "opened_at": null,
+    "last_measured_at": null,
+    "location": null,
+    "storage_method": null,
+    "moisture_state": null,
+    "notes": null,
+    "is_demo": 0,
+    "created_at": "<sql-now>",
+    "updated_at": "<sql-now>"
+   },
+   {
+    "id": 2,
+    "code": "FC-0002",
+    "profile_id": 1,
+    "purchase_item_id": 1,
+    "status": "sealed",
+    "initial_weight_g": 1000,
+    "remaining_g": null,
+    "remaining_origin": null,
+    "received_at": null,
+    "opened_at": null,
+    "last_measured_at": null,
+    "location": null,
+    "storage_method": null,
+    "moisture_state": null,
+    "notes": null,
+    "is_demo": 0,
+    "created_at": "<sql-now>",
+    "updated_at": "<sql-now>"
+   }
+  ],
+  "technical_specs": []
+ }
+}

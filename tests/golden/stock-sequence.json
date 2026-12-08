@@ -1,0 +1,2992 @@
+[
+ {
+  "step": "three profiles",
+  "result": {
+   "pA": 1,
+   "pB": 2,
+   "pC": 3
+  },
+  "changes": [
+   {
+    "table": "audit_events",
+    "key": "1",
+    "row": {
+     "id": 1,
+     "entity": "profile",
+     "entity_id": 1,
+     "action": "create",
+     "summary": "Új anyagprofil: TestCo Test PLA",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "2",
+    "row": {
+     "id": 2,
+     "entity": "profile",
+     "entity_id": 2,
+     "action": "create",
+     "summary": "Új anyagprofil: TestCo Test PLA",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "3",
+    "row": {
+     "id": 3,
+     "entity": "profile",
+     "entity_id": 3,
+     "action": "create",
+     "summary": "Új anyagprofil: TestCo Test PLA",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "1",
+    "row": {
+     "profile_id": 1,
+     "content": "TestCo \n TestFil \n Test PLA \n S-A \n PLA \n PLA \n Alpha \n 1.75 \n 1000"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "2",
+    "row": {
+     "profile_id": 2,
+     "content": "TestCo \n TestFil \n Test PLA \n S-B \n PLA \n PLA \n Beta \n 1.75 \n 750"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "3",
+    "row": {
+     "profile_id": 3,
+     "content": "TestCo \n TestFil \n Test PLA \n S-C \n PLA \n PLA \n Gamma \n 1.75"
+    }
+   }
+  ]
+ },
+ {
+  "step": "purchase 1: one item, unit price 0, given share 0",
+  "result": {
+   "purchaseId": 1,
+   "purchaseItemIds": [
+    1
+   ],
+   "spoolIds": [
+    1
+   ],
+   "spoolCodes": [
+    "FC-0001"
+   ]
+  },
+  "changes": [
+   {
+    "table": "purchases",
+    "key": "1",
+    "row": {
+     "id": 1,
+     "purchased_at": "2026-01-15",
+     "seller": "Shop & <Co>, \"Quoted\"\nLine two",
+     "order_reference": "ORD-1",
+     "currency": "EUR",
+     "shipping_total": 12.5,
+     "discount_total": 3,
+     "order_total": null,
+     "source_kind": "web",
+     "source_reference": "https://example.test/o/1",
+     "import_id": null,
+     "notes": "first, with a comma",
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "purchase_items",
+    "key": "1",
+    "row": {
+     "id": 1,
+     "purchase_id": 1,
+     "profile_id": 1,
+     "variant": "Black",
+     "quantity": 1,
+     "unit_price": 0,
+     "shipping_share": 0,
+     "discount_share": null,
+     "created_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "spools",
+    "key": "1",
+    "row": {
+     "id": 1,
+     "code": "FC-0001",
+     "profile_id": 1,
+     "purchase_item_id": 1,
+     "status": "sealed",
+     "initial_weight_g": 1000,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": "2026-01-20",
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": "Shelf 1",
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "4",
+    "row": {
+     "id": 4,
+     "entity": "purchase",
+     "entity_id": 1,
+     "action": "create",
+     "summary": "Vásárlás rögzítve: Shop & <Co>, \"Quoted\"\nLine two, 1 tekercs",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "1",
+    "row": {
+     "profile_id": 1,
+     "content": "TestCo \n TestFil \n Test PLA \n S-A \n PLA \n PLA \n Alpha \n 1.75 \n 1000 \n FC-0001 \n Shelf 1 \n Shop & <Co>, \"Quoted\"\nLine two \n ORD-1 \n first, with a comma \n Black"
+    }
+   }
+  ]
+ },
+ {
+  "step": "purchase 2: two items, shares given, demo",
+  "result": {
+   "purchaseId": 2,
+   "purchaseItemIds": [
+    2,
+    3
+   ],
+   "spoolIds": [
+    2,
+    3,
+    4
+   ],
+   "spoolCodes": [
+    "FC-0002",
+    "FC-0003",
+    "FC-0004"
+   ]
+  },
+  "changes": [
+   {
+    "table": "purchases",
+    "key": "2",
+    "row": {
+     "id": 2,
+     "purchased_at": "2026-02-01",
+     "seller": "Other Shop",
+     "order_reference": null,
+     "currency": "HUF",
+     "shipping_total": null,
+     "discount_total": null,
+     "order_total": 100,
+     "source_kind": "manual",
+     "source_reference": null,
+     "import_id": 7,
+     "notes": null,
+     "is_demo": 1,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "purchase_items",
+    "key": "2",
+    "row": {
+     "id": 2,
+     "purchase_id": 2,
+     "profile_id": 1,
+     "variant": null,
+     "quantity": 2,
+     "unit_price": 20,
+     "shipping_share": 5,
+     "discount_share": 1.5,
+     "created_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "purchase_items",
+    "key": "3",
+    "row": {
+     "id": 3,
+     "purchase_id": 2,
+     "profile_id": 2,
+     "variant": "Red",
+     "quantity": 1,
+     "unit_price": null,
+     "shipping_share": null,
+     "discount_share": null,
+     "created_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "spools",
+    "key": "2",
+    "row": {
+     "id": 2,
+     "code": "FC-0002",
+     "profile_id": 1,
+     "purchase_item_id": 2,
+     "status": "sealed",
+     "initial_weight_g": 1000,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 1,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "spools",
+    "key": "3",
+    "row": {
+     "id": 3,
+     "code": "FC-0003",
+     "profile_id": 1,
+     "purchase_item_id": 2,
+     "status": "sealed",
+     "initial_weight_g": 1000,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 1,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "spools",
+    "key": "4",
+    "row": {
+     "id": 4,
+     "code": "FC-0004",
+     "profile_id": 2,
+     "purchase_item_id": 3,
+     "status": "sealed",
+     "initial_weight_g": 750,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 1,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "5",
+    "row": {
+     "id": 5,
+     "entity": "purchase",
+     "entity_id": 2,
+     "action": "create",
+     "summary": "Vásárlás rögzítve: Other Shop, 3 tekercs",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "1",
+    "row": {
+     "profile_id": 1,
+     "content": "TestCo \n TestFil \n Test PLA \n S-A \n PLA \n PLA \n Alpha \n 1.75 \n 1000 \n FC-0001 \n Shelf 1 \n FC-0002 \n FC-0003 \n Shop & <Co>, \"Quoted\"\nLine two \n ORD-1 \n first, with a comma \n Other Shop \n Black"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "2",
+    "row": {
+     "profile_id": 2,
+     "content": "TestCo \n TestFil \n Test PLA \n S-B \n PLA \n PLA \n Beta \n 1.75 \n 750 \n FC-0004 \n Other Shop \n Red"
+    }
+   }
+  ]
+ },
+ {
+  "step": "purchase 3: empty seller, totals only",
+  "result": {
+   "purchaseId": 3,
+   "purchaseItemIds": [
+    4,
+    5
+   ],
+   "spoolIds": [
+    5,
+    6,
+    7
+   ],
+   "spoolCodes": [
+    "FC-0005",
+    "FC-0006",
+    "FC-0007"
+   ]
+  },
+  "changes": [
+   {
+    "table": "purchases",
+    "key": "3",
+    "row": {
+     "id": 3,
+     "purchased_at": "2026-02-01",
+     "seller": null,
+     "order_reference": null,
+     "currency": "HUF",
+     "shipping_total": 30,
+     "discount_total": 6,
+     "order_total": null,
+     "source_kind": "manual",
+     "source_reference": null,
+     "import_id": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "purchase_items",
+    "key": "4",
+    "row": {
+     "id": 4,
+     "purchase_id": 3,
+     "profile_id": 1,
+     "variant": null,
+     "quantity": 1,
+     "unit_price": 10,
+     "shipping_share": null,
+     "discount_share": null,
+     "created_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "purchase_items",
+    "key": "5",
+    "row": {
+     "id": 5,
+     "purchase_id": 3,
+     "profile_id": 3,
+     "variant": null,
+     "quantity": 2,
+     "unit_price": 20,
+     "shipping_share": null,
+     "discount_share": null,
+     "created_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "spools",
+    "key": "5",
+    "row": {
+     "id": 5,
+     "code": "FC-0005",
+     "profile_id": 1,
+     "purchase_item_id": 4,
+     "status": "sealed",
+     "initial_weight_g": 1000,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "spools",
+    "key": "6",
+    "row": {
+     "id": 6,
+     "code": "FC-0006",
+     "profile_id": 3,
+     "purchase_item_id": 5,
+     "status": "sealed",
+     "initial_weight_g": null,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "spools",
+    "key": "7",
+    "row": {
+     "id": 7,
+     "code": "FC-0007",
+     "profile_id": 3,
+     "purchase_item_id": 5,
+     "status": "sealed",
+     "initial_weight_g": null,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "6",
+    "row": {
+     "id": 6,
+     "entity": "purchase",
+     "entity_id": 3,
+     "action": "create",
+     "summary": "Vásárlás rögzítve: ismeretlen eladó, 3 tekercs",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "1",
+    "row": {
+     "profile_id": 1,
+     "content": "TestCo \n TestFil \n Test PLA \n S-A \n PLA \n PLA \n Alpha \n 1.75 \n 1000 \n FC-0001 \n Shelf 1 \n FC-0002 \n FC-0003 \n FC-0005 \n Shop & <Co>, \"Quoted\"\nLine two \n ORD-1 \n first, with a comma \n Other Shop \n Black"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "3",
+    "row": {
+     "profile_id": 3,
+     "content": "TestCo \n TestFil \n Test PLA \n S-C \n PLA \n PLA \n Gamma \n 1.75 \n FC-0006 \n FC-0007"
+    }
+   }
+  ]
+ },
+ {
+  "step": "deletePurchase: the cascade removes the items and their spools",
+  "changes": [
+   {
+    "table": "audit_events",
+    "key": "7",
+    "row": {
+     "id": 7,
+     "entity": "purchase",
+     "entity_id": 3,
+     "action": "delete",
+     "summary": "Vásárlás és a hozzá tartozó tekercsek törölve",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "1",
+    "row": {
+     "profile_id": 1,
+     "content": "TestCo \n TestFil \n Test PLA \n S-A \n PLA \n PLA \n Alpha \n 1.75 \n 1000 \n FC-0001 \n Shelf 1 \n FC-0002 \n FC-0003 \n Shop & <Co>, \"Quoted\"\nLine two \n ORD-1 \n first, with a comma \n Other Shop \n Black"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "3",
+    "row": {
+     "profile_id": 3,
+     "content": "TestCo \n TestFil \n Test PLA \n S-C \n PLA \n PLA \n Gamma \n 1.75"
+    }
+   },
+   {
+    "table": "purchases",
+    "key": "3",
+    "row": "deleted"
+   },
+   {
+    "table": "purchase_items",
+    "key": "4",
+    "row": "deleted"
+   },
+   {
+    "table": "purchase_items",
+    "key": "5",
+    "row": "deleted"
+   },
+   {
+    "table": "spools",
+    "key": "5",
+    "row": "deleted"
+   },
+   {
+    "table": "spools",
+    "key": "6",
+    "row": "deleted"
+   },
+   {
+    "table": "spools",
+    "key": "7",
+    "row": "deleted"
+   }
+  ]
+ },
+ {
+  "step": "deletePurchase of an unknown id still audits, deletes nothing",
+  "changes": [
+   {
+    "table": "audit_events",
+    "key": "8",
+    "row": {
+     "id": 8,
+     "entity": "purchase",
+     "entity_id": 999,
+     "action": "delete",
+     "summary": "Vásárlás és a hozzá tartozó tekercsek törölve",
+     "at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "addSpool: remaining 0 has the origin estimate",
+  "result": {
+   "id": 8,
+   "code": "FC-0005"
+  },
+  "changes": [
+   {
+    "table": "spools",
+    "key": "8",
+    "row": {
+     "id": 8,
+     "code": "FC-0005",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "sealed",
+     "initial_weight_g": 1000,
+     "remaining_g": 0,
+     "remaining_origin": "estimate",
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": "Box",
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "9",
+    "row": {
+     "id": 9,
+     "entity": "spool",
+     "entity_id": 8,
+     "action": "create",
+     "summary": "Tekercs felvéve: FC-0005",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "1",
+    "row": {
+     "profile_id": 1,
+     "content": "TestCo \n TestFil \n Test PLA \n S-A \n PLA \n PLA \n Alpha \n 1.75 \n 1000 \n FC-0001 \n Shelf 1 \n FC-0002 \n FC-0003 \n FC-0005 \n Box \n Shop & <Co>, \"Quoted\"\nLine two \n ORD-1 \n first, with a comma \n Other Shop \n Black"
+    }
+   }
+  ]
+ },
+ {
+  "step": "addSpool: no remaining has no origin",
+  "result": {
+   "id": 9,
+   "code": "FC-0009"
+  },
+  "changes": [
+   {
+    "table": "spools",
+    "key": "9",
+    "row": {
+     "id": 9,
+     "code": "FC-0009",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "sealed",
+     "initial_weight_g": 800,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "10",
+    "row": {
+     "id": 10,
+     "entity": "spool",
+     "entity_id": 9,
+     "action": "create",
+     "summary": "Tekercs felvéve: FC-0009",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "1",
+    "row": {
+     "profile_id": 1,
+     "content": "TestCo \n TestFil \n Test PLA \n S-A \n PLA \n PLA \n Alpha \n 1.75 \n 1000 \n FC-0001 \n Shelf 1 \n FC-0002 \n FC-0003 \n FC-0005 \n Box \n FC-0009 \n Shop & <Co>, \"Quoted\"\nLine two \n ORD-1 \n first, with a comma \n Other Shop \n Black"
+    }
+   }
+  ]
+ },
+ {
+  "step": "addSpool: remaining with an origin given",
+  "result": {
+   "id": 10,
+   "code": "FC-0010"
+  },
+  "changes": [
+   {
+    "table": "spools",
+    "key": "10",
+    "row": {
+     "id": 10,
+     "code": "FC-0010",
+     "profile_id": 2,
+     "purchase_item_id": null,
+     "status": "open",
+     "initial_weight_g": null,
+     "remaining_g": 410.5,
+     "remaining_origin": "measured",
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": "n",
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "11",
+    "row": {
+     "id": 11,
+     "entity": "spool",
+     "entity_id": 10,
+     "action": "create",
+     "summary": "Tekercs felvéve: FC-0010",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "2",
+    "row": {
+     "profile_id": 2,
+     "content": "TestCo \n TestFil \n Test PLA \n S-B \n PLA \n PLA \n Beta \n 1.75 \n 750 \n FC-0004 \n FC-0010 \n n \n Other Shop \n Red"
+    }
+   }
+  ]
+ },
+ {
+  "step": "addSpool: demo spool",
+  "result": {
+   "id": 11,
+   "code": "FC-0011"
+  },
+  "changes": [
+   {
+    "table": "spools",
+    "key": "11",
+    "row": {
+     "id": 11,
+     "code": "FC-0011",
+     "profile_id": 2,
+     "purchase_item_id": null,
+     "status": "sealed",
+     "initial_weight_g": 750,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 1,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "12",
+    "row": {
+     "id": 12,
+     "entity": "spool",
+     "entity_id": 11,
+     "action": "create",
+     "summary": "Tekercs felvéve: FC-0011",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "2",
+    "row": {
+     "profile_id": 2,
+     "content": "TestCo \n TestFil \n Test PLA \n S-B \n PLA \n PLA \n Beta \n 1.75 \n 750 \n FC-0004 \n FC-0010 \n n \n FC-0011 \n Other Shop \n Red"
+    }
+   }
+  ]
+ },
+ {
+  "step": "addSpool: the spool whose delete leaves a gap",
+  "result": {
+   "id": 12,
+   "code": "FC-0012"
+  },
+  "changes": [
+   {
+    "table": "spools",
+    "key": "12",
+    "row": {
+     "id": 12,
+     "code": "FC-0012",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "sealed",
+     "initial_weight_g": 100,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "13",
+    "row": {
+     "id": 13,
+     "entity": "spool",
+     "entity_id": 12,
+     "action": "create",
+     "summary": "Tekercs felvéve: FC-0012",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "1",
+    "row": {
+     "profile_id": 1,
+     "content": "TestCo \n TestFil \n Test PLA \n S-A \n PLA \n PLA \n Alpha \n 1.75 \n 1000 \n FC-0001 \n Shelf 1 \n FC-0002 \n FC-0003 \n FC-0005 \n Box \n FC-0009 \n FC-0012 \n Shop & <Co>, \"Quoted\"\nLine two \n ORD-1 \n first, with a comma \n Other Shop \n Black"
+    }
+   }
+  ]
+ },
+ {
+  "step": "deleteSpool",
+  "changes": [
+   {
+    "table": "audit_events",
+    "key": "14",
+    "row": {
+     "id": 14,
+     "entity": "spool",
+     "entity_id": 12,
+     "action": "delete",
+     "summary": "Tekercs törölve: FC-0012",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "1",
+    "row": {
+     "profile_id": 1,
+     "content": "TestCo \n TestFil \n Test PLA \n S-A \n PLA \n PLA \n Alpha \n 1.75 \n 1000 \n FC-0001 \n Shelf 1 \n FC-0002 \n FC-0003 \n FC-0005 \n Box \n FC-0009 \n Shop & <Co>, \"Quoted\"\nLine two \n ORD-1 \n first, with a comma \n Other Shop \n Black"
+    }
+   },
+   {
+    "table": "spools",
+    "key": "12",
+    "row": "deleted"
+   }
+  ]
+ },
+ {
+  "step": "deleteSpool of an unknown id changes nothing",
+  "changes": []
+ },
+ {
+  "step": "addSpool after the gap reuses the free code",
+  "result": {
+   "id": 13,
+   "code": "FC-0012"
+  },
+  "changes": [
+   {
+    "table": "spools",
+    "key": "13",
+    "row": {
+     "id": 13,
+     "code": "FC-0012",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "sealed",
+     "initial_weight_g": 100,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "15",
+    "row": {
+     "id": 15,
+     "entity": "spool",
+     "entity_id": 13,
+     "action": "create",
+     "summary": "Tekercs felvéve: FC-0012",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "1",
+    "row": {
+     "profile_id": 1,
+     "content": "TestCo \n TestFil \n Test PLA \n S-A \n PLA \n PLA \n Alpha \n 1.75 \n 1000 \n FC-0001 \n Shelf 1 \n FC-0002 \n FC-0003 \n FC-0005 \n Box \n FC-0009 \n FC-0012 \n Shop & <Co>, \"Quoted\"\nLine two \n ORD-1 \n first, with a comma \n Other Shop \n Black"
+    }
+   }
+  ]
+ },
+ {
+  "step": "spool 1 was renamed straight in the database to the next code",
+  "result": "FC-0014",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "1",
+    "row": {
+     "id": 1,
+     "code": "FC-0014",
+     "profile_id": 1,
+     "purchase_item_id": 1,
+     "status": "sealed",
+     "initial_weight_g": 1000,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": "2026-01-20",
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": "Shelf 1",
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "addSpool steps over the colliding code",
+  "result": {
+   "id": 14,
+   "code": "FC-0015"
+  },
+  "changes": [
+   {
+    "table": "spools",
+    "key": "14",
+    "row": {
+     "id": 14,
+     "code": "FC-0015",
+     "profile_id": 3,
+     "purchase_item_id": null,
+     "status": "sealed",
+     "initial_weight_g": null,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "16",
+    "row": {
+     "id": 16,
+     "entity": "spool",
+     "entity_id": 14,
+     "action": "create",
+     "summary": "Tekercs felvéve: FC-0015",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "3",
+    "row": {
+     "profile_id": 3,
+     "content": "TestCo \n TestFil \n Test PLA \n S-C \n PLA \n PLA \n Gamma \n 1.75 \n FC-0015"
+    }
+   }
+  ]
+ },
+ {
+  "step": "addSpool: a sealed spool to update",
+  "result": {
+   "id": 15,
+   "code": "FC-0016"
+  },
+  "changes": [
+   {
+    "table": "spools",
+    "key": "15",
+    "row": {
+     "id": 15,
+     "code": "FC-0016",
+     "profile_id": 2,
+     "purchase_item_id": null,
+     "status": "sealed",
+     "initial_weight_g": 750,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "17",
+    "row": {
+     "id": 17,
+     "entity": "spool",
+     "entity_id": 15,
+     "action": "create",
+     "summary": "Tekercs felvéve: FC-0016",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "2",
+    "row": {
+     "profile_id": 2,
+     "content": "TestCo \n TestFil \n Test PLA \n S-B \n PLA \n PLA \n Beta \n 1.75 \n 750 \n FC-0004 \n FC-0010 \n n \n FC-0011 \n FC-0016 \n Other Shop \n Red"
+    }
+   }
+  ]
+ },
+ {
+  "step": "updateSpool: sealed to open sets openedAt to the fixed day",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "15",
+    "row": {
+     "id": 15,
+     "code": "FC-0016",
+     "profile_id": 2,
+     "purchase_item_id": null,
+     "status": "open",
+     "initial_weight_g": 750,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": "2026-03-04",
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "18",
+    "row": {
+     "id": 18,
+     "entity": "spool",
+     "entity_id": 15,
+     "action": "status",
+     "summary": "FC-0016: Bontatlan → Nyitott",
+     "at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "updateSpool: open to open does not set openedAt again",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "15",
+    "row": {
+     "id": 15,
+     "code": "FC-0016",
+     "profile_id": 2,
+     "purchase_item_id": null,
+     "status": "open",
+     "initial_weight_g": 750,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": "Moved",
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "2",
+    "row": {
+     "profile_id": 2,
+     "content": "TestCo \n TestFil \n Test PLA \n S-B \n PLA \n PLA \n Beta \n 1.75 \n 750 \n FC-0004 \n FC-0010 \n n \n FC-0011 \n FC-0016 \n Moved \n Other Shop \n Red"
+    }
+   }
+  ]
+ },
+ {
+  "step": "updateSpool: sealed to open with a given openedAt keeps it",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "16",
+    "row": {
+     "id": 16,
+     "code": "FC-0017",
+     "profile_id": 2,
+     "purchase_item_id": null,
+     "status": "open",
+     "initial_weight_g": null,
+     "remaining_g": 600,
+     "remaining_origin": "estimate",
+     "received_at": null,
+     "opened_at": "2025-12-24",
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "19",
+    "row": {
+     "id": 19,
+     "entity": "spool",
+     "entity_id": 16,
+     "action": "create",
+     "summary": "Tekercs felvéve: FC-0017",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "20",
+    "row": {
+     "id": 20,
+     "entity": "spool",
+     "entity_id": 16,
+     "action": "status",
+     "summary": "FC-0017: Bontatlan → Nyitott",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "2",
+    "row": {
+     "profile_id": 2,
+     "content": "TestCo \n TestFil \n Test PLA \n S-B \n PLA \n PLA \n Beta \n 1.75 \n 750 \n FC-0004 \n FC-0010 \n n \n FC-0011 \n FC-0016 \n Moved \n FC-0017 \n Other Shop \n Red"
+    }
+   }
+  ]
+ },
+ {
+  "step": "updateSpool: a status that did not change writes no status audit",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "16",
+    "row": {
+     "id": 16,
+     "code": "FC-0017",
+     "profile_id": 2,
+     "purchase_item_id": null,
+     "status": "open",
+     "initial_weight_g": null,
+     "remaining_g": 600,
+     "remaining_origin": "estimate",
+     "received_at": null,
+     "opened_at": "2025-12-24",
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": "same status",
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "2",
+    "row": {
+     "profile_id": 2,
+     "content": "TestCo \n TestFil \n Test PLA \n S-B \n PLA \n PLA \n Beta \n 1.75 \n 750 \n FC-0004 \n FC-0010 \n n \n FC-0011 \n FC-0016 \n Moved \n FC-0017 \n same status \n Other Shop \n Red"
+    }
+   }
+  ]
+ },
+ {
+  "step": "updateSpool: open to discarded, remaining cleared",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "16",
+    "row": {
+     "id": 16,
+     "code": "FC-0017",
+     "profile_id": 2,
+     "purchase_item_id": null,
+     "status": "discarded",
+     "initial_weight_g": null,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "21",
+    "row": {
+     "id": 21,
+     "entity": "spool",
+     "entity_id": 16,
+     "action": "status",
+     "summary": "FC-0017: Nyitott → Selejtezett",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "2",
+    "row": {
+     "profile_id": 2,
+     "content": "TestCo \n TestFil \n Test PLA \n S-B \n PLA \n PLA \n Beta \n 1.75 \n 750 \n FC-0004 \n FC-0010 \n n \n FC-0011 \n FC-0016 \n Moved \n FC-0017 \n Other Shop \n Red"
+    }
+   }
+  ]
+ },
+ {
+  "step": "updateSpool: remaining without origin becomes estimate; origin kept when given",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "15",
+    "row": {
+     "id": 15,
+     "code": "FC-0016",
+     "profile_id": 2,
+     "purchase_item_id": null,
+     "status": "open",
+     "initial_weight_g": null,
+     "remaining_g": 300,
+     "remaining_origin": "measured",
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "2",
+    "row": {
+     "profile_id": 2,
+     "content": "TestCo \n TestFil \n Test PLA \n S-B \n PLA \n PLA \n Beta \n 1.75 \n 750 \n FC-0004 \n FC-0010 \n n \n FC-0011 \n FC-0016 \n FC-0017 \n Other Shop \n Red"
+    }
+   }
+  ]
+ },
+ {
+  "step": "addSpool: a discarded spool",
+  "result": {
+   "id": 17,
+   "code": "FC-0018"
+  },
+  "changes": [
+   {
+    "table": "spools",
+    "key": "17",
+    "row": {
+     "id": 17,
+     "code": "FC-0018",
+     "profile_id": 2,
+     "purchase_item_id": null,
+     "status": "discarded",
+     "initial_weight_g": 750,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "22",
+    "row": {
+     "id": 22,
+     "entity": "spool",
+     "entity_id": 17,
+     "action": "create",
+     "summary": "Tekercs felvéve: FC-0018",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "2",
+    "row": {
+     "profile_id": 2,
+     "content": "TestCo \n TestFil \n Test PLA \n S-B \n PLA \n PLA \n Beta \n 1.75 \n 750 \n FC-0004 \n FC-0010 \n n \n FC-0011 \n FC-0016 \n FC-0017 \n FC-0018 \n Other Shop \n Red"
+    }
+   }
+  ]
+ },
+ {
+  "step": "updateSpool: discarded to open does not set openedAt (only sealed to open does)",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "17",
+    "row": {
+     "id": 17,
+     "code": "FC-0018",
+     "profile_id": 2,
+     "purchase_item_id": null,
+     "status": "open",
+     "initial_weight_g": 750,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "23",
+    "row": {
+     "id": 23,
+     "entity": "spool",
+     "entity_id": 17,
+     "action": "status",
+     "summary": "FC-0018: Selejtezett → Nyitott",
+     "at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "addSpool: the spool of the event run",
+  "result": {
+   "id": 18,
+   "code": "FC-0019"
+  },
+  "changes": [
+   {
+    "table": "spools",
+    "key": "18",
+    "row": {
+     "id": 18,
+     "code": "FC-0019",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "sealed",
+     "initial_weight_g": 1000,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "24",
+    "row": {
+     "id": 24,
+     "entity": "spool",
+     "entity_id": 18,
+     "action": "create",
+     "summary": "Tekercs felvéve: FC-0019",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "1",
+    "row": {
+     "profile_id": 1,
+     "content": "TestCo \n TestFil \n Test PLA \n S-A \n PLA \n PLA \n Alpha \n 1.75 \n 1000 \n FC-0014 \n Shelf 1 \n FC-0002 \n FC-0003 \n FC-0005 \n Box \n FC-0009 \n FC-0012 \n FC-0019 \n Shop & <Co>, \"Quoted\"\nLine two \n ORD-1 \n first, with a comma \n Other Shop \n Black"
+    }
+   }
+  ]
+ },
+ {
+  "step": "event measure: measured, no delta (no remaining before), lastMeasuredAt set",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "18",
+    "row": {
+     "id": 18,
+     "code": "FC-0019",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "sealed",
+     "initial_weight_g": 1000,
+     "remaining_g": 900,
+     "remaining_origin": "measured",
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": "2026-02-10",
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "spool_events",
+    "key": "1",
+    "row": {
+     "id": 1,
+     "spool_id": 18,
+     "type": "measure",
+     "at": "2026-02-10",
+     "delta_g": null,
+     "remaining_g": 900,
+     "is_estimate": 0,
+     "dry_temp_c": null,
+     "dry_hours": null,
+     "note": null,
+     "created_at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "event measure: delta from the previous remaining",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "18",
+    "row": {
+     "id": 18,
+     "code": "FC-0019",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "sealed",
+     "initial_weight_g": 1000,
+     "remaining_g": 850.5,
+     "remaining_origin": "measured",
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": "2026-02-11T10:00:00Z",
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "spool_events",
+    "key": "2",
+    "row": {
+     "id": 2,
+     "spool_id": 18,
+     "type": "measure",
+     "at": "2026-02-11T10:00:00Z",
+     "delta_g": -49.5,
+     "remaining_g": 850.5,
+     "is_estimate": 0,
+     "dry_temp_c": null,
+     "dry_hours": null,
+     "note": null,
+     "created_at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "event measure: an estimate does not set lastMeasuredAt",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "18",
+    "row": {
+     "id": 18,
+     "code": "FC-0019",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "sealed",
+     "initial_weight_g": 1000,
+     "remaining_g": 840,
+     "remaining_origin": "estimate",
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": "2026-02-11T10:00:00Z",
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "spool_events",
+    "key": "3",
+    "row": {
+     "id": 3,
+     "spool_id": 18,
+     "type": "measure",
+     "at": "2026-02-12",
+     "delta_g": -10.5,
+     "remaining_g": 840,
+     "is_estimate": 1,
+     "dry_temp_c": null,
+     "dry_hours": null,
+     "note": "guess",
+     "created_at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "event measure: isEstimate as a real boolean",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "18",
+    "row": {
+     "id": 18,
+     "code": "FC-0019",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "sealed",
+     "initial_weight_g": 1000,
+     "remaining_g": 838,
+     "remaining_origin": "estimate",
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": "2026-02-11T10:00:00Z",
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "spool_events",
+    "key": "4",
+    "row": {
+     "id": 4,
+     "spool_id": 18,
+     "type": "measure",
+     "at": "2026-02-12T12:00:00Z",
+     "delta_g": -2,
+     "remaining_g": 838,
+     "is_estimate": 1,
+     "dry_temp_c": null,
+     "dry_hours": null,
+     "note": null,
+     "created_at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "event measure: remaining 0",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "18",
+    "row": {
+     "id": 18,
+     "code": "FC-0019",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "sealed",
+     "initial_weight_g": 1000,
+     "remaining_g": 0,
+     "remaining_origin": "estimate",
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": "2026-02-11T10:00:00Z",
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "spool_events",
+    "key": "5",
+    "row": {
+     "id": 5,
+     "spool_id": 18,
+     "type": "measure",
+     "at": "2026-02-13",
+     "delta_g": -838,
+     "remaining_g": 0,
+     "is_estimate": 1,
+     "dry_temp_c": null,
+     "dry_hours": null,
+     "note": null,
+     "created_at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "event print_use: used 0 keeps the remaining",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "18",
+    "row": {
+     "id": 18,
+     "code": "FC-0019",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "open",
+     "initial_weight_g": 1000,
+     "remaining_g": 0,
+     "remaining_origin": "estimate",
+     "received_at": null,
+     "opened_at": "2026-02-14",
+     "last_measured_at": "2026-02-11T10:00:00Z",
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "spool_events",
+    "key": "6",
+    "row": {
+     "id": 6,
+     "spool_id": 18,
+     "type": "print_use",
+     "at": "2026-02-14",
+     "delta_g": 0,
+     "remaining_g": 0,
+     "is_estimate": 1,
+     "dry_temp_c": null,
+     "dry_hours": null,
+     "note": null,
+     "created_at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "event measure after a remaining of 0: the delta is against 0",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "18",
+    "row": {
+     "id": 18,
+     "code": "FC-0019",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "open",
+     "initial_weight_g": 1000,
+     "remaining_g": 30,
+     "remaining_origin": "measured",
+     "received_at": null,
+     "opened_at": "2026-02-14",
+     "last_measured_at": "2026-02-14T12:00:00Z",
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "spool_events",
+    "key": "7",
+    "row": {
+     "id": 7,
+     "spool_id": 18,
+     "type": "measure",
+     "at": "2026-02-14T12:00:00Z",
+     "delta_g": 30,
+     "remaining_g": 30,
+     "is_estimate": 0,
+     "dry_temp_c": null,
+     "dry_hours": null,
+     "note": null,
+     "created_at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "event print_use: base is the remaining; sealed would open",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "18",
+    "row": {
+     "id": 18,
+     "code": "FC-0019",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "open",
+     "initial_weight_g": 1000,
+     "remaining_g": 4.5,
+     "remaining_origin": "estimate",
+     "received_at": null,
+     "opened_at": "2026-02-14",
+     "last_measured_at": "2026-02-14T12:00:00Z",
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "spool_events",
+    "key": "8",
+    "row": {
+     "id": 8,
+     "spool_id": 18,
+     "type": "print_use",
+     "at": "2026-02-15",
+     "delta_g": -25.5,
+     "remaining_g": 4.5,
+     "is_estimate": 1,
+     "dry_temp_c": null,
+     "dry_hours": null,
+     "note": null,
+     "created_at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "addSpool: a sealed spool for print_use",
+  "result": {
+   "id": 19,
+   "code": "FC-0020"
+  },
+  "changes": [
+   {
+    "table": "spools",
+    "key": "19",
+    "row": {
+     "id": 19,
+     "code": "FC-0020",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "sealed",
+     "initial_weight_g": 1000,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "25",
+    "row": {
+     "id": 25,
+     "entity": "spool",
+     "entity_id": 19,
+     "action": "create",
+     "summary": "Tekercs felvéve: FC-0020",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "1",
+    "row": {
+     "profile_id": 1,
+     "content": "TestCo \n TestFil \n Test PLA \n S-A \n PLA \n PLA \n Alpha \n 1.75 \n 1000 \n FC-0014 \n Shelf 1 \n FC-0002 \n FC-0003 \n FC-0005 \n Box \n FC-0009 \n FC-0012 \n FC-0019 \n FC-0020 \n Shop & <Co>, \"Quoted\"\nLine two \n ORD-1 \n first, with a comma \n Other Shop \n Black"
+    }
+   }
+  ]
+ },
+ {
+  "step": "event print_use on a sealed spool: base is the initial weight, the spool opens",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "19",
+    "row": {
+     "id": 19,
+     "code": "FC-0020",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "open",
+     "initial_weight_g": 1000,
+     "remaining_g": 900,
+     "remaining_origin": "estimate",
+     "received_at": null,
+     "opened_at": "2026-02-16",
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "spool_events",
+    "key": "9",
+    "row": {
+     "id": 9,
+     "spool_id": 19,
+     "type": "print_use",
+     "at": "2026-02-16T08:30:00Z",
+     "delta_g": -100,
+     "remaining_g": 900,
+     "is_estimate": 1,
+     "dry_temp_c": null,
+     "dry_hours": null,
+     "note": null,
+     "created_at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "event print_use: more than is left clamps to 0",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "19",
+    "row": {
+     "id": 19,
+     "code": "FC-0020",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "open",
+     "initial_weight_g": 1000,
+     "remaining_g": 0,
+     "remaining_origin": "estimate",
+     "received_at": null,
+     "opened_at": "2026-02-16",
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "spool_events",
+    "key": "10",
+    "row": {
+     "id": 10,
+     "spool_id": 19,
+     "type": "print_use",
+     "at": "2026-02-17",
+     "delta_g": -5000,
+     "remaining_g": 0,
+     "is_estimate": 1,
+     "dry_temp_c": null,
+     "dry_hours": null,
+     "note": null,
+     "created_at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "addSpool: an open spool with no remaining and no openedAt",
+  "result": {
+   "id": 20,
+   "code": "FC-0021"
+  },
+  "changes": [
+   {
+    "table": "spools",
+    "key": "20",
+    "row": {
+     "id": 20,
+     "code": "FC-0021",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "open",
+     "initial_weight_g": 500,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "26",
+    "row": {
+     "id": 26,
+     "entity": "spool",
+     "entity_id": 20,
+     "action": "create",
+     "summary": "Tekercs felvéve: FC-0021",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "1",
+    "row": {
+     "profile_id": 1,
+     "content": "TestCo \n TestFil \n Test PLA \n S-A \n PLA \n PLA \n Alpha \n 1.75 \n 1000 \n FC-0014 \n Shelf 1 \n FC-0002 \n FC-0003 \n FC-0005 \n Box \n FC-0009 \n FC-0012 \n FC-0019 \n FC-0020 \n FC-0021 \n Shop & <Co>, \"Quoted\"\nLine two \n ORD-1 \n first, with a comma \n Other Shop \n Black"
+    }
+   }
+  ]
+ },
+ {
+  "step": "event print_use on an open spool with no remaining: base is the initial weight, openedAt stays empty",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "20",
+    "row": {
+     "id": 20,
+     "code": "FC-0021",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "open",
+     "initial_weight_g": 500,
+     "remaining_g": 450,
+     "remaining_origin": "estimate",
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "spool_events",
+    "key": "11",
+    "row": {
+     "id": 11,
+     "spool_id": 20,
+     "type": "print_use",
+     "at": "2026-02-17T07:00:00Z",
+     "delta_g": -50,
+     "remaining_g": 450,
+     "is_estimate": 1,
+     "dry_temp_c": null,
+     "dry_hours": null,
+     "note": null,
+     "created_at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "addSpool: a sealed spool for a status event",
+  "result": {
+   "id": 21,
+   "code": "FC-0022"
+  },
+  "changes": [
+   {
+    "table": "spools",
+    "key": "21",
+    "row": {
+     "id": 21,
+     "code": "FC-0022",
+     "profile_id": 2,
+     "purchase_item_id": null,
+     "status": "sealed",
+     "initial_weight_g": 750,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "27",
+    "row": {
+     "id": 27,
+     "entity": "spool",
+     "entity_id": 21,
+     "action": "create",
+     "summary": "Tekercs felvéve: FC-0022",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "2",
+    "row": {
+     "profile_id": 2,
+     "content": "TestCo \n TestFil \n Test PLA \n S-B \n PLA \n PLA \n Beta \n 1.75 \n 750 \n FC-0004 \n FC-0010 \n n \n FC-0011 \n FC-0016 \n FC-0017 \n FC-0018 \n FC-0022 \n Other Shop \n Red"
+    }
+   }
+  ]
+ },
+ {
+  "step": "event status: sealed to open sets openedAt from the event day",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "21",
+    "row": {
+     "id": 21,
+     "code": "FC-0022",
+     "profile_id": 2,
+     "purchase_item_id": null,
+     "status": "open",
+     "initial_weight_g": 750,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": "2026-02-18",
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "spool_events",
+    "key": "12",
+    "row": {
+     "id": 12,
+     "spool_id": 21,
+     "type": "status",
+     "at": "2026-02-18T09:00:00Z",
+     "delta_g": null,
+     "remaining_g": null,
+     "is_estimate": 0,
+     "dry_temp_c": null,
+     "dry_hours": null,
+     "note": "Nyitott",
+     "created_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "28",
+    "row": {
+     "id": 28,
+     "entity": "spool",
+     "entity_id": 21,
+     "action": "status",
+     "summary": "FC-0022: Bontatlan → Nyitott",
+     "at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "addSpool: a sealed spool that already has an openedAt",
+  "result": {
+   "id": 22,
+   "code": "FC-0023"
+  },
+  "changes": [
+   {
+    "table": "spools",
+    "key": "22",
+    "row": {
+     "id": 22,
+     "code": "FC-0023",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "sealed",
+     "initial_weight_g": 200,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": "2025-11-01",
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "29",
+    "row": {
+     "id": 29,
+     "entity": "spool",
+     "entity_id": 22,
+     "action": "create",
+     "summary": "Tekercs felvéve: FC-0023",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "1",
+    "row": {
+     "profile_id": 1,
+     "content": "TestCo \n TestFil \n Test PLA \n S-A \n PLA \n PLA \n Alpha \n 1.75 \n 1000 \n FC-0014 \n Shelf 1 \n FC-0002 \n FC-0003 \n FC-0005 \n Box \n FC-0009 \n FC-0012 \n FC-0019 \n FC-0020 \n FC-0021 \n FC-0023 \n Shop & <Co>, \"Quoted\"\nLine two \n ORD-1 \n first, with a comma \n Other Shop \n Black"
+    }
+   }
+  ]
+ },
+ {
+  "step": "event print_use: a sealed spool keeps the openedAt it has",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "22",
+    "row": {
+     "id": 22,
+     "code": "FC-0023",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "open",
+     "initial_weight_g": 200,
+     "remaining_g": 190,
+     "remaining_origin": "estimate",
+     "received_at": null,
+     "opened_at": "2025-11-01",
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "spool_events",
+    "key": "13",
+    "row": {
+     "id": 13,
+     "spool_id": 22,
+     "type": "print_use",
+     "at": "2026-02-17T06:00:00Z",
+     "delta_g": -10,
+     "remaining_g": 190,
+     "is_estimate": 1,
+     "dry_temp_c": null,
+     "dry_hours": null,
+     "note": null,
+     "created_at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "addSpool: no weight at all",
+  "result": {
+   "id": 23,
+   "code": "FC-0024"
+  },
+  "changes": [
+   {
+    "table": "spools",
+    "key": "23",
+    "row": {
+     "id": 23,
+     "code": "FC-0024",
+     "profile_id": 3,
+     "purchase_item_id": null,
+     "status": "sealed",
+     "initial_weight_g": null,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "30",
+    "row": {
+     "id": 30,
+     "entity": "spool",
+     "entity_id": 23,
+     "action": "create",
+     "summary": "Tekercs felvéve: FC-0024",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "3",
+    "row": {
+     "profile_id": 3,
+     "content": "TestCo \n TestFil \n Test PLA \n S-C \n PLA \n PLA \n Gamma \n 1.75 \n FC-0015 \n FC-0024"
+    }
+   }
+  ]
+ },
+ {
+  "step": "event print_use: no base at all leaves the remaining empty",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "23",
+    "row": {
+     "id": 23,
+     "code": "FC-0024",
+     "profile_id": 3,
+     "purchase_item_id": null,
+     "status": "open",
+     "initial_weight_g": null,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": "2026-02-18",
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "spool_events",
+    "key": "14",
+    "row": {
+     "id": 14,
+     "spool_id": 23,
+     "type": "print_use",
+     "at": "2026-02-18",
+     "delta_g": -12,
+     "remaining_g": null,
+     "is_estimate": 1,
+     "dry_temp_c": null,
+     "dry_hours": null,
+     "note": "n",
+     "created_at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "event status: to open sets openedAt from the event day",
+  "changes": [
+   {
+    "table": "spool_events",
+    "key": "15",
+    "row": {
+     "id": 15,
+     "spool_id": 23,
+     "type": "status",
+     "at": "2026-02-19T09:00:00Z",
+     "delta_g": null,
+     "remaining_g": null,
+     "is_estimate": 0,
+     "dry_temp_c": null,
+     "dry_hours": null,
+     "note": "Nyitott",
+     "created_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "31",
+    "row": {
+     "id": 31,
+     "entity": "spool",
+     "entity_id": 23,
+     "action": "status",
+     "summary": "FC-0024: Nyitott → Nyitott",
+     "at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "event status: to open when already opened keeps openedAt",
+  "changes": [
+   {
+    "table": "spool_events",
+    "key": "16",
+    "row": {
+     "id": 16,
+     "spool_id": 23,
+     "type": "status",
+     "at": "2026-02-20",
+     "delta_g": null,
+     "remaining_g": null,
+     "is_estimate": 0,
+     "dry_temp_c": null,
+     "dry_hours": null,
+     "note": "Nyitott – again",
+     "created_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "32",
+    "row": {
+     "id": 32,
+     "entity": "spool",
+     "entity_id": 23,
+     "action": "status",
+     "summary": "FC-0024: Nyitott → Nyitott",
+     "at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "event status: to empty sets the remaining to 0 measured, note joined with the status label",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "23",
+    "row": {
+     "id": 23,
+     "code": "FC-0024",
+     "profile_id": 3,
+     "purchase_item_id": null,
+     "status": "empty",
+     "initial_weight_g": null,
+     "remaining_g": 0,
+     "remaining_origin": "measured",
+     "received_at": null,
+     "opened_at": "2026-02-18",
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "spool_events",
+    "key": "17",
+    "row": {
+     "id": 17,
+     "spool_id": 23,
+     "type": "status",
+     "at": "2026-02-21",
+     "delta_g": null,
+     "remaining_g": 0,
+     "is_estimate": 0,
+     "dry_temp_c": null,
+     "dry_hours": null,
+     "note": "Kiürült – used up",
+     "created_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "33",
+    "row": {
+     "id": 33,
+     "entity": "spool",
+     "entity_id": 23,
+     "action": "status",
+     "summary": "FC-0024: Nyitott → Kiürült",
+     "at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "event status: discarded without a note",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "23",
+    "row": {
+     "id": 23,
+     "code": "FC-0024",
+     "profile_id": 3,
+     "purchase_item_id": null,
+     "status": "discarded",
+     "initial_weight_g": null,
+     "remaining_g": 0,
+     "remaining_origin": "measured",
+     "received_at": null,
+     "opened_at": "2026-02-18",
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "spool_events",
+    "key": "18",
+    "row": {
+     "id": 18,
+     "spool_id": 23,
+     "type": "status",
+     "at": "2026-02-22",
+     "delta_g": null,
+     "remaining_g": null,
+     "is_estimate": 0,
+     "dry_temp_c": null,
+     "dry_hours": null,
+     "note": "Selejtezett",
+     "created_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "34",
+    "row": {
+     "id": 34,
+     "entity": "spool",
+     "entity_id": 23,
+     "action": "status",
+     "summary": "FC-0024: Kiürült → Selejtezett",
+     "at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "event dry: temperature and hours, the moisture state is dated",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "18",
+    "row": {
+     "id": 18,
+     "code": "FC-0019",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "open",
+     "initial_weight_g": 1000,
+     "remaining_g": 4.5,
+     "remaining_origin": "estimate",
+     "received_at": null,
+     "opened_at": "2026-02-14",
+     "last_measured_at": "2026-02-14T12:00:00Z",
+     "location": null,
+     "storage_method": null,
+     "moisture_state": "Szárítva: 2026-03-01",
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "spool_events",
+    "key": "19",
+    "row": {
+     "id": 19,
+     "spool_id": 18,
+     "type": "dry",
+     "at": "2026-03-01",
+     "delta_g": null,
+     "remaining_g": null,
+     "is_estimate": 0,
+     "dry_temp_c": 55,
+     "dry_hours": 6,
+     "note": null,
+     "created_at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "event dry: zero hours and no temperature",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "18",
+    "row": {
+     "id": 18,
+     "code": "FC-0019",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "open",
+     "initial_weight_g": 1000,
+     "remaining_g": 4.5,
+     "remaining_origin": "estimate",
+     "received_at": null,
+     "opened_at": "2026-02-14",
+     "last_measured_at": "2026-02-14T12:00:00Z",
+     "location": null,
+     "storage_method": null,
+     "moisture_state": "Szárítva: 2026-03-02",
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "spool_events",
+    "key": "20",
+    "row": {
+     "id": 20,
+     "spool_id": 18,
+     "type": "dry",
+     "at": "2026-03-02",
+     "delta_g": null,
+     "remaining_g": null,
+     "is_estimate": 0,
+     "dry_temp_c": null,
+     "dry_hours": 0,
+     "note": null,
+     "created_at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "event note: only the note is stored",
+  "changes": [
+   {
+    "table": "spool_events",
+    "key": "21",
+    "row": {
+     "id": 21,
+     "spool_id": 18,
+     "type": "note",
+     "at": "2026-03-03",
+     "delta_g": null,
+     "remaining_g": null,
+     "is_estimate": 0,
+     "dry_temp_c": null,
+     "dry_hours": null,
+     "note": "a \"note\", with <b> & more",
+     "created_at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "event note: remaining, used, status fields given are ignored for the stored row",
+  "changes": [
+   {
+    "table": "spool_events",
+    "key": "22",
+    "row": {
+     "id": 22,
+     "spool_id": 18,
+     "type": "note",
+     "at": "2026-03-04",
+     "delta_g": null,
+     "remaining_g": null,
+     "is_estimate": 0,
+     "dry_temp_c": 30,
+     "dry_hours": null,
+     "note": null,
+     "created_at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "a spool with an origin but no remaining was written straight into the database",
+  "result": {
+   "id": 24
+  },
+  "changes": [
+   {
+    "table": "spools",
+    "key": "24",
+    "row": {
+     "id": 24,
+     "code": "ODD-1",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "open",
+     "initial_weight_g": 500,
+     "remaining_g": null,
+     "remaining_origin": "estimate",
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   }
+  ]
+ },
+ {
+  "step": "event print_use: open spool with an origin and no remaining has no base, the remaining stays empty",
+  "changes": [
+   {
+    "table": "spools",
+    "key": "24",
+    "row": {
+     "id": 24,
+     "code": "ODD-1",
+     "profile_id": 1,
+     "purchase_item_id": null,
+     "status": "open",
+     "initial_weight_g": 500,
+     "remaining_g": null,
+     "remaining_origin": "estimate",
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "2026-03-04T05:06:07.000Z"
+    }
+   },
+   {
+    "table": "spool_events",
+    "key": "23",
+    "row": {
+     "id": 23,
+     "spool_id": 24,
+     "type": "print_use",
+     "at": "2026-03-05",
+     "delta_g": -5,
+     "remaining_g": null,
+     "is_estimate": 1,
+     "dry_temp_c": null,
+     "dry_hours": null,
+     "note": null,
+     "created_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "1",
+    "row": {
+     "profile_id": 1,
+     "content": "TestCo \n TestFil \n Test PLA \n S-A \n PLA \n PLA \n Alpha \n 1.75 \n 1000 \n FC-0014 \n Shelf 1 \n FC-0002 \n FC-0003 \n FC-0005 \n Box \n FC-0009 \n FC-0012 \n FC-0019 \n FC-0020 \n FC-0021 \n FC-0023 \n ODD-1 \n Shop & <Co>, \"Quoted\"\nLine two \n ORD-1 \n first, with a comma \n Other Shop \n Black"
+    }
+   }
+  ]
+ },
+ {
+  "step": "createPurchase inside a caller's transaction",
+  "result": {
+   "purchaseId": 4,
+   "purchaseItemIds": [
+    6
+   ],
+   "spoolIds": [
+    25,
+    26
+   ],
+   "spoolCodes": [
+    "FC-0025",
+    "FC-0026"
+   ]
+  },
+  "changes": [
+   {
+    "table": "purchases",
+    "key": "4",
+    "row": {
+     "id": 4,
+     "purchased_at": "2026-03-06",
+     "seller": "In a transaction",
+     "order_reference": null,
+     "currency": "HUF",
+     "shipping_total": null,
+     "discount_total": null,
+     "order_total": null,
+     "source_kind": "manual",
+     "source_reference": null,
+     "import_id": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "purchase_items",
+    "key": "6",
+    "row": {
+     "id": 6,
+     "purchase_id": 4,
+     "profile_id": 1,
+     "variant": null,
+     "quantity": 2,
+     "unit_price": null,
+     "shipping_share": null,
+     "discount_share": null,
+     "created_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "spools",
+    "key": "25",
+    "row": {
+     "id": 25,
+     "code": "FC-0025",
+     "profile_id": 1,
+     "purchase_item_id": 6,
+     "status": "sealed",
+     "initial_weight_g": 1000,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "spools",
+    "key": "26",
+    "row": {
+     "id": 26,
+     "code": "FC-0026",
+     "profile_id": 1,
+     "purchase_item_id": 6,
+     "status": "sealed",
+     "initial_weight_g": 1000,
+     "remaining_g": null,
+     "remaining_origin": null,
+     "received_at": null,
+     "opened_at": null,
+     "last_measured_at": null,
+     "location": null,
+     "storage_method": null,
+     "moisture_state": null,
+     "notes": null,
+     "is_demo": 0,
+     "created_at": "<sql-now>",
+     "updated_at": "<sql-now>"
+    }
+   },
+   {
+    "table": "audit_events",
+    "key": "35",
+    "row": {
+     "id": 35,
+     "entity": "purchase",
+     "entity_id": 4,
+     "action": "create",
+     "summary": "Vásárlás rögzítve: In a transaction, 2 tekercs",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "1",
+    "row": {
+     "profile_id": 1,
+     "content": "TestCo \n TestFil \n Test PLA \n S-A \n PLA \n PLA \n Alpha \n 1.75 \n 1000 \n FC-0014 \n Shelf 1 \n FC-0002 \n FC-0003 \n FC-0005 \n Box \n FC-0009 \n FC-0012 \n FC-0019 \n FC-0020 \n FC-0021 \n FC-0023 \n ODD-1 \n FC-0025 \n FC-0026 \n Shop & <Co>, \"Quoted\"\nLine two \n ORD-1 \n first, with a comma \n Other Shop \n In a transaction \n Black"
+    }
+   }
+  ]
+ },
+ {
+  "step": "deletePurchase inside a caller's transaction",
+  "changes": [
+   {
+    "table": "audit_events",
+    "key": "36",
+    "row": {
+     "id": 36,
+     "entity": "purchase",
+     "entity_id": 4,
+     "action": "delete",
+     "summary": "Vásárlás és a hozzá tartozó tekercsek törölve",
+     "at": "<sql-now>"
+    }
+   },
+   {
+    "table": "search_index",
+    "key": "1",
+    "row": {
+     "profile_id": 1,
+     "content": "TestCo \n TestFil \n Test PLA \n S-A \n PLA \n PLA \n Alpha \n 1.75 \n 1000 \n FC-0014 \n Shelf 1 \n FC-0002 \n FC-0003 \n FC-0005 \n Box \n FC-0009 \n FC-0012 \n FC-0019 \n FC-0020 \n FC-0021 \n FC-0023 \n ODD-1 \n Shop & <Co>, \"Quoted\"\nLine two \n ORD-1 \n first, with a comma \n Other Shop \n Black"
+    }
+   },
+   {
+    "table": "purchases",
+    "key": "4",
+    "row": "deleted"
+   },
+   {
+    "table": "purchase_items",
+    "key": "6",
+    "row": "deleted"
+   },
+   {
+    "table": "spools",
+    "key": "25",
+    "row": "deleted"
+   },
+   {
+    "table": "spools",
+    "key": "26",
+    "row": "deleted"
+   }
+  ]
+ },
+ {
+  "step": "an outer transaction that throws takes the purchase created in it along",
+  "result": "abort",
+  "changes": []
+ }
+]

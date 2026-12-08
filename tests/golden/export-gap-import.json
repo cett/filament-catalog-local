@@ -1,0 +1,156 @@
+{
+ "reports": {
+  "identical: matches, skipped": {
+   "created": 0,
+   "skipped": 1,
+   "errors": []
+  },
+  "another colour: new": {
+   "created": 1,
+   "skipped": 0,
+   "errors": []
+  },
+  "another material: new": {
+   "created": 1,
+   "skipped": 0,
+   "errors": []
+  },
+  "another diameter: new": {
+   "created": 1,
+   "skipped": 0,
+   "errors": []
+  },
+  "another weight: new": {
+   "created": 1,
+   "skipped": 0,
+   "errors": []
+  },
+  "another brand, same manufacturer: matches, skipped": {
+   "created": 0,
+   "skipped": 1,
+   "errors": []
+  },
+  "header and cell with spaces": {
+   "created": 1,
+   "skipped": 0,
+   "errors": []
+  },
+  "a quote before a formula character": {
+   "created": 5,
+   "skipped": 0,
+   "errors": []
+  }
+ },
+ "profiles": [
+  {
+   "manufacturer": "MatchCo",
+   "brand": "MatchBrand",
+   "productName": "Match PLA",
+   "colorName": "Black",
+   "materialNameRaw": "PLA",
+   "diameterMm": 1.75,
+   "netWeightG": 1000,
+   "description": null
+  },
+  {
+   "manufacturer": "MatchCo",
+   "brand": "MatchBrand",
+   "productName": "Match PLA",
+   "colorName": "White",
+   "materialNameRaw": "PLA",
+   "diameterMm": 1.75,
+   "netWeightG": 1000,
+   "description": null
+  },
+  {
+   "manufacturer": "MatchCo",
+   "brand": "MatchBrand",
+   "productName": "Match PLA",
+   "colorName": "Black",
+   "materialNameRaw": "PETG",
+   "diameterMm": 1.75,
+   "netWeightG": 1000,
+   "description": null
+  },
+  {
+   "manufacturer": "MatchCo",
+   "brand": "MatchBrand",
+   "productName": "Match PLA",
+   "colorName": "Black",
+   "materialNameRaw": "PLA",
+   "diameterMm": 2.85,
+   "netWeightG": 1000,
+   "description": null
+  },
+  {
+   "manufacturer": "MatchCo",
+   "brand": "MatchBrand",
+   "productName": "Match PLA",
+   "colorName": "Black",
+   "materialNameRaw": "PLA",
+   "diameterMm": 1.75,
+   "netWeightG": 750,
+   "description": null
+  },
+  {
+   "manufacturer": "SpaceCo",
+   "brand": "SpaceBrand",
+   "productName": "Spaced PLA",
+   "colorName": null,
+   "materialNameRaw": null,
+   "diameterMm": null,
+   "netWeightG": null,
+   "description": null
+  },
+  {
+   "manufacturer": "QCo",
+   "brand": "QBrand",
+   "productName": "Q One",
+   "colorName": null,
+   "materialNameRaw": null,
+   "diameterMm": null,
+   "netWeightG": null,
+   "description": "=eq"
+  },
+  {
+   "manufacturer": "QCo",
+   "brand": "QBrand",
+   "productName": "Q Two",
+   "colorName": null,
+   "materialNameRaw": null,
+   "diameterMm": null,
+   "netWeightG": null,
+   "description": "+plus"
+  },
+  {
+   "manufacturer": "QCo",
+   "brand": "QBrand",
+   "productName": "Q Three",
+   "colorName": null,
+   "materialNameRaw": null,
+   "diameterMm": null,
+   "netWeightG": null,
+   "description": "-dash"
+  },
+  {
+   "manufacturer": "QCo",
+   "brand": "QBrand",
+   "productName": "Q Four",
+   "colorName": null,
+   "materialNameRaw": null,
+   "diameterMm": null,
+   "netWeightG": null,
+   "description": "@at"
+  },
+  {
+   "manufacturer": "QCo",
+   "brand": "QBrand",
+   "productName": "Q Five",
+   "colorName": null,
+   "materialNameRaw": null,
+   "diameterMm": null,
+   "netWeightG": null,
+   "description": "'plain"
+  }
+ ]
+}

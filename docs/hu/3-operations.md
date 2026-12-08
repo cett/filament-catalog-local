@@ -1,0 +1,186 @@
+# Üzemeltetés
+
+## Hová kerülnek az adataid?
+
+Az adatok helye attól függ, hogyan futtatod az appot. A Windows-csomagban az indító választja ki, forrásból futtatva a környezeti változók és a munkakönyvtár (az a mappa, ahonnan az appot vagy a parancsot elindítod).
+
+### Windows-csomag
+
+A programmappában nincs adat. Az adataid ide kerülnek:
+
+```
+%LOCALAPPDATA%\FilamentCatalog
+```
+
+Ez általában `C:\Users\<neved>\AppData\Local\FilamentCatalog`. A mappát az app az első indításkor magától létrehozza. Itt van az adatbázis (`filament-catalog.db`) és a feltöltött dokumentumok (`uploads` mappa). A pontos útvonalat az app **Adatkezelés** oldala is mutatja („Itt vannak az adataid”).
+
+### Forrásból futtatva
+
+Ha nem állítasz be semmit, az adatok a munkakönyvtár `data` mappájába kerülnek:
+
+- az adatbázis: `data/filament-catalog.db` (a `DATABASE_URL` alapértéke `file:./data/filament-catalog.db`),
+- a feltöltött dokumentumok: `data/uploads` (az `UPLOAD_DIR` alapértéke `./data/uploads`).
+
+A relatív útvonalat az app a **munkakönyvtárhoz** képest értelmezi, nem a projekt gyökeréhez. Ezért az appot és az `npm run db:*` parancsokat a projekt gyökeréből indítsd. Ha például a `next start` parancsot másik mappából indítod, ott új, üres adatbázis jön létre, a `/api/health` pedig 503-at ad, mert az app a `drizzle` mappát is a munkakönyvtárban keresi.
+
+A `DATABASE_URL` értéke háromféle lehet:
+
+- `file:<útvonal>`, például `file:./data/filament-catalog.db`,
+- sima útvonal, relatív vagy abszolút (`./data/masik.db`),
+- `:memory:` (a `file::memory:` is ugyanezt adja): az adatbázis csak a memóriában van, nem kerül fájlba, és az app leállásakor elvész.
+
+Üres érték nem jó: az `npm run db:migrate` hibával áll meg. A környezeti változók leírása a [Környezeti változók](#környezeti-változók-opcionális) részben van.
+
+Az adatbázis mappáját az app létrehozza, ha nincs meg. A fájl az első kérésnél jön létre (nem az indításkor), és ilyenkor futnak le a migrációk is. A feltöltések mappája csak az első feltöltéskor jön létre. Amíg az app fut, az adatbázis mellett két segédfájl is van: `filament-catalog.db-wal` és `filament-catalog.db-shm`. Leállítás után is ottmaradhatnak (lásd [Teljes mentés](#teljes-mentés)).
+
+A Windows-csomag és a forrásból futtatott app **nem** osztozik az adatokon: a csomag a `%LOCALAPPDATA%\FilamentCatalog` mappát használja (az indító saját `DATABASE_URL` és `UPLOAD_DIR` értéket állít be, és nem olvas `.env` fájlt). Adatot mentéssel vihetsz át a kettő között. Forrásból futtatva az `npm run db:backup` mentését a csomag adatmappájába másolva `filament-catalog.db` néven a csomag használja (lásd [Visszaállítás](#visszaállítás)), a csomag Gyors mentését pedig az `npm run db:restore` állítja vissza forrásból futtatott appba (lásd [Mentés és visszaállítás parancssorból](#mentés-és-visszaállítás-parancssorból)).
+
+## Mentés
+
+### Gyors mentés
+
+**Adatkezelés → Biztonsági mentés letöltése**. Ez az adatbázis teljes másolata (filamentek, tekercsek, vásárlások, beállítások), futás közben is biztonságos. A feltöltött dokumentumokat **nem** tartalmazza.
+
+A letöltött fájl egyetlen SQLite-fájl. A neve `filament-catalog-backup-` kezdetű, utána a helyi idő szerinti dátum és idő áll, például `filament-catalog-backup-20261203-0825.db`. Forrásból futtatva parancssorból is letölthető: `curl -o mentes.db http://127.0.0.1:3000/api/backup`.
+
+### Teljes mentés
+
+Lépj ki az appból (Kilépés gomb), majd másold az adatmappát (`%LOCALAPPDATA%\FilamentCatalog`) egy biztonságos helyre, például pendrive-ra.
+
+Másold a mappa teljes tartalmát. Kilépés után is maradhat a mappában `filament-catalog.db-wal` és `filament-catalog.db-shm` fájl, és a legutóbbi módosítások csak a `-wal` fájlban lehetnek, ezért a `filament-catalog.db` egyedül hiányos másolat lehet.
+
+Forrásból futtatva az adatmappa az adatbázis mappája (alapból `data`). Ha az `UPLOAD_DIR` máshová mutat, a feltöltések mappáját külön másold le: az Adatkezelés oldal ilyenkor külön sorban mutatja.
+
+### Visszaállítás
+
+Zárd be az appot. Töröld az adatmappából a `filament-catalog.db` kezdetű fájlokat, majd másold oda a mentést `filament-catalog.db` néven. Teljes mentésnél cseréld le a mappa teljes tartalmát.
+
+Az app következő indításakor a függő migrációk lefutnak, ezért régebbi verzióból készült mentés is visszaállítható (lásd [Frissítés](#frissítés)). Fordítva nem: az app nem ellenőrzi, hogy az adatbázist újabb verzió migrálta-e, nem utasítja vissza és nem is figyelmeztet, ezért adatbázist ne vigyél régebbi verzióba.
+
+### Mentés és visszaállítás parancssorból
+
+Ez forrásból telepített példányra vonatkozik: a Windows-csomagban nincs `npm`, ott a fenti kézi lépések az útmutatók. A parancsok a projekt gyökeréből futnak, és a `DATABASE_URL` és `UPLOAD_DIR` beállítást ugyanúgy olvassák, mint az app (lásd [Környezeti változók](#környezeti-változók-opcionális)). A parancs neve után a kapcsolók elé `--` kell, különben az `npm` elnyeli őket, és a parancs az alapértékekkel fut.
+
+**Mentés:**
+
+```bash
+npm run db:backup -- [--keep 14] [--dir ./backups]
+```
+
+- Az SQLite online mentését használja, ezért futó app mellett is konzisztens másolatot ad.
+- A mentés a `--dir` mappába kerül (alapérték: `./backups`, a munkakönyvtárhoz képest; ha nincs meg, létrejön). A fájl neve a dátumot és az időt másodpercre pontosan tartalmazza, például `filament-catalog-20261203-072139.db`, az idő UTC. Két futás ugyanabban a másodpercben ugyanazt a nevet adja.
+- Ha a feltöltések mappája létezik és nem üres, mellé másolódik egy `uploads-20261203-072139` formájú mappa ugyanazzal az időbélyeggel. Üres vagy hiányzó mappánál nincs feltöltés-mentés és nincs üzenet.
+- A legutóbbi `--keep` darab mentés marad (alapérték: 14), a régebbieket a parancs törli. A `--keep` pozitív egész szám legyen: a `0` és a nem szám érték némán 14-et jelent, a `--keep=2` alak nem működik (a parancs az alapértéket használja).
+- Figyelem: a törlés a `--dir` mappában minden `filament-catalog-` és `uploads-` kezdetű fájlt és mappát mentésnek tekint. Ne tarts ott ilyen nevű saját fájlt.
+- Az üzenetek: `Adatbázis mentve:` (a mentés és a forrás útvonalával), `Feltöltések mentve:`, `Régi mentés törölve:`. Hiba esetén `A mentés sikertelen:` és a kilépési kód 1.
+- A parancs az adatbázist az appal azonos módon nyitja meg, ezért egy régebbi adatbázison a függő migrációkat is lefuttatja, mielőtt másol (lásd [Frissítés](#frissítés)).
+
+**Visszaállítás:**
+
+```bash
+npm run db:restore -- ./backups/filament-catalog-20261203-072139.db --yes
+```
+
+- Előbb állítsd le az appot.
+- A mentés útvonala kötelező, és `--yes` nélkül a parancs nem csinál semmit: `A visszaállítás felülírja a jelenlegi adatbázist. Megerősítéshez add hozzá: --yes`.
+- Ha az útvonal hiányzik, vagy a fájl nincs meg, ugyanaz az üzenet jelenik meg: `Add meg a visszaállítandó mentés útvonalát.`
+- A parancs ellenőrzi a fájlt: az `integrity_check` eredménye `ok`, és van benne `material_profiles` tábla. Egyébként `A megadott fájl nem érvényes Filament Catalog mentés` üzenettel áll meg, és semmit nem változtat.
+- Ha van jelenlegi adatbázis, mellé `<adatbázis>.before-restore-<idő>` néven biztonsági másolat készül (`<idő>` az epoch ezredmásodpercekben), és megjelenik: `A jelenlegi adatbázis elmentve:`. Ez a másolat csak a fő adatbázisfájl: ha az app leállása után a legutóbbi módosítások még a `-wal` fájlban voltak, azok nincsenek benne, és a parancs a `-wal` és `-shm` fájlokat törli. Ezért visszaállítás előtt készíts egy friss `npm run db:backup` mentést is.
+- Ezután a mentés a `DATABASE_URL` által megadott helyre másolódik (`Visszaállítva:`). A feltöltéseket a parancs **nem** állítja vissza: az `uploads-...` mappa tartalmát kézzel másold vissza az `UPLOAD_DIR` mappába.
+- A parancs végén ezt írja ki: `Indítsd újra az alkalmazást; a függő migrációk induláskor lefutnak. A feltöltéseket (uploads-*) kézzel másold vissza az UPLOAD_DIR mappába.`
+
+A parancsok üzenetei magyarul íródnak ki.
+
+## Frissítés
+
+### Windows-csomag
+
+1. Készíts mentést: [Gyors mentés](#gyors-mentés).
+2. Lépj ki a régi appból (Kilépés gomb), vagy futtasd a `stop.bat` fájlt. Ha ezt kihagyod, a `start.bat` az új mappából a még futó régi példányt nyitja meg ([Frissítés után a régi verzió nyílik meg](5-troubleshooting.md#frissítés-után-a-régi-verzió-nyílik-meg)).
+3. Töltsd le az új ZIP-et, és csomagold ki egy **új mappába**.
+4. Indítsd onnan a `start.bat` fájlt.
+5. A régi programmappát törölheted.
+
+Az adataid megmaradnak, mert az adatmappa a programmappán kívül van.
+
+Az új verzió az első induláskor magától lefuttatja a szükséges adatbázis-migrációkat: az indító az első kérésével (`/api/health`) nyitja meg az adatbázist, és ilyenkor a migrációk lefutnak. A meglévő adataid megmaradnak. Régebbi verzióhoz ne térj vissza az átmigrált adatbázissal (lásd [Visszaállítás](#visszaállítás)).
+
+### Forrásból futtatva
+
+1. Állítsd le az appot, és készíts mentést a **régi** kóddal: `npm run db:backup` (lásd [Mentés és visszaállítás parancssorból](#mentés-és-visszaállítás-parancssorból)). Az új kód a mentés előtt migrálná az adatbázist.
+2. Töltsd le az új kódot (például `git pull`, vagy `git fetch` és az új verzió kiválasztása).
+3. `npm ci` (ha fordítási hibával áll meg, lásd a `--ignore-scripts` megjegyzést a [4-development.md](4-development.md) fájlban).
+4. `npm run build`
+5. `npm start`
+
+Az `npm run db:migrate` nem kötelező lépés: az app maga lefuttatja a függő migrációkat az első kérésnél, és ugyanezt teszi minden más parancs is, amely megnyitja az adatbázist (például `db:backup`). A `db:migrate` akkor kell, ha az app indítása nélkül akarod a migrációt lefuttatni, mert a keresőindexet is újraépíti, és kiírja az eredményt: `Migráció kész:`.
+
+Az adataid megmaradnak: a `data` mappa nem része a tárolónak, a `git pull` nem érinti.
+
+## Eltávolítás
+
+Előbb lépj ki az alkalmazásból (vagy futtasd a `stop.bat` fájlt), majd töröld a programmappát. Ha az adataidat is törölni szeretnéd, töröld a `%LOCALAPPDATA%\FilamentCatalog` mappát is. Az app nem ír a rendszerbe: nincs regisztrációs bejegyzés, szolgáltatás vagy Start menü-ikon.
+
+Forrásból futtatva töröld a projektmappát: az adatok alapból benne vannak, a `data` mappában.
+
+## Környezeti változók (opcionális)
+
+Az app egyetlen környezeti változó nélkül is elindul: mindegyiknek van működő alapértéke, ezért általában semmit nem kell beállítanod. Csak akkor van rá szükség, ha például az adatbázist vagy a feltöltött dokumentumok mappáját máshová szeretnéd tenni (`DATABASE_URL`, `UPLOAD_DIR`).
+
+| Név | Alapérték | Ki állítja be | Mit csinál |
+| --- | --- | --- | --- |
+| `DATABASE_URL` | `file:./data/filament-catalog.db` | te (a Windows-indító saját értéket állít be) | Az SQLite adatbázis: `file:<útvonal>`, sima útvonal vagy `:memory:`. A relatív útvonal a munkakönyvtárhoz képest értendő. |
+| `UPLOAD_DIR` | `./data/uploads` | te (a Windows-indító saját értéket állít be) | Ide kerülnek a feltöltött dokumentumok. A relatív útvonal a munkakönyvtárhoz képest értendő. |
+| `FILAMENT_CATALOG_ALLOW_QUIT` | nincs | a Windows-indító | Csak az `1` érték engedélyezi a `POST /api/quit` végpontot. A Windows-indító állítja be, máshol hagyd beállítatlanul. |
+| `NODE_ENV` | nincs | a Next.js és az indító | A Next.js és az indító állítja be. A `development` bekapcsolja a hiányzó fordítások figyelmeztetéseit. |
+| `FILAMENT_CATALOG_DATA_DIR` | nincs | te (az indító olvassa) | Windows-indító: az adatok mappája (alapérték: `%LOCALAPPDATA%\FilamentCatalog`). |
+| `FILAMENT_CATALOG_PORT` | nincs | te (az indító olvassa) | Windows-indító: rögzített port, 1024 és 65535 között (alapérték: az első szabad port 3210-től felfelé). |
+| `FILAMENT_CATALOG_NO_BROWSER` | nincs | te (az indító olvassa) | Windows-indító: az `1` érték esetén nem nyit böngészőt. |
+| `PORT` | nincs | a Windows-indító (forrásból te is megadhatod) | Az indító állítja be az általa indított Next.js szervernek. |
+| `HOSTNAME` | nincs | a Windows-indító | Az indító állítja be az általa indított Next.js szervernek (a loopback cím). |
+| `NEXT_TELEMETRY_DISABLED` | nincs | a Windows-indító | Az indító állítja `1`-re. |
+
+A fejlesztői és tesztelő eszközök változói (`E2E_*`, `CI` és hasonlók) nem a futó app beállításai, ezért nincsenek a táblázatban (a `src/config/env.ts` is ezt írja).
+
+Forrásból futtatva másold le a mintafájlt, és a másolatban állítsd be, amit át akarsz írni:
+
+```bash
+cp .env.example .env.local
+```
+
+Az `.env.local` minden sora ki van kommentezve (alapérték vagy üres érték): a beállítani kívánt sor elejéről töröld a `# ` jelet, és írd át az értéket. A fájlt a Next.js indításkor, a projekt gyökeréből olvassa be (`npm run dev`, `npm run build`, `npm start`), ezért a módosítás az app újraindítása után él. `.env` néven is működik; ha ugyanaz a változó több helyen szerepel, a Next.js sorrendje dönt: a shellben ténylegesen beállított érték, majd `.env.<mód>.local` (`<mód>` fejlesztői módban `development`, egyébként `production`), `.env.local`, `.env.<mód>`, `.env`. Ezek a fájlok a `.gitignore` miatt nem kerülnek a tárolóba, az `.env.example` viszont igen. Az `npm run db:migrate`, `db:seed`, `db:backup` és `db:restore` a projekt gyökerének `.env` fájlját olvassa be (ha van), de nem olvassa az `.env.local`-t és a módfájlokat; a shellben beállított érték itt is elsőbbséget élvez. Ha az `.env.local`-ba írtad a beállítást, ezeknél a parancsoknál add meg a shellben (például bash alatt `DATABASE_URL=file:./data/masik.db npm run db:backup`), vagy tedd az `.env` fájlba.
+
+A változók listájának egyetlen forrása a `src/config/env.ts` (név, alapérték, leírás); az `.env.example` ennek tükre, és a `tests/config-env.test.ts` teszt tartja szinkronban a kettőt (a teszt azt is ellenőrzi, hogy a forráskód nem használ a listán kívüli változót, az indító pedig a listán kívüli `FILAMENT_CATALOG_*` nevet). Új változót mindkét helyen fel kell venni.
+
+A Windows-csomag indítója nem olvas `.env` fájlt, és a csomagba ilyen nem is kerül. A saját változóit maga állítja be (`NODE_ENV`, `HOSTNAME`, `PORT`, `DATABASE_URL`, `UPLOAD_DIR`, `NEXT_TELEMETRY_DISABLED`), ezeket kívülről nem lehet felülírni; háttérben futva a `FILAMENT_CATALOG_ALLOW_QUIT` értékét is beállítja. Az adatmappát a `FILAMENT_CATALOG_DATA_DIR` adja meg. Az app-specifikus változók közül az indító csak hármat olvas a környezetből: `FILAMENT_CATALOG_DATA_DIR` (az adatmappa), `FILAMENT_CATALOG_PORT` (fix port, 1024 és 65535 között) és `FILAMENT_CATALOG_NO_BROWSER` (`1` esetén nem nyit böngészőt). Az operációs rendszer saját változóit (`LOCALAPPDATA`, `SystemRoot`, `ComSpec`) az alapértelmezett adatmappa meghatározásához és a böngésző megnyitásához használja.
+
+## Port és állapotellenőrzés
+
+Forrásból futtatva az `npm start` és az `npm run dev` alapból a **3000-es** porton figyel, a `127.0.0.1` címen. A portot a `PORT` változóval vagy a `-p` kapcsolóval változtathatod: `PORT=3100 npm start` vagy `npm start -- -p 3100`. A címet nem lehet megváltoztatni: a szkript `-H 127.0.0.1` kapcsolója erősebb a `HOSTNAME` változónál. Foglalt portnál nincs tartalék: a szerver ezzel áll meg: `Error: listen EADDRINUSE: address already in use 127.0.0.1:<port>`. Az `npm start` kiírja, hogy `"next start" does not work with "output: standalone" configuration`, de forrásból az app ennek ellenére kiszolgál.
+
+A Windows-csomag a 3210-es portról indul felfelé, ennek leírása a hibaelhárításban van: [Foglalt port](5-troubleshooting.md#foglalt-port).
+
+`GET /api/health` megmutatja, hogy az adatbázis megnyílik-e:
+
+```bash
+curl -i http://127.0.0.1:3000/api/health
+```
+
+- `200`, törzs: `{"status":"ok","db":"ok"}`, és `Cache-Control: no-store` fejléc.
+- `503`, törzs: `{"status":"error","db":"unavailable"}`, ha az adatbázis nem nyitható meg (például a mappa nem írható). Ennél a válasznál nincs `Cache-Control` fejléc. A hiba megszűnése után az app újraindítás nélkül is újra `200`-at ad.
+
+A `GET /api/quit` megmondja, hogy a leállító végpont be van-e kapcsolva (`{"enabled":false}`); a `POST /api/quit` csak a `FILAMENT_CATALOG_ALLOW_QUIT=1` beállítással működik, egyébként `403` a válasz.
+
+## Naplók
+
+Forrásból futtatva az app a terminálba ír, két csatornán: a Next.js saját sorai (az induló szalag, `Ready in ...`) a standard kimenetre mennek, az app saját naplósorai pedig a hibakimenetre (stderr). Az app csak akkor naplóz, ha valami elromlik vagy elutasít valamit; az `npm start` kérésenként nem ír sort. Egy sor egy JSON-objektum, a kulcsok sorrendje `level`, `event`, `ts`, majd a mezők:
+
+```
+{"level":"warn","event":"health.db_unavailable","ts":"2026-12-03T07:25:39.001Z","err":"Error: EACCES: permission denied, mkdir '<útvonal>'"}
+```
+
+Az `npm run dev` ugyanezt olvashatóan írja ki: `[warn] health.db_unavailable err=...`, és a kéréseket is sorolja. A naplósorok a `src/lib/log.ts` fájlon át készülnek; az `event` neve rövid, állandó azonosító (például `health.db_unavailable`, `backup.failed`).
+
+A Windows-csomagban az app kimenete a `launcher.log` fájlba kerül: [A launcher.log](5-troubleshooting.md#a-launcherlog).
+
+A Windows-csomag összeállítását és futtatását a [4-development.md](4-development.md) és a [6-release.md](6-release.md) írja le.

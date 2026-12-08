@@ -9,6 +9,8 @@ export interface Identity {
   product_name: string;
   sku?: string | null;
   material?: string | null;
+  /** The material family of the incoming row (required on every profile). A caller that gives none gets the old rule for an empty raw name: unknown. */
+  material_family?: string | null;
   color?: string | null;
   diameter_mm?: number | null;
   net_weight_g?: number | null;
@@ -19,7 +21,9 @@ export type Decision =
   | { kind: "review"; reason: string; candidates: { profile_id: number; label: string }[] };
 
 const label = (p: schema.MaterialProfile) =>
-  [p.manufacturer, p.productName, p.colorName, p.sku ? `[${p.sku}]` : null, p.netWeightG ? `${p.netWeightG} g` : null].filter(Boolean).join(" · ");
+  [p.manufacturer, p.productName, p.colorName, p.sku ? `[${p.sku}]` : null, p.netWeightG ? `${p.netWeightG} g` : null]
+    .filter(Boolean)
+    .join(" · ");
 
 type Cmp = "eq" | "diff" | "unknown" | "both_null";
 const cmp = (a: string | number | null | undefined, b: string | number | null | undefined): Cmp => {
@@ -30,6 +34,22 @@ const cmp = (a: string | number | null | undefined, b: string | number | null | 
   if (typeof na === "number" && typeof nb === "number") return Math.abs(na - nb) < 0.011 ? "eq" : "diff";
   return na === nb ? "eq" : "diff";
 };
+
+/**
+ * The material attribute. The raw material name is compared when both sides have one. When the incoming row has none, the FAMILIES
+ * decide: another family is a different product, and the same family is equal when the stored profile has no raw name either
+ * (both empty) and unknown when it has one (the one case that cannot be told). A caller that gives no family gets the old answer
+ * for an empty incoming raw name, unknown. An incoming raw name against a stored profile without one is compared by family.
+ */
+function compareMaterial(item: Identity, p: schema.MaterialProfile): Cmp {
+  if (item.material == null) {
+    if (!item.material_family) return "unknown";
+    if (item.material_family !== p.materialFamily) return "diff";
+    return p.materialNameRaw ? "unknown" : "eq";
+  }
+  if (p.materialNameRaw) return cmp(item.material, p.materialNameRaw);
+  return familyFromMaterial(item.material) === p.materialFamily ? "eq" : "diff";
+}
 
 /**
  * Egyezéskeresés. Azonos terméknév önmagában NEM egyezés: ha szín / anyag / átmérő / tömeg vagy SKU
@@ -48,10 +68,7 @@ export function matchProfile(item: Identity, db: DBX): Decision {
     if (sku === "diff") continue;
     const nameEq = norm(item.product_name) === norm(p.productName);
     if (sku !== "eq" && !nameEq) continue;
-    const material: Cmp =
-      item.material == null ? "unknown"
-      : p.materialNameRaw ? cmp(item.material, p.materialNameRaw)
-      : familyFromMaterial(item.material) === p.materialFamily ? "eq" : "diff";
+    const material = compareMaterial(item, p);
     const attrs: [string, Cmp][] = [
       ["match.attr.color", cmp(item.color, p.colorName)],
       ["match.attr.material", material],
@@ -74,6 +91,10 @@ export function matchProfile(item: Identity, db: DBX): Decision {
   if (matches.length > 1)
     return { kind: "review", reason: st("match.reason.multiple"), candidates: matches.map((p) => ({ profile_id: p.id, label: label(p) })) };
   if (review.length)
-    return { kind: "review", reason: st("match.reason.uncertain", { why: review[0].why }), candidates: review.map(({ p }) => ({ profile_id: p.id, label: label(p) })) };
+    return {
+      kind: "review",
+      reason: st("match.reason.uncertain", { why: review[0].why }),
+      candidates: review.map(({ p }) => ({ profile_id: p.id, label: label(p) })),
+    };
   return { kind: "new" };
 }

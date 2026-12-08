@@ -1,0 +1,218 @@
+import Link from "next/link";
+import { Field } from "@/components/field";
+import { FilterForm } from "@/components/filter-form";
+import { Select } from "@/components/select";
+import type { TFn } from "@/i18n/core";
+import { MATERIAL_FAMILIES, familyLabel } from "@/lib/fields";
+import type { CatalogFilters, catalogFacets } from "@/server/catalog";
+
+type Facets = ReturnType<typeof catalogFacets>;
+
+/** The sort values; the label is catalog.sort.<value> (the default: catalog.sort.default). */
+const SORTS = ["", "relevance", "updated", "name", "material", "color", "stock_desc", "stock_asc", "purchased", "nozzle"] as const;
+
+/**
+ * The filter bar of the catalog: the search, the basic row, the advanced details and the submit row. `view` is carried in a
+ * hidden input so the filters keep the view; the "clear (n)" count and the advanced-details state are derived from `f` here,
+ * because no other block reads them.
+ */
+export function FilterBar({ f, view, facets, t }: { f: CatalogFilters; view: string; facets: Facets; t: TFn }) {
+  const activeFilters = Object.entries(f).filter(([k, v]) => v && k !== "sort");
+  const advancedOn = ["seller", "location", "effect", "from", "to", "nozzleMin", "bedMax", "dryMax", "chamber", "abrasive", "demo"].some(
+    (k) => f[k as keyof CatalogFilters],
+  );
+  return (
+    <FilterForm action="/catalog" className="card mb-5 !p-4">
+      <input type="hidden" name="view" value={view} />
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <Field
+          className="sm:col-span-2 lg:col-span-2"
+          label={
+            <>
+              {t("catalog.filter.search")} <span className="font-normal text-faint">{t("catalog.filter.searchHint")}</span>
+            </>
+          }
+        >
+          <input
+            name="q"
+            type="search"
+            defaultValue={f.q}
+            placeholder={t("catalog.filter.searchPlaceholder")}
+            className="input"
+            autoComplete="off"
+          />
+        </Field>
+        <Field label={t("catalog.filter.manufacturer")}>
+          <Select
+            name="manufacturer"
+            defaultValue={f.manufacturer}
+            placeholder={t("common.all")}
+            options={facets.manufacturers.map((m) => ({ value: m, label: familyLabel(t, m) }))}
+          />
+        </Field>
+        <Field label={t("catalog.filter.material")}>
+          <Select
+            name="family"
+            defaultValue={f.family}
+            placeholder={t("common.all")}
+            options={MATERIAL_FAMILIES.filter((m) => facets.families.includes(m)).map((m) => ({ value: m, label: familyLabel(t, m) }))}
+          />
+        </Field>
+        <Field label={t("catalog.filter.status")}>
+          <Select
+            name="status"
+            defaultValue={f.status}
+            placeholder={t("common.all")}
+            options={[
+              { value: "instock", label: t("catalog.status.instock") },
+              { value: "sealed", label: t("catalog.status.sealed") },
+              { value: "open", label: t("catalog.status.open") },
+              { value: "low", label: t("catalog.status.low") },
+              { value: "empty", label: t("catalog.status.empty") },
+              { value: "discarded", label: t("catalog.status.discarded") },
+              { value: "none", label: t("catalog.status.none") },
+            ]}
+          />
+        </Field>
+        <Field label={t("catalog.filter.sort")}>
+          <Select
+            name="sort"
+            defaultValue={f.sort}
+            options={SORTS.map((v) => ({ value: v, label: t(`catalog.sort.${v || "default"}`) }))}
+          />
+        </Field>
+      </div>
+      <details className="mt-3" open={advancedOn || !!f.color || !!f.diameter}>
+        <summary className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-fg">
+          <span className="chev">▸</span> {t("catalog.filter.more")}
+        </summary>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+          <Field label={t("catalog.filter.color")}>
+            <input name="color" defaultValue={f.color} placeholder={t("catalog.filter.colorPlaceholder")} className="input" />
+          </Field>
+          <Field label={t("catalog.filter.diameter")}>
+            <Select
+              name="diameter"
+              defaultValue={f.diameter}
+              placeholder={t("common.all")}
+              options={facets.diameters.map((d) => ({ value: String(d), label: <>{d} mm</> }))}
+            />
+          </Field>
+          <Field label={t("catalog.filter.effect")}>
+            <input name="effect" defaultValue={f.effect} placeholder={t("catalog.filter.effectPlaceholder")} className="input" />
+          </Field>
+          <Field label={t("catalog.filter.from")}>
+            <input type="date" name="from" defaultValue={f.from} className="input" />
+          </Field>
+          <Field label={t("catalog.filter.to")}>
+            <input type="date" name="to" defaultValue={f.to} className="input" />
+          </Field>
+          <Field label={t("catalog.filter.seller")}>
+            <Select
+              name="seller"
+              defaultValue={f.seller}
+              placeholder={t("common.all")}
+              options={facets.sellers.map((m) => ({ value: m, label: familyLabel(t, m) }))}
+            />
+          </Field>
+          <Field label={t("catalog.filter.location")}>
+            <Select
+              name="location"
+              defaultValue={f.location}
+              placeholder={t("common.all")}
+              options={facets.locations.map((m) => ({ value: m, label: familyLabel(t, m) }))}
+            />
+          </Field>
+          <Field
+            label={
+              <>
+                {t("catalog.filter.nozzleMin")} <span className="font-normal text-faint">°C</span>
+              </>
+            }
+          >
+            <input
+              name="nozzleMin"
+              inputMode="numeric"
+              defaultValue={f.nozzleMin}
+              placeholder={t("catalog.filter.nozzleMinPlaceholder")}
+              className="input"
+            />
+          </Field>
+          <Field
+            label={
+              <>
+                {t("catalog.filter.bedMax")} <span className="font-normal text-faint">°C</span>
+              </>
+            }
+          >
+            <input
+              name="bedMax"
+              inputMode="numeric"
+              defaultValue={f.bedMax}
+              placeholder={t("catalog.filter.bedMaxPlaceholder")}
+              className="input"
+            />
+          </Field>
+          <Field
+            label={
+              <>
+                {t("catalog.filter.dryMax")} <span className="font-normal text-faint">°C</span>
+              </>
+            }
+          >
+            <input
+              name="dryMax"
+              inputMode="numeric"
+              defaultValue={f.dryMax}
+              placeholder={t("catalog.filter.dryMaxPlaceholder")}
+              className="input"
+            />
+          </Field>
+          <Field label={t("catalog.filter.chamber")}>
+            <Select
+              name="chamber"
+              defaultValue={f.chamber}
+              placeholder={t("common.any")}
+              options={[
+                { value: "yes", label: t("catalog.filter.chamberYes") },
+                { value: "no", label: t("catalog.filter.chamberNo") },
+              ]}
+            />
+          </Field>
+          <Field label={t("field.abrasive")}>
+            <Select
+              name="abrasive"
+              defaultValue={f.abrasive}
+              placeholder={t("common.any")}
+              options={[
+                { value: "yes", label: t("catalog.filter.abrasiveYes") },
+                { value: "no", label: t("catalog.filter.abrasiveNo") },
+              ]}
+            />
+          </Field>
+          <label className="flex items-center gap-2 self-end pb-2 text-sm text-muted">
+            <input
+              type="checkbox"
+              name="demo"
+              value="hide"
+              defaultChecked={f.demo === "hide"}
+              className="h-4 w-4 accent-[var(--color-accent)]"
+            />{" "}
+            {t("catalog.filter.hideDemo")}
+          </label>
+        </div>
+      </details>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button type="submit" className="btn btn-sm">
+          {t("catalog.filter.submit")}
+        </button>
+        {activeFilters.length > 0 && (
+          <Link href={`/catalog?view=${view}`} className="btn btn-ghost btn-sm">
+            {t("catalog.filter.clear", { count: activeFilters.length })}
+          </Link>
+        )}
+        <span className="ml-auto text-xs text-faint">{t("catalog.filter.tip")}</span>
+      </div>
+    </FilterForm>
+  );
+}

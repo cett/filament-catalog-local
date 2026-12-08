@@ -18,7 +18,8 @@ function sources(dir: string, out: { path: string; text: string }[] = []) {
   for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
     const rel = `${dir}/${e.name}`;
     if (e.isDirectory()) sources(rel, out);
-    else if (/\.tsx?$/.test(e.name) && rel !== "src/i18n/check.ts") out.push({ path: rel, text: fs.readFileSync(path.join(root, rel), "utf8") });
+    else if (/\.tsx?$/.test(e.name) && rel !== "src/i18n/check.ts")
+      out.push({ path: rel, text: fs.readFileSync(path.join(root, rel), "utf8") });
   }
   return out;
 }
@@ -47,7 +48,9 @@ for (const rule of Object.keys(TITLE) as Issue["rule"][]) {
   for (const i of list) console.error(`   ${i.key}\n      ${i.detail}`);
 }
 const total = Object.keys(flattenTuttirial()).length;
-console.log(`\ni18n: ${Object.keys(hu).length} kulcs (hu) / ${Object.keys(en).length} (en) · Tuttirial overlay: ${total - tut.missing.length}/${total} szöveg lefordítva${full ? " (--full)" : ""}`);
+console.log(
+  `\ni18n: ${Object.keys(hu).length} kulcs (hu) / ${Object.keys(en).length} (en) · Tuttirial overlay: ${total - tut.missing.length}/${total} szöveg lefordítva${full ? " (--full)" : ""}`,
+);
 if (issues.length) {
   console.error(`\n${issues.length} hiba.`);
   process.exit(1);

@@ -19,7 +19,17 @@ const EN_SAMPLE = {
   "upload.error.empty": "Empty file",
   "import.error.row": "Row {row}: {message}",
 };
-const noSpool = { initialWeightG: null, remainingG: null, remainingOrigin: null, receivedAt: null, openedAt: null, location: null, storageMethod: null, moistureState: null, notes: null };
+const noSpool = {
+  initialWeightG: null,
+  remainingG: null,
+  remainingOrigin: null,
+  receivedAt: null,
+  openedAt: null,
+  location: null,
+  storageMethod: null,
+  moistureState: null,
+  notes: null,
+};
 const tHu = tFor("hu");
 const tEn = makeT("en", { ...MESSAGES.en, ...EN_SAMPLE });
 
@@ -38,7 +48,9 @@ describe("szerveroldali hibák: AppError / appMsg → translateError", () => {
     if (res.success) return;
     expect(translateError(res.error, tHu)[0]).toMatch(/^Fúvóka.*: legalább /);
     expect(translateError(res.error, tEn)[0]).toMatch(/^Min\. nozzle temperature: at least /);
-    expect(translateError(new Error(appMsg("validation.min", { field: tk("field.nozzleTempMinC"), min: 1 })), tEn)).toEqual(["Min. nozzle temperature: at least 1"]);
+    expect(translateError(new Error(appMsg("validation.min", { field: tk("field.nozzleTempMinC"), min: 1 })), tEn)).toEqual([
+      "Min. nozzle temperature: at least 1",
+    ]);
   });
 
   it("a szolgáltatások már nem magyar szöveget adnak vissza: kulcsot (deleteProfile, saveUpload)", async () => {
@@ -70,7 +82,21 @@ describe("export: a visszaolvasás nyelvfüggetlen", () => {
   beforeAll(() => {
     const a = createProfile(profile({ sku: "EXP-A", colorName: "Piros", nozzleTempMinC: 200 }), { nozzleTempMinC: { origin: "estimate" } });
     const b = createProfile(profile({ sku: "EXP-B", colorName: "Kék", materialFamily: "Kompozit" }));
-    createPurchase({ purchasedAt: null, seller: "Teszt Bolt", orderReference: null, currency: "EUR", shippingTotal: null, discountTotal: null, orderTotal: null, sourceKind: "manual", sourceReference: null, notes: null, receivedAt: null, location: null, items: [{ profileId: a, quantity: 2, unitPrice: 20, variant: null, shippingShare: null, discountShare: null }] });
+    createPurchase({
+      purchasedAt: null,
+      seller: "Teszt Bolt",
+      orderReference: null,
+      currency: "EUR",
+      shippingTotal: null,
+      discountTotal: null,
+      orderTotal: null,
+      sourceKind: "manual",
+      sourceReference: null,
+      notes: null,
+      receivedAt: null,
+      location: null,
+      items: [{ profileId: a, quantity: 2, unitPrice: 20, variant: null, shippingShare: null, discountShare: null }],
+    });
     addSpool(b, noSpool);
     profiles = 2;
     spoolCount = 3;

@@ -1,0 +1,54 @@
+{
+ "a purchase item of quantity 0": {
+  "created": 0,
+  "skipped": 0,
+  "spools": 0,
+  "purchases": 0,
+  "errors": [
+   "purchases.0.items.0.quantity: Too small: expected number to be >=1"
+  ]
+ },
+ "a purchase item of quantity 1.5": {
+  "created": 0,
+  "skipped": 0,
+  "spools": 0,
+  "purchases": 0,
+  "errors": [
+   "purchases.0.items.0.quantity: Invalid input: expected int, received number"
+  ]
+ },
+ "a purchase item of quantity 1 is accepted": {
+  "created": 1,
+  "skipped": 0,
+  "spools": 0,
+  "purchases": 1,
+  "errors": []
+ },
+ "a note without a body": {
+  "created": 0,
+  "skipped": 0,
+  "spools": 0,
+  "purchases": 0,
+  "errors": [
+   "profiles.0.notes.0.body: Invalid input: expected string, received undefined"
+  ]
+ },
+ "a note without a date": {
+  "created": 0,
+  "skipped": 0,
+  "spools": 0,
+  "purchases": 0,
+  "errors": [
+   "profiles.0.notes.0.noted_at: Invalid input: expected string, received undefined"
+  ]
+ },
+ "5001 profiles are refused": {
+  "created": 0,
+  "skipped": 0,
+  "spools": 0,
+  "purchases": 0,
+  "errors": [
+   "profiles: Too big: expected array to have <=5000 items"
+  ]
+ }
+}

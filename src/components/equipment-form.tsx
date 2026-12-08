@@ -1,12 +1,28 @@
 "use client";
 
+// Reference slice: see docs/reference-slice.md
+
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { clearDryerAction, clearPrinterAction, saveDryerAction, savePrinterAction, type EquipmentFormState } from "@/app/equipment-actions";
+import { clearDryerAction, clearPrinterAction, saveDryerAction, savePrinterAction } from "@/app/equipment-actions";
+import { Field } from "@/components/field";
+import { FormErrors } from "@/components/form-errors";
+import { Select } from "@/components/select";
 import { useT } from "@/i18n/client";
-import { DRYER_FIELDS, PRINTER_FIELDS, TRISTATE_OPTIONS, equipmentLabelKey, type DryerProfile, type EquipFieldDef, type Equipment, type EquipmentKind, type PrinterProfile } from "@/lib/equipment";
+import {
+  DRYER_FIELDS,
+  PRINTER_FIELDS,
+  TRISTATE_OPTIONS,
+  equipmentLabelKey,
+  type DryerProfile,
+  type EquipFieldDef,
+  type Equipment,
+  type EquipmentKind,
+  type PrinterProfile,
+} from "@/lib/equipment";
+import type { FormState } from "@/lib/form-state";
 
-const INITIAL: EquipmentFormState = { ok: false, errors: [] };
+const INITIAL: FormState = { ok: false, errors: [] };
 
 /** A mentett érték űrlap-szöveggé (tristate: yes / no / üres). */
 function initial(v: unknown, f: EquipFieldDef): string {
@@ -24,17 +40,37 @@ export function EquipmentForms({ equipment }: { equipment: Equipment }) {
   if (seen.p !== p || seen.d !== d) setSeen({ p, d, pv: seen.pv + (seen.p && !p ? 1 : 0), dv: seen.dv + (seen.d && !d ? 1 : 0) });
   return (
     <div className="grid gap-5 xl:grid-cols-2">
-      <KindForm key={`p-${seen.pv}`} kind="printer" fields={PRINTER_FIELDS} saved={equipment.printer} save={savePrinterAction} clear={clearPrinterAction} />
-      <KindForm key={`d-${seen.dv}`} kind="dryer" fields={DRYER_FIELDS} saved={equipment.dryer} save={saveDryerAction} clear={clearDryerAction} />
+      <KindForm
+        key={`p-${seen.pv}`}
+        kind="printer"
+        fields={PRINTER_FIELDS}
+        saved={equipment.printer}
+        save={savePrinterAction}
+        clear={clearPrinterAction}
+      />
+      <KindForm
+        key={`d-${seen.dv}`}
+        kind="dryer"
+        fields={DRYER_FIELDS}
+        saved={equipment.dryer}
+        save={saveDryerAction}
+        clear={clearDryerAction}
+      />
     </div>
   );
 }
 
-function KindForm({ kind, fields, saved, save, clear }: {
+function KindForm({
+  kind,
+  fields,
+  saved,
+  save,
+  clear,
+}: {
   kind: EquipmentKind;
   fields: readonly EquipFieldDef[];
   saved: PrinterProfile | DryerProfile | null;
-  save: (prev: EquipmentFormState, fd: FormData) => Promise<EquipmentFormState>;
+  save: (prev: FormState, fd: FormData) => Promise<FormState>;
   clear: () => Promise<void>;
 }) {
   const t = useT();
@@ -46,34 +82,61 @@ function KindForm({ kind, fields, saved, save, clear }: {
   return (
     <form action={action} className="card space-y-4" aria-busy={pending}>
       <h2 className="text-lg font-semibold tracking-tight">{t(`equipment.${kind}.title`)}</h2>
-      {state.errors.length > 0 && (
-        <div role="alert" className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
-          <p className="font-medium">{t("equipment.errors")}</p>
-          <ul className="mt-1 list-inside list-disc">{state.errors.map((e) => <li key={e}>{e}</li>)}</ul>
-        </div>
+      <FormErrors errors={state.errors} title={t("equipment.errors")} />
+      {state.ok && (
+        <p role="status" className="rounded-xl border border-ok/35 bg-ok/10 px-4 py-3 text-sm text-ok">
+          {t("equipment.saved")}
+        </p>
       )}
-      {state.ok && <p role="status" className="rounded-xl border border-ok/35 bg-ok/10 px-4 py-3 text-sm text-ok">{t("equipment.saved")}</p>}
       <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
         {fields.map((f) => (
-          <div key={f.key} className={f.key === "name" || f.key === "buildVolume" ? "sm:col-span-2" : ""}>
-            <label htmlFor={id(f.key)} className="label">{t(equipmentLabelKey(kind, f.key))}{f.unit ? <span className="text-faint"> ({f.unit})</span> : null}</label>
+          <Field
+            key={f.key}
+            className={f.key === "name" || f.key === "buildVolume" ? "sm:col-span-2" : ""}
+            label={t(equipmentLabelKey(kind, f.key))}
+            htmlFor={id(f.key)}
+            unit={f.unit}
+            hint={t(`equipment.help.${kind}.${f.key}`)}
+            hintId={id(`${f.key}-help`)}
+          >
             {f.type === "tristate" ? (
-              <select id={id(f.key)} name={f.key} className="input" defaultValue={value(f)} aria-describedby={id(`${f.key}-help`)}>
-                {TRISTATE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{t(o.labelKey)}</option>)}
-              </select>
+              <Select
+                id={id(f.key)}
+                name={f.key}
+                className="input"
+                defaultValue={value(f)}
+                aria-describedby={id(`${f.key}-help`)}
+                options={TRISTATE_OPTIONS.map((o) => ({ value: o.value, label: t(o.labelKey) }))}
+              />
             ) : (
-              <input id={id(f.key)} name={f.key} className="input" defaultValue={value(f)} autoComplete="off" aria-describedby={id(`${f.key}-help`)}
-                inputMode={f.type === "number" ? "decimal" : f.type === "int" ? "numeric" : "text"} />
+              <input
+                id={id(f.key)}
+                name={f.key}
+                className="input"
+                defaultValue={value(f)}
+                autoComplete="off"
+                aria-describedby={id(`${f.key}-help`)}
+                inputMode={f.type === "number" ? "decimal" : f.type === "int" ? "numeric" : "text"}
+              />
             )}
-            <p id={id(`${f.key}-help`)} className="mt-1 text-xs leading-relaxed text-faint">{t(`equipment.help.${kind}.${f.key}`)}</p>
-          </div>
+          </Field>
         ))}
       </div>
       <p className="text-xs text-faint">{t("equipment.blankHint")}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" className="btn btn-primary" disabled={pending}>{t("equipment.save")}</button>
-        {saved && <button type="submit" formAction={clear} formNoValidate className="btn btn-ghost" disabled={pending}>{t("equipment.clear")}</button>}
-        {state.ok && <Link href="/tuttirial" className="link ml-auto text-sm">{t("equipment.openTuttirial")}</Link>}
+        <button type="submit" className="btn btn-primary" disabled={pending}>
+          {t("equipment.save")}
+        </button>
+        {saved && (
+          <button type="submit" formAction={clear} formNoValidate className="btn btn-ghost" disabled={pending}>
+            {t("equipment.clear")}
+          </button>
+        )}
+        {state.ok && (
+          <Link href="/tuttirial" className="link ml-auto text-sm">
+            {t("equipment.openTuttirial")}
+          </Link>
+        )}
       </div>
     </form>
   );

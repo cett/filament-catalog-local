@@ -1,0 +1,180 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# The workflow only reads the repository; nothing here needs write access.
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Formatting check
+        run: npm run format:check
+
+      - name: i18n key check
+        run: npm run i18n:check
+
+      - name: Documentation check
+        run: npm run docs:check
+
+      - name: Test with coverage
+        run: npx vitest run --coverage --reporter=default --reporter=json --outputFile.json=coverage/tests.json
+
+      - name: Coverage and test report (job summary)
+        if: always()
+        env:
+          CHECKS_RESULT: ${{ job.status }}
+        run: node scripts/coverage-report.mjs >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage and test result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/
+          if-no-files-found: ignore
+
+      - name: Build
+        run: npm run build
+
+  # The end-to-end tests run in a job of their own: a flaky browser must not hide the unit-test result of the checks job, and the
+  # coverage numbers do not depend on this job. Playwright builds and starts the app itself (playwright.config.ts), on the
+  # loopback address with a database of its own; nothing here talks to another host except the one download of the browser.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The browser is cached under the version of Playwright: a new version is a new key, and downloads its own browser.
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the browser
+        id: browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install the browser and its system libraries
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      # The system libraries are not in the cache (they live outside the home directory), so they are installed on a hit too.
+      - name: Install the system libraries only
+        if: steps.browsers.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      - name: End-to-end tests
+        run: npm run e2e
+
+      - name: End-to-end report (job summary)
+        if: always()
+        env:
+          E2E_RESULT: ${{ job.status }}
+        run: node scripts/e2e-report.mjs >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the end-to-end result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-result
+          path: e2e-results.json
+          if-no-files-found: ignore
+
+      - name: Upload the report and the traces of a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+
+  # The pull request comment: one comment, found by its marker, updated in place. Only for a pull request from this
+  # repository: a fork's token is read-only, and there the job summary above is the report. Needs write access on the
+  # pull request for this job alone; the checks job keeps contents: read.
+  #
+  # It runs when the checks job FAILED too (always()): without that, a red head would keep the comment of an earlier green run.
+  # A failed run may have written no coverage (the artifact can be missing), so the download may fail without failing this job;
+  # the script then says that the checks failed and that there is no coverage, and that text replaces the old comment.
+  #
+  # Not for Dependabot: its pull requests live in this repository, but GitHub gives a Dependabot run a read-only token,
+  # so posting the comment would fail and put a red cross on a pull request whose checks are green.
+  report:
+    needs: [checks, e2e]
+    if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: coverage
+          path: coverage
+
+      # Its own folder: the repository has an e2e/ folder with the tests. A missing result does not fail the job either.
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: e2e-result
+          path: e2e-result
+
+      - name: Build the comment
+        env:
+          CHECKS_RESULT: ${{ needs.checks.result }}
+          E2E_RESULT: ${{ needs.e2e.result }}
+        run: node scripts/coverage-report.mjs > comment.md
+
+      - name: Post or update the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          # sed -n 1p reads the whole list and prints the first id; head -n 1 would close the pipe early and, under the default
+          # bash -eo pipefail, could end the step with exit 141 when several comments carry the marker
+          ID=$(gh api "repos/$REPO/issues/$PR/comments" --paginate -q '.[] | select(.body | contains("<!-- ci-coverage-report -->")) | .id' | sed -n 1p)
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$ID" -F body=@comment.md
+          else
+            gh api -X POST "repos/$REPO/issues/$PR/comments" -F body=@comment.md
+          fi

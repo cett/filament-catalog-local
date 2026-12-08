@@ -1,0 +1,3 @@
+{
+ "spools": "﻿code,profile_id,manufacturer,product_name,material_family,color_name,status,initial_weight_g [g],remaining_g [g],remaining_origin,stock_basis,purchased_at,seller,unit_price,effective_price,effective_price_is_computed,currency,received_at,opened_at,last_measured_at,location,storage_method,moisture_state,notes\r\nFC-0001,1,GapCo,Gap PLA,PLA,Black,sealed,1000,500,estimate,estimate,,,,,,,,,,,dry box with silica gel,,\r\n"
+}

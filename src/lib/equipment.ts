@@ -1,10 +1,17 @@
+// Reference slice: see docs/reference-slice.md
 // Felszerelés-profil (a felhasználó nyomtatója és szárítója): típusok + mezőleírás EGY helyen.
 // Ebből épül a validáció (src/server/equipment.ts) és ebből rajzolhat űrlapot a beállítás oldal:
 //   címke: t(equipmentLabelKey("printer", f.key)), a tristate értékei: "yes" | "no" | "" (ismeretlen).
 // Minden adat elhagyható: null = ismeretlen – soha nem találunk ki értéket.
 
 export type EquipFieldType = "text" | "number" | "int" | "tristate";
-export interface EquipFieldDef { key: string; type: EquipFieldType; unit?: string; min?: number; max?: number }
+export interface EquipFieldDef {
+  key: string;
+  type: EquipFieldType;
+  unit?: string;
+  min?: number;
+  max?: number;
+}
 
 export const PRINTER_FIELDS = [
   { key: "name", type: "text" },
@@ -52,7 +59,10 @@ export interface DryerProfile {
   powerW: number | null;
 }
 
-export interface Equipment { printer: PrinterProfile | null; dryer: DryerProfile | null }
+export interface Equipment {
+  printer: PrinterProfile | null;
+  dryer: DryerProfile | null;
+}
 export type EquipmentKind = keyof Equipment;
 
 export const equipmentLabelKey = (kind: EquipmentKind, key: string) => `equipment.${kind}.${key}`;

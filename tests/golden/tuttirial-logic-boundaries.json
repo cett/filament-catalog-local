@@ -1,0 +1,23 @@
+{
+ "nozzle": {
+  "200": "matte-pla rainbow-pla sparkle-pla lw-pla colorchange-pla bvoh",
+  "210": "hs-pla pla-cf ht-pla glow-pla conductive-pla breakaway",
+  "220": "pp tpu-soft tpu-hf tpe-peba",
+  "230": "petg petg-hf hips",
+  "240": "pctg petg-cf abs asa asa-aero esd",
+  "250": "abs-gf pa12",
+  "260": "pc-abs pa6 pc",
+  "270": "pa-cf pa-gf pc-cf pet-cf",
+  "290": "ppa-cf",
+  "310": "pps-cf",
+  "360": "peek"
+ },
+ "dry": {
+  "50": "pla pla-plus hs-pla silk-pla matte-pla multicolor-pla rainbow-pla translucent-pla sparkle-pla glow-pla lw-pla metal-pla colorchange-pla conductive-pla pva pvb cleaning",
+  "55": "pla-cf ht-pla bvoh breakaway",
+  "65": "petg pctg petg-hf petg-cf hips pp",
+  "70": "tpu-95a tpu-soft tpu-hf tpe-peba esd",
+  "80": "abs asa abs-gf asa-aero pa12",
+  "85": "pc-abs pa6 pa-cf pa-gf ppa-cf pc pc-cf pet-cf pps-cf peek"
+ }
+}

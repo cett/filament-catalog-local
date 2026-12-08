@@ -30,7 +30,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <LanguagePicker />
         ) : (
           <I18nProvider locale={locale}>
-            <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 btn btn-primary">{t("a11y.skipToContent")}</a>
+            <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 btn btn-primary">
+              {t("a11y.skipToContent")}
+            </a>
             <Nav />
             <main id="main" className="mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 lg:pl-[17rem] lg:pr-8 lg:py-8">
               <TopBar />

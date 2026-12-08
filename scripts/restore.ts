@@ -41,4 +41,6 @@ if (fs.existsSync(dest)) {
 for (const ext of ["-wal", "-shm"]) fs.rmSync(dest + ext, { force: true });
 fs.copyFileSync(src, dest);
 console.log(`Visszaállítva: ${src} → ${dest}`);
-console.log("Indítsd újra az alkalmazást; a függő migrációk induláskor lefutnak. A feltöltéseket (uploads-*) kézzel másold vissza az UPLOAD_DIR mappába.");
+console.log(
+  "Indítsd újra az alkalmazást; a függő migrációk induláskor lefutnak. A feltöltéseket (uploads-*) kézzel másold vissza az UPLOAD_DIR mappába.",
+);

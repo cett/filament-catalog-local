@@ -1,0 +1,315 @@
+import { getDb, schema } from "@/db/client";
+import { DEFAULT_LOCALE, tFor, type TFn } from "@/i18n/core";
+import { FIELD_BY_SNAKE, ORIGINS, type Origin } from "@/lib/fields";
+import { errFields, log } from "@/lib/log";
+import { translateError } from "@/i18n/errors";
+import { audit } from "../audit";
+import { matchProfile } from "../match";
+import {
+  addNote,
+  addSource,
+  addSpec,
+  createProfile,
+  profileInputSchema,
+  savePrintProfile,
+  type ProfileValues,
+  type ProvenanceMap,
+} from "../profiles";
+import { reindexProfile } from "../search";
+import { storedT } from "../settings";
+import { nextSpoolCode } from "../stock";
+import { skipUncertain, type BulkImportReport } from "./import-csv";
+import { exportFileSchema } from "./import-schema";
+
+/**
+ * Saját JSON export visszaolvasása (költöztetés / visszaállítás). Hozzáfűző jellegű:
+ * - a pontosan egyező meglévő profilokat nem duplikálja, a rendelések és tekercsek viszont a meglévő profilhoz kötődnek;
+ * - a bizonytalan egyezésű (`review`) profilt kihagyja és külön számolja; az erre hivatkozó rendelés egészben kimarad
+ *   (hibasorral), mert egy rendelés vagy minden tételével kerül be, vagy sehogy; a kimaradt rendelés tekercsei is kimaradnak;
+ * - ugyanaz a rendelés (eladó, rendelésszám, dátum, pénznem, végösszeg és azonos tételek) nem kerül be újra;
+ * - tekercset csak az új profilokhoz, vagy a most felvett rendelési tételhez kötődőt hoz létre: egy meglévő profil
+ *   rendelés nélküli tekercse kimarad, mert nem dönthető el, hogy nem ugyanaz-e, ami már megvan.
+ */
+export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): BulkImportReport & { spools: number; purchases: number } {
+  const parsed = exportFileSchema.safeParse(raw);
+  if (!parsed.success)
+    return {
+      created: 0,
+      skipped: 0,
+      spools: 0,
+      purchases: 0,
+      errors: parsed.error.issues.slice(0, 10).map((i) => `${i.path.join(".")}: ${i.message}`),
+    };
+  const data = parsed.data;
+  const report: BulkImportReport & { spools: number; purchases: number } = { created: 0, skipped: 0, spools: 0, purchases: 0, errors: [] };
+  const db = getDb();
+  const isOrigin = (o: unknown): o is Origin => (ORIGINS as readonly string[]).includes(o as string);
+
+  db.transaction((tx) => {
+    const stored = storedT(tx);
+    const profileMap = new Map<number, number>(); // profiles created now: ref -> new id
+    const existingMap = new Map<number, number>(); // existing (exactly matching) profiles: ref -> existing id
+    for (const p of data.profiles) {
+      const values: ProfileValues = {};
+      for (const [k, v] of Object.entries(p.fields)) {
+        const f = FIELD_BY_SNAKE[k];
+        if (f) values[f.key] = v as string | number | boolean | null;
+      }
+      const check = profileInputSchema.safeParse(values);
+      if (!check.success) {
+        report.errors.push(t("import.error.profile", { ref: p.ref, message: translateError(check.error, t)[0] ?? "" }));
+        continue;
+      }
+      const v = check.data as ProfileValues;
+      const d = matchProfile(
+        {
+          brand: String(v.brand ?? v.manufacturer),
+          manufacturer: String(v.manufacturer),
+          product_name: String(v.productName),
+          sku: v.sku as string | null,
+          material: v.materialNameRaw as string | null,
+          material_family: v.materialFamily as string,
+          color: v.colorName as string | null,
+          diameter_mm: v.diameterMm as number | null,
+          net_weight_g: v.netWeightG as number | null,
+        },
+        tx,
+      );
+      // The same rule as the CSV branch: only `new` is created. A `review` (uncertain) is skipped and counted on its own, so
+      // re-importing the own export (or two identical stored profiles) can never double a profile.
+      if (d.kind === "review") {
+        skipUncertain(report, String(v.productName));
+        continue;
+      }
+      if (d.kind === "match") {
+        // The profile exists: it is not created again, but the purchases and spools of this file attach to the existing one.
+        // Only this branch fills the map: a skipped `review` profile is in neither map, so a purchase that refers to it is
+        // left out as a whole (see below).
+        existingMap.set(p.ref, d.profileId);
+        report.skipped++;
+        continue;
+      }
+      const prov: ProvenanceMap = {};
+      for (const [k, pv] of Object.entries(p.provenance)) {
+        const f = FIELD_BY_SNAKE[k];
+        if (f && isOrigin(pv.origin)) prov[f.key] = { origin: pv.origin };
+      }
+      const id = createProfile(v, prov, { isDemo: p.is_demo, via: stored("audit.via.json") }, tx);
+      profileMap.set(p.ref, id);
+      const srcMap = new Map<number, number>();
+      for (const s of p.sources) {
+        const st = ["manufacturer", "seller", "secondary", "email", "own"].includes(s.source_type)
+          ? (s.source_type as "manufacturer")
+          : "secondary";
+        try {
+          srcMap.set(
+            s.ref,
+            addSource(
+              id,
+              {
+                url: s.url ?? null,
+                title: s.title || stored("import.untitled"),
+                sourceType: st,
+                retrievedAt: s.retrieved_at ?? null,
+                fields: s.fields,
+                excerpt: s.excerpt?.slice(0, 600) ?? null,
+              },
+              null,
+              tx,
+            ),
+          );
+        } catch (e) {
+          // the profile reference is already in the report line; the log gets the error only
+          log.warn("import_json.bad_source", errFields(e));
+          report.errors.push(t("import.error.badSource", { ref: p.ref }));
+        }
+      }
+      for (const s of p.technical_specs)
+        if (s.value !== null)
+          addSpec(
+            tx,
+            id,
+            {
+              key: s.key,
+              label: s.label,
+              value: s.value,
+              unit: s.unit,
+              testMethod: s.test_method,
+              origin: isOrigin(s.origin) ? s.origin : null,
+            },
+            s.source_ref ? (srcMap.get(s.source_ref) ?? null) : null,
+          );
+      for (const n of p.notes) addNote(id, { body: n.body, notedAt: n.noted_at }, tx);
+      for (const x of p.print_profiles)
+        savePrintProfile(
+          id,
+          {
+            name: x.name,
+            slicer: x.slicer,
+            printer: x.printer,
+            nozzleDiameterMm: x.nozzle_diameter_mm ?? null,
+            nozzleMaterial: x.nozzle_material,
+            version: x.version,
+            settings: x.settings,
+            origin: isOrigin(x.origin) ? x.origin : "own",
+            notes: x.notes,
+          },
+          undefined,
+          tx,
+        );
+      reindexProfile(id, tx);
+      report.created++;
+    }
+
+    // A purchase goes in whole (with every item and spool) or not at all. Before, the item of an existing profile was dropped while the
+    // purchase still went in with the full total (data loss on a mixed purchase). The same purchase (seller, order reference,
+    // date, currency, total) WITH the same items is not inserted again, so re-importing the own export does not duplicate it.
+    // Two different purchases that share the header (a common case without an order reference) stay two purchases because
+    // the items are part of the identity. The check is a count: the stored purchases of each identity are counted before the
+    // first insert, and every purchase of the file that finds a free stored one uses it up and is skipped. A purchase inserted
+    // by this run is not counted, so two identical purchases inside one file are both imported unless the database had them.
+    const resolveProfile = (ref: number) => profileMap.get(ref) ?? existingMap.get(ref);
+    type ItemKey = [number, string | null, number, number | null, number | null, number | null];
+    const identity = (head: [string | null, string | null, string | null, string, number | null], items: ItemKey[]): string =>
+      JSON.stringify([...head, items.map((i) => JSON.stringify(i)).sort()]);
+    const storedCount = new Map<string, number>();
+    {
+      const itemsOf = new Map<number, ItemKey[]>();
+      for (const it of tx.select().from(schema.purchaseItems).all()) {
+        const list = itemsOf.get(it.purchaseId) ?? [];
+        list.push([it.profileId, it.variant, it.quantity, it.unitPrice, it.shippingShare, it.discountShare]);
+        itemsOf.set(it.purchaseId, list);
+      }
+      for (const p of tx.select().from(schema.purchases).all()) {
+        const key = identity([p.seller, p.orderReference, p.purchasedAt, p.currency, p.orderTotal], itemsOf.get(p.id) ?? []);
+        storedCount.set(key, (storedCount.get(key) ?? 0) + 1);
+      }
+    }
+    const itemMap = new Map<number, number>();
+    // Items of a purchase that is left out because one of its profiles cannot be resolved. Their spools are left out too: the
+    // purchase is whole-or-nothing, and a spool imported without its purchase would be imported a second time (now linked to
+    // the purchase) when the same file is imported again after the uncertain profile has been resolved.
+    const skippedItems = new Set<number>();
+    for (const pu of data.purchases) {
+      if (!pu.items.length) continue;
+      if (pu.items.some((i) => resolveProfile(i.profile_ref) === undefined)) {
+        for (const i of pu.items) skippedItems.add(i.ref);
+        report.errors.push(t("import.error.purchaseSkipped", { ref: pu.ref }));
+        continue;
+      }
+      const key = identity(
+        [pu.seller ?? null, pu.order_reference ?? null, pu.purchased_at ?? null, pu.currency, pu.order_total ?? null],
+        pu.items.map((i): ItemKey => [
+          resolveProfile(i.profile_ref) as number,
+          i.variant ?? null,
+          i.quantity,
+          i.unit_price ?? null,
+          i.shipping_share ?? null,
+          i.discount_share ?? null,
+        ]),
+      );
+      const free = storedCount.get(key) ?? 0;
+      if (free > 0) {
+        storedCount.set(key, free - 1); // this stored purchase is used up: it stands for this one of the file
+        continue;
+      }
+      const row = tx
+        .insert(schema.purchases)
+        .values({
+          purchasedAt: pu.purchased_at ?? null,
+          seller: pu.seller ?? null,
+          orderReference: pu.order_reference ?? null,
+          currency: pu.currency,
+          shippingTotal: pu.shipping_total ?? null,
+          discountTotal: pu.discount_total ?? null,
+          orderTotal: pu.order_total ?? null,
+          sourceKind: pu.source_kind,
+          sourceReference: pu.source_reference ?? null,
+          notes: pu.notes ?? null,
+          isDemo: pu.is_demo ?? false,
+        })
+        .returning({ id: schema.purchases.id })
+        .get();
+      report.purchases++;
+      for (const i of pu.items) {
+        const ir = tx
+          .insert(schema.purchaseItems)
+          .values({
+            purchaseId: row.id,
+            profileId: resolveProfile(i.profile_ref) as number,
+            variant: i.variant ?? null,
+            quantity: i.quantity,
+            unitPrice: i.unit_price ?? null,
+            shippingShare: i.shipping_share ?? null,
+            discountShare: i.discount_share ?? null,
+          })
+          .returning({ id: schema.purchaseItems.id })
+          .get();
+        itemMap.set(i.ref, ir.id);
+      }
+    }
+    const taken = new Set(
+      tx
+        .select({ code: schema.spools.code })
+        .from(schema.spools)
+        .all()
+        .map((s) => s.code),
+    );
+    for (const s of data.spools) {
+      // The spools of a purchase that was left out stay out, whatever profile they belong to.
+      if (s.purchase_item_ref != null && skippedItems.has(s.purchase_item_ref)) continue;
+      // A spool goes in if its profile was created now, or if it belongs to a purchase item inserted now (then it attaches to
+      // the existing profile of that item). A spool of an existing profile without such an item is left out.
+      const newItem = s.purchase_item_ref ? itemMap.get(s.purchase_item_ref) : undefined;
+      const profileId = profileMap.get(s.profile_ref) ?? (newItem !== undefined ? existingMap.get(s.profile_ref) : undefined);
+      if (!profileId) continue;
+      const code = taken.has(s.code) ? nextSpoolCode(tx) : s.code;
+      taken.add(code);
+      const sr = tx
+        .insert(schema.spools)
+        .values({
+          code,
+          profileId,
+          purchaseItemId: s.purchase_item_ref ? (itemMap.get(s.purchase_item_ref) ?? null) : null,
+          status: s.status,
+          initialWeightG: s.initial_weight_g ?? null,
+          remainingG: s.remaining_g ?? null,
+          remainingOrigin: s.remaining_g == null ? null : s.remaining_origin === "measured" ? "measured" : "estimate",
+          receivedAt: s.received_at ?? null,
+          openedAt: s.opened_at ?? null,
+          lastMeasuredAt: s.last_measured_at ?? null,
+          location: s.location ?? null,
+          storageMethod: s.storage_method ?? null,
+          moistureState: s.moisture_state ?? null,
+          notes: s.notes ?? null,
+          isDemo: s.is_demo ?? false,
+        })
+        .returning({ id: schema.spools.id })
+        .get();
+      for (const e of s.events)
+        tx.insert(schema.spoolEvents)
+          .values({
+            spoolId: sr.id,
+            type: e.type,
+            at: e.at,
+            deltaG: e.delta_g ?? null,
+            remainingG: e.remaining_g ?? null,
+            isEstimate: e.is_estimate,
+            dryTempC: e.dry_temp_c ?? null,
+            dryHours: e.dry_hours ?? null,
+            note: e.note ?? null,
+          })
+          .run();
+      report.spools++;
+    }
+    for (const id of profileMap.values()) reindexProfile(id, tx);
+    audit(
+      "system",
+      null,
+      "json-import",
+      stored("audit.import.json", { created: report.created, purchases: report.purchases, spools: report.spools }),
+      tx,
+    );
+  });
+  return report;
+}

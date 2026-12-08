@@ -2,7 +2,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { NextResponse } from "next/server";
-import { getSqlite } from "@/db/client";
+import { errKind, log } from "@/lib/log";
+import { CACHE_NO_STORE, jsonError } from "@/server/api-response";
+import { backupDatabaseTo } from "@/server/database-ops";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,7 +18,7 @@ export async function GET() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "filament-catalog-backup-"));
   const tmp = path.join(dir, "backup.db");
   try {
-    await getSqlite().backup(tmp);
+    await backupDatabaseTo(tmp);
     const data = fs.readFileSync(tmp);
     const now = new Date();
     const p2 = (n: number) => String(n).padStart(2, "0");
@@ -27,11 +29,13 @@ export async function GET() {
         "Content-Type": "application/vnd.sqlite3",
         "Content-Length": String(data.length),
         "Content-Disposition": `attachment; filename="filament-catalog-backup-${stamp}.db"`,
-        "Cache-Control": "no-store",
+        "Cache-Control": CACHE_NO_STORE,
       },
     });
-  } catch {
-    return NextResponse.json({ error: "backup_failed" }, { status: 500 });
+  } catch (e) {
+    // the kind of error only: a file system error quotes a path, and the path holds the user's folder names
+    log.error("backup.failed", errKind(e));
+    return jsonError("backup_failed", 500);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

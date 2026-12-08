@@ -1,0 +1,22 @@
+.next/
+# The runtime data folder at the root (anchored: an unanchored `data/` also matched src/app/data/, the data page).
+/data/
+# The tutorial data files: data-like content that is not part of the refactor, kept as they are.
+src/data/
+dist/
+runtime/
+drizzle/
+node_modules/
+package-lock.json
+*.json
+*.md
+*.css
+*.bat
+
+# The Windows launcher and packaging script ship as they are and are not
+# reformatted (owner's decision): keep them byte-identical.
+scripts/win/
+scripts/package-win.mjs
+
+# Golden page renders (tests/golden/*.html): byte-exact pins, never reformatted or edited.
+tests/golden/*.html

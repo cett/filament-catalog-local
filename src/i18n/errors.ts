@@ -7,7 +7,10 @@ import { ZodError } from "zod";
 import type { Params, TFn } from "./core";
 
 export class AppError extends Error {
-  constructor(public readonly key: string, public readonly params?: Params) {
+  constructor(
+    public readonly key: string,
+    public readonly params?: Params,
+  ) {
     super(key);
     this.name = "AppError";
   }
@@ -24,6 +27,7 @@ function decode(msg: string, t: TFn): string {
     const { k, p } = JSON.parse(msg.slice(PREFIX.length)) as { k: string; p?: Params };
     return t(k, p);
   } catch {
+    // the payload after the prefix cannot be decoded: a normal path, not an error, and the raw message is the answer
     return msg;
   }
 }

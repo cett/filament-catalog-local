@@ -1,0 +1,109 @@
+{
+ "not an object (null)": {
+  "created": 0,
+  "skipped": 0,
+  "spools": 0,
+  "purchases": 0,
+  "errors": [
+   ": Invalid input: expected object, received null"
+  ]
+ },
+ "not an object (text)": {
+  "created": 0,
+  "skipped": 0,
+  "spools": 0,
+  "purchases": 0,
+  "errors": [
+   ": Invalid input: expected object, received string"
+  ]
+ },
+ "an array": {
+  "created": 0,
+  "skipped": 0,
+  "spools": 0,
+  "purchases": 0,
+  "errors": [
+   ": Invalid input: expected object, received array"
+  ]
+ },
+ "wrong format": {
+  "created": 0,
+  "skipped": 0,
+  "spools": 0,
+  "purchases": 0,
+  "errors": [
+   "format: Invalid input: expected \"filament-catalog-export\""
+  ]
+ },
+ "wrong version": {
+  "created": 0,
+  "skipped": 0,
+  "spools": 0,
+  "purchases": 0,
+  "errors": [
+   "version: Invalid input: expected 1"
+  ]
+ },
+ "no profiles key": {
+  "created": 0,
+  "skipped": 0,
+  "spools": 0,
+  "purchases": 0,
+  "errors": [
+   "profiles: Invalid input: expected array, received undefined"
+  ]
+ },
+ "a profile without ref and fields": {
+  "created": 0,
+  "skipped": 0,
+  "spools": 0,
+  "purchases": 0,
+  "errors": [
+   "profiles.0.ref: Invalid input: expected number, received undefined",
+   "profiles.0.fields: Invalid input: expected record, received undefined"
+  ]
+ },
+ "a source without a type": {
+  "created": 0,
+  "skipped": 0,
+  "spools": 0,
+  "purchases": 0,
+  "errors": [
+   "profiles.0.sources.0.source_type: Invalid input: expected string, received undefined"
+  ]
+ },
+ "a spool with an unknown status": {
+  "created": 0,
+  "skipped": 0,
+  "spools": 0,
+  "purchases": 0,
+  "errors": [
+   "spools.0.status: Invalid option: expected one of \"sealed\"|\"open\"|\"empty\"|\"discarded\""
+  ]
+ },
+ "twelve bad profiles list only ten issues": {
+  "created": 0,
+  "skipped": 0,
+  "spools": 0,
+  "purchases": 0,
+  "errors": [
+   "profiles.0.ref: Invalid input: expected number, received undefined",
+   "profiles.0.fields: Invalid input: expected record, received undefined",
+   "profiles.1.ref: Invalid input: expected number, received undefined",
+   "profiles.1.fields: Invalid input: expected record, received undefined",
+   "profiles.2.ref: Invalid input: expected number, received undefined",
+   "profiles.2.fields: Invalid input: expected record, received undefined",
+   "profiles.3.ref: Invalid input: expected number, received undefined",
+   "profiles.3.fields: Invalid input: expected record, received undefined",
+   "profiles.4.ref: Invalid input: expected number, received undefined",
+   "profiles.4.fields: Invalid input: expected record, received undefined"
+  ]
+ },
+ "empty document is accepted": {
+  "created": 0,
+  "skipped": 0,
+  "spools": 0,
+  "purchases": 0,
+  "errors": []
+ }
+}

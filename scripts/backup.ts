@@ -29,7 +29,11 @@ async function main() {
 
   // megőrzés: a legutóbbi N mentés marad
   const prune = (prefix: string, isDir: boolean) => {
-    const all = fs.readdirSync(dir).filter((f) => f.startsWith(prefix) && fs.statSync(path.join(dir, f)).isDirectory() === isDir).sort().reverse();
+    const all = fs
+      .readdirSync(dir)
+      .filter((f) => f.startsWith(prefix) && fs.statSync(path.join(dir, f)).isDirectory() === isDir)
+      .sort()
+      .reverse();
     for (const old of all.slice(keep)) {
       fs.rmSync(path.join(dir, old), { recursive: true, force: true });
       console.log(`Régi mentés törölve: ${old}`);

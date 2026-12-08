@@ -3,7 +3,15 @@ import { MESSAGES } from "@/i18n/core";
 import { FIT_ORDER, chamberKind, computeFit, type Fit, type FitDryer, type FitPrinter, type FitRequirements } from "@/lib/fit";
 
 // ── követelmények (tipikus filamenttípusok) ──────────────────────────────────────────────────────────────────
-const req = (over: Partial<FitRequirements>): FitRequirements => ({ nozzle: null, bed: null, chamber: null, chamberMode: "off", hardened: false, dryTempC: null, ...over });
+const req = (over: Partial<FitRequirements>): FitRequirements => ({
+  nozzle: null,
+  bed: null,
+  chamber: null,
+  chamberMode: "off",
+  hardened: false,
+  dryTempC: null,
+  ...over,
+});
 const PLA = req({ nozzle: [190, 230], bed: [45, 65], chamberMode: "open", dryTempC: 50 });
 const PETG = req({ nozzle: [230, 260], bed: [70, 85], dryTempC: 65 });
 const ABS = req({ nozzle: [240, 270], bed: [90, 110], chamber: [55, 65], chamberMode: "required", dryTempC: 80 });
@@ -35,39 +43,141 @@ describe("computeFit – nyomtató", () => {
     ["ABS fűtött kamrás gépen", ABS, FULL, "ideal", ["nozzle.ok", "bed.ok", "chamber.activeOk"]],
     ["ABS zárt, fűtetlen gépen: határeset", ABS, ENCLOSED, "limit", ["nozzle.ok", "bed.tight", "chamber.passive.required"]],
     ["ABS nyitott gépen: nem megy", ABS, OPEN, "no", ["nozzle.most", "bed.most", "chamber.open.required"]],
-    ["ABS 100 °C-os asztalon, zárt gépben: a tartomány közepe megvan", ABS, { ...ENCLOSED, maxBedC: 100 }, "limit", ["nozzle.ok", "bed.most", "chamber.passive.required"]],
-    ["a tartomány közepe pontosan elérhető → ok", req({ nozzle: [240, 270], bed: [90, 110] }), { maxNozzleC: 255, maxBedC: 100 }, "ok", ["nozzle.most", "bed.most"]],
-    ["a tartomány közepe alatt → limit", req({ nozzle: [240, 270], bed: [90, 110] }), { maxNozzleC: 254, maxBedC: 120 }, "limit", ["nozzle.partial", "bed.ok"]],
+    [
+      "ABS 100 °C-os asztalon, zárt gépben: a tartomány közepe megvan",
+      ABS,
+      { ...ENCLOSED, maxBedC: 100 },
+      "limit",
+      ["nozzle.ok", "bed.most", "chamber.passive.required"],
+    ],
+    [
+      "a tartomány közepe pontosan elérhető → ok",
+      req({ nozzle: [240, 270], bed: [90, 110] }),
+      { maxNozzleC: 255, maxBedC: 100 },
+      "ok",
+      ["nozzle.most", "bed.most"],
+    ],
+    [
+      "a tartomány közepe alatt → limit",
+      req({ nozzle: [240, 270], bed: [90, 110] }),
+      { maxNozzleC: 254, maxBedC: 120 },
+      "limit",
+      ["nozzle.partial", "bed.ok"],
+    ],
     ["pontosan a minimum → limit (nem no)", req({ nozzle: [240, 270] }), { maxNozzleC: 240, maxBedC: 60 }, "limit", ["nozzle.partial"]],
     ["egy fokkal a minimum alatt → no", req({ nozzle: [240, 270] }), { maxNozzleC: 239, maxBedC: 60 }, "no", ["nozzle.tooLow"]],
-    ["kényes anyag (nyomtathatóság 2/5) a legjobb gépen is legfeljebb ok", { ...PLA, ease: 2 }, FULL, "ok", ["nozzle.ok", "bed.ok", "difficulty"]],
+    [
+      "kényes anyag (nyomtathatóság 2/5) a legjobb gépen is legfeljebb ok",
+      { ...PLA, ease: 2 },
+      FULL,
+      "ok",
+      ["nozzle.ok", "bed.ok", "difficulty"],
+    ],
     ["közepesen könnyű anyag (3/5) lehet ideális", { ...PLA, ease: 3 }, FULL, "ideal", ["nozzle.ok", "bed.ok"]],
-    ["a nehézség nem javít a rossz ítéleten", { ...PEEK, ease: 1 }, OPEN, "no", ["nozzle.tooLow", "bed.tooLow", "chamber.open.required", "hardened.missing", "difficulty"]],
+    [
+      "a nehézség nem javít a rossz ítéleten",
+      { ...PEEK, ease: 1 },
+      OPEN,
+      "no",
+      ["nozzle.tooLow", "bed.tooLow", "chamber.open.required", "hardened.missing", "difficulty"],
+    ],
     ["ABS, a kamráról semmit nem tudunk", ABS, HOT, "limit", ["nozzle.ok", "bed.ok", "chamber.unknown.required"]],
-    ["ABS, fűtetlen, zártság ismeretlen", ABS, { ...HOT, heatedChamber: false }, "limit", ["nozzle.ok", "bed.ok", "chamber.unheated.required"]],
-    ["ABS, fűtött kamra ismeretlen hőfokkal", ABS, { ...HOT, heatedChamber: true }, "ok", ["nozzle.ok", "bed.ok", "chamber.activeUnknownMax"]],
-    ["ABS, a fűtött kamra hidegebb a javasoltnál", ABS, { ...HOT, heatedChamber: true, maxChamberC: 50 }, "limit", ["nozzle.ok", "bed.ok", "chamber.activeLow"]],
+    [
+      "ABS, fűtetlen, zártság ismeretlen",
+      ABS,
+      { ...HOT, heatedChamber: false },
+      "limit",
+      ["nozzle.ok", "bed.ok", "chamber.unheated.required"],
+    ],
+    [
+      "ABS, fűtött kamra ismeretlen hőfokkal",
+      ABS,
+      { ...HOT, heatedChamber: true },
+      "ok",
+      ["nozzle.ok", "bed.ok", "chamber.activeUnknownMax"],
+    ],
+    [
+      "ABS, a fűtött kamra hidegebb a javasoltnál",
+      ABS,
+      { ...HOT, heatedChamber: true, maxChamberC: 50 },
+      "limit",
+      ["nozzle.ok", "bed.ok", "chamber.activeLow"],
+    ],
     ["ABS, megadott kamrahőfok = fűtött kamra", ABS, { ...HOT, maxChamberC: 60 }, "ideal", ["nozzle.ok", "bed.ok", "chamber.activeOk"]],
     ["ABS, az asztal a minimumot sem éri el", ABS, { ...FULL, maxBedC: 80 }, "no", ["nozzle.ok", "bed.tooLow", "chamber.activeOk"]],
-    ["ABS, a fúvóka csak a tartomány alsó felét éri el", ABS, { ...FULL, maxNozzleC: 250 }, "limit", ["nozzle.partial", "bed.ok", "chamber.activeOk"]],
+    [
+      "ABS, a fúvóka csak a tartomány alsó felét éri el",
+      ABS,
+      { ...FULL, maxNozzleC: 250 },
+      "limit",
+      ["nozzle.partial", "bed.ok", "chamber.activeOk"],
+    ],
     ["PA-CF fűtött kamrás, edzett fúvókás gépen", PA_CF, FULL, "ideal", ["nozzle.ok", "bed.ok", "chamber.activeOk", "hardened.ok"]],
-    ["PA-CF, nincs edzett fúvóka", PA_CF, { ...FULL, hardenedNozzle: false }, "limit", ["nozzle.ok", "bed.ok", "chamber.activeOk", "hardened.missing"]],
-    ["PA-CF, a fúvóka anyaga ismeretlen", PA_CF, { ...FULL, hardenedNozzle: null }, "limit", ["nozzle.ok", "bed.ok", "chamber.activeOk", "hardened.unknown"]],
-    ["PA-CF zárt gépen, edzett fúvókával", PA_CF, { ...ENCLOSED, hardenedNozzle: true }, "ok", ["nozzle.tight", "bed.ok", "chamber.passive.recommended", "hardened.ok"]],
+    [
+      "PA-CF, nincs edzett fúvóka",
+      PA_CF,
+      { ...FULL, hardenedNozzle: false },
+      "limit",
+      ["nozzle.ok", "bed.ok", "chamber.activeOk", "hardened.missing"],
+    ],
+    [
+      "PA-CF, a fúvóka anyaga ismeretlen",
+      PA_CF,
+      { ...FULL, hardenedNozzle: null },
+      "limit",
+      ["nozzle.ok", "bed.ok", "chamber.activeOk", "hardened.unknown"],
+    ],
+    [
+      "PA-CF zárt gépen, edzett fúvókával",
+      PA_CF,
+      { ...ENCLOSED, hardenedNozzle: true },
+      "ok",
+      ["nozzle.tight", "bed.ok", "chamber.passive.recommended", "hardened.ok"],
+    ],
     ["ajánlott kamra, nyitott gép", PA12, { ...HOT, enclosed: false }, "limit", ["nozzle.ok", "bed.ok", "chamber.open.recommended"]],
     ["ajánlott kamra, semmit nem tudunk", PA12, HOT, "ok", ["nozzle.ok", "bed.ok", "chamber.unknown.recommended"]],
-    ["ajánlott kamra, fűtetlen, zártság ismeretlen", PA12, { ...HOT, heatedChamber: false }, "limit", ["nozzle.ok", "bed.ok", "chamber.unheated.recommended"]],
-    ["ajánlott kamra, hidegebb fűtött kamra", PA12, { ...HOT, heatedChamber: true, maxChamberC: 40 }, "ok", ["nozzle.ok", "bed.ok", "chamber.activeLow"]],
-    ["ajánlott kamra, fűtött kamra ismeretlen hőfokkal", PA12, { ...HOT, heatedChamber: true }, "ideal", ["nozzle.ok", "bed.ok", "chamber.activeUnknownMax"]],
+    [
+      "ajánlott kamra, fűtetlen, zártság ismeretlen",
+      PA12,
+      { ...HOT, heatedChamber: false },
+      "limit",
+      ["nozzle.ok", "bed.ok", "chamber.unheated.recommended"],
+    ],
+    [
+      "ajánlott kamra, hidegebb fűtött kamra",
+      PA12,
+      { ...HOT, heatedChamber: true, maxChamberC: 40 },
+      "ok",
+      ["nozzle.ok", "bed.ok", "chamber.activeLow"],
+    ],
+    [
+      "ajánlott kamra, fűtött kamra ismeretlen hőfokkal",
+      PA12,
+      { ...HOT, heatedChamber: true },
+      "ideal",
+      ["nozzle.ok", "bed.ok", "chamber.activeUnknownMax"],
+    ],
     ["PEEK: a gép nem éri el", PEEK, FULL, "no", ["nozzle.tooLow", "bed.partial", "chamber.activeLow", "hardened.ok"]],
-    ["PEEK forró fúvókával is határeset a hideg kamra és asztal miatt", PEEK, { ...FULL, maxNozzleC: 450 }, "limit", ["nozzle.ok", "bed.partial", "chamber.activeLow", "hardened.ok"]],
+    [
+      "PEEK forró fúvókával is határeset a hideg kamra és asztal miatt",
+      PEEK,
+      { ...FULL, maxNozzleC: 450 },
+      "limit",
+      ["nozzle.ok", "bed.partial", "chamber.activeLow", "hardened.ok"],
+    ],
     ["ismeretlen fúvókahőfok: legfeljebb ok", PLA, { maxBedC: 100 }, "ok", ["nozzle.unknown", "bed.ok"]],
     ["ismeretlen asztalhőfok: legfeljebb ok", PLA, { maxNozzleC: 300 }, "ok", ["nozzle.ok", "bed.unknown"]],
     ["sem fúvóka, sem asztal: nincs címke", PLA, { enclosed: true, hardenedNozzle: true }, null, ["insufficient"]],
     ["üres nyomtatóprofil: nincs címke", ABS, {}, null, ["insufficient"]],
     ["nincs nyomtató: nincs címke", ABS, null, null, []],
     ["követelmény nélküli bejegyzés", req({}), BASIC, "ideal", []],
-    ["opcionális kamra nem számít", req({ nozzle: [240, 270], bed: [70, 110], chamber: [0, 65], chamberMode: "optional" }), { ...HOT, enclosed: false }, "ideal", ["nozzle.ok", "bed.ok"]],
+    [
+      "opcionális kamra nem számít",
+      req({ nozzle: [240, 270], bed: [70, 110], chamber: [0, 65], chamberMode: "optional" }),
+      { ...HOT, enclosed: false },
+      "ideal",
+      ["nozzle.ok", "bed.ok"],
+    ],
   ];
 
   it.each(cases)("%s", (_name, r, printer, fit, reasonKeys) => {
@@ -78,7 +188,8 @@ describe("computeFit – nyomtató", () => {
   });
 
   it("felszerelés nélkül (null / undefined / üres) nincs címke", () => {
-    for (const eq of [null, undefined, {}, { printer: null, dryer: null }]) expect(computeFit(ABS, eq)).toEqual({ fit: null, reasons: [], dryerWarnings: [] });
+    for (const eq of [null, undefined, {}, { printer: null, dryer: null }])
+      expect(computeFit(ABS, eq)).toEqual({ fit: null, reasons: [], dryerWarnings: [] });
   });
 
   it("a végső ítélet a legrosszabb részítélet; az ismeretlen adat jelölve van", () => {
@@ -143,47 +254,58 @@ describe("computeFit – tulajdonságok a teljes bemeneti térben", () => {
   const printers: FitPrinter[] = [];
   for (const maxNozzleC of [null, 240, 260, 300, 320, 450])
     for (const maxBedC of [null, 60, 100, 120, 160])
-      for (const enclosed of tri) for (const heatedChamber of tri) for (const maxChamberC of [null, 50, 65, 100]) for (const hardenedNozzle of tri)
-        printers.push({ maxNozzleC, maxBedC, enclosed, heatedChamber, maxChamberC, hardenedNozzle });
+      for (const enclosed of tri)
+        for (const heatedChamber of tri)
+          for (const maxChamberC of [null, 50, 65, 100])
+            for (const hardenedNozzle of tri) printers.push({ maxNozzleC, maxBedC, enclosed, heatedChamber, maxChamberC, hardenedNozzle });
   const dryers: (FitDryer | null)[] = [null, {}, { minC: 45, maxC: 70 }, { minC: 60, maxC: 110 }];
   const reqs = [PLA, PETG, ABS, PA12, PA_CF, PEEK, { ...PA12, ease: 1 }];
   const rank = (f: Fit | null) => (f === null ? -1 : FIT_ORDER.indexOf(f));
 
   it("minden indok kulcsa létezik mindkét szótárban, és minden fit.reason.* kulcs elő is áll", () => {
     const seen = new Set<string>();
-    for (const r of reqs) for (const printer of printers) for (const dryer of dryers) {
-      const res = computeFit(r, { printer, dryer });
-      for (const x of [...res.reasons, ...res.dryerWarnings]) seen.add(x.key);
-    }
+    for (const r of reqs)
+      for (const printer of printers)
+        for (const dryer of dryers) {
+          const res = computeFit(r, { printer, dryer });
+          for (const x of [...res.reasons, ...res.dryerWarnings]) seen.add(x.key);
+        }
     for (const k of seen) {
       expect(MESSAGES.hu[k], k).toBeTypeOf("string");
       expect(MESSAGES.en[k], k).toBeTypeOf("string");
     }
-    expect(Object.keys(MESSAGES.hu).filter((k) => k.startsWith("fit.reason.")).sort()).toEqual([...seen].sort());
+    expect(
+      Object.keys(MESSAGES.hu)
+        .filter((k) => k.startsWith("fit.reason."))
+        .sort(),
+    ).toEqual([...seen].sort());
   });
 
   it("az indok paraméterei lefedik a szöveg helyőrzőit", () => {
-    for (const r of reqs) for (const printer of printers) {
-      for (const x of computeFit(r, { printer, dryer: { minC: 60, maxC: 70 } }).reasons) {
-        const needed = (MESSAGES.hu[x.key].match(/\{(\w+)\}/g) ?? []).map((s) => s.slice(1, -1));
-        for (const n of needed) expect(x.params[n], `${x.key} {${n}}`).toBeTypeOf("number");
+    for (const r of reqs)
+      for (const printer of printers) {
+        for (const x of computeFit(r, { printer, dryer: { minC: 60, maxC: 70 } }).reasons) {
+          const needed = (MESSAGES.hu[x.key].match(/\{(\w+)\}/g) ?? []).map((s) => s.slice(1, -1));
+          for (const n of needed) expect(x.params[n], `${x.key} {${n}}`).toBeTypeOf("number");
+        }
       }
-    }
   });
 
   it("melegebb fúvóka vagy asztal soha nem ront az ítéleten", () => {
-    for (const r of reqs) for (const p of printers) {
-      if (p.maxNozzleC == null || p.maxBedC == null) continue;
-      const base = rank(computeFit(r, { printer: p }).fit);
-      expect(rank(computeFit(r, { printer: { ...p, maxNozzleC: p.maxNozzleC + 40 } }).fit)).toBeLessThanOrEqual(base);
-      expect(rank(computeFit(r, { printer: { ...p, maxBedC: p.maxBedC + 40 } }).fit)).toBeLessThanOrEqual(base);
-    }
+    for (const r of reqs)
+      for (const p of printers) {
+        if (p.maxNozzleC == null || p.maxBedC == null) continue;
+        const base = rank(computeFit(r, { printer: p }).fit);
+        expect(rank(computeFit(r, { printer: { ...p, maxNozzleC: p.maxNozzleC + 40 } }).fit)).toBeLessThanOrEqual(base);
+        expect(rank(computeFit(r, { printer: { ...p, maxBedC: p.maxBedC + 40 } }).fit)).toBeLessThanOrEqual(base);
+      }
   });
 
   it("ismeretlen adat mellett soha nem „ideális”", () => {
-    for (const r of reqs) for (const p of printers) {
-      const res = computeFit(r, { printer: p });
-      if (res.reasons.some((x) => x.unknown)) expect(res.fit).not.toBe("ideal");
-    }
+    for (const r of reqs)
+      for (const p of printers) {
+        const res = computeFit(r, { printer: p });
+        if (res.reasons.some((x) => x.unknown)) expect(res.fit).not.toBe("ideal");
+      }
   });
 });

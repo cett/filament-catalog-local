@@ -1,0 +1,119 @@
+{
+ "report": {
+  "created": 1,
+  "skipped": 0,
+  "spools": 2,
+  "purchases": 1,
+  "errors": []
+ },
+ "printProfiles": [
+  {
+   "id": 1,
+   "profile_id": 2,
+   "name": "Bare",
+   "slicer": null,
+   "printer": null,
+   "nozzle_diameter_mm": null,
+   "nozzle_material": null,
+   "version": null,
+   "settings": "{}",
+   "origin": "own",
+   "notes": null,
+   "created_at": "<sql-now>",
+   "updated_at": "<sql-now>"
+  }
+ ],
+ "purchases": [
+  {
+   "id": 1,
+   "purchased_at": null,
+   "seller": null,
+   "order_reference": null,
+   "currency": "HUF",
+   "shipping_total": null,
+   "discount_total": null,
+   "order_total": null,
+   "source_kind": "manual",
+   "source_reference": null,
+   "import_id": null,
+   "notes": null,
+   "is_demo": 0,
+   "created_at": "<sql-now>",
+   "updated_at": "<sql-now>"
+  },
+  {
+   "id": 2,
+   "purchased_at": null,
+   "seller": null,
+   "order_reference": null,
+   "currency": "HUF",
+   "shipping_total": null,
+   "discount_total": null,
+   "order_total": null,
+   "source_kind": "manual",
+   "source_reference": null,
+   "import_id": null,
+   "notes": null,
+   "is_demo": 0,
+   "created_at": "<sql-now>",
+   "updated_at": "<sql-now>"
+  }
+ ],
+ "spoolEvents": [
+  {
+   "id": 1,
+   "spool_id": 2,
+   "type": "note",
+   "at": "2026-03-01",
+   "delta_g": null,
+   "remaining_g": null,
+   "is_estimate": 0,
+   "dry_temp_c": null,
+   "dry_hours": null,
+   "note": null,
+   "created_at": "<sql-now>"
+  }
+ ],
+ "spools": [
+  {
+   "id": 1,
+   "code": "SCH-1",
+   "profile_id": 2,
+   "purchase_item_id": null,
+   "status": "sealed",
+   "initial_weight_g": null,
+   "remaining_g": null,
+   "remaining_origin": null,
+   "received_at": null,
+   "opened_at": null,
+   "last_measured_at": null,
+   "location": null,
+   "storage_method": null,
+   "moisture_state": null,
+   "notes": null,
+   "is_demo": 0,
+   "created_at": "<sql-now>",
+   "updated_at": "<sql-now>"
+  },
+  {
+   "id": 2,
+   "code": "SCH-2",
+   "profile_id": 2,
+   "purchase_item_id": null,
+   "status": "open",
+   "initial_weight_g": null,
+   "remaining_g": null,
+   "remaining_origin": null,
+   "received_at": null,
+   "opened_at": null,
+   "last_measured_at": null,
+   "location": null,
+   "storage_method": null,
+   "moisture_state": null,
+   "notes": null,
+   "is_demo": 0,
+   "created_at": "<sql-now>",
+   "updated_at": "<sql-now>"
+  }
+ ]
+}

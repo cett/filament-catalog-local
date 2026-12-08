@@ -15,8 +15,13 @@ export function fmtG(v: number | null | undefined, locale: Locale = "hu"): strin
 export function fmtMoney(v: number | null | undefined, currency = "HUF", locale: Locale = "hu"): string {
   if (v === null || v === undefined) return "—";
   try {
-    return new Intl.NumberFormat(INTL_LOCALE[locale], { style: "currency", currency, maximumFractionDigits: currency === "HUF" ? 0 : 2 }).format(v);
+    return new Intl.NumberFormat(INTL_LOCALE[locale], {
+      style: "currency",
+      currency,
+      maximumFractionDigits: currency === "HUF" ? 0 : 2,
+    }).format(v);
   } catch {
+    // a currency code the runtime does not know: the number and the code are the designed fallback
     return `${fmtNum(v, 2, locale)} ${currency}`;
   }
 }
@@ -39,7 +44,8 @@ export function fmtDateTime(v: string | null | undefined, locale: Locale = "hu")
 export function fmtRange(min: number | null | undefined, max: number | null | undefined, unit = "", locale: Locale = "hu"): string {
   const u = unit ? ` ${unit}` : "";
   if (min == null && max == null) return "—";
-  if (min != null && max != null) return min === max ? `${fmtNum(min, 2, locale)}${u}` : `${fmtNum(min, 2, locale)}–${fmtNum(max, 2, locale)}${u}`;
+  if (min != null && max != null)
+    return min === max ? `${fmtNum(min, 2, locale)}${u}` : `${fmtNum(min, 2, locale)}–${fmtNum(max, 2, locale)}${u}`;
   return `${fmtNum((min ?? max) as number, 2, locale)}${u}`;
 }
 

@@ -14,7 +14,9 @@ export function QuitButton() {
     fetch("/api/quit", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => alive && setEnabled(j?.enabled === true))
-      .catch(() => {});
+      .catch(() => {
+        // the status probe failed (no launcher, or the server is gone): the button simply stays hidden
+      });
     return () => {
       alive = false;
     };
@@ -34,7 +36,9 @@ export function QuitButton() {
 
   return (
     <>
-      <button type="button" onClick={quit} className="btn w-full">{t("nav.quit")}</button>
+      <button type="button" onClick={quit} className="btn w-full">
+        {t("nav.quit")}
+      </button>
       {stopped && (
         <div role="alert" className="fixed inset-0 z-50 flex items-center justify-center bg-bg/95 p-6 text-center">
           <div>

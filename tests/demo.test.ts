@@ -9,8 +9,25 @@ import { searchProfileIds } from "@/server/search";
 import { addSpool, addSpoolEvent } from "@/server/stock";
 import { profile } from "./helpers";
 
-const noEv = { remainingG: null, usedG: null, isEstimate: false, dryTempC: null, dryHours: null, newStatus: null, note: null, at: "2026-11-01" };
-const spoolIn = (o: { status: "sealed" | "open"; initialWeightG: number; remainingG: number | null; remainingOrigin: string | null }) => ({ receivedAt: null, openedAt: null, location: null, storageMethod: null, moistureState: null, notes: null, ...o });
+const noEv = {
+  remainingG: null,
+  usedG: null,
+  isEstimate: false,
+  dryTempC: null,
+  dryHours: null,
+  newStatus: null,
+  note: null,
+  at: "2026-11-01",
+};
+const spoolIn = (o: { status: "sealed" | "open"; initialWeightG: number; remainingG: number | null; remainingOrigin: string | null }) => ({
+  receivedAt: null,
+  openedAt: null,
+  location: null,
+  storageMethod: null,
+  moistureState: null,
+  notes: null,
+  ...o,
+});
 const count = (t: { isDemo: unknown }[]) => t.length;
 
 beforeEach(() => removeDemo());
@@ -68,7 +85,9 @@ describe("„Használtam” – print_use esemény", () => {
     const p = createProfile(profile({ sku: "USE-1" }));
     const id = addSpool(p, spoolIn({ status: "sealed", initialWeightG: 1000, remainingG: null, remainingOrigin: null })).id;
     addSpoolEvent(id, { ...noEv, type: "print_use", usedG: "42,5" });
-    const s = loadCatalog().flatMap((r) => r.spools).find((x) => x.id === id)!;
+    const s = loadCatalog()
+      .flatMap((r) => r.spools)
+      .find((x) => x.id === id)!;
     expect(s.status).toBe("open");
     expect(s.remainingG).toBe(957.5);
     expect(s.remainingOrigin).toBe("estimate");
@@ -92,6 +111,10 @@ describe("„Használtam” – print_use esemény", () => {
     expect(errs("sok", "en")).toBe("Used (g): enter a number");
     expect(errs("", "hu")).toBe("Add meg a felhasznált mennyiséget");
     // a hibás beküldés nem változtatja a készletet
-    expect(loadCatalog().flatMap((r) => r.spools).find((x) => x.id === id)!.remainingG).toBe(800);
+    expect(
+      loadCatalog()
+        .flatMap((r) => r.spools)
+        .find((x) => x.id === id)!.remainingG,
+    ).toBe(800);
   });
 });
