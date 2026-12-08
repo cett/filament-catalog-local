@@ -401,6 +401,7 @@ export interface ImportResult {
 export type MaterialProfile = typeof materialProfiles.$inferSelect;
 export type NewMaterialProfile = typeof materialProfiles.$inferInsert;
 export type Spool = typeof spools.$inferSelect;
+export type SpoolEvent = typeof spoolEvents.$inferSelect;
 export type Purchase = typeof purchases.$inferSelect;
 export type PurchaseItem = typeof purchaseItems.$inferSelect;
 export type ImportRow = typeof imports.$inferSelect;
