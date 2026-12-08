@@ -8,8 +8,8 @@ import { FormErrors } from "@/components/form-errors";
 import { useLocale, useT } from "@/i18n/client";
 import { spoolEventKey, spoolStatusKey } from "@/lib/fields";
 import { makeFormat } from "@/lib/format";
-import type { SpoolEventReview, SpoolEventReviewState } from "@/lib/spool-event-review";
-import type { EventSnapshot, EventView, SpoolEventPlan } from "@/server/stock";
+import { EVENT_ROWS, changesNothing, type SpoolEventReview, type SpoolEventReviewState } from "@/lib/spool-event-review";
+import type { EventSnapshot, EventView } from "@/server/stock";
 
 // Written out as literals on purpose: the i18n check finds a key only where its text appears in the source.
 const FIELD_LABEL: Record<string, string> = {
@@ -36,18 +36,6 @@ const CONFIRM = {
   add: "spool.event.review.confirm.add",
 } as const;
 
-/** The event fields the summary compares, in the order of the form. */
-const EVENT_ROWS = [
-  "type",
-  "at",
-  "remainingG",
-  "usedG",
-  "isEstimate",
-  "dryTempC",
-  "dryHours",
-  "newStatus",
-  "note",
-] as const satisfies readonly (keyof EventView)[];
 const EVENT_ROW_LABEL: Record<(typeof EVENT_ROWS)[number], string> = {
   type: "spool.event.type",
   at: "common.date",
@@ -74,13 +62,6 @@ interface Props {
   onCancel?: () => void;
   /** "Back to editing": the inline editor brings its form back; a page without one has no such button */
   onBack?: () => void;
-}
-
-/** True when the plan changes nothing at all: same event, same spool fields, no later event moves, no hand edit to overwrite. */
-function changesNothing(plan: SpoolEventPlan): boolean {
-  if (plan.kind !== "edit" || !plan.event.before || !plan.event.after) return false;
-  const same = EVENT_ROWS.every((k) => plan.event.before![k] === plan.event.after![k]);
-  return same && plan.fields.every((f) => !f.changed) && plan.laterEvents.length === 0 && plan.drift.length === 0;
 }
 
 /**

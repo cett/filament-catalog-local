@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { AppError } from "@/i18n/errors";
 import { formPositiveInt, formString } from "./form-data";
-import type { SpoolEventChange } from "./stock";
+import { EMPTY_EVENT_FORM, type EventFormValues } from "@/components/filament-page/spool-event-fields";
+import { eventInputFromRow, type SpoolEventChange } from "./stock";
 
 // The readers and the transport of a spool event change between the form, the summary and the apply step. NOT a "use server"
 // module (the actions import it, and the summary page reads the same text), so nothing here becomes a public endpoint.
@@ -62,6 +63,31 @@ export function parseChange(text: string): SpoolEventChange {
   const r = changeSchema.safeParse(json);
   if (!r.success) throw new AppError("stock.error.planChanged");
   return r.data as SpoolEventChange;
+}
+
+/**
+ * The edit form of a stored event: what the "record event" form would hold for it. A status event whose status the note does
+ * not tell (`eventInputFromRow` gives null) opens with no status chosen and its note as it is stored, so nothing typed is lost.
+ * The summary compares what this form posts with the stored event, so an untouched form must give an empty difference.
+ */
+export function eventFormValues(e: Parameters<typeof eventInputFromRow>[0]): { initial: EventFormValues; statusUnknown: boolean } {
+  const input = eventInputFromRow(e);
+  if (!input) return { initial: { ...EMPTY_EVENT_FORM, type: e.type, at: e.at.slice(0, 10), note: e.note ?? "" }, statusUnknown: true };
+  return {
+    initial: {
+      type: input.type,
+      at: input.at.slice(0, 10),
+      remainingG: input.remainingG === null ? "" : String(input.remainingG),
+      usedG: input.usedG === null ? "" : String(input.usedG),
+      // the estimate flag is an input of a measurement only; for the other types the stored flag is a result
+      isEstimate: input.type === "measure" && input.isEstimate,
+      dryTempC: input.dryTempC === null ? "" : String(input.dryTempC),
+      dryHours: input.dryHours === null ? "" : String(input.dryHours),
+      newStatus: input.newStatus ?? "",
+      note: input.note ?? "",
+    },
+    statusUnknown: false,
+  };
 }
 
 /** The change a form posts: `kind` says which (edit and delete name the stored event, add is the new-event form). */
