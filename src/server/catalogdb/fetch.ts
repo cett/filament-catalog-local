@@ -5,8 +5,9 @@
 // The rules (the measured file is 6 MiB and downloads in under a second, see the zeroth slice):
 //  - only https; http only on the loopback, for the tests and a local stub. The URL is the owner's setting (an
 //    environment variable), never anything a user of the page types, so there is no request-forgery surface from the UI;
-//  - at most 3 redirects, each only to https and never to a local or private address (a catalogue host must not be able
-//    to point the server at the machine's own network);
+//  - at most 3 redirects, each only to https and only to the SAME host as the address it came from. A host name cannot be
+//    judged "local" or "public" without resolving it, and a resolved address cannot be pinned through an injected fetch; so a
+//    catalogue host is not allowed to send the server to any other host at all (a moved catalogue means a new setting);
 //  - 5 s until the response headers, 15 s for the whole download;
 //  - the body is counted WHILE it streams, on the decoded bytes, against a 25 MiB cap. A Content-Length is only a hint:
 //    a compressed bomb or a lying header does not pass;
@@ -38,7 +39,7 @@ export type DownloadFailure =
   | "http-status" // a status other than 200 (or 304 to a conditional request)
   | "too-many-redirects"
   | "bad-redirect" // a redirect with no usable Location
-  | "redirect-rejected" // a redirect to http, to a local or private address, or to an address with credentials
+  | "redirect-rejected" // a redirect to http, to another host, or to an address with credentials
   | "bad-content-type"
   | "too-large"
   | "empty-body";
@@ -84,20 +85,6 @@ function parseUrl(raw: string, base?: string | URL): URL | null {
 }
 
 const LOOPBACK_HOST = /^(localhost|127(\.\d{1,3}){3}|\[::1\])$/;
-
-/** A host that must never be a redirect target: the loopback, the private ranges, link-local, unspecified (literal addresses only). */
-function isLocalHost(hostname: string): boolean {
-  const h = hostname.toLowerCase();
-  if (LOOPBACK_HOST.test(h) || h === "0.0.0.0" || h === "[::]" || h.endsWith(".localhost")) return true;
-  const v4 = /^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(h);
-  if (v4) {
-    const a = Number(v4[1]);
-    const b = Number(v4[2]);
-    return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254) || a === 0;
-  }
-  // IPv6 literals: unique local (fc00::/7), link-local (fe80::/10), and IPv4-mapped (::ffff:a.b.c.d, kept by the URL parser as hex)
-  return /^\[(f[cd][0-9a-f:]*|fe[89ab][0-9a-f:]*|::ffff:[0-9a-f:.]+)\]$/.test(h);
-}
 
 /** The configured catalogue address as a URL, or null when it is not allowed: https, or http on the loopback only, no credentials. */
 export function checkCatalogUrl(raw: string): URL | null {
@@ -174,7 +161,7 @@ async function run(
       if (hops >= o.maxRedirects) throw new Failure("too-many-redirects");
       const next = location ? parseUrl(location, current) : null;
       if (!next) throw new Failure("bad-redirect");
-      if (next.protocol !== "https:" || next.username || next.password || isLocalHost(next.hostname))
+      if (next.protocol !== "https:" || next.username || next.password || next.hostname !== current.hostname)
         throw new Failure("redirect-rejected");
       current = next;
       hops++;
