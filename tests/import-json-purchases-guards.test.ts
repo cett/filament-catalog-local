@@ -322,6 +322,74 @@ describe("JSON import: two purchases with the same header (no order reference)",
   });
 });
 
+describe("JSON import: the spools of a purchase that is left out", () => {
+  /** A purchase with an uncertain profile (no SKU, stored with a raw name) and a second profile; both items have a spool. */
+  const setup = (second: "new" | "existing") => {
+    const b = brand();
+    const uncertain = fresh(b, "Unc", { sku: null });
+    const other = fresh(b, "Oth");
+    createPurchase(order(`F2-${b}`, [item(uncertain), item(other)]));
+    const doc = docOf(b);
+    const original = JSON.parse(JSON.stringify(doc)) as typeof doc;
+    const pu = doc.purchases[0];
+    deletePurchase(pu.ref, getDb()); // takes the spools of its items with it
+    if (second === "new") dropProfile(other);
+    // the incoming row has no raw material name: against the stored one that is the `review` case
+    delete doc.profiles.find((p) => p.ref === uncertain)!.fields.material_name_raw;
+    return { b, doc, original, pu, other };
+  };
+  const profileBySku = (sku: string) =>
+    getDb()
+      .select()
+      .from(schema.materialProfiles)
+      .all()
+      .find((p) => p.sku === sku);
+
+  it("a spool of the new profile of that purchase is not imported (no orphan spool)", () => {
+    const { b, doc, pu } = setup("new");
+    expect(doc.spools.some((s) => s.profile_ref !== pu.items[0].profile_ref && s.purchase_item_ref != null)).toBe(true);
+    const before = totals();
+
+    const r = importJsonExport(doc);
+
+    expect(r.errors.some((m) => m.includes(`#${pu.ref}`))).toBe(true);
+    expect(r.created).toBe(1); // the new profile itself is created
+    expect(r.spools).toBe(0);
+    expect(r.purchases).toBe(0);
+    const created = profileBySku(`${b}-Oth`)!;
+    expect(spoolsOf(created.id)).toHaveLength(0);
+    expect(totals()).toEqual({ ...before, profiles: before.profiles + 1 });
+  });
+
+  it("after the uncertain profile is resolved the same file imports the purchase once, with exactly one spool", () => {
+    const { b, doc, original, pu } = setup("new");
+    importJsonExport(doc); // the purchase is left out, the new profile exists now
+    const created = profileBySku(`${b}-Oth`)!;
+    expect(spoolsOf(created.id)).toHaveLength(0);
+
+    const r = importJsonExport(original); // resolved: the stored profile is an exact match again
+
+    expect(r.errors).toEqual([]);
+    expect(r.purchases).toBe(1);
+    expect(ordersOf(`F2-${b}`)).toHaveLength(1);
+    expect(r.spools).toBe(2); // one per item of the purchase, as in the source
+    expect(spoolsOf(created.id)).toHaveLength(1); // the spool of the new profile exists exactly once
+    expect(pu.items).toHaveLength(2);
+  });
+
+  it("a spool of an existing profile in a left-out purchase is not imported either", () => {
+    const { doc, pu } = setup("existing");
+    const before = totals();
+
+    const r = importJsonExport(doc);
+
+    expect(r.errors.some((m) => m.includes(`#${pu.ref}`))).toBe(true);
+    expect(r.created).toBe(0);
+    expect(r.spools).toBe(0);
+    expect(totals()).toEqual(before);
+  });
+});
+
 describe("JSON import: spools of an existing profile", () => {
   it("a spool without a purchase item of this run is not imported", () => {
     const b = brand();
