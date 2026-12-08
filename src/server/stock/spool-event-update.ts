@@ -1,0 +1,280 @@
+import { createHash } from "node:crypto";
+import { asc, eq } from "drizzle-orm";
+import type { z } from "zod";
+import { getDb, schema, type DBX } from "@/db/client";
+import type { TFn } from "@/i18n/core";
+import { AppError } from "@/i18n/errors";
+import { spoolEventKey } from "@/lib/fields";
+import { audit } from "../audit";
+import { reindexProfile } from "../search";
+import { storedT } from "../settings";
+import { spoolEventInput, spoolStepContext, storedEventNote, writeDerivedSpool } from "./spools";
+import {
+  BASE_EVENT_STATE,
+  EVENT_STATE_FIELDS,
+  deriveSpoolState,
+  eventInputFromRow,
+  eventStateOf,
+  spoolDrift,
+  type DerivedSpool,
+  type EventInput,
+  type EventSnapshot,
+} from "./spool-state";
+
+// ---- editing and deleting a spool event: a pure plan, shown to the user, then the very same plan applied -----------------------
+//
+// The same shape as the purchase update: `planSpoolEventChange` reads and never writes; `applySpoolEventChange` recomputes the
+// plan inside its transaction with the same function, refuses to run if the situation changed since the user saw the summary
+// (fingerprint), and then writes exactly what the plan says. The effect of the events on the spool is always the shared
+// replay (spool-state.ts): the list of events is the truth, the spool is what the list gives from the base state.
+
+export type SpoolEventChange =
+  { kind: "edit"; eventId: number; input: z.input<typeof spoolEventInput> } | { kind: "delete"; eventId: number };
+
+/** An event as the summary shows it: what the user typed (or would type) for it. */
+export interface EventView {
+  type: string;
+  at: string;
+  remainingG: number | null;
+  usedG: number | null;
+  isEstimate: boolean;
+  dryTempC: number | null;
+  dryHours: number | null;
+  newStatus: string | null;
+  note: string | null;
+}
+
+export type EventStateField = (typeof EVENT_STATE_FIELDS)[number];
+type FieldValue = string | number | null;
+
+export interface SpoolEventPlan {
+  kind: "edit" | "delete";
+  spool: { id: number; code: string };
+  event: { id: number; before: EventView; after: EventView | null };
+  /** the changed event's own snapshot (change in grams, remaining after it) before and after; `after` is null for a delete */
+  snapshot: { before: EventSnapshot; after: EventSnapshot | null };
+  /** the six fields events manage, as stored now and as they will be; every field is listed, `changed` marks the real changes */
+  fields: { field: EventStateField; before: FieldValue; after: FieldValue; changed: boolean }[];
+  /** the OTHER events whose snapshot changes, in replay order */
+  laterEvents: { id: number; at: string; type: string; before: EventSnapshot; after: EventSnapshot }[];
+  /** the fields where the stored spool already differed from its own event list (edited by hand), with the value the save writes */
+  drift: { field: EventStateField; stored: FieldValue; after: FieldValue }[];
+  /** events whose status is unknown (the note carries no status label): the replay cannot be done, nothing is saved */
+  blocked: { reason: "statusUnknown"; eventIds: number[] }[];
+  fingerprint: string;
+}
+
+const viewOf = (e: EventInput): EventView => ({
+  type: e.type,
+  at: e.at,
+  remainingG: e.remainingG,
+  usedG: e.usedG,
+  isEstimate: e.isEstimate,
+  dryTempC: e.dryTempC,
+  dryHours: e.dryHours,
+  newStatus: e.newStatus,
+  note: e.note,
+});
+
+const snapshotOf = (r: { deltaG: number | null; remainingG: number | null; isEstimate: boolean }): EventSnapshot => ({
+  deltaG: r.deltaG,
+  remainingG: r.remainingG,
+  isEstimate: r.isEstimate,
+});
+const sameSnapshot = (a: EventSnapshot, b: EventSnapshot) =>
+  a.deltaG === b.deltaG && a.remainingG === b.remainingG && a.isEstimate === b.isEstimate;
+
+/** The input of the edited event, read from the form values: the same fields a new event has, under the id of the stored one. */
+function editedInput(eventId: number, raw: z.input<typeof spoolEventInput>): EventInput {
+  const v = spoolEventInput.parse(raw);
+  return {
+    id: eventId,
+    type: v.type,
+    at: v.at,
+    remainingG: v.remainingG,
+    usedG: v.usedG,
+    isEstimate: v.isEstimate,
+    newStatus: v.newStatus,
+    dryTempC: v.dryTempC,
+    dryHours: v.dryHours,
+    note: v.note,
+  };
+}
+
+/** What the plan and the application share: the plan, and the replay result the application writes. */
+interface Computed {
+  plan: SpoolEventPlan;
+  /** the replay of the event list after the change: the spool state and the snapshot of every remaining event */
+  derived: DerivedSpool;
+  edited: EventInput | null;
+  spool: schema.Spool;
+  rows: schema.SpoolEvent[];
+}
+
+/**
+ * Reads the spool and its events and computes everything: ONE function, called by the plan and by the application, so what the
+ * summary shows is what the save writes. Throws AppError for an unknown spool or event and ZodError for an input that does not
+ * pass `spoolEventInput`; a block is part of the returned plan.
+ */
+function computeChange(spoolId: number, change: SpoolEventChange, db: DBX): Computed {
+  const S = schema;
+  const spool = db.select().from(S.spools).where(eq(S.spools.id, spoolId)).get();
+  if (!spool) throw new AppError("stock.error.spoolNotFound");
+  const rows = db.select().from(S.spoolEvents).where(eq(S.spoolEvents.spoolId, spoolId)).orderBy(asc(S.spoolEvents.id)).all();
+  const target = rows.find((r) => r.id === change.eventId);
+  if (!target) throw new AppError("stock.error.eventNotFound");
+
+  const ctx = spoolStepContext(spool.initialWeightG, storedT(db));
+  const stored = rows.map((row) => ({ row, input: eventInputFromRow(row) }));
+  const unknownOthers = stored.filter((x) => x.input === null && x.row.id !== target.id).map((x) => x.row.id);
+
+  const edited = change.kind === "edit" ? editedInput(target.id, change.input) : null;
+
+  const keep = stored.filter((x) => x.row.id !== target.id && x.input !== null).map((x) => x.input as EventInput);
+  const after = deriveSpoolState(BASE_EVENT_STATE, edited ? [...keep, edited] : keep, ctx);
+  // the "before" replay needs every event readable, the target included
+  const allReadable = stored.every((x) => x.input !== null);
+  const before = allReadable
+    ? deriveSpoolState(
+        BASE_EVENT_STATE,
+        stored.map((x) => x.input as EventInput),
+        ctx,
+      )
+    : null;
+
+  const storedState = eventStateOf(spool);
+  const fields = EVENT_STATE_FIELDS.map((field) => ({
+    field,
+    before: storedState[field] as FieldValue,
+    after: after.state[field] as FieldValue,
+    changed: storedState[field] !== after.state[field],
+  }));
+  const drift = before
+    ? spoolDrift(storedState, before.state).map((d) => ({ field: d.field, stored: d.stored, after: after.state[d.field] as FieldValue }))
+    : [];
+
+  const storedSnapshot = new Map(rows.map((r) => [r.id, snapshotOf(r)]));
+  const laterEvents: SpoolEventPlan["laterEvents"] = [];
+  for (const e of after.events) {
+    if (e.id === null || e.id === target.id) continue;
+    const old = storedSnapshot.get(e.id) as EventSnapshot;
+    if (sameSnapshot(old, e.snapshot)) continue;
+    const row = rows.find((r) => r.id === e.id) as (typeof rows)[number];
+    laterEvents.push({ id: e.id, at: row.at, type: row.type, before: old, after: e.snapshot });
+  }
+
+  const beforeInput = stored.find((x) => x.row.id === target.id)?.input;
+  const beforeView: EventView = beforeInput
+    ? viewOf(beforeInput)
+    : {
+        type: target.type,
+        at: target.at,
+        remainingG: null,
+        usedG: null,
+        isEstimate: target.isEstimate,
+        dryTempC: target.dryTempC,
+        dryHours: target.dryHours,
+        newStatus: null,
+        note: target.note,
+      };
+
+  const plan: SpoolEventPlan = {
+    kind: change.kind,
+    spool: { id: spool.id, code: spool.code },
+    event: { id: target.id, before: beforeView, after: edited ? viewOf(edited) : null },
+    snapshot: {
+      before: snapshotOf(target),
+      after: edited ? (after.events.find((e) => e.id === target.id)?.snapshot ?? null) : null,
+    },
+    fields,
+    laterEvents,
+    drift,
+    blocked: unknownOthers.length ? [{ reason: "statusUnknown", eventIds: unknownOthers }] : [],
+    fingerprint: "",
+  };
+
+  // fingerprint: the managed state of the spool, every event row and the plan itself. A hand edit of the spool, an event
+  // added, edited or deleted elsewhere, or a language switch that changes the moisture text all change it.
+  plan.fingerprint = createHash("sha256")
+    .update(
+      JSON.stringify({
+        spool: [spool.id, spool.code, spool.initialWeightG, ...EVENT_STATE_FIELDS.map((f) => spool[f])],
+        events: rows.map((r) => [r.id, r.type, r.at, r.deltaG, r.remainingG, r.isEstimate, r.dryTempC, r.dryHours, r.note]),
+        change,
+        plan: { ...plan, fingerprint: undefined },
+      }),
+    )
+    .digest("hex");
+  return { plan, derived: after, edited, spool, rows };
+}
+
+/**
+ * The plan of one change, for the summary the user confirms. Reads, never writes. Throws AppError for an unknown spool or event
+ * and ZodError for an input that does not pass `spoolEventInput`; a block is part of the returned plan.
+ */
+export function planSpoolEventChange(spoolId: number, change: SpoolEventChange, db: DBX = getDb()): SpoolEventPlan {
+  return computeChange(spoolId, change, db).plan;
+}
+
+/** A short human description of an event for the audit line (the type, the date and the amounts that matter). */
+function describeEvent(e: EventView, st: TFn): string {
+  const parts = [st(spoolEventKey(e.type)), e.at.slice(0, 10)];
+  if (e.remainingG !== null) parts.push(`${e.remainingG} g`);
+  if (e.usedG !== null) parts.push(`-${e.usedG} g`);
+  if (e.newStatus) parts.push(st(`spoolStatus.${e.newStatus}`));
+  return parts.join(" ");
+}
+
+/**
+ * Applies a plan in one transaction. Refuses (AppError) when the plan has a block, or when the fingerprint differs from the one
+ * the user confirmed (an event or the spool changed meanwhile): nothing is written then. Returns the plan that was carried out.
+ */
+export function applySpoolEventChange(
+  spoolId: number,
+  change: SpoolEventChange,
+  expectedFingerprint: string,
+  db: DBX = getDb(),
+): SpoolEventPlan {
+  const S = schema;
+  const run = (tx: DBX): SpoolEventPlan => {
+    const { plan, derived, edited, spool, rows } = computeChange(spoolId, change, tx);
+    if (plan.blocked.length) throw new AppError("stock.error.eventChangeBlocked");
+    if (plan.fingerprint !== expectedFingerprint) throw new AppError("stock.error.planChanged");
+    const st = storedT(tx);
+
+    if (edited) {
+      const snap = derived.events.find((e) => e.id === change.eventId)?.snapshot as EventSnapshot;
+      tx.update(S.spoolEvents)
+        .set({
+          type: edited.type,
+          at: edited.at,
+          dryTempC: edited.dryTempC,
+          dryHours: edited.dryHours,
+          note: storedEventNote(edited.type, edited.newStatus, edited.note, st),
+          deltaG: snap.deltaG,
+          remainingG: snap.remainingG,
+          isEstimate: snap.isEstimate,
+        })
+        .where(eq(S.spoolEvents.id, change.eventId))
+        .run();
+    } else {
+      tx.delete(S.spoolEvents).where(eq(S.spoolEvents.id, change.eventId)).run();
+    }
+    const remaining = rows.filter((r) => r.id !== change.eventId || edited);
+    writeDerivedSpool(spoolId, derived, remaining, tx);
+
+    const beforeText = describeEvent(plan.event.before, st);
+    audit(
+      "spool",
+      spoolId,
+      change.kind === "edit" ? "event_edit" : "event_delete",
+      change.kind === "edit"
+        ? st("audit.spool.eventEdit", { code: spool.code, before: beforeText, after: describeEvent(plan.event.after as EventView, st) })
+        : st("audit.spool.eventDelete", { code: spool.code, before: beforeText }),
+      tx,
+    );
+    reindexProfile(spool.profileId, tx);
+    return plan;
+  };
+  return "rollback" in db ? run(db) : db.transaction((tx) => run(tx));
+}

@@ -1,5 +1,9 @@
 export { addSpool, addSpoolEvent, deleteSpool, nextSpoolCode, spoolEventInput, spoolInput, updateSpool } from "./spools";
 export { createPurchase, deletePurchase, listPurchases, purchaseInput, purchaseItemInput } from "./purchases";
 export type { PurchaseCreated, PurchaseInput } from "./purchases";
+export { applySpoolEventChange, planSpoolEventChange } from "./spool-event-update";
+export type { EventView, SpoolEventChange, SpoolEventPlan } from "./spool-event-update";
+export { BASE_EVENT_STATE, deriveSpoolState, eventInputFromRow, spoolDrift } from "./spool-state";
+export type { EventInput, EventSnapshot, SpoolEventState } from "./spool-state";
 export { spoolCost } from "./cost";
 export type { SpoolCost } from "./cost";
