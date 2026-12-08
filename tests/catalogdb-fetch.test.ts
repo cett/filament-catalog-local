@@ -301,10 +301,11 @@ describe("downloadCatalog: redirects", () => {
     () =>
       new Response(null, { status, headers: to === null ? {} : { location: to } });
 
-  it.each([301, 302, 303, 307, 308])("follows a %i to https and returns the final body", async (status) => {
-    const { fetchLike, calls } = tableFetch({ [A]: redirect(B, status), [B]: () => jsonResponse(BODY) });
+  const A2 = "https://catalog.example/b.json";
+  it.each([301, 302, 303, 307, 308])("follows a %i to https on the same host and returns the final body", async (status) => {
+    const { fetchLike, calls } = tableFetch({ [A]: redirect(A2, status), [A2]: () => jsonResponse(BODY) });
     expect(await downloadCatalog(A, { fetch: fetchLike })).toMatchObject({ kind: "ok" });
-    expect(calls.map((c) => c.url)).toEqual([A, B]);
+    expect(calls.map((c) => c.url)).toEqual([A, A2]);
   });
 
   it("resolves a relative Location against the current address", async () => {
@@ -317,7 +318,7 @@ describe("downloadCatalog: redirects", () => {
   });
 
   it("allows exactly 3 redirects and refuses the 4th", async () => {
-    const hop = (n: number) => `https://h${n}.example/f.json`;
+    const hop = (n: number) => `https://catalog.example/h${n}.json`;
     const table: Record<string, () => Response> = {
       [hop(0)]: redirect(hop(1)),
       [hop(1)]: redirect(hop(2)),
@@ -338,23 +339,20 @@ describe("downloadCatalog: redirects", () => {
   });
 
   it.each([
-    ["http", "http://mirror.example/b.json"],
+    ["http", "http://catalog.example/b.json"],
     ["http on the loopback", "http://127.0.0.1:8080/b.json"],
-    ["https to localhost", "https://localhost/b.json"],
-    ["a sub-domain of localhost", "https://x.localhost/b.json"],
-    ["https to 127.0.0.1", "https://127.0.0.1/b.json"],
-    ["https to the IPv6 loopback", "https://[::1]/b.json"],
-    ["https to 10.x", "https://10.1.2.3/b.json"],
-    ["https to 172.16.x", "https://172.16.0.9/b.json"],
-    ["https to 172.31.x", "https://172.31.255.1/b.json"],
-    ["https to 192.168.x", "https://192.168.0.1/b.json"],
-    ["https to the link-local range", "https://169.254.169.254/latest/meta-data"],
-    ["https to 0.0.0.0", "https://0.0.0.0/b.json"],
-    ["https to an IPv6 unique local address", "https://[fd12:3456::1]/b.json"],
-    ["https to an IPv6 link-local address", "https://[fe80::1]/b.json"],
-    ["https to an IPv4 mapped loopback", "https://[::ffff:127.0.0.1]/b.json"],
-    ["an address with credentials", "https://user:pass@mirror.example/b.json"],
-    ["ftp", "ftp://mirror.example/b.json"],
+    ["another host", "https://mirror.example/b.json"],
+    ["a sub-domain of the same host", "https://cdn.catalog.example/b.json"],
+    ["a host that only starts like it", "https://catalog.example.evil.example/b.json"],
+    ["a different host with the same ending", "https://evilcatalog.example/b.json"],
+    ["localhost", "https://localhost/b.json"],
+    ["a name that points to a private address (it cannot be told from a public name)", "https://internal.corp.example/b.json"],
+    ["a literal 127.0.0.1", "https://127.0.0.1/b.json"],
+    ["a literal 10.x address", "https://10.1.2.3/b.json"],
+    ["the link-local metadata address", "https://169.254.169.254/latest/meta-data"],
+    ["the IPv6 loopback", "https://[::1]/b.json"],
+    ["an address with credentials", "https://user:pass@catalog.example/b.json"],
+    ["ftp", "ftp://catalog.example/b.json"],
     ["a file address", "file:///etc/passwd"],
   ])("refuses a redirect to %s without requesting it", async (_name, target) => {
     const { fetchLike, calls } = tableFetch({ [A]: redirect(target) });
@@ -362,11 +360,21 @@ describe("downloadCatalog: redirects", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("allows a redirect to a public address that merely looks local (172.32.x, 11.x, a host called 10.example)", async () => {
-    for (const to of ["https://172.32.0.1/b.json", "https://11.0.0.1/b.json", "https://10.example/b.json"]) {
-      const { fetchLike } = tableFetch({ [A]: redirect(to), [to]: () => jsonResponse(BODY) });
+  it("the host rule is about the host, not the path or the port: https on the same host, any path, any port, is followed", async () => {
+    for (const to of ["https://catalog.example/other/path.json", "https://catalog.example:8443/b.json", "https://CATALOG.example/b.json"]) {
+      const { fetchLike } = tableFetch({ [A]: redirect(to), [new URL(to).href]: () => jsonResponse(BODY) });
       expect((await downloadCatalog(A, { fetch: fetchLike })).kind, to).toBe("ok");
     }
+  });
+
+  it("each hop is compared with the host it came from: a chain across hosts is refused at the first crossing", async () => {
+    const { fetchLike, calls } = tableFetch({
+      [A]: redirect("https://catalog.example/step2.json"),
+      "https://catalog.example/step2.json": redirect(B),
+      [B]: () => jsonResponse(BODY),
+    });
+    expect(await downloadCatalog(A, { fetch: fetchLike })).toEqual({ kind: "error", reason: "redirect-rejected" });
+    expect(calls).toHaveLength(2);
   });
 
   it("a redirect with no Location, or one that is not an address, is bad-redirect", async () => {
@@ -380,14 +388,15 @@ describe("downloadCatalog: redirects", () => {
     });
   });
 
-  it("an http loopback address (the local test stub) may itself redirect to https", async () => {
+  it("an http loopback address (the local test stub) may redirect to https on the same host", async () => {
     const local = "http://127.0.0.1:4010/f.json";
-    const { fetchLike } = tableFetch({ [local]: redirect(B), [B]: () => jsonResponse(BODY) });
+    const target = "https://127.0.0.1:4443/f.json";
+    const { fetchLike } = tableFetch({ [local]: redirect(target), [target]: () => jsonResponse(BODY) });
     expect((await downloadCatalog(local, { fetch: fetchLike })).kind).toBe("ok");
   });
 
   it("the validators go with every request of the chain", async () => {
-    const { fetchLike, calls } = tableFetch({ [A]: redirect(B), [B]: () => new Response(null, { status: 304 }) });
+    const { fetchLike, calls } = tableFetch({ [A]: redirect(A2), [A2]: () => new Response(null, { status: 304 }) });
     expect(await downloadCatalog(A, { fetch: fetchLike, conditional: { etag: '"abc"' } })).toEqual({ kind: "not-modified" });
     expect(calls.map((c) => sent(c.init)["If-None-Match"])).toEqual(['"abc"', '"abc"']);
   });
