@@ -15,10 +15,12 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-08
+
 ### Fixed
 
-- Importing a JSON export with a purchase that mixes profiles you already have and new ones no longer loses the items and spools of the existing profiles while keeping the full order total. A purchase now goes in whole or not at all (a purchase with an item of a skipped, uncertain profile is left out together with the spools of its items and reported in the result line), the same purchase (same header and the same items) is not imported again while two different purchases that share a header both stay, and purchases and spools attach to the existing profiles. A spool of an existing profile that belongs to no imported purchase is still not imported. (https://github.com/theGoodOldDeveloper/filament-catalog-local/pull/12)
-  HU: Egy JSON export importálásakor a már meglévő és új profilokat vegyesen tartalmazó rendelés már nem veszíti el a meglévő profilok tételeit és tekercseit úgy, hogy a teljes végösszeg bekerül. A rendelés egészben kerül be vagy sehogy (a kihagyott, bizonytalan profilú tételt tartalmazó rendelés kimarad a tételeinek tekercseivel együtt, és az eredménysor jelzi), ugyanaz a rendelés (azonos fejléc és azonos tételek) nem kerül be újra, két különböző, csak a fejlécen egyező rendelés viszont mindkettő megmarad, a rendelések és a tekercsek pedig a meglévő profilokhoz kötődnek. Egy meglévő profil olyan tekercse, amely nem tartozik behozott rendeléshez, továbbra sem importálódik. (https://github.com/theGoodOldDeveloper/filament-catalog-local/pull/12)
+- JSON import, purchases: two different purchases that share only the header (seller, order reference, date, currency, total) both stay, because the items are part of what makes a purchase the same. A purchase with an item of a skipped, uncertain profile is left out together with the spools of its items and reported in the result line. (https://github.com/theGoodOldDeveloper/filament-catalog-local/pull/12)
+  HU: JSON-import, rendelések: két különböző rendelés, amely csak a fejlécen (eladó, rendelésszám, dátum, pénznem, végösszeg) egyezik, mindkettő megmarad, mert a tételek is beleszámítanak abba, hogy két rendelés ugyanaz-e. A kihagyott, bizonytalan profilú tételt tartalmazó rendelés kimarad a tételeinek tekercseivel együtt, és az eredménysor jelzi. (https://github.com/theGoodOldDeveloper/filament-catalog-local/pull/12)
 - Importing your own full JSON export again no longer doubles the profiles. A profile without a SKU and without a raw material name is now recognised as the same one, and a profile the import cannot tell apart with certainty is skipped (as in the CSV import) and counted on its own in the result line, with the first three names. Profiles that earlier imports already doubled stay as they are. (https://github.com/cett/filament-catalog-local/issues/11)
   HU: A saját teljes JSON export újraimportálása már nem duplázza meg a profilokat. Az SKU és nyers anyagnév nélküli profilt az import azonosnak ismeri fel, a bizonytalanul azonosíthatót pedig kihagyja (mint a CSV import), és külön számolja az eredménysorban, az első három névvel. A korábbi importok által már megduplázott profilok megmaradnak. (https://github.com/cett/filament-catalog-local/issues/11)
 - In the compare view, "differences only" no longer hides every row when a single material is chosen. (https://github.com/cett/filament-catalog-local/pull/13)
@@ -27,6 +29,13 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
   HU: Egy művelet sikerüzenete (például "Demo adatok betöltve") a katalógus oldalon látszik, nem üres doboz. (https://github.com/cett/filament-catalog-local/pull/13)
 - The tutorial page no longer crashes when its saved view and sort preference is a stored `null`. (https://github.com/cett/filament-catalog-local/pull/41)
   HU: A Tuttirial oldal nem omlik össze, ha a mentett nézet- és rendezésbeállítás egy eltárolt `null`. (https://github.com/cett/filament-catalog-local/pull/41)
+
+## [0.2.1] - 2026-12-07
+
+### Fixed
+
+- Importing a JSON export with a purchase that mixes profiles you already have and new ones no longer loses the items and spools of the existing profiles while keeping the full order total. A purchase now goes in whole or not at all, the same purchase is not imported again, and purchases and spools attach to the existing profiles. A spool of an existing profile that belongs to no imported purchase is still not imported.
+  HU: Egy JSON export importálásakor a már meglévő és új profilokat vegyesen tartalmazó rendelés már nem veszíti el a meglévő profilok tételeit és tekercseit úgy, hogy a teljes végösszeg bekerül. A rendelés egészben kerül be vagy sehogy, ugyanaz a rendelés nem kerül be újra, a rendelések és a tekercsek pedig a meglévő profilokhoz kötődnek. Egy meglévő profil olyan tekercse, amely nem tartozik behozott rendeléshez, továbbra sem importálódik.
 
 ## [0.2.0] - 2026-11-24
 
