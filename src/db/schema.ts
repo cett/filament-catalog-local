@@ -87,6 +87,21 @@ export const materialProfiles = sqliteTable(
     tdsUrl: text("tds_url"),
     sdsUrl: text("sds_url"),
 
+    // Structured markers and codes (additive, all nullable). Lists are stored comma separated in a canonical form
+    // (src/lib/profile-values.ts); the select values are the English keys SpoolmanDB uses.
+    colorHexes: text("color_hexes"),
+    multiColorDirection: text("multi_color_direction"),
+    finishKind: text("finish_kind"),
+    pattern: text("pattern"),
+    translucent: integer("translucent", { mode: "boolean" }),
+    glow: integer("glow", { mode: "boolean" }),
+    transmissionDistanceMm: real("transmission_distance_mm"),
+    countryOfOrigin: text("country_of_origin"),
+    eans: text("eans"),
+    eansRefill: text("eans_refill"),
+    isRefill: integer("is_refill", { mode: "boolean" }),
+    tags: text("tags"),
+
     isDemo: integer("is_demo", { mode: "boolean" }).notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

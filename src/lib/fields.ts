@@ -1,7 +1,19 @@
 // A material profile mezőinek egyetlen forrása: ebből épül az űrlap, a validáció,
 // az adatlap, az összehasonlítás, a CSV export kulcs-leképezése.
 
-export type FieldType = "text" | "textarea" | "number" | "select" | "tristate" | "url" | "color";
+export type FieldType =
+  | "text"
+  | "textarea"
+  | "number"
+  | "select"
+  | "tristate"
+  | "url"
+  | "color"
+  // structured list-like and code fields, parsed by src/lib/profile-values.ts
+  | "hexlist"
+  | "tags"
+  | "eans"
+  | "country";
 
 export interface FieldDef {
   key: ProfileFieldKey;
@@ -12,6 +24,8 @@ export interface FieldDef {
   options?: readonly string[];
   min?: number;
   max?: number;
+  /** the lower bound itself is not allowed (value > min) */
+  exclusiveMin?: boolean;
   step?: number;
   /** van súgószöveg: t(`field.${key}.hint`) */
   hint?: boolean;
@@ -40,6 +54,11 @@ export const MATERIAL_FAMILIES = [
   "Egyéb",
 ] as const;
 
+/** Structured appearance markers. The stored values are the English keys SpoolmanDB uses, the UI shows a translated label. */
+export const FINISH_KINDS = ["matte", "glossy"] as const;
+export const PATTERNS = ["marble", "sparkle"] as const;
+export const MULTI_COLOR_DIRECTIONS = ["coaxial", "longitudinal"] as const;
+
 export const ORIGINS = ["manufacturer", "seller", "email", "secondary", "own", "estimate"] as const;
 export type Origin = (typeof ORIGINS)[number];
 
@@ -53,6 +72,8 @@ export const fieldHintKey = (key: string) => `field.${key}.hint`;
 export const groupLabelKey = (key: string) => `fieldgroup.${key}`;
 export const originKey = (o: string) => `origin.${o}`;
 export const originShortKey = (o: string) => `origin.short.${o}`;
+/** Label of one choice of a structured select field (`fieldopt.finishKind.matte`). */
+export const fieldOptionKey = (field: string, value: string) => `fieldopt.${field}.${value}`;
 export const spoolStatusKey = (s: string) => `spoolStatus.${s}`;
 export const spoolEventKey = (e: string) => `spoolEvent.${e}`;
 
@@ -149,6 +170,22 @@ export const PROFILE_FIELDS = [
   { key: "datasheetUrl", group: "links", type: "url" },
   { key: "tdsUrl", group: "links", type: "url" },
   { key: "sdsUrl", group: "links", type: "url" },
+
+  // Structured markers and codes. They sit NEXT TO the free-text finish/transparency/effect fields: the
+  // marker is a filterable fact, the free text stays the place for a description. Appended at the end of
+  // the list so the CSV column order of the older fields does not move; the group decides where each shows.
+  { key: "colorHexes", group: "color", type: "hexlist", hint: true },
+  { key: "multiColorDirection", group: "color", type: "select", options: MULTI_COLOR_DIRECTIONS, hint: true },
+  { key: "finishKind", group: "color", type: "select", options: FINISH_KINDS, hint: true },
+  { key: "pattern", group: "color", type: "select", options: PATTERNS, hint: true },
+  { key: "translucent", group: "color", type: "tristate", hint: true },
+  { key: "glow", group: "color", type: "tristate", hint: true },
+  { key: "transmissionDistanceMm", group: "color", type: N, unit: "mm", min: 0, exclusiveMin: true, max: 100, step: 0.01, hint: true },
+  { key: "countryOfOrigin", group: "identity", type: "country", hint: true },
+  { key: "eans", group: "identity", type: "eans", hint: true },
+  { key: "eansRefill", group: "identity", type: "eans", hint: true },
+  { key: "isRefill", group: "identity", type: "tristate", hint: true },
+  { key: "tags", group: "identity", type: "tags", hint: true },
 ] as const satisfies readonly {
   key: string;
   group: FieldGroupKey;
@@ -158,6 +195,7 @@ export const PROFILE_FIELDS = [
   options?: readonly string[];
   min?: number;
   max?: number;
+  exclusiveMin?: boolean;
   step?: number;
   hint?: boolean;
   print?: boolean;
