@@ -15,6 +15,11 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ## [Unreleased]
 
+### Added
+
+- The app has a favicon: the browser tab shows the dashboard logo (the colored ring with the dot), and the same picture is the icon when the page is added to the home screen of a phone or tablet. (https://github.com/cett/filament-catalog-local/issues/31)
+  HU: Az appnak van favicon-ja: a böngészőfül a Dashboard logóját (a színes gyűrűt a ponttal) mutatja, és ugyanez a kép az ikon, ha az oldalt a telefon vagy a tablet kezdőképernyőjére teszik. (https://github.com/cett/filament-catalog-local/issues/31)
+
 ## [0.2.2] - 2026-12-08
 
 ### Fixed
