@@ -101,14 +101,17 @@ describe("what it is built from", () => {
     expect(calls).toEqual(["https://mirror.example.test/list.json"]);
   });
 
-  it.each(["", "  "])("an empty address (%j) switches it off: disabled, and nothing is requested or written", async (value) => {
-    vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", value);
-    const calls = stubFetch();
-    const s = await getCatalog().load();
-    expect(s).toMatchObject({ status: "disabled", fetchedAt: null });
-    expect(calls).toEqual([]);
-    expect(fs.existsSync(path.join(tmp, "data"))).toBe(false);
-  });
+  it.each(["", "  ", "off", " OFF "])(
+    "an empty or off address (%j) switches it off: disabled, and nothing is requested or written",
+    async (value) => {
+      vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", value);
+      const calls = stubFetch();
+      const s = await getCatalog().load();
+      expect(s).toMatchObject({ status: "disabled", fetchedAt: null });
+      expect(calls).toEqual([]);
+      expect(fs.existsSync(path.join(tmp, "data"))).toBe(false);
+    },
+  );
 
   it("a second load is answered from memory, and the copy is on disk next to the database file", async () => {
     const calls = stubFetch();

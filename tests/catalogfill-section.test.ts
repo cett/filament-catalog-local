@@ -159,6 +159,19 @@ describe("opening the page asks nothing", () => {
     vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", "   ");
     expect(catalogOn()).toBe(false);
   });
+
+  it.each(["off", "OFF", "  Off  "])("the word off (%j) switches it off in the same way: no section, no download", async (value) => {
+    vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", value);
+    expect(catalogOn()).toBe(false);
+    expect(await loadCatalogSection(q({ q: "basic" }))).toEqual({ kind: "off" });
+    expect(await loadCatalogSection(q({ catalog: "x", refresh: true }))).toEqual({ kind: "off" });
+    expect(calls).toEqual([]);
+  });
+
+  it("an address that only contains the letters off is an address, not the switch", () => {
+    vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", "https://off.example.test/f.json");
+    expect(catalogOn()).toBe(true);
+  });
 });
 
 describe("a search", () => {

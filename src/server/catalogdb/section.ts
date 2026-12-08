@@ -120,7 +120,7 @@ export function decideRows(entries: CatalogEntry[], db: DBX): CatalogRow[] {
 }
 
 /** True when the address setting switches the catalogue on. Read from the setting alone: no download, no disk. */
-export const catalogOn = (): boolean => spoolmanDbUrl().trim() !== "";
+export const catalogOn = (): boolean => spoolmanDbUrl() !== "";
 
 export async function loadCatalogSection(query: CatalogQuery, db: DBX = getDb()): Promise<CatalogSection> {
   if (!catalogOn()) return { kind: "off" };

@@ -6,6 +6,7 @@ import {
   DEFAULT_UPLOAD_DIR,
   ENV_VARS,
   databaseUrl,
+  isCatalogOff,
   isDevelopment,
   quitEnabled,
   spoolmanDbUrl,
@@ -45,7 +46,30 @@ describe("the getters read the environment when asked, exactly as the code did b
     vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", "");
     expect(spoolmanDbUrl()).toBe("");
     vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", "  ");
-    expect(spoolmanDbUrl()).toBe("  ");
+    expect(spoolmanDbUrl()).toBe("");
+  });
+
+  it.each(["off", "OFF", "Off", "  off  ", "\toff\n", "oFf"])(
+    "spoolmanDbUrl: the word off (%j) switches the catalogue off, like an empty value",
+    (value) => {
+      vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", value);
+      expect(spoolmanDbUrl()).toBe("");
+    },
+  );
+
+  it.each(["offline", "off-site", "of", "o ff", "https://off.example.test/f.json", "http://127.0.0.1:1/off"])(
+    "spoolmanDbUrl: %j is not the word off, so it stays an address as given",
+    (value) => {
+      vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", value);
+      expect(spoolmanDbUrl()).toBe(value);
+      expect(isCatalogOff(value)).toBe(false);
+    },
+  );
+
+  it("isCatalogOff: empty, only spaces and the word off in any case, spaces around it ignored", () => {
+    for (const v of ["", " ", "   \t ", "off", "OFF", " Off "]) expect(isCatalogOff(v), `value ${JSON.stringify(v)}`).toBe(true);
+    for (const v of ["0", "no", "false", "none", "disabled", "https://donkie.github.io/SpoolmanDB/filaments.json"])
+      expect(isCatalogOff(v), `value ${JSON.stringify(v)}`).toBe(false);
   });
 
   it("quitEnabled: only the exact value 1", () => {

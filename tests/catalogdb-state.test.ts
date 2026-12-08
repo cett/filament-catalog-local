@@ -448,7 +448,7 @@ describe("a file that is not a catalogue", () => {
 });
 
 describe("disabled", () => {
-  it.each(["", " ", "   \t "])("the address %j: disabled, no request, the disk is never touched", async (url) => {
+  it.each(["", " ", "   \t ", "off", "OFF", "  Off \t"])("the address %j: disabled, no request, the disk is never touched", async (url) => {
     const cache = createCache(dir);
     const spies = [vi.spyOn(cache, "read"), vi.spyOn(cache, "write"), vi.spyOn(cache, "touch")];
     const { catalog, calls } = setup([ok(listOf(2))], { url, cache });

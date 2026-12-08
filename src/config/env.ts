@@ -43,7 +43,7 @@ export const ENV_VARS: readonly EnvVarSpec[] = [
     owner: "app",
     defaultValue: DEFAULT_SPOOLMANDB_URL,
     description:
-      "The address of the SpoolmanDB filament list the new-filament search downloads. Only https (http only on this computer, for tests); empty switches the search off. Set it only if you host your own copy.",
+      "The address of the SpoolmanDB filament list the new-filament search downloads. Only https (http only on this computer, for tests); empty or the word off switches the search off. Set an address only if you host your own copy.",
   },
   {
     name: "FILAMENT_CATALOG_ALLOW_QUIT",
@@ -102,10 +102,23 @@ export const databaseUrl = (): string => process.env.DATABASE_URL ?? DEFAULT_DAT
 export const uploadDirSetting = (): string => process.env.UPLOAD_DIR ?? DEFAULT_UPLOAD_DIR;
 
 /**
- * The address of the SpoolmanDB list as given, or the default. An empty value is kept as it is: it switches the catalogue off.
- * Whether the address is allowed (https, no credentials) is the downloader's decision, not this module's.
+ * True when a catalogue address setting means "switched off": empty, only spaces, or the word "off" (any case, spaces around it
+ * ignored). The word exists because an empty variable cannot be set everywhere (on Windows `set NAME=` removes the variable).
+ * One rule for every reader of the setting: the getter, the page and the catalogue module.
  */
-export const spoolmanDbUrl = (): string => process.env.FILAMENT_CATALOG_SPOOLMANDB_URL ?? DEFAULT_SPOOLMANDB_URL;
+export const isCatalogOff = (value: string): boolean => {
+  const v = value.trim().toLowerCase();
+  return v === "" || v === "off";
+};
+
+/**
+ * The address of the SpoolmanDB list as given, or the default. A value that switches the catalogue off (see `isCatalogOff`) comes
+ * back as "". Whether the address is allowed (https, no credentials) is the downloader's decision, not this module's.
+ */
+export const spoolmanDbUrl = (): string => {
+  const raw = process.env.FILAMENT_CATALOG_SPOOLMANDB_URL ?? DEFAULT_SPOOLMANDB_URL;
+  return isCatalogOff(raw) ? "" : raw;
+};
 
 /** True only for the exact value "1". */
 export const quitEnabled = (): boolean => process.env.FILAMENT_CATALOG_ALLOW_QUIT === "1";

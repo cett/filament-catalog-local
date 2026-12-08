@@ -58,4 +58,4 @@ Az adatlapon a tekercseknél és a katalógus „Tekercsek” nézetében van. A
 Igen. Az app a „Kilépés” gombig (vagy a `stop.bat` futtatásáig) a háttérben fut. A böngészőt újra megnyithatod a `start.bat` fájllal, vagy a címen (alapesetben `http://127.0.0.1:3210`).
 
 **Szükség van internetre?**
-Nem. Az app magától semmit nem küld el. Egyetlen kivétel: ha a „Kitöltés katalógusból” keresést használod, az app a SpoolmanDB nyilvános katalógusát olvassa az internetről (a keresett szöveg a gépen marad). Ezt a `FILAMENT_CATALOG_SPOOLMANDB_URL` üresre állításával kikapcsolhatod (lásd [A katalógus-keresés és az internet](3-operations.md#a-katalógus-keresés-és-az-internet)). Internet nélkül minden más működik.
+Nem. Az app magától semmit nem küld el. Egyetlen kivétel: ha a „Kitöltés katalógusból” keresést használod, az app a SpoolmanDB nyilvános katalógusát olvassa az internetről (a keresett szöveg a gépen marad). Ezt a `FILAMENT_CATALOG_SPOOLMANDB_URL` üresre vagy `off` értékre állításával kikapcsolhatod (lásd [A katalógus-keresés és az internet](3-operations.md#a-katalógus-keresés-és-az-internet)). Internet nélkül minden más működik.
