@@ -298,7 +298,7 @@ describe("the apply: only the plan the user confirmed is written", () => {
       { errors: [] },
       form({ profileId: String(pid), spoolId: String(spoolId), change: rv.change, fingerprint: rv.plan.fingerprint }),
     );
-    expect(r.errors).toEqual([t("stock.error.planChanged")]);
+    expect(r.errors).toEqual([t("stock.error.eventPlanChanged")]);
     expect(snapshot(spoolId)).toBe(before);
     expect(r.review?.plan.fingerprint).not.toBe(rv.plan.fingerprint);
   });
@@ -312,7 +312,7 @@ describe("the apply: only the plan the user confirmed is written", () => {
       { errors: [] },
       form({ profileId: String(pid), spoolId: String(spoolId), change: rv.change, fingerprint: "0".repeat(64) }),
     );
-    expect(r.errors).toEqual([t("stock.error.planChanged")]);
+    expect(r.errors).toEqual([t("stock.error.eventPlanChanged")]);
     expect(snapshot(spoolId)).toBe(before);
   });
 
@@ -330,7 +330,7 @@ describe("the apply: only the plan the user confirmed is written", () => {
         { errors: [] },
         form({ profileId: String(pid), spoolId: String(spoolId), change, fingerprint: "x" }),
       );
-      expect(r.errors, change).toEqual([t("stock.error.planChanged")]);
+      expect(r.errors, change).toEqual([t("stock.error.eventPlanChanged")]);
       expect(r.review, change).toBeUndefined();
     }
     expect(snapshot(spoolId)).toBe(before);

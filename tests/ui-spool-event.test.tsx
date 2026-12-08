@@ -323,10 +323,10 @@ describe("the summary", () => {
 
   it("a refused confirmation shows the message and a fresh summary of the current state", async () => {
     const fresh = reviewOf(planOf({ fingerprint: "b".repeat(64) }));
-    actions.applySpoolEventChangeAction.mockImplementation(async () => ({ errors: [t("stock.error.planChanged")], review: fresh }));
+    actions.applySpoolEventChangeAction.mockImplementation(async () => ({ errors: [t("stock.error.eventPlanChanged")], review: fresh }));
     const { container } = panel(planOf());
     fireEvent.submit(container.querySelector("form")!);
-    await screen.findByText(t("stock.error.planChanged"));
+    await screen.findByText(t("stock.error.eventPlanChanged"));
     expect((container.querySelector('input[name="fingerprint"]') as HTMLInputElement).value).toBe("b".repeat(64));
   });
 

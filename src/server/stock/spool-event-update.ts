@@ -255,7 +255,7 @@ export function applySpoolEventChange(
   const run = (tx: DBX): SpoolEventPlan => {
     const { plan, derived, edited, spool, rows } = computeChange(spoolId, change, tx);
     if (plan.blocked.length) throw new AppError("stock.error.eventChangeBlocked");
-    if (plan.fingerprint !== expectedFingerprint) throw new AppError("stock.error.planChanged");
+    if (plan.fingerprint !== expectedFingerprint) throw new AppError("stock.error.eventPlanChanged");
     const st = storedT(tx);
 
     const eventId = change.kind === "add" ? null : change.eventId;

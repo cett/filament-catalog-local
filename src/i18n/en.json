@@ -762,6 +762,7 @@
   "stock.error.eventBackdated": "This event is dated before a later one: it changes the later events and the spool, so it needs the summary and your approval first",
   "stock.error.eventChangeBlocked": "The change cannot be saved: the status that an event of this spool set is unknown, so the spool cannot be recalculated",
   "stock.error.eventNotFound": "Event not found",
+  "stock.error.eventPlanChanged": "The data changed in the meantime, please review the summary again",
   "stock.error.spoolNotFound": "Spool not found",
   "stock.error.unknownProfile": "Unknown material profile: {id}",
   "stock.moistureDried": "Dried: {date}",

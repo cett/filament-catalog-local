@@ -762,6 +762,7 @@
   "stock.error.eventBackdated": "Az esemény egy későbbi elé esik: a későbbi eseményeket és a tekercset is átírja, ezért előbb az összegző és a jóváhagyásod kell",
   "stock.error.eventChangeBlocked": "A módosítás nem menthető: a tekercs egy eseménye által beállított állapot ismeretlen, ezért a tekercs nem számolható újra",
   "stock.error.eventNotFound": "Az esemény nem található",
+  "stock.error.eventPlanChanged": "Az adatok időközben változtak, nézd át újra az összegzést",
   "stock.error.spoolNotFound": "A tekercs nem található",
   "stock.error.unknownProfile": "Ismeretlen anyagprofil: {id}",
   "stock.moistureDried": "Szárítva: {date}",

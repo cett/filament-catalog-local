@@ -98,7 +98,7 @@ describe("the summary page of a back-dated event", () => {
     const { pid, spoolId } = seed();
     for (const bad of ["not json", "{}", JSON.stringify({ kind: "drop" }), undefined]) {
       const html = await review(String(pid), { spool: String(spoolId), change: bad });
-      expect(html, String(bad)).toContain(t("stock.error.planChanged"));
+      expect(html, String(bad)).toContain(t("stock.error.eventPlanChanged"));
       expect(html, String(bad)).not.toContain('name="fingerprint"');
     }
   });

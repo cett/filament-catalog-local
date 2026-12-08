@@ -505,7 +505,7 @@ describe("a new event: at the END it is written as ever, BEFORE a stored one it 
     // an event added meanwhile stops the save, nothing is written
     addSpoolEvent(sp.id, toInput(facts({ type: "note", at: "2026-05-20" })));
     const mid = { spool: readSpool(sp.id).row, rows: readEvents(sp.id) };
-    expect(() => applySpoolEventChange(sp.id, BAD_CHANGE(toInput(back)), p.fingerprint)).toThrow(/planChanged/);
+    expect(() => applySpoolEventChange(sp.id, BAD_CHANGE(toInput(back)), p.fingerprint)).toThrow(/eventPlanChanged/);
     expect({ spool: readSpool(sp.id).row, rows: readEvents(sp.id) }).toEqual(mid);
     // the confirmed save: the later events and the spool are recalculated by date, one audit line
     const fresh = plan(sp.id, back);

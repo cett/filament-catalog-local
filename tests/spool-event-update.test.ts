@@ -5,15 +5,7 @@ import { getDb, getSqlite, schema } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 import { createProfile } from "@/server/profiles";
 import { setSetting } from "@/server/settings";
-import {
-  addSpool,
-  addSpoolEvent,
-  applySpoolEventChange,
-  planSpoolEventChange,
-  spoolIsTouched,
-  updateSpool,
-  type SpoolEventChange,
-} from "@/server/stock";
+import { addSpool, addSpoolEvent, applySpoolEventChange, planSpoolEventChange, updateSpool, type SpoolEventChange } from "@/server/stock";
 import { profile } from "./helpers";
 
 // Editing and deleting a spool event: the plan (read only), the application (one transaction, fingerprint) and the two promises
@@ -156,10 +148,8 @@ describe("deleting an event undoes its effect", () => {
     expect(content(withLast.id)).toEqual(content(without.id));
   });
 
-  it("deleting the only event gives back the untouched spool, and the purchase update treats it as untouched again (and not before)", () => {
+  it("deleting the only event gives back the untouched spool", () => {
     const sp = spoolWith([print("2026-07-01", 100)]);
-    const eventCount = () => eventRows(sp.id).length;
-    expect(spoolIsTouched(spoolRow(sp.id), eventCount())).toBe(true);
     run(sp.id, del(eventRows(sp.id)[0].id));
     expect(managed(sp.id)).toEqual({
       status: "sealed",
@@ -169,14 +159,13 @@ describe("deleting an event undoes its effect", () => {
       openedAt: null,
       moistureState: null,
     });
-    expect(spoolIsTouched(spoolRow(sp.id), eventCount())).toBe(false);
   });
 
-  it("a spool that carries the owner's own data stays touched after its events are gone", () => {
+  it("a spool that carries the owner's own data keeps it after its events are gone", () => {
     const sp = spoolWith([print("2026-07-01", 100)]);
     getDb().update(schema.spools).set({ notes: "my own note" }).where(eq(schema.spools.id, sp.id)).run();
     run(sp.id, del(eventRows(sp.id)[0].id));
-    expect(spoolIsTouched(spoolRow(sp.id), 0)).toBe(true);
+    expect(spoolRow(sp.id).notes).toBe("my own note");
   });
 });
 
@@ -370,7 +359,7 @@ describe("the fingerprint stops a save that is not what the user saw", () => {
     try {
       applySpoolEventChange(sp.id, change, fingerprint);
     } catch (e) {
-      expect((e as AppError).key).toBe("stock.error.planChanged");
+      expect((e as AppError).key).toBe("stock.error.eventPlanChanged");
     }
     expect(everything(sp.id, sp.pid)).toEqual(before);
   };

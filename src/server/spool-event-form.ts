@@ -58,10 +58,10 @@ export function parseChange(text: string): SpoolEventChange {
   try {
     json = JSON.parse(text);
   } catch {
-    throw new AppError("stock.error.planChanged");
+    throw new AppError("stock.error.eventPlanChanged");
   }
   const r = changeSchema.safeParse(json);
-  if (!r.success) throw new AppError("stock.error.planChanged");
+  if (!r.success) throw new AppError("stock.error.eventPlanChanged");
   return r.data as SpoolEventChange;
 }
 
