@@ -384,8 +384,8 @@ export function applyPurchaseUpdate(id: number, raw: PurchaseUpdateInput, expect
       .where(eq(S.purchases.id, id))
       .run();
 
-    // the spools of the plan: deletions first (their profiles are reindexed by deleteSpool), then the moves
-    for (const d of plan.spoolsToDelete) deleteSpool(d.id, tx);
+    // the moves of the plan first; the deletions come AFTER the creations (below), so that a new spool never takes the code of a
+    // spool that this very save deletes (the next code is the highest existing one plus one)
     for (const m of plan.spoolsToMove) {
       tx.update(S.spools)
         .set({ profileId: m.toProfileId, initialWeightG: m.initialWeightG, updatedAt: new Date().toISOString() })
@@ -395,13 +395,8 @@ export function applyPurchaseUpdate(id: number, raw: PurchaseUpdateInput, expect
       touchedProfiles.add(m.toProfileId);
     }
 
-    // items: removed, changed, added
+    // items: changed, added (the new spools are created here), then the deletions and the removed items
     const keep = new Set(v.items.map((i) => i.id).filter((x): x is number => x !== null));
-    for (const row of stored)
-      if (!keep.has(row.id)) {
-        tx.delete(S.purchaseItems).where(eq(S.purchaseItems.id, row.id)).run();
-        touchedProfiles.add(row.profileId);
-      }
     const created: string[] = [];
     v.items.forEach((it, index) => {
       const values = {
@@ -432,6 +427,13 @@ export function applyPurchaseUpdate(id: number, raw: PurchaseUpdateInput, expect
         created.push(...made.codes);
       }
     });
+    // deleteSpool reindexes its own profile; the spools go before the item rows they belong to
+    for (const d of plan.spoolsToDelete) deleteSpool(d.id, tx);
+    for (const row of stored)
+      if (!keep.has(row.id)) {
+        tx.delete(S.purchaseItems).where(eq(S.purchaseItems.id, row.id)).run();
+        touchedProfiles.add(row.profileId);
+      }
     for (const pid of touchedProfiles) reindexProfile(pid, tx);
     const st = storedT(tx);
     audit(
