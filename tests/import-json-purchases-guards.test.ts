@@ -222,6 +222,106 @@ describe("JSON import: the duplicate check of a purchase", () => {
   });
 });
 
+// Identity of a purchase = header (seller, order reference, date, currency, total) AND items, compared as a count: the stored
+// purchases of an identity are counted before the first insert, each purchase of the file uses one up, inserted ones do not count.
+describe("JSON import: two purchases with the same header (no order reference)", () => {
+  /** Two purchases that share the whole header and differ only in their items; the seller is unique to the cell. */
+  const twoWithSameHeader = (b: string) => {
+    const p1 = fresh(b, "One");
+    const p2 = fresh(b, "Two");
+    const head = { seller: b, purchasedAt: "2026-12-05", orderTotal: 31337 };
+    createPurchase(order(null, [item(p1, 5000)], head));
+    createPurchase(order(null, [item(p2, 6000)], head));
+    return docOf(b);
+  };
+  const bySeller = (s: string) =>
+    getDb()
+      .select()
+      .from(schema.purchases)
+      .all()
+      .filter((p) => p.seller === s);
+  const wipe = (s: string, keep = 0) => {
+    for (const p of bySeller(s).slice(keep)) deletePurchase(p.id, getDb());
+  };
+
+  it("both are imported into an empty database, with their items and spools (same header, different items)", () => {
+    const b = brand();
+    const doc = twoWithSameHeader(b);
+    expect(doc.purchases).toHaveLength(2);
+    wipe(b);
+    expect(bySeller(b)).toHaveLength(0);
+
+    const r = importJsonExport(doc);
+
+    expect(r.errors).toEqual([]);
+    expect(r.purchases).toBe(2);
+    const rows = bySeller(b);
+    expect(rows).toHaveLength(2);
+    expect(rows.map((p) => itemsOf(p.id).length)).toEqual([1, 1]);
+    expect(r.spools).toBe(2); // each spool followed its new item onto the existing profile
+  });
+
+  // The stored one is the first or the second of the file: the items, not the position, decide which one is "already there".
+  for (const stays of ["first", "second"] as const) {
+    it(`with the ${stays} of them already stored, only the other one is imported`, () => {
+      const b = brand();
+      const doc = twoWithSameHeader(b);
+      const [one, two] = bySeller(b);
+      deletePurchase((stays === "first" ? two : one).id, getDb());
+      expect(bySeller(b)).toHaveLength(1);
+      const keptProfile = itemsOf(bySeller(b)[0].id)[0].profileId;
+
+      const r = importJsonExport(doc);
+
+      expect(r.errors).toEqual([]);
+      expect(r.purchases).toBe(1);
+      const rows = bySeller(b);
+      expect(rows).toHaveLength(2);
+      const profiles = rows.flatMap((p) => itemsOf(p.id).map((i) => i.profileId));
+      expect(new Set(profiles).size).toBe(2); // one purchase per profile, the stored one is not doubled
+      expect(profiles.filter((id) => id === keptProfile)).toHaveLength(1);
+    });
+  }
+
+  it("two identical purchases of one file are both imported; the same file again adds nothing", () => {
+    const b = brand();
+    const p = fresh(b, "Same");
+    const head = { seller: b, purchasedAt: "2026-12-06", orderTotal: 777 };
+    createPurchase(order(null, [item(p, 5000)], head));
+    createPurchase(order(null, [item(p, 5000)], head));
+    const doc = docOf(b);
+    expect(doc.purchases).toHaveLength(2);
+    wipe(b);
+
+    const first = importJsonExport(doc);
+    expect(first.purchases).toBe(2);
+    expect(bySeller(b)).toHaveLength(2);
+
+    const second = importJsonExport(doc);
+    expect(second.errors).toEqual([]);
+    expect(second.purchases).toBe(0);
+    expect(bySeller(b)).toHaveLength(2);
+  });
+
+  it("the count decides: two identical in the file, one stored: one is imported; two stored, one in the file: none", () => {
+    const b = brand();
+    const p = fresh(b, "Count");
+    const head = { seller: b, purchasedAt: "2026-12-07", orderTotal: 888 };
+    createPurchase(order(null, [item(p, 5000)], head));
+    createPurchase(order(null, [item(p, 5000)], head));
+    const doc = docOf(b);
+    wipe(b, 1); // one stored, the file has two
+
+    expect(importJsonExport(doc).purchases).toBe(1);
+    expect(bySeller(b)).toHaveLength(2);
+
+    // two stored now; a file with only one of them adds nothing
+    const single = { ...doc, purchases: [doc.purchases[0]] };
+    expect(importJsonExport(single).purchases).toBe(0);
+    expect(bySeller(b)).toHaveLength(2);
+  });
+});
+
 describe("JSON import: spools of an existing profile", () => {
   it("a spool without a purchase item of this run is not imported", () => {
     const b = brand();

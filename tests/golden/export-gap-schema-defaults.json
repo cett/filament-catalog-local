@@ -3,7 +3,7 @@
   "created": 1,
   "skipped": 0,
   "spools": 2,
-  "purchases": 0,
+  "purchases": 1,
   "errors": []
  },
  "printProfiles": [
@@ -26,6 +26,23 @@
  "purchases": [
   {
    "id": 1,
+   "purchased_at": null,
+   "seller": null,
+   "order_reference": null,
+   "currency": "HUF",
+   "shipping_total": null,
+   "discount_total": null,
+   "order_total": null,
+   "source_kind": "manual",
+   "source_reference": null,
+   "import_id": null,
+   "notes": null,
+   "is_demo": 0,
+   "created_at": "<sql-now>",
+   "updated_at": "<sql-now>"
+  },
+  {
+   "id": 2,
    "purchased_at": null,
    "seller": null,
    "order_reference": null,

@@ -107,16 +107,16 @@ describe("importJsonExport: the schema, table driven", () => {
     // the valid document itself: imported once (this is what makes every null variant below a clean "skipped" import)
     const first = importJsonExport(valid(), en);
     expect(first).toEqual({ created: 1, skipped: 0, spools: 1, purchases: 1, errors: [] });
-    // A purchase of an existing profile is imported unless it is the same purchase (seller, order reference, date, currency and
-    // total). A null date or a null seller makes it a different purchase, so it is imported; a null unit price or weight leaves
-    // the identity as it was: the same purchase. The spool of the document has no purchase item: it is never imported (the
-    // profile exists already).
+    // A purchase of an existing profile is imported unless it is the same purchase (seller, order reference, date, currency,
+    // total AND the same items, unit price included). A null date, a null seller or a null unit price makes it a different
+    // purchase, so it is imported; a null spool weight is not part of the purchase: the same purchase. The spool of the document
+    // has no purchase item: it is never imported (the profile exists already).
     const differentPurchase = { created: 0, skipped: 1, spools: 0, purchases: 1, errors: [] };
     const samePurchase = { created: 0, skipped: 1, spools: 0, purchases: 0, errors: [] };
     const expected: Record<string, typeof samePurchase> = {
       "purchases.0.purchased_at": differentPurchase,
       "purchases.0.seller": differentPurchase,
-      "purchases.0.items.0.unit_price": samePurchase,
+      "purchases.0.items.0.unit_price": differentPurchase,
       "spools.0.initial_weight_g": samePurchase,
     };
     for (const path of NULLISH) {

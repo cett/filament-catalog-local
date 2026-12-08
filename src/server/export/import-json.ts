@@ -1,4 +1,3 @@
-import { and, eq, isNull, type AnyColumn } from "drizzle-orm";
 import { getDb, schema } from "@/db/client";
 import { DEFAULT_LOCALE, tFor, type TFn } from "@/i18n/core";
 import { FIELD_BY_SNAKE, ORIGINS, type Origin } from "@/lib/fields";
@@ -164,9 +163,28 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
 
     // A purchase goes in whole (with every item) or not at all. Before, the item of an existing profile was dropped while the
     // purchase still went in with the full total (data loss on a mixed purchase). The same purchase (seller, order reference,
-    // date, currency, total) is never inserted twice, so re-importing the own export does not duplicate it.
+    // date, currency, total) WITH the same items is not inserted again, so re-importing the own export does not duplicate it.
+    // Two different purchases that share the header (a common case without an order reference) stay two purchases because
+    // the items are part of the identity. The check is a count: the stored purchases of each identity are counted before the
+    // first insert, and every purchase of the file that finds a free stored one uses it up and is skipped. A purchase inserted
+    // by this run is not counted, so two identical purchases inside one file are both imported unless the database had them.
     const resolveProfile = (ref: number) => profileMap.get(ref) ?? existingMap.get(ref);
-    const sameValue = (col: AnyColumn, v: string | number | null) => (v === null ? isNull(col) : eq(col, v));
+    type ItemKey = [number, string | null, number, number | null, number | null, number | null];
+    const identity = (head: [string | null, string | null, string | null, string, number | null], items: ItemKey[]): string =>
+      JSON.stringify([...head, items.map((i) => JSON.stringify(i)).sort()]);
+    const storedCount = new Map<string, number>();
+    {
+      const itemsOf = new Map<number, ItemKey[]>();
+      for (const it of tx.select().from(schema.purchaseItems).all()) {
+        const list = itemsOf.get(it.purchaseId) ?? [];
+        list.push([it.profileId, it.variant, it.quantity, it.unitPrice, it.shippingShare, it.discountShare]);
+        itemsOf.set(it.purchaseId, list);
+      }
+      for (const p of tx.select().from(schema.purchases).all()) {
+        const key = identity([p.seller, p.orderReference, p.purchasedAt, p.currency, p.orderTotal], itemsOf.get(p.id) ?? []);
+        storedCount.set(key, (storedCount.get(key) ?? 0) + 1);
+      }
+    }
     const itemMap = new Map<number, number>();
     for (const pu of data.purchases) {
       if (!pu.items.length) continue;
@@ -174,21 +192,22 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
         report.errors.push(t("import.error.purchaseSkipped", { ref: pu.ref }));
         continue;
       }
-      const P = schema.purchases;
-      const dup = tx
-        .select({ id: P.id })
-        .from(P)
-        .where(
-          and(
-            sameValue(P.seller, pu.seller ?? null),
-            sameValue(P.orderReference, pu.order_reference ?? null),
-            sameValue(P.purchasedAt, pu.purchased_at ?? null),
-            eq(P.currency, pu.currency),
-            sameValue(P.orderTotal, pu.order_total ?? null),
-          ),
-        )
-        .get();
-      if (dup) continue;
+      const key = identity(
+        [pu.seller ?? null, pu.order_reference ?? null, pu.purchased_at ?? null, pu.currency, pu.order_total ?? null],
+        pu.items.map((i): ItemKey => [
+          resolveProfile(i.profile_ref) as number,
+          i.variant ?? null,
+          i.quantity,
+          i.unit_price ?? null,
+          i.shipping_share ?? null,
+          i.discount_share ?? null,
+        ]),
+      );
+      const free = storedCount.get(key) ?? 0;
+      if (free > 0) {
+        storedCount.set(key, free - 1); // this stored purchase is used up: it stands for this one of the file
+        continue;
+      }
       const row = tx
         .insert(schema.purchases)
         .values({
