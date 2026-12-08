@@ -12,8 +12,10 @@ import { renderLocalized } from "./ui-helpers";
 // back, and only the confirm button posts to the APPLY action, with the input and the fingerprint of that very plan.
 const actions = vi.hoisted(() => ({
   createPurchaseAction: vi.fn(async (): Promise<PurchaseReviewState> => ({ errors: [] })),
-  previewPurchaseUpdateAction: vi.fn(async (_prev: PurchaseReviewState, _fd: FormData): Promise<PurchaseReviewState> => ({ errors: [] })),
-  applyPurchaseUpdateAction: vi.fn(async (_prev: PurchaseReviewState, _fd: FormData): Promise<PurchaseReviewState> => ({ errors: [] })),
+  previewPurchaseUpdateAction: vi.fn<(prev: PurchaseReviewState, fd: FormData) => Promise<PurchaseReviewState>>(async () => ({
+    errors: [],
+  })),
+  applyPurchaseUpdateAction: vi.fn<(prev: PurchaseReviewState, fd: FormData) => Promise<PurchaseReviewState>>(async () => ({ errors: [] })),
 }));
 vi.mock("@/app/actions", () => actions);
 vi.mock("next/link", async () => ({ default: (await import("./next-stubs")).LinkStub }));
