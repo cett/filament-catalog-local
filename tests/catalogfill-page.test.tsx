@@ -135,8 +135,8 @@ describe("opening the page", () => {
     expect(html).toContain(hu("catalogFill.tooShort", { min: 3 }));
   });
 
-  it("a switched-off catalogue leaves no section at all and the form works", async () => {
-    vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", "");
+  it.each(["", "off", " OFF "])("a switched-off catalogue (%j) leaves no section at all and the form works", async (value) => {
+    vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", value);
     const html = await page({ q: "acme" });
     expect(html).not.toContain(en("catalogFill.title"));
     expect(html).not.toContain('name="q"');
