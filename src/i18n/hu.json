@@ -28,6 +28,7 @@
   "audit.spool.status": "{code}: {from} → {to}",
   "audit.upload.add": "Dokumentum feltöltve: {name}",
   "audit.upload.delete": "Dokumentum törölve: {name}",
+  "audit.via.catalog": "katalógusból kitöltve",
   "audit.via.csv": "CSV import",
   "audit.via.json": "JSON visszaolvasás",
   "catalog.card.abrasive": "abrazív",
@@ -984,5 +985,6 @@
   "validation.required": "{field}: kötelező",
   "validation.tagTooLong": "{field}: egy címke legfeljebb {max} karakter lehet",
   "validation.tagsTooMany": "{field}: legfeljebb {max} címke",
-  "validation.url": "{field}: csak http(s) URL lehet"
+  "validation.url": "{field}: csak http(s) URL lehet",
+  "catalogFill.error.alreadyExists": "Ez a termék már megvan az appban: {name}. Nyisd meg azt a profilt ahelyett, hogy újra felvennéd."
 }
