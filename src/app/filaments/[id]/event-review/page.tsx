@@ -2,10 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SpoolEventReviewPanel } from "@/components/filament-page/spool-event-review";
 import { PageHeader } from "@/components/ui";
-import { translateError } from "@/i18n/errors";
 import { getT } from "@/i18n/server";
 import { spoolEventKey } from "@/lib/fields";
 import { makeFormat } from "@/lib/format";
+import { runForm } from "@/server/action";
 import { getProfileFull } from "@/server/profiles";
 import { changeText, parseChange } from "@/server/spool-event-form";
 import { planSpoolEventChange } from "@/server/stock";
@@ -37,16 +37,14 @@ export default async function EventReviewPage({ params, searchParams }: { params
 
   const home = `/filaments/${full.profile.id}#keszlet`;
   const ret = returnTo && SAFE_RETURN.test(returnTo) ? returnTo : undefined;
-  let plan = null;
-  let text = "";
-  let error: string | null = null;
-  try {
+  // the plan of the change in the address; a broken or refused change is the translated message, never a half summary
+  const r = await runForm(() => {
     const parsed = parseChange(change ?? "");
-    plan = planSpoolEventChange(spoolId, parsed);
-    text = changeText(parsed);
-  } catch (e) {
-    error = translateError(e, t).join(" · ");
-  }
+    return { plan: planSpoolEventChange(spoolId, parsed), text: changeText(parsed) };
+  }, {});
+  const plan = r.failed ? null : r.value.plan;
+  const text = r.failed ? "" : r.value.text;
+  const error = r.failed ? r.failed.errors.join(" · ") : null;
   const eventNames = Object.fromEntries(
     full.events.filter((e) => e.spoolId === spoolId).map((e) => [e.id, `${fm.date(e.at)} · ${t(spoolEventKey(e.type))}`]),
   );
