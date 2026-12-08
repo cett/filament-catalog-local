@@ -42,6 +42,8 @@ A `g` után a második billentyűt akkor olvassa be az app, ha 900 ms-on belül 
 
 A **Dashboard** a kezdőoldal. Felül öt csempe mutatja az **Összes tekercs**, a **Készleten**, a **Bontatlan**, a **Nyitott tekercs** és az **Anyagprofil** adatait; mindegyik csempe a katalógus megfelelő nézetét nyitja meg. Alattuk találod a **Készlet anyagtípusonként** részt (a mért, a becsült és a névleges mennyiség külön jelölve), az **Elfogyóban**, a **Nyitott tekercsek** és a **Legutóbbi beszerzések** listát. A lista **mind →** linkje a teljes listát nyitja meg.
 
+A böngészőfül az app ikonját mutatja: a színes gyűrűt a ponttal, ugyanazt, mint a menü tetején a logó. Ugyanez a kép az ikon, ha az oldalt a telefon vagy a tablet kezdőképernyőjére teszed.
+
 ## 1. Első indítás és nyelv
 
 Az első indításkor a „Válassz nyelvet” ablak jelenik meg. Ez lesz az alapértelmezett nyelv minden induláskor. Később a jobb felső sarokban lévő nyelvváltóval bármikor átállíthatod.
@@ -145,7 +147,30 @@ A maradék ekkor **becslésként (≈)** csökken. Ha a tekercs bontatlan volt, 
 
 Ettől kezdve a maradék mért értékként szerepel, nem becslésként.
 
-Ugyanitt rögzíthetsz „Szárítás” és „Állapotváltás” eseményeket is. A filament-oldalon a **Változásnapló** külön szakasz: azt mutatja, mi történt magával a profillal, a tekercsek eseményeit nem (lásd [14. A változásnapló és a filament törlése](#14-a-változásnapló-és-a-filament-törlése)).
+Ugyanitt rögzíthetsz „Szárítás” és „Állapotváltás” eseményeket is, és egy eseményt utólag javíthatsz vagy törölhetsz (lásd [Egy esemény utólagos javítása vagy törlése](#egy-esemény-utólagos-javítása-vagy-törlése)). A filament-oldalon a **Változásnapló** külön szakasz: azt mutatja, mi történt magával a profillal, a tekercsek eseményeit nem (lásd [14. A változásnapló és a filament törlése](#14-a-változásnapló-és-a-filament-törlése)).
+
+### Egy esemény utólagos javítása vagy törlése
+
+A tekercs alatti naplóban (az **Esemény rögzítése** résznél, legújabb esemény elöl) minden sornak van **Szerkesztés** és **Törlés** gombja. Nyomtatáskor nem jelennek meg.
+
+**Az eseménylista az igazság.** A program a tekercs állapotát az eseményeiből számolja ki: az **alapállapotból** indul (bontatlan, nincs mérve, nincs megnyitva, nincs szárítva, a maradék ismeretlen), és sorban alkalmazza az eseményeket. Az eseményeket a **dátumuk** rendezi, az azonos napiakat a rögzítésük sorrendje. Az események a tekercs hat adatát kezelik: az állapotát, a maradékát (és hogy az mért vagy becsült), az utolsó mérés dátumát, a megnyitás dátumát és a nedvesség-állapotát. A tekercs többi adatát (hely, tárolási mód, súly, ár, megjegyzés) egy eseménymódosítás soha nem érinti. Ha törlöd egy tekercs utolsó eseményét, a tekercs oda tér vissza, amit a megmaradt események adnak, és az alapállapotba, ha nem marad egy sem.
+
+A **Szerkesztés** az **Esemény rögzítése** űrlap mezőit nyitja meg, a mentett eseménnyel kitöltve. Minden módosítható, a típus is. A **Tovább az összegzéshez** nem ment semmit. A **Törlés** közvetlenül az összegzőre visz.
+
+Az összegző, még semmi mentése nélkül, megmutatja:
+
+- mi változik az eseményben, a régi és az új értékkel;
+- a tekercset előtte és utána, mezőnként;
+- a **későbbi eseményeket**, amelyek értéke elmozdul, a régi és az új értékkel: egy korábbra vett vagy a napló közepén módosított esemény megváltoztatja az utána következők becslését;
+- a figyelmeztetéseket és azt, miért nem menthető egy változtatás (lásd lent).
+
+Csak a **Jóváhagyom és mentem** (vagy **Jóváhagyom és törlöm**) gomb ment. A **Vissza a szerkesztéshez** (szerkesztésnél) és a **Mégse** nem ment semmit. Ha közben változott valami, például ugyanezt a filamentet egy másik lapon is megnyitottad, és ott rögzítettél egy eseményt, nem mentünk semmit: a *Az adatok időközben változtak, nézd át újra az összegzést* üzenetet és friss összegzőt kapsz.
+
+**A tekercs kézi módosítása felülíródik.** Ha a tekercs adatait kézzel is átírtad (**Tekercs adatainak szerkesztése**) úgy, hogy az eltér attól, amit az eseményei adnak, az összegző figyelmeztet: *A tekercs adatait kézzel is módosították. A mentés ezeket felülírja azzal, amit az eseménylista ad*, minden ilyen mező régi és új értékével. Ha jóváhagyod, a tekercs az eseményeit követi.
+
+**Egy tárolt eseménynél korábbi dátumú esemény.** Ha új eseményt rögzítesz (a **Rögzítés** gombbal vagy a **Használtam** gombbal), és a dátuma egy már a naplóban lévő esemény előtti, nem kerül be azonnal, mert az utána következő eseményeket megváltoztatja. Ugyanilyen összegzőre kerülsz, és a **Jóváhagyom és rögzítem** menti. Az utolsó eseménynél későbbi dátumú esemény azonnal bekerül, pontosan úgy, mint eddig, és a kézzel átírt értékeket megtartja.
+
+**Egy régi, nem olvasható állapotváltás.** Az állapotváltás az új állapotát csak az esemény jegyzetének elején tárolja, az akkori nyelven. A program minden ismert nyelven beolvassa. Ha egy jegyzetet úgy átírtak, hogy már nem állapotnévvel kezdődik, a program nem tudja, milyen állapotot állított be az az esemény, és soha nem találgat. Ilyenkor a tekercs *többi* eseményének minden módosítása elutasított, és az összegző mindkét eseményt megnevezi: azt, amelyiket módosítani akartál, és azt, amelyik nem olvasható. Maga a nem olvasható esemény szerkeszthető és törölhető: az űrlapja állapot nélkül nyílik meg, és megmondja, miért. Válassz állapotot a megtartásához, vagy töröld. Ha egy tekercsen két ilyen esemény van, egyik sem módosítható: ez ismert korlát. Hagyd őket, ahogy vannak; a tekercs többi adata a **Tekercs adatainak szerkesztése** résznél továbbra is javítható.
 
 ## 6. A Tuttirial használata és a keresés
 
@@ -203,7 +228,7 @@ Az oldal szakaszai sorrendben:
 
 | Szakasz | Mire való |
 | --- | --- |
-| Készlet | A filament tekercsei, a **Használtam** gomb és az **Esemény rögzítése** rész (3. és 5. szakasz) |
+| Készlet | A filament tekercsei, a **Használtam** gomb és az **Esemény rögzítése** rész az eseménynaplóval és annak **Szerkesztés** és **Törlés** gombjaival (3. és 5. szakasz) |
 | Teljes adatlap | A filament összes mezője, minden érték eredetével; a **szerkesztés →** link megnyitja a szerkesztőt (4. szakasz) |
 | Műszaki adatok | A mért vagy közölt tulajdonságok táblázata: **Tulajdonság**, **Érték**, **Vizsgálati módszer** és **Eredet**; adat nélkül a szakasz ezt jelzi, és a szerkesztőre mutat |
 | Nyomtatási profilok | A filamenthez mentett szeletelő-beállításaid (12. szakasz) |

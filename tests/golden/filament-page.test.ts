@@ -57,7 +57,9 @@ vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 // action as the attribute, and the golden then pins which form submits to which action.
 vi.mock("@/app/actions", async (importOriginal) => {
   const real = await importOriginal<Record<string, unknown>>();
-  return Object.fromEntries(Object.keys(real).map((k) => [k, `action:${k}`]));
+  // the two client-side actions of the event summary are driven by useActionState, which needs a function, not a name
+  const CLIENT_DRIVEN = new Set(["previewSpoolEventChangeAction", "applySpoolEventChangeAction"]);
+  return Object.fromEntries(Object.keys(real).map((k) => [k, CLIENT_DRIVEN.has(k) ? async () => ({ errors: [] }) : `action:${k}`]));
 });
 vi.mock("next/link", async () => ({ default: (await import("../next-stubs")).LinkStub }));
 vi.mock("next/navigation", () => ({

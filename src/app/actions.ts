@@ -7,9 +7,10 @@ import { getT } from "@/i18n/server";
 import { FIELDS, ORIGINS, type Origin } from "@/lib/fields";
 import type { FormState } from "@/lib/form-state";
 import type { PurchaseReviewState } from "@/lib/purchase-review";
+import type { SpoolEventReviewState } from "@/lib/spool-event-review";
 import { errKind, log } from "@/lib/log";
 import { loadDemo, removeDemo } from "@/server/demo";
-import { back, guard, runForm, stringEntries } from "@/server/action";
+import { back, forward, guard, runForm, stringEntries } from "@/server/action";
 import { importJsonExport, importProfilesCsv, importSummary } from "@/server/export";
 import {
   addNote,
@@ -29,15 +30,19 @@ import {
   type SpecInput,
 } from "@/server/profiles";
 import { formPositiveInt, formString } from "@/server/form-data";
+import { changeText, eventReviewUrl, parseChange, readChangeForm, readEventInput } from "@/server/spool-event-form";
 import {
   addSpool,
   addSpoolEvent,
   applyPurchaseUpdate,
+  applySpoolEventChange,
   createPurchase,
   deletePurchase,
   deleteSpool,
+  eventGoesLast,
   loadPurchaseEdit,
   planPurchaseUpdate,
+  planSpoolEventChange,
   updateSpool,
 } from "@/server/stock";
 import { deleteDocument, saveUpload, type DocKind } from "@/server/uploads";
@@ -182,19 +187,51 @@ export async function addSpoolEventAction(fd: FormData) {
   const id = int(fd, "profileId");
   const ret = str(fd, "returnTo");
   const toCatalog = SAFE_RETURN.test(ret);
+  const input = readEventInput(fd, new Date().toISOString().slice(0, 10));
+  // An event that goes last is written as always. One dated before a stored event recalculates the later events and the spool,
+  // so it is NOT written here: it goes to the summary, and only the approval there writes it. A form that fails to read (bad
+  // date, missing amount) falls through to the write below, which reports the same error as ever.
+  const last = await runForm(() => eventGoesLast(int(fd, "spoolId"), input), {});
+  if (!last.failed && !last.value) forward(eventReviewUrl(id, int(fd, "spoolId"), { kind: "add", input }, toCatalog ? ret : ""));
   await guard(toCatalog ? ret : `/filaments/${id}`, toCatalog ? "" : "#keszlet", "spool.eventAdded", () =>
-    addSpoolEvent(int(fd, "spoolId"), {
-      type: str(fd, "type") as "measure",
-      at: str(fd, "at") || new Date().toISOString().slice(0, 10),
-      remainingG: str(fd, "remainingG"),
-      usedG: str(fd, "usedG"),
-      isEstimate: str(fd, "isEstimate"),
-      dryTempC: str(fd, "dryTempC"),
-      dryHours: str(fd, "dryHours"),
-      newStatus: str(fd, "newStatus"),
-      note: str(fd, "note"),
-    }),
+    addSpoolEvent(int(fd, "spoolId"), input),
   );
+}
+
+/**
+ * Step one of editing or deleting an event: nothing is written. The change is read from the form and its plan comes back for
+ * the user to confirm. A plan with a block is returned too (the summary says why it cannot be saved).
+ */
+export async function previewSpoolEventChangeAction(_prev: SpoolEventReviewState, fd: FormData): Promise<SpoolEventReviewState> {
+  const raw = stringEntries(fd);
+  const r = await runForm(() => {
+    const change = readChangeForm(fd, new Date().toISOString().slice(0, 10));
+    return { plan: planSpoolEventChange(int(fd, "spoolId"), change), change: changeText(change) };
+  }, raw);
+  if (r.failed) return r.failed;
+  return { errors: [], values: raw, review: r.value };
+}
+
+/**
+ * Step two: the confirmed summary. The server recomputes the plan from the same change and writes only if its fingerprint is the
+ * one the user saw. If not (or on any other failure) the summary is rebuilt from the current state next to the message.
+ */
+export async function applySpoolEventChangeAction(_prev: SpoolEventReviewState, fd: FormData): Promise<SpoolEventReviewState> {
+  const raw = stringEntries(fd);
+  const spoolId = int(fd, "spoolId");
+  const r = await runForm(() => {
+    applySpoolEventChange(spoolId, parseChange(str(fd, "change")), str(fd, "fingerprint"));
+  }, raw);
+  if (r.failed) {
+    const again = await runForm(() => planSpoolEventChange(spoolId, parseChange(str(fd, "change"))), raw);
+    return again.failed ? r.failed : { ...r.failed, review: { plan: again.value, change: str(fd, "change") } };
+  }
+  revalidatePath("/", "layout");
+  const ret = str(fd, "returnTo");
+  const toCatalog = SAFE_RETURN.test(ret);
+  const done = (await getT()).t("spool.eventChanged");
+  if (toCatalog) back(ret, "ok", done);
+  back(`/filaments/${int(fd, "profileId")}`, "ok", done, "#keszlet");
 }
 
 // ---- vásárlás ---------------------------------------------------------------------------
