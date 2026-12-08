@@ -108,6 +108,8 @@ const EXPECTED: Record<string, number> = {
   "src/i18n/errors.ts|catch": 1,
   "src/lib/format.ts|catch": 1,
   "src/lib/normalize.ts|catch": 1,
+  "src/server/catalogdb/cache.ts|catch": 2,
+  "src/server/catalogdb/fetch.ts|catch": 3,
   "src/server/action.ts|catch": 2,
   "src/server/export/import-json.ts|catch": 1,
 };
