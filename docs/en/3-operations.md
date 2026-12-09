@@ -145,6 +145,7 @@ The app starts with no environment variable set: each one has a working default,
 | `UPLOAD_DIR` | `./data/uploads` | you (the Windows launcher sets its own value) | Where uploaded documents are stored. A relative path is relative to the working directory. |
 | `FILAMENT_CATALOG_SPOOLMANDB_URL` | `https://donkie.github.io/SpoolmanDB/filaments.json` | you | The address of the SpoolmanDB filament list the new-filament search downloads. Only `https` (`http` only on this computer, for tests); empty or the word `off` switches the search off. Set an address only if you host your own copy. |
 | `FILAMENT_CATALOG_ALLOW_QUIT` | none | the Windows launcher | Only the value `1` enables `POST /api/quit`. The Windows launcher sets it; leave it unset everywhere else. |
+| `FILAMENT_CATALOG_ALLOWED_HOSTS` | none | you | Optional comma separated host names (no port, no scheme, no wildcard) the app answers to besides `127.0.0.1`, `localhost` and `[::1]`, for example `filament.home,192.168.1.20`. Needed behind a reverse proxy or on the address of the machine; it is not a sign-in. An invalid item is skipped with one warning at start-up. |
 | `NODE_ENV` | none | Next.js and the launcher | Set by Next.js and the launcher. `development` turns on the missing-translation warnings. |
 | `FILAMENT_CATALOG_DATA_DIR` | none | you (the launcher reads it) | Windows launcher: the folder of the data (default: `%LOCALAPPDATA%\FilamentCatalog`). |
 | `FILAMENT_CATALOG_PORT` | none | you (the launcher reads it) | Windows launcher: a fixed port, 1024 to 65535 (default: the first free port from 3210 up). |
@@ -232,6 +233,20 @@ A host folder mounted there (`./data:/data`) keeps its own owner, and it must be
 
 Settings go into the `environment:` part of the compose file (or `-e NAME=value` for `docker run`). The variables are in the table under [Environment variables](#environment-variables-optional); the image already sets the ones named above. Keep `DATABASE_URL` and `UPLOAD_DIR` under `/data` (or on another mounted folder): whatever is written elsewhere in the container is gone when the container is replaced, and an update replaces it. The app always listens on port 3000 inside the container; the port you reach it on is the left number of `ports:` in the compose file. The container needs the internet only for the [catalogue search](#the-catalogue-search-and-the-internet); `FILAMENT_CATALOG_SPOOLMANDB_URL=off` switches it off.
 
+### Reaching the app by address or name
+
+The app checks the `Host` header of every request and answers `403` (`Forbidden: this app only answers on 127.0.0.1 / localhost.`) to a name it does not know. This protects against DNS rebinding: a web page that points its own domain name at your machine would otherwise reach the app through your browser. The names the app knows are `127.0.0.1`, `localhost` and `[::1]`, and the port is ignored. A request that arrives on the address of the machine on the local network (`http://192.168.1.20:3210`) or behind a reverse proxy (`http://filament.home`) carries another name, so publishing the port (`"3210:3000"`) is not enough: that name must be listed too.
+
+List the names in `FILAMENT_CATALOG_ALLOWED_HOSTS`, separated by commas, in the `environment:` part of the compose file (or `-e FILAMENT_CATALOG_ALLOWED_HOSTS=filament.home,192.168.1.20` for `docker run`):
+
+- Write the host name only: no port, no `http://`, no path. IPv6 goes in square brackets (`[fd00::1]`).
+- The match is exact and ignores case. There is no wildcard and no suffix match: `filament.home` does not let in `evil.filament.home` or `filament.home.evil.example`.
+- The three local names always stay valid; the list only adds to them. Unset or empty, the app answers exactly as before.
+- An item that is not a plain host name (it holds `/`, `*`, `:`, `@` or a space) is skipped, and the app writes one warning line with the item to the container log when it starts (`docker compose logs`); the app keeps running.
+- The value is read when a request arrives, so it is the one the container was started with: change it in the compose file and run `docker compose up -d` again to recreate the container.
+
+The list is not a sign-in. Whoever reaches a listed name still reads, changes and deletes everything (see [Security](#security)). A reverse proxy must pass the `Host` header of the request on unchanged (in nginx `proxy_set_header Host $http_host;`): saving a form checks that the `Origin` of the browser equals the `Host` the app sees, and a proxy that rewrites `Host` makes every save fail.
+
 ### Health check
 
 The image has a health check: every 10 seconds Node asks `GET /api/health` (see [Port and health check](#port-and-health-check)), and `docker ps` shows `(healthy)` or `(unhealthy)`. The state alone: `docker inspect --format '{{.State.Health.Status}}' <container>`. The app writes the log lines described under [Logs](#logs) to the container log: `docker compose logs --tail 50`.
@@ -294,4 +309,6 @@ Copying the `filament-catalog.db` file alone is not a backup: the latest changes
 
 ### Security
 
-The app has no sign-in: anyone who reaches its port can read, change and delete everything. That is why the compose example publishes the port on `127.0.0.1`, so only the machine itself reaches it. To reach it from the local network, write `"3210:3000"` (or `"<address of the machine>:3210:3000"`) in `ports:`, and do that only on a network you trust, or behind a reverse proxy or a VPN that asks who is calling. Do not publish the app to the internet. Leave `FILAMENT_CATALOG_ALLOW_QUIT` unset.
+The app has no sign-in: anyone who reaches its port can read, change and delete everything. That is why the compose example publishes the port on `127.0.0.1`, so only the machine itself reaches it. To reach it from the local network, write `"3210:3000"` (or `"<address of the machine>:3210:3000"`) in `ports:`, list the address or name you use in `FILAMENT_CATALOG_ALLOWED_HOSTS` (see [Reaching the app by address or name](#reaching-the-app-by-address-or-name)), and do that only on a network you trust, or behind a reverse proxy or a VPN that asks who is calling. Do not publish the app to the internet. Leave `FILAMENT_CATALOG_ALLOW_QUIT` unset.
+
+The app also answers only to the host names it knows (`127.0.0.1`, `localhost`, `[::1]`, and the ones you list in `FILAMENT_CATALOG_ALLOWED_HOSTS`), a protection against DNS rebinding. Adding a name there lets requests with that `Host` in; it is not a sign-in. See [Reaching the app by address or name](#reaching-the-app-by-address-or-name).

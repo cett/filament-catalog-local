@@ -7,7 +7,10 @@
 #   1. the container becomes healthy (the HEALTHCHECK of the image), GET /api/health is 200 and GET / is 200;
 #   2. the process is not root (uid 1000, the user "node"), and POST /api/quit is refused (403);
 #   3. a profile saved into the database survives a restart of the container, and a NEW container on the same volume;
-#      the database file is on the volume, and the app reads the profile back through its own export.
+#      the database file is on the volume, and the app reads the profile back through its own export;
+#   4. the host check (DNS rebinding guard): without FILAMENT_CATALOG_ALLOWED_HOSTS a foreign Host name is refused (403); with
+#      the setting given at run time (`docker run -e`, the same image) the listed name is answered (200), a name that only
+#      contains it is still refused, and a foreign name is still refused.
 # The profile is written with a short Node command inside the container (the app's own database module, no server action): it is
 # the smallest way to put a row into the volume without a browser. It proves the volume and the database file survive a restart,
 # not the profile form.
@@ -37,8 +40,8 @@ cleanup() {
 trap cleanup EXIT
 
 start_container() {
-  # loopback only, like the compose example; the volume carries the data
-  docker run -d --name "$NAME" -p "127.0.0.1:$PORT:3000" -v "$VOLUME:/data" "$IMAGE" >/dev/null || fail "the container did not start"
+  # loopback only, like the compose example; the volume carries the data; extra arguments (-e NAME=value) go before the image
+  docker run -d --name "$NAME" -p "127.0.0.1:$PORT:3000" -v "$VOLUME:/data" "$@" "$IMAGE" >/dev/null || fail "the container did not start"
 }
 
 wait_healthy() {
@@ -77,6 +80,13 @@ ok "the container is healthy (HEALTHCHECK)"
 [ "$(http_code "$BASE/")" = "200" ] || fail "GET / is not 200"
 ok "GET /api/health and GET / answer 200 on an empty volume"
 
+# The Host header is set by hand: curl sends it as given, so the app sees the name a browser or a reverse proxy would send.
+# Without the setting only the three local names are accepted.
+[ "$(http_code -H 'Host: evil.example' "$BASE/api/health")" = "403" ] || fail "a foreign Host (evil.example) is not refused with 403"
+[ "$(http_code -H 'Host: filament.home' "$BASE/api/health")" = "403" ] || fail "filament.home is answered although FILAMENT_CATALOG_ALLOWED_HOSTS is not set"
+[ "$(http_code -H 'Host: localhost:3210' "$BASE/api/health")" = "200" ] || fail "the local name localhost is not answered"
+ok "a foreign Host is refused (403) and the local names are answered while FILAMENT_CATALOG_ALLOWED_HOSTS is not set"
+
 # ---- 2. not root, quit off ----------------------------------------------------------------------------------------------
 uid="$(docker exec "$NAME" id -u)"
 [ "$uid" = "1000" ] || fail "the process runs as uid $uid, not 1000"
@@ -110,5 +120,17 @@ docker rm -f "$NAME" >/dev/null
 start_container
 wait_healthy
 check_persisted "in a new container on the same volume"
+
+# ---- 4. FILAMENT_CATALOG_ALLOWED_HOSTS, given when the container starts (a run-time setting, not a build-time one)
+docker rm -f "$NAME" >/dev/null
+start_container -e FILAMENT_CATALOG_ALLOWED_HOSTS=filament.home
+wait_healthy
+[ "$(http_code -H 'Host: filament.home' "$BASE/api/health")" = "200" ] || fail "the listed Host filament.home is not answered (200)"
+[ "$(http_code -H 'Host: FILAMENT.HOME:3210' "$BASE/api/health")" = "200" ] || fail "the listed Host in capitals with a port is not answered (200)"
+[ "$(http_code -H 'Host: filament.home' "$BASE/")" = "200" ] || fail "GET / on the listed Host is not 200"
+[ "$(http_code -H 'Host: evil.filament.home' "$BASE/api/health")" = "403" ] || fail "a name that only ends in the listed one is not refused"
+[ "$(http_code -H 'Host: evil.example' "$BASE/api/health")" = "403" ] || fail "a foreign Host is not refused with the setting given"
+[ "$(http_code -H 'Host: 127.0.0.1' "$BASE/api/health")" = "200" ] || fail "the local name 127.0.0.1 stopped being answered with the setting given"
+ok "with FILAMENT_CATALOG_ALLOWED_HOSTS=filament.home given at run time the listed name is answered and the others are refused"
 
 printf 'docker-smoke: all checks passed for %s\n' "$IMAGE"

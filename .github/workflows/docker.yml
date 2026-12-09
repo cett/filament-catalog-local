@@ -13,6 +13,7 @@ on:
       - next.config.ts
       - drizzle/**
       - src/db/**
+      - src/proxy.ts
       - scripts/docker-smoke.sh
       - scripts/docker-update.sh
       - .github/workflows/docker.yml
@@ -26,6 +27,7 @@ on:
       - next.config.ts
       - drizzle/**
       - src/db/**
+      - src/proxy.ts
       - scripts/docker-smoke.sh
       - scripts/docker-update.sh
       - .github/workflows/docker.yml
