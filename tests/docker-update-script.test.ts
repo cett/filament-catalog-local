@@ -305,6 +305,48 @@ describePosix("docker-update.sh: the snapshot", () => {
     );
   });
 
+  describe("what the container could have planted in the data folder (it writes there as uid 1000)", () => {
+    it.each(["filament-catalog.db", "filament-catalog.db-wal", "filament-catalog.db-shm"])(
+      "a symbolic link in place of %s is refused: nothing is copied, the old container is started again",
+      (name) => {
+        const secret = path.join(world.root, "outside-secret.txt");
+        fs.writeFileSync(secret, "NOT-FOR-A-SNAPSHOT");
+        fs.rmSync(path.join(world.data, name), { force: true });
+        fs.symlinkSync(secret, path.join(world.data, name));
+        pushNewCommit(world);
+        const r = run();
+        expect(r.status).toBe(1);
+        expect(r.stderr).toContain("is a symbolic link");
+        expect(verbs(r)).toEqual(["build", "stop", "start"]);
+        expect(snapshots()).toEqual([]);
+        expect(fs.readFileSync(secret, "utf8")).toBe("NOT-FOR-A-SNAPSHOT");
+      },
+    );
+
+    it("a symbolic link in place of the backups folder is refused: nothing is written or removed behind it", () => {
+      const elsewhere = path.join(world.root, "elsewhere");
+      fs.mkdirSync(path.join(elsewhere, "pre-update-20200101-000001"), { recursive: true });
+      fs.writeFileSync(path.join(elsewhere, "pre-update-20200101-000001", "keep.txt"), "precious");
+      fs.symlinkSync(elsewhere, path.join(world.data, "backups"));
+      pushNewCommit(world);
+      const r = run([], { KEEP: "1" });
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain("backups is a symbolic link");
+      expect(verbs(r)).toEqual(["build", "stop", "start"]);
+      expect(fs.readdirSync(elsewhere)).toEqual(["pre-update-20200101-000001"]);
+      expect(fs.readFileSync(path.join(elsewhere, "pre-update-20200101-000001", "keep.txt"), "utf8")).toBe("precious");
+    });
+
+    it("a symbolic link as DATA_DIR itself is fine (the container cannot replace the mount point)", () => {
+      const real = path.join(world.root, "real-data");
+      fs.renameSync(world.data, real);
+      fs.symlinkSync(real, world.data);
+      pushNewCommit(world);
+      expect(run().status).toBe(0);
+      expect(fs.readdirSync(path.join(real, "backups"))).toHaveLength(1);
+    });
+  });
+
   it.runIf(process.getuid?.() !== 0)("a file that cannot be read fails the snapshot: old container back, no half snapshot left", () => {
     const wal = path.join(world.data, "filament-catalog.db-wal");
     fs.chmodSync(wal, 0o000);

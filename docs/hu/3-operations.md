@@ -256,7 +256,7 @@ cp data/backups/pre-update-<dátum>-<idő>/* data/
 docker compose up -d --build
 ```
 
-A másolás előtt töröld a három mostani fájlt: az újabb verzió `-wal` fájlja egy régebbi `.db` mellett eltérés. A beállítások mind opcionális környezeti változók: `REPO_DIR` (a klón; alapérték: a szkript fölötti mappa), `COMPOSE_DIR` (a compose-fájl mappája; alapérték: az aktuális mappa), `DATA_DIR` (alapérték: benne a `data`), `DB_FILE` (alapérték: `filament-catalog.db`), `SERVICE` (a compose-fájl egy szolgáltatása), `KEEP` (hány pillanatképet tartson meg; alapérték 5), `HEALTH_TIMEOUT` (másodperc; alapérték 120). Egyszerre csak egy frissítés fut: a második üzenettel megáll, amíg az első fut.
+A másolás előtt töröld a három mostani fájlt: az újabb verzió `-wal` fájlja egy régebbi `.db` mellett eltérés. A beállítások mind opcionális környezeti változók: `REPO_DIR` (a klón; alapérték: a szkript fölötti mappa), `COMPOSE_DIR` (a compose-fájl mappája; alapérték: az aktuális mappa), `DATA_DIR` (alapérték: benne a `data`), `DB_FILE` (alapérték: `filament-catalog.db`), `SERVICE` (a compose-fájl egy szolgáltatása), `KEEP` (hány pillanatképet tartson meg; alapérték 5), `HEALTH_TIMEOUT` (másodperc; alapérték 120). Egyszerre csak egy frissítés fut: a második üzenettel megáll, amíg az első fut. A konténer ír az adatmappába, ezért a szkript nem hisz el mindent, amit ott talál: a `backups` mappa vagy egy adatbázisfájl helyén álló szimbolikus link megállítja a frissítést (a régi konténer újraindul) ahelyett, hogy követné.
 
 ### Ütemezett frissítés (opcionális)
 
