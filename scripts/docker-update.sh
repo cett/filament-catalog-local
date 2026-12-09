@@ -135,11 +135,30 @@ compose stop ${SERVICE:+"$SERVICE"} || die "docker compose stop failed; nothing 
 
 # The database lives in three files: the changes of the last minutes can still be in the -wal file, so the .db alone is not a copy.
 # A function, not a brace group: "return 1" hands the failure to the caller, which must put the old container back.
+#
+# The container can write into DATA_DIR (as uid 1000), and this script runs as you, maybe as root. So nothing inside DATA_DIR is
+# trusted to be what its name says: a symbolic link in place of the backups folder or of a database file would make the copy read
+# a file outside the data folder, or make the copy and the pruning write and delete outside it. Such a link stops the update
+# (DATA_DIR itself may be a link: the container cannot replace it, it is the mount point).
 take_snapshot() {
+  if [ -L "$DATA_DIR/backups" ]; then
+    err "$DATA_DIR/backups is a symbolic link: refusing to write snapshots through it"
+    return 1
+  fi
+  for suffix in "" -wal -shm; do
+    if [ -L "$DATA_DIR/$DB_FILE$suffix" ]; then
+      err "$DATA_DIR/$DB_FILE$suffix is a symbolic link: refusing to copy it"
+      return 1
+    fi
+  done
   mkdir -p "$1" || return 1
   for suffix in "" -wal -shm; do
     if [ -f "$DATA_DIR/$DB_FILE$suffix" ]; then
-      cp -p "$DATA_DIR/$DB_FILE$suffix" "$1/" || return 1
+      if ! cp -pP "$DATA_DIR/$DB_FILE$suffix" "$1/"; then
+        # a half copy must not pass for a snapshot later (the folder was made just above, by this call)
+        rm -rf -- "${1:?}"
+        return 1
+      fi
     fi
   done
 }
@@ -177,8 +196,6 @@ if [ -f "$DATA_DIR/$DB_FILE" ] || [ -f "$DATA_DIR/$DB_FILE-wal" ] || [ -f "$DATA
   done
   if ! take_snapshot "$snapshot"; then
     err "the snapshot failed ($snapshot): the new version is NOT started; starting the old container again"
-    # a half copy must not pass for a snapshot later
-    rm -rf -- "${snapshot:?}"
     compose start ${SERVICE:+"$SERVICE"} || err "could not start the old container either: start it by hand"
     exit 1
   fi

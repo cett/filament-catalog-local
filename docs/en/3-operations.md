@@ -243,7 +243,7 @@ cp data/backups/pre-update-<date>-<time>/* data/
 docker compose up -d --build
 ```
 
-Remove the three current files before the copy: a `-wal` file of the newer version next to an older `.db` file is a mismatch. Settings, all optional environment variables: `REPO_DIR` (the clone; default: the folder above the script), `COMPOSE_DIR` (the folder of the compose file; default: the current folder), `DATA_DIR` (default: `data` in it), `DB_FILE` (default: `filament-catalog.db`), `SERVICE` (one service of the compose file), `KEEP` (how many snapshots to keep; default 5), `HEALTH_TIMEOUT` (seconds; default 120). Only one update runs at a time: a second one stops with a message while the first is running.
+Remove the three current files before the copy: a `-wal` file of the newer version next to an older `.db` file is a mismatch. Settings, all optional environment variables: `REPO_DIR` (the clone; default: the folder above the script), `COMPOSE_DIR` (the folder of the compose file; default: the current folder), `DATA_DIR` (default: `data` in it), `DB_FILE` (default: `filament-catalog.db`), `SERVICE` (one service of the compose file), `KEEP` (how many snapshots to keep; default 5), `HEALTH_TIMEOUT` (seconds; default 120). Only one update runs at a time: a second one stops with a message while the first is running. The container writes into the data folder, so the script does not trust what it finds there: a symbolic link in place of the `backups` folder or of a database file stops the update (the old container is started again) instead of being followed.
 
 ### Scheduled update (optional)
 
