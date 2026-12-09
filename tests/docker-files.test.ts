@@ -5,6 +5,7 @@ import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ENV_VARS } from "@/config/env";
+import { parseAllowedHosts } from "@/proxy";
 
 // The files that make the container image are text, and the image itself cannot be built in a unit test (that is the CI smoke test,
 // .github/workflows/docker.yml). What can be pinned here is what must not drift: the variables the image sets are variables
@@ -229,6 +230,23 @@ describe("docker-compose.example.yml", () => {
     expect(code).not.toMatch(/FILAMENT_CATALOG_ALLOW_QUIT|privileged|network_mode|cap_add|user:/);
   });
 
+  it("shows FILAMENT_CATALOG_ALLOWED_HOSTS as a commented-out example, never switched on, with names the app accepts", () => {
+    const code = compose
+      .split("\n")
+      .filter((l) => !l.trim().startsWith("#"))
+      .join("\n");
+    // off by default: an unset variable keeps the three local names only
+    expect(code).not.toContain("FILAMENT_CATALOG_ALLOWED_HOSTS");
+    const example = /^ {6}# FILAMENT_CATALOG_ALLOWED_HOSTS: "([^"]*)"$/m.exec(compose);
+    expect(example, "the commented example line").not.toBeNull();
+    // the example must be a value the app really takes: every item valid, none dropped
+    const parsed = parseAllowedHosts(example![1]);
+    expect(parsed.rejected).toEqual([]);
+    expect(parsed.hosts).toEqual(["filament.home", "192.168.1.20"]);
+    // the port comment says that publishing the port alone is not enough
+    expect(compose).toMatch(/Publishing the port is NOT enough[\s\S]*FILAMENT_CATALOG_ALLOWED_HOSTS/);
+  });
+
   it("carries no healthcheck of its own: it comes from the image", () => {
     const code = compose
       .split("\n")
@@ -268,9 +286,42 @@ describe(".github/workflows/docker.yml", () => {
     expect(wf).toMatch(/push:\n {4}branches: \[main\]/);
   });
 
+  it("also starts when the host check changes, because the smoke test proves it on the real image", () => {
+    const section = /^ {2}pull_request:\n([\s\S]*?)(?=^ {2}\w)/m.exec(wf)?.[1] ?? "";
+    expect(section).toContain("      - src/proxy.ts\n");
+  });
+
   it("builds the image and runs the smoke script on it", () => {
     expect(wf).toContain("docker build --tag filament-catalog:smoke .");
     expect(wf).toContain("bash scripts/docker-smoke.sh filament-catalog:smoke");
+  });
+});
+
+describe("scripts/docker-smoke.sh: the host check on the real image", () => {
+  const code = read("scripts/docker-smoke.sh")
+    .split("\n")
+    .filter((l) => !l.trim().startsWith("#"))
+    .join("\n");
+
+  it("refuses a foreign Host with 403, and a listed-name Host with 403 too while the setting is not given", () => {
+    expect(code).toContain("-H 'Host: evil.example'");
+    expect(code).toMatch(/-H 'Host: filament\.home' "\$BASE\/api\/health"\)" = "403"/);
+  });
+
+  it("starts a container with the setting given at run time and expects 200 for the listed name", () => {
+    expect(code).toContain("start_container -e FILAMENT_CATALOG_ALLOWED_HOSTS=filament.home");
+    expect(code).toMatch(/-H 'Host: filament\.home' "\$BASE\/api\/health"\)" = "200"/);
+  });
+
+  it("keeps the guard strict with the setting given: a lookalike and a foreign name are still 403", () => {
+    expect(code).toMatch(/-H 'Host: evil\.filament\.home' "\$BASE\/api\/health"\)" = "403"/);
+    expect(code).toMatch(
+      /-H 'Host: evil\.example' "\$BASE\/api\/health"\)" = "403" \] \|\| fail "a foreign Host is not refused with the setting given"/,
+    );
+  });
+
+  it("start_container passes the extra arguments before the image name", () => {
+    expect(code).toMatch(/docker run -d [^\n]*"\$@" "\$IMAGE"/);
   });
 });
 
