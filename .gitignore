@@ -18,6 +18,14 @@ next-env.d.ts
 *.db-shm
 *.log
 
+# Docker: the owner's copy of docker-compose.example.yml (any of the names compose looks for) and the lock of scripts/docker-update.sh
+/docker-compose.yml
+/docker-compose.yaml
+/compose.yml
+/compose.yaml
+/.docker-update.lock
+/.docker-update.state
+
 # Playwright output
 /playwright-report
 /test-results

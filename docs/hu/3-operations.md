@@ -149,8 +149,8 @@ Az app egyetlen környezeti változó nélkül is elindul: mindegyiknek van műk
 | `FILAMENT_CATALOG_DATA_DIR` | nincs | te (az indító olvassa) | Windows-indító: az adatok mappája (alapérték: `%LOCALAPPDATA%\FilamentCatalog`). |
 | `FILAMENT_CATALOG_PORT` | nincs | te (az indító olvassa) | Windows-indító: rögzített port, 1024 és 65535 között (alapérték: az első szabad port 3210-től felfelé). |
 | `FILAMENT_CATALOG_NO_BROWSER` | nincs | te (az indító olvassa) | Windows-indító: az `1` érték esetén nem nyit böngészőt. |
-| `PORT` | nincs | a Windows-indító (forrásból te is megadhatod) | Az indító állítja be az általa indított Next.js szervernek. |
-| `HOSTNAME` | nincs | a Windows-indító | Az indító állítja be az általa indított Next.js szervernek (a loopback cím). |
+| `PORT` | nincs | a Windows-indító és a Docker-kép (forrásból te is megadhatod) | Az indító és a Docker-kép (3000) állítja be az általa indított Next.js szervernek. |
+| `HOSTNAME` | nincs | a Windows-indító és a Docker-kép | Az indító (a loopback cím) és a Docker-kép (`0.0.0.0`, a konténer minden címe) állítja be az általa indított Next.js szervernek. |
 | `NEXT_TELEMETRY_DISABLED` | nincs | a Windows-indító | Az indító állítja `1`-re. |
 
 A fejlesztői és tesztelő eszközök változói (`E2E_*`, `CI` és hasonlók) nem a futó app beállításai, ezért nincsenek a táblázatban (a `src/config/env.ts` is ezt írja).
@@ -197,3 +197,101 @@ Az `npm run dev` ugyanezt olvashatóan írja ki: `[warn] health.db_unavailable e
 A Windows-csomagban az app kimenete a `launcher.log` fájlba kerül: [A launcher.log](5-troubleshooting.md#a-launcherlog).
 
 A Windows-csomag összeállítását és futtatását a [4-development.md](4-development.md) és a [6-release.md](6-release.md) írja le.
+
+## Futtatás Dockerben
+
+A tárolóban van `Dockerfile`, ezért az app konténerben is futtatható. A kép egy Linux-kép (`node:22-bookworm-slim`), és ugyanazt az önálló (standalone) buildet futtatja, mint a Windows-csomag. Kész képet nem teszünk közzé: azon a gépen építed fel, amelyiken fut, a tároló egy klónjából, és a frissítés is így történik.
+
+### Építés és indítás
+
+Docker Compose-zal (a szokásos út), a klón mappájában:
+
+```bash
+cp docker-compose.example.yml docker-compose.yml
+mkdir -p data
+sudo chown 1000:1000 data
+docker compose up -d --build
+```
+
+Az app ezután a `http://127.0.0.1:3210` címen érhető el. A `docker-compose.yml` a tiéd: a git figyelmen kívül hagyja, ezért a frissítés nem nyúl hozzá. Compose nélkül:
+
+```bash
+docker build -t filament-catalog .
+docker run -d --name filament-catalog -p 127.0.0.1:3210:3000 -v filament-data:/data filament-catalog
+```
+
+Az első indítás létrehozza az adatbázist a `/data` mappában, és lefuttatja a migrációkat, mint máshol is. A kép beállítja a `NODE_ENV=production`, `HOSTNAME=0.0.0.0`, `PORT=3000`, `NEXT_TELEMETRY_DISABLED=1`, `DATABASE_URL=file:/data/filament-catalog.db` és `UPLOAD_DIR=/data/uploads` változókat. A `FILAMENT_CATALOG_ALLOW_QUIT` nincs beállítva, ezért a `POST /api/quit` kikapcsolva marad (lásd [Port és állapotellenőrzés](#port-és-állapotellenőrzés)). A konténerben a folyamat a `node` felhasználóként (uid 1000) fut, nem rootként.
+
+### Az adatmappa
+
+Minden, amit az app tárol, a konténer `/data` mappájában van: az adatbázis (`filament-catalog.db`, futás közben a `filament-catalog.db-wal` és a `filament-catalog.db-shm` is), az `uploads` mappa és a katalógus gyorsítótára. A compose-példában ez a compose-fájl melletti `data` mappa.
+
+Az ide csatolt gazdagép-mappa megtartja a saját tulajdonosát, és írhatónak kell lennie az 1000-es uid számára, ez a konténer felhasználója. Ha nem az, az app nem tudja megnyitni az adatbázist: a `GET /api/health` `503`-at ad, és a konténer `unhealthy` lesz. A megoldás: `sudo chown 1000:1000 data`. A mappát előbb hozd létre te: ha a Docker hozza létre, a root tulajdona lesz. A névvel ellátott kötet (`-v filament-data:/data`) a képből kapja a megfelelő tulajdonost, ilyen lépés nem kell hozzá.
+
+### Beállítások
+
+A beállítások a compose-fájl `environment:` részébe kerülnek (vagy `-e NAME=érték` a `docker run` parancsnál). A változókat a [Környezeti változók](#környezeti-változók-opcionális) táblázata sorolja fel; a fent megnevezetteket a kép már beállítja. A `DATABASE_URL` és az `UPLOAD_DIR` maradjon a `/data` alatt (vagy egy másik csatolt mappában): ami a konténerben máshová íródik, az a konténer cseréjekor elvész, a frissítés pedig lecseréli a konténert. Az app a konténerben mindig a 3000-es porton figyel; a port, amelyen eléred, a compose-fájl `ports:` részének bal oldali száma. A konténernek az internetre csak a [katalógus-keresés](#a-katalógus-keresés-és-az-internet) miatt van szüksége; a `FILAMENT_CATALOG_SPOOLMANDB_URL=off` kikapcsolja.
+
+### Állapotellenőrzés
+
+A képnek van állapotellenőrzése: a Node 10 másodpercenként lekéri a `GET /api/health` útvonalat (lásd [Port és állapotellenőrzés](#port-és-állapotellenőrzés)), és a `docker ps` `(healthy)` vagy `(unhealthy)` jelzést mutat. Csak az állapot: `docker inspect --format '{{.State.Health.Status}}' <konténer>`. Az app a [Naplók](#naplók) alatt leírt naplósorokat a konténer naplójába írja: `docker compose logs --tail 50`.
+
+### Frissítés
+
+A `scripts/docker-update.sh` kézzel frissíti a konténert. A compose-fájl mappájából futtasd (ha az a klón mappája, mint fent, egyszerűen `scripts/docker-update.sh`). Csak a `bash`, a `git` és a `docker compose` kell hozzá. Ebben a sorrendben:
+
+1. lefuttatja a `git pull --ff-only` parancsot a klónban; ha nincs újdonság, kiírja: `Already up to date`, és megáll (kilépési kód 0), kivéve ha megadtad a `--force` kapcsolót (a be nem fejezett frissítést, például egy sikertelen build után, újra megpróbálja, akkor is, ha a gitben nincs újdonság);
+2. felépíti az új képet, **miközben a régi konténer fut tovább**; a sikertelen építés nem nyúl a régi konténerhez, és a szkript nem nulla kilépési kóddal ér véget;
+3. leállítja a konténert, az adatbázis fájljait (`filament-catalog.db`, `-wal` és `-shm`, amelyek léteznek) átmásolja a `data/backups/pre-update-<dátum>-<idő>/` mappába, és a legfrissebb 5 ilyen pillanatképet tartja meg;
+4. lefuttatja a `docker compose up -d` parancsot;
+5. legfeljebb 120 másodpercig vár, hogy a konténer egészséges legyen. Ha nem lesz az, a szkript kiírja a konténernapló végét és a pillanatkép útvonalát, és nem nulla kilépési kóddal ér véget.
+
+Magától soha nem megy vissza: az új verzió migrációi csak előre mennek, és egy migráció után nem garantált, hogy az app régebbi verziója megnyitja az adatbázist. A visszalépés a te döntésed. A visszalépés útja, a sikertelen frissítés pillanatképével (a `git checkout main` később visszaviszi a klónt a legfrissebb kódra):
+
+```bash
+docker compose stop
+git checkout <a régebbi commit>
+rm -f data/filament-catalog.db data/filament-catalog.db-wal data/filament-catalog.db-shm
+cp data/backups/pre-update-<dátum>-<idő>/* data/
+docker compose up -d --build
+```
+
+A másolás előtt töröld a három mostani fájlt: az újabb verzió `-wal` fájlja egy régebbi `.db` mellett eltérés. A beállítások mind opcionális környezeti változók: `REPO_DIR` (a klón; alapérték: a szkript fölötti mappa), `COMPOSE_DIR` (a compose-fájl mappája; alapérték: az aktuális mappa), `DATA_DIR` (alapérték: benne a `data`), `DB_FILE` (alapérték: `filament-catalog.db`), `SERVICE` (a compose-fájl egy szolgáltatása), `KEEP` (hány pillanatképet tartson meg; alapérték 5), `HEALTH_TIMEOUT` (másodperc; alapérték 120). Egyszerre csak egy frissítés fut: a második üzenettel megáll, amíg az első fut.
+
+### Ütemezett frissítés (opcionális)
+
+A tárolóban semmi nem ütemezi a frissítést, és az app magától sem frissül. Ha rendszeres frissítést szeretnél, hívd a szkriptet cronból vagy systemd időzítőből. Előbb gondold át: a felügyelet nélküli frissítés éjjel váltja a futó verziót, és ha az új verzió nem lesz egészséges, az app addig áll, amíg meg nem nézed, mert semmi nem áll vissza magától. Az alábbi útvonalak példák.
+
+```
+# crontab -e: minden vasárnap 04:30
+30 4 * * 0 cd /srv/filament && ./filament-catalog-local/scripts/docker-update.sh >> update.log 2>&1
+```
+
+```ini
+# /etc/systemd/system/filament-update.service
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/filament
+ExecStart=/srv/filament/filament-catalog-local/scripts/docker-update.sh
+
+# /etc/systemd/system/filament-update.timer
+[Timer]
+OnCalendar=Sun 04:30
+Persistent=true
+[Install]
+WantedBy=timers.target
+```
+
+### A konténer adatainak mentése
+
+A mentés ugyanaz, mint máshol ([Mentés](#mentés)), konténerben ezekkel az utakkal:
+
+- Az adatbázis konzisztens másolata, futó app mellett: `curl -o filament-backup.db http://127.0.0.1:3210/api/backup`. A feltöltött dokumentumokat nem tartalmazza: a `data/uploads` mappát másold külön.
+- A teljes `data` mappa, a konténer leállítva másolva.
+- Ha a gazdagépen van `sqlite3`: a `sqlite3 data/filament-catalog.db ".backup 'filament-copy.db'"` is konzisztens másolatot készít.
+
+A `filament-catalog.db` fájl önmagában nem mentés: a legutóbbi változások még a `-wal` fájlban lehetnek. Másold mindhárom fájlt, vagy használd a fenti utak egyikét. Az `npm run db:backup` nincs a képben, amely csak a felépített appot tartalmazza. A frissítő szkript minden frissítés előtt maga is pillanatképet készít, lásd fent.
+
+### Biztonság
+
+Az appnak nincs bejelentkezése: aki eléri a portját, mindent olvashat, módosíthat és törölhet. Ezért a compose-példa a portot a `127.0.0.1` címen teszi közzé, így csak maga a gép éri el. A helyi hálózatról való eléréshez írd a `ports:` részbe, hogy `"3210:3000"` (vagy `"<a gép címe>:3210:3000"`), és ezt csak megbízható hálózaton tedd, vagy olyan fordított proxy vagy VPN mögött, amely megkérdezi, ki hívja. Ne tedd ki az appot az internetre. A `FILAMENT_CATALOG_ALLOW_QUIT` maradjon beállítatlan.

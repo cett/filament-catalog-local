@@ -79,13 +79,14 @@ export const ENV_VARS: readonly EnvVarSpec[] = [
     name: "PORT",
     owner: "launcher",
     defaultValue: null,
-    description: "Set by the launcher for the Next.js server it starts.",
+    description: "Set by the launcher and by the Docker image (3000) for the Next.js server it starts.",
   },
   {
     name: "HOSTNAME",
     owner: "launcher",
     defaultValue: null,
-    description: "Set by the launcher for the Next.js server it starts (the loopback address).",
+    description:
+      "Set by the launcher (the loopback address) and by the Docker image (0.0.0.0, every address of the container) for the Next.js server it starts.",
   },
   {
     name: "NEXT_TELEMETRY_DISABLED",
