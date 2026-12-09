@@ -132,6 +132,7 @@ Az app egyetlen környezeti változó nélkül is elindul: mindegyiknek van műk
 | `DATABASE_URL` | `file:./data/filament-catalog.db` | te (a Windows-indító saját értéket állít be) | Az SQLite adatbázis: `file:<útvonal>`, sima útvonal vagy `:memory:`. A relatív útvonal a munkakönyvtárhoz képest értendő. |
 | `UPLOAD_DIR` | `./data/uploads` | te (a Windows-indító saját értéket állít be) | Ide kerülnek a feltöltött dokumentumok. A relatív útvonal a munkakönyvtárhoz képest értendő. |
 | `FILAMENT_CATALOG_ALLOW_QUIT` | nincs | a Windows-indító | Csak az `1` érték engedélyezi a `POST /api/quit` végpontot. A Windows-indító állítja be, máshol hagyd beállítatlanul. |
+| `FILAMENT_CATALOG_ALLOWED_HOSTS` | nincs | te | Opcionális, vesszővel elválasztott gépnevek (port, séma és helyettesítő karakter nélkül), amelyekre az app a `127.0.0.1`, a `localhost` és a `[::1]` mellett válaszol, például `filament.home,192.168.1.20`. Fordított proxy mögött vagy a gép címén való eléréshez kell; nem bejelentkezés. Az érvénytelen elemet kihagyja, indításkor egy figyelmeztetéssel. |
 | `NODE_ENV` | nincs | a Next.js és az indító | A Next.js és az indító állítja be. A `development` bekapcsolja a hiányzó fordítások figyelmeztetéseit. |
 | `FILAMENT_CATALOG_DATA_DIR` | nincs | te (az indító olvassa) | Windows-indító: az adatok mappája (alapérték: `%LOCALAPPDATA%\FilamentCatalog`). |
 | `FILAMENT_CATALOG_PORT` | nincs | te (az indító olvassa) | Windows-indító: rögzített port, 1024 és 65535 között (alapérték: az első szabad port 3210-től felfelé). |
@@ -219,6 +220,20 @@ Az ide csatolt gazdagép-mappa megtartja a saját tulajdonosát, és írhatónak
 
 A beállítások a compose-fájl `environment:` részébe kerülnek (vagy `-e NAME=érték` a `docker run` parancsnál). A változókat a [Környezeti változók](#környezeti-változók-opcionális) táblázata sorolja fel; a fent megnevezetteket a kép már beállítja. A `DATABASE_URL` és az `UPLOAD_DIR` maradjon a `/data` alatt (vagy egy másik csatolt mappában): ami a konténerben máshová íródik, az a konténer cseréjekor elvész, a frissítés pedig lecseréli a konténert. Az app a konténerben mindig a 3000-es porton figyel; a port, amelyen eléred, a compose-fájl `ports:` részének bal oldali száma. A konténernek nincs szüksége internetkapcsolatra: az app magától semmit nem küld.
 
+### Elérés címmel vagy névvel
+
+Az app minden kérés `Host` fejlécét ellenőrzi, és `403`-mal válaszol (`Forbidden: this app only answers on 127.0.0.1 / localhost.`) az általa nem ismert névre. Ez a DNS rebinding elleni védelem: egy weboldal, amely a saját tartománynevét a te gépedre irányítja, különben a böngésződön keresztül elérhetné az appot. Az app a `127.0.0.1`, a `localhost` és a `[::1]` nevet ismeri, a portot figyelmen kívül hagyja. A helyi hálózaton a gép címén (`http://192.168.1.20:3210`) vagy egy fordított proxy mögött (`http://filament.home`) érkező kérés más nevet visel, ezért a port közzététele (`"3210:3000"`) nem elég: ezt a nevet is fel kell venni.
+
+A neveket a `FILAMENT_CATALOG_ALLOWED_HOSTS` változóba írd, vesszővel elválasztva, a compose-fájl `environment:` részébe (vagy `-e FILAMENT_CATALOG_ALLOWED_HOSTS=filament.home,192.168.1.20` a `docker run` parancsnál):
+
+- Csak a gépnevet írd: port, `http://` és útvonal nélkül. Az IPv6-cím szögletes zárójelben áll (`[fd00::1]`).
+- Az illesztés pontos, a kis- és nagybetű nem számít. Nincs helyettesítő karakter és nincs utótag-illesztés: a `filament.home` nem engedi be az `evil.filament.home` vagy a `filament.home.evil.example` nevet.
+- A három helyi név mindig érvényes marad, a lista csak bővít. Beállítás nélkül vagy üresen az app pontosan úgy válaszol, mint eddig.
+- Az az elem, amely nem sima gépnév (`/`, `*`, `:`, `@` vagy szóköz van benne), kimarad, és az app indításkor egy figyelmeztető sort ír róla (az elemmel) a konténer naplójába (`docker compose logs`); az app tovább fut.
+- Az értéket az app a kérés megérkezésekor olvassa, tehát az számít, amellyel a konténer elindult: a compose-fájlban írd át, és futtasd újra a `docker compose up -d` parancsot, hogy a konténer újra létrejöjjön.
+
+A lista nem bejelentkezés. Aki egy felvett néven eléri az appot, továbbra is mindent olvashat, módosíthat és törölhet (lásd [Biztonság](#biztonság)). A fordított proxynak a kérés `Host` fejlécét változatlanul kell továbbadnia (nginx-ben `proxy_set_header Host $http_host;`): egy űrlap mentésekor az app azt ellenőrzi, hogy a böngésző `Origin` fejléce egyezik a látott `Host` fejléccel, és a `Host`-ot átíró proxy mellett minden mentés elbukik.
+
 ### Állapotellenőrzés
 
 A képnek van állapotellenőrzése: a Node 10 másodpercenként lekéri a `GET /api/health` útvonalat (lásd [Port és állapotellenőrzés](#port-és-állapotellenőrzés)), és a `docker ps` `(healthy)` vagy `(unhealthy)` jelzést mutat. Csak az állapot: `docker inspect --format '{{.State.Health.Status}}' <konténer>`. Az app a [Naplók](#naplók) alatt leírt naplósorokat a konténer naplójába írja: `docker compose logs --tail 50`.
@@ -281,4 +296,6 @@ A `filament-catalog.db` fájl önmagában nem mentés: a legutóbbi változások
 
 ### Biztonság
 
-Az appnak nincs bejelentkezése: aki eléri a portját, mindent olvashat, módosíthat és törölhet. Ezért a compose-példa a portot a `127.0.0.1` címen teszi közzé, így csak maga a gép éri el. A helyi hálózatról való eléréshez írd a `ports:` részbe, hogy `"3210:3000"` (vagy `"<a gép címe>:3210:3000"`), és ezt csak megbízható hálózaton tedd, vagy olyan fordított proxy vagy VPN mögött, amely megkérdezi, ki hívja. Ne tedd ki az appot az internetre. A `FILAMENT_CATALOG_ALLOW_QUIT` maradjon beállítatlan.
+Az appnak nincs bejelentkezése: aki eléri a portját, mindent olvashat, módosíthat és törölhet. Ezért a compose-példa a portot a `127.0.0.1` címen teszi közzé, így csak maga a gép éri el. A helyi hálózatról való eléréshez írd a `ports:` részbe, hogy `"3210:3000"` (vagy `"<a gép címe>:3210:3000"`), vedd fel a használt címet vagy nevet a `FILAMENT_CATALOG_ALLOWED_HOSTS` változóba (lásd [Elérés címmel vagy névvel](#elérés-címmel-vagy-névvel)), és ezt csak megbízható hálózaton tedd, vagy olyan fordított proxy vagy VPN mögött, amely megkérdezi, ki hívja. Ne tedd ki az appot az internetre. A `FILAMENT_CATALOG_ALLOW_QUIT` maradjon beállítatlan.
+
+Az app csak az általa ismert gépnevekre válaszol (`127.0.0.1`, `localhost`, `[::1]`, és amelyeket a `FILAMENT_CATALOG_ALLOWED_HOSTS` változóban felsorolsz), ez a DNS rebinding elleni védelem. Egy név felvétele azt jelenti, hogy az ilyen `Host` fejlécű kérés bejön; nem bejelentkezés. Lásd [Elérés címmel vagy névvel](#elérés-címmel-vagy-névvel).

@@ -17,6 +17,8 @@ services:
     ports:
       # Only this computer can reach the app. The app has NO sign-in: open it to the network only behind something that
       # authenticates, or on a network you trust. For the whole LAN write "3210:3000"; for one address "192.168.1.20:3210:3000".
+      # Publishing the port is NOT enough for the LAN or a reverse proxy: the app answers only to the host names it knows
+      # (127.0.0.1, localhost, [::1]), so list the address or name you use in FILAMENT_CATALOG_ALLOWED_HOSTS below.
       - "127.0.0.1:3210:3000"
     volumes:
       # The database and the uploaded documents. The folder must be writable for uid 1000, the user of the container.
@@ -24,4 +26,8 @@ services:
     environment:
       # The time zone of the logs and of the names of the downloaded backups. Change it to yours.
       TZ: Europe/Budapest
+      # Host names (no port, no scheme, no wildcard) the app answers to besides 127.0.0.1, localhost and [::1]: the address of
+      # this machine on the LAN, the name of a reverse proxy, or both. It is not a sign-in. A reverse proxy must pass the Host
+      # header on unchanged. Unset: only the three local names.
+      # FILAMENT_CATALOG_ALLOWED_HOSTS: "filament.home,192.168.1.20"
     # No healthcheck here: it comes from the image (GET /api/health).
