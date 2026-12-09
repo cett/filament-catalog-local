@@ -27,6 +27,9 @@ export default defineConfig({
         "scripts/win/**/*.txt",
         "scripts/win/launcher.cjs",
         "scripts/package-win.mjs",
+        // shell scripts, not JavaScript: tests/docker-update-script.test.ts runs the update script for real, the smoke script
+        // needs Docker and runs in .github/workflows/docker.yml
+        "scripts/docker-*.sh",
       ],
       // the floors live in coverage-thresholds.json: the values measured on this denominator, rounded down and capped at 80
       thresholds: JSON.parse(readFileSync(path.resolve(import.meta.dirname, "coverage-thresholds.json"), "utf8")),

@@ -1,0 +1,27 @@
+# Example compose file of Filament Catalog. Copy it to docker-compose.yml (or compose.yaml) in the folder you run it from,
+# next to the data folder; scripts/docker-update.sh finds it there. Both names are ignored by git.
+#
+#   cp docker-compose.example.yml docker-compose.yml
+#   mkdir -p data && sudo chown 1000:1000 data
+#   docker compose up -d --build
+#
+# Details: docs/en/3-operations.md ("Running in Docker").
+services:
+  filament-catalog:
+    # The image is built from this folder (the repository). If the compose file lives elsewhere, put the path of the clone here.
+    build: .
+    image: filament-catalog:local
+    # A small init process forwards the stop signal and reaps child processes.
+    init: true
+    restart: unless-stopped
+    ports:
+      # Only this computer can reach the app. The app has NO sign-in: open it to the network only behind something that
+      # authenticates, or on a network you trust. For the whole LAN write "3210:3000"; for one address "192.168.1.20:3210:3000".
+      - "127.0.0.1:3210:3000"
+    volumes:
+      # The database and the uploaded documents. The folder must be writable for uid 1000, the user of the container.
+      - ./data:/data
+    environment:
+      # The time zone of the logs and of the names of the downloaded backups. Change it to yours.
+      TZ: Europe/Budapest
+    # No healthcheck here: it comes from the image (GET /api/health).

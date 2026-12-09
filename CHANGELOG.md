@@ -15,6 +15,11 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ## [Unreleased]
 
+### Added
+
+- The app can run in Docker: the repository has a `Dockerfile` (a Linux image with the same standalone build as the Windows package, an unprivileged user, the data in one `/data` volume, a health check), a `docker-compose.example.yml` that publishes the port on the local machine only, and `scripts/docker-update.sh` for a manual update (builds the new image while the old container runs, takes a snapshot of the database files, starts the new one and waits for it to be healthy; it never rolls back by itself). A CI workflow builds the image and smoke-tests it. There is no published image and nothing is scheduled; the docs have a new "Running in Docker" section. (https://github.com/cett/filament-catalog-local/pull/60)
+  HU: Az app futtatható Dockerben: a tárolóban van `Dockerfile` (Linux-kép a Windows-csomaggal azonos önálló builddel, jogosultság nélküli felhasználóval, az adatokkal egyetlen `/data` kötetben, állapotellenőrzéssel), egy `docker-compose.example.yml`, amely a portot csak a helyi gépen teszi közzé, és a `scripts/docker-update.sh` a kézi frissítéshez (az új képet a régi konténer futása közben építi, pillanatképet készít az adatbázis fájljairól, elindítja az újat, és megvárja, hogy egészséges legyen; magától soha nem lép vissza). Egy CI-munkafolyamat felépíti a képet és füstpróbát futtat rajta. Kész kép nincs közzétéve, és semmi nincs ütemezve; a dokumentációban új "Futtatás Dockerben" szakasz van. (https://github.com/cett/filament-catalog-local/pull/60)
+
 ## [0.2.2] - 2026-12-08
 
 ### Fixed
