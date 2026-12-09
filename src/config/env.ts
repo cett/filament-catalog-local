@@ -44,6 +44,13 @@ export const ENV_VARS: readonly EnvVarSpec[] = [
     description: 'Only the value "1" enables POST /api/quit. The Windows launcher sets it; leave it unset everywhere else.',
   },
   {
+    name: "FILAMENT_CATALOG_ALLOWED_HOSTS",
+    owner: "app",
+    defaultValue: null,
+    description:
+      "Optional comma separated host names (no port, no scheme, no wildcard) the app answers to besides 127.0.0.1, localhost and [::1], for example filament.home,192.168.1.20. Needed behind a reverse proxy or on the address of the machine; it is not a sign-in. An invalid item is skipped with one warning at start-up.",
+  },
+  {
     name: "NODE_ENV",
     owner: "app",
     defaultValue: null,
@@ -93,6 +100,12 @@ export const databaseUrl = (): string => process.env.DATABASE_URL ?? DEFAULT_DAT
 
 /** The upload directory setting as given, or the default. The path is resolved by the database layer. */
 export const uploadDirSetting = (): string => process.env.UPLOAD_DIR ?? DEFAULT_UPLOAD_DIR;
+
+/**
+ * The extra host names setting as given ("" when absent). The list is parsed, and its items checked, by `src/proxy.ts`, which is
+ * the only reader; it asks on every request, so a value given at run time (`docker run -e`) is what counts.
+ */
+export const allowedHostsSetting = (): string => process.env.FILAMENT_CATALOG_ALLOWED_HOSTS ?? "";
 
 /** True only for the exact value "1". */
 export const quitEnabled = (): boolean => process.env.FILAMENT_CATALOG_ALLOW_QUIT === "1";

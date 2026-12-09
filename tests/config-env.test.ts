@@ -6,6 +6,7 @@ import {
   DEFAULT_UPLOAD_DIR,
   ENV_VARS,
   databaseUrl,
+  allowedHostsSetting,
   isDevelopment,
   quitEnabled,
   uploadDirSetting,
@@ -34,6 +35,15 @@ describe("the getters read the environment when asked, exactly as the code did b
     expect(uploadDirSetting()).toBe("/srv/up");
     vi.stubEnv("UPLOAD_DIR", "");
     expect(uploadDirSetting()).toBe("");
+  });
+
+  it("allowedHostsSetting: an empty string when absent, the value as it is otherwise (the proxy parses it)", () => {
+    vi.stubEnv("FILAMENT_CATALOG_ALLOWED_HOSTS", undefined as unknown as string);
+    expect(allowedHostsSetting()).toBe("");
+    vi.stubEnv("FILAMENT_CATALOG_ALLOWED_HOSTS", "filament.home, 192.0.2.20");
+    expect(allowedHostsSetting()).toBe("filament.home, 192.0.2.20");
+    vi.stubEnv("FILAMENT_CATALOG_ALLOWED_HOSTS", "");
+    expect(allowedHostsSetting()).toBe("");
   });
 
   it("quitEnabled: only the exact value 1", () => {
