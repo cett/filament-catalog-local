@@ -15,6 +15,11 @@ export function setSetting(key: string, value: string, db: DBX = getDb()): void 
     .run();
 }
 
+/** Törli a kulcsot. Hiányzó kulcsnál nincs teendő (nem dob). */
+export function clearSetting(key: string, db: DBX = getDb()): void {
+  db.delete(schema.settings).where(eq(schema.settings.key, key)).run();
+}
+
 /**
  * Az adatbázisba ÍRT, ember által olvasott szövegek (napló-összegzés, automatikus eseménymegjegyzés) fordítója:
  * az elmentett alapértelmezett nyelven íródnak, és később már nem fordítjuk újra őket.

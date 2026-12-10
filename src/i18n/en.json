@@ -245,6 +245,7 @@
   "drying.level.low": "Low",
   "drying.level.medium": "Medium",
   "drying.level.very_high": "Very high",
+  "drying.thresholds.invalid": "{level}: enter a whole number of days from {min} to {max}, or leave it empty for the default.",
   "equipment.blankHint": "If you leave every field blank, saving removes the details.",
   "equipment.clear": "Clear details",
   "equipment.dryer.capacitySpools": "Capacity (spools)",
