@@ -3,7 +3,7 @@
 // Reference slice: see docs/reference-slice.md
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { type ReactNode, useActionState, useState } from "react";
 import { clearDryerAction, clearPrinterAction, saveDryerAction, savePrinterAction } from "@/app/equipment-actions";
 import { Field } from "@/components/field";
 import { FormErrors } from "@/components/form-errors";
@@ -31,8 +31,11 @@ function initial(v: unknown, f: EquipFieldDef): string {
   return String(v);
 }
 
-/** A két felszerelés-űrlap (nyomtató, szárító): a mezők a PRINTER_FIELDS / DRYER_FIELDS leírásból épülnek, a validáció a szerveren fut. */
-export function EquipmentForms({ equipment }: { equipment: Equipment }) {
+/**
+ * A két felszerelés-űrlap (nyomtató, szárító): a mezők a PRINTER_FIELDS / DRYER_FIELDS leírásból épülnek, a validáció a szerveren fut.
+ * `children`: további kártya(k) ugyanabban a rácsban (a szárítási küszöbök kártyája).
+ */
+export function EquipmentForms({ equipment, children }: { equipment: Equipment; children?: ReactNode }) {
   // törlés után (a mentett profil eltűnik) az űrlap üresen újraindul: a `ver` a `key`-ben újrakezdi; mentéskor nem indul újra, így a „Elmentve” üzenet látszik
   const [seen, setSeen] = useState({ p: equipment.printer !== null, d: equipment.dryer !== null, pv: 0, dv: 0 });
   const p = equipment.printer !== null;
@@ -56,6 +59,7 @@ export function EquipmentForms({ equipment }: { equipment: Equipment }) {
         save={saveDryerAction}
         clear={clearDryerAction}
       />
+      {children}
     </div>
   );
 }
