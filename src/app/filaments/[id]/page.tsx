@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Flash, OriginBadge } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { makeFormat } from "@/lib/format";
+import { dryingAdviceMap } from "@/lib/drying-advice";
 import { FilamentAudit } from "@/components/filament-page/audit";
 import { FilamentDangerZone } from "@/components/filament-page/danger-zone";
 import { FilamentDatasheet } from "@/components/filament-page/datasheet";
@@ -14,6 +15,7 @@ import { FilamentPurchases } from "@/components/filament-page/purchases";
 import { FilamentSources } from "@/components/filament-page/sources";
 import { FilamentSpecs } from "@/components/filament-page/specs";
 import { FilamentSpools } from "@/components/filament-page/spools";
+import { getDryingThresholds } from "@/server/drying-settings";
 import { getProfileFull } from "@/server/profiles";
 
 type SP = Promise<{ ok?: string; err?: string }>;
@@ -54,6 +56,8 @@ export default async function FilamentPage({ params, searchParams }: { params: P
   const O = (k: string) => <OriginBadge origin={prov[k]?.origin} />;
   const sourceById = new Map(sources.map((s) => [s.id, s]));
   const hidden = <input type="hidden" name="profileId" value={p.id} />;
+  // One thresholds read and one clock per render, the same for every spool of the page.
+  const advice = dryingAdviceMap(p, spools, getDryingThresholds(), new Date());
 
   return (
     <>
@@ -78,6 +82,7 @@ export default async function FilamentPage({ params, searchParams }: { params: P
             profileId={p.id}
             netWeightG={p.netWeightG}
             drying={{ tempC: p.dryingTempC, hours: p.dryingTimeH }}
+            advice={advice}
             hidden={hidden}
             t={t}
             fm={fm}

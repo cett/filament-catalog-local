@@ -12,17 +12,20 @@ export function localToday(): string {
  * „Használtam” gomb + kis űrlap egy tekercshez: felhasznált gramm (a szeletelő becslése), dátum, megjegyzés.
  * A meglévő `addSpoolEventAction`-t hívja „print_use” típussal; a maradék becslésként frissül, a bontatlan tekercs „bontott” lesz.
  * JS nélkül is működik (<details>). `returnTo`: a katalógusból indítva oda tér vissza.
+ * `drying`: ha a tekercs szárítást javasol, a gomb fölött egy halk megjegyzés áll; a form ettől nem változik (nem kötelező, nem tiltja a gombot).
  */
 export async function UsedForm({
   spoolId,
   profileId,
   code,
   returnTo,
+  drying,
 }: {
   spoolId: number;
   profileId: number;
   code: string;
   returnTo?: string;
+  drying?: { days: number } | null;
 }) {
   const { t } = await getT();
   return (
@@ -57,6 +60,7 @@ export async function UsedForm({
           <input name="note" className="input" placeholder={t("spool.use.notePlaceholder")} maxLength={500} />
         </Field>
         <p className="text-[11px] leading-snug text-faint">{t("spool.use.hint")}</p>
+        {drying && <p className="text-[11px] leading-snug text-muted">{t("drying.advised.notice", { count: drying.days })}</p>}
         <button className="btn btn-primary btn-sm">{t("spool.use.submit")}</button>
       </form>
     </details>

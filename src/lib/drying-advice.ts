@@ -39,3 +39,18 @@ export function dryingAdvice({ spool, profile, thresholds, now }: DryingAdviceIn
     date,
   };
 }
+
+/** The advice of every spool of one profile, keyed by the spool id. A spool without advice is absent from the map. */
+export function dryingAdviceMap(
+  profile: DryingAdviceInput["profile"],
+  spools: ReadonlyArray<{ id: number } & DryingAdviceInput["spool"]>,
+  thresholds: DryingThresholds,
+  now: Date,
+): Map<number, DryingAdvice> {
+  const advice = new Map<number, DryingAdvice>();
+  for (const spool of spools) {
+    const found = dryingAdvice({ spool, profile, thresholds, now });
+    if (found) advice.set(spool.id, found);
+  }
+  return advice;
+}
