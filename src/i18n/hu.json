@@ -811,6 +811,7 @@
   "spool.form.status": "Állapot",
   "spool.form.storage": "Tárolási mód",
   "spool.form.storagePlaceholder": "szárazdoboz, vákuumzsák…",
+  "spool.lastDrying": "Utolsó szárítás",
   "spool.lastMeasured": "Utolsó mérés · szárítások",
   "spool.location": "Tárhely",
   "spool.locationPlaceholder": "pl. Polc A / 2. doboz",

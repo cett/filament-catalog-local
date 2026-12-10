@@ -129,7 +129,9 @@ export const spoolEventInput = z
       ctx.addIssue({ code: "custom", message: appMsg("validation.needUsed"), path: ["usedG"] });
     if (v.type === "status" && v.newStatus === null)
       ctx.addIssue({ code: "custom", message: appMsg("validation.needStatus"), path: ["newStatus"] });
-  });
+  })
+  // The drying fields belong to dry events only: any other type stores them as empty, whether it is added or edited.
+  .transform((v) => (v.type === "dry" ? v : { ...v, dryTempC: null, dryHours: null }));
 
 /** The calculation context of one spool: its full weight and the moisture text in the language the app is set to. */
 export function spoolStepContext(initialWeightG: number | null, st: TFn): StepContext {
