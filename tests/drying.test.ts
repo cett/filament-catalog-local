@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MATERIAL_FAMILIES } from "@/lib/fields";
+import { familyFromMaterial } from "@/lib/normalize";
 import {
   DEFAULT_DRYING_THRESHOLDS,
   calendarDayNumber,
@@ -138,10 +139,69 @@ describe("hygroscopicLevel: the family map", () => {
   it("a composite whose raw name has no matrix has no level", () => {
     expect(fam("Kompozit", "Carbon fibre")).toBeNull();
     expect(fam("Kompozit", "Glass fibre")).toBeNull();
-    expect(fam("Kompozit", "PLA Wood")).toBeNull();
-    expect(fam("Kompozit", "PLA Metal")).toBeNull();
-    expect(fam("Kompozit", "Marble PLA")).toBeNull();
     expect(fam("Kompozit", "CF")).toBeNull();
+  });
+
+  it("a filled PLA takes the PLA level: PLA Wood, PLA Metal and Marble PLA are low", () => {
+    expect(fam("Kompozit", "PLA Wood")).toBe("low");
+    expect(fam("Kompozit", "PLA Metal")).toBe("low");
+    expect(fam("Kompozit", "Marble PLA")).toBe("low");
+  });
+
+  it("a stone-filled PLA is low", () => {
+    expect(fam("Kompozit", "Stone PLA")).toBe("low");
+  });
+
+  it("a metallic PLA is low: the filler is a substring, so Metallic loses metal like the app's rule", () => {
+    expect(fam("Kompozit", "Metallic PLA")).toBe("low");
+  });
+
+  it("a PLA+ with wood filler is low, like PLA+", () => {
+    expect(fam("Kompozit", "PLA+ Wood")).toBe("low");
+  });
+
+  it("a PETG with wood filler is medium", () => {
+    expect(fam("Kompozit", "PETG Wood")).toBe("medium");
+  });
+
+  it("a polyamide with metal filler is very high", () => {
+    expect(fam("Kompozit", "PA Metal")).toBe("very_high");
+  });
+
+  it("a polycarbonate with marble filler is high", () => {
+    expect(fam("Kompozit", "PC Marble")).toBe("high");
+  });
+
+  it("a TPU with stone filler is high", () => {
+    expect(fam("Kompozit", "TPU Stone")).toBe("high");
+  });
+
+  it("a filler and a fibre together are both removed: PLA Wood CF is low", () => {
+    expect(fam("Kompozit", "PLA Wood CF")).toBe("low");
+  });
+
+  it("a name that is only filler has no matrix and no level", () => {
+    expect(fam("Kompozit", "Wood")).toBeNull();
+    expect(fam("Kompozit", "Marble")).toBeNull();
+    expect(fam("Kompozit", "Metal")).toBeNull();
+  });
+
+  // The app's family rule and the composite branch must read the same matrix: a name the app calls a composite must be one the
+  // branch can read, and a name the app calls something else must keep the level of its own family. A drift between the two
+  // rules shows here.
+  it.each([
+    ["PLA Wood", "Kompozit", "low"],
+    ["Metallic PLA", "Kompozit", "low"],
+    ["PA Metal", "Kompozit", "very_high"],
+    ["PLA CF", "Kompozit", "low"],
+    ["PETG-GF", "Kompozit", "medium"],
+    ["PLA", "PLA", "low"],
+    ["PETG", "PETG", "medium"],
+    ["Polycarbonate", "PC", "high"],
+  ])("the app's family rule and the composite branch agree on %s", (name, appFamily, level) => {
+    expect(familyFromMaterial(name)).toBe(appFamily);
+    expect(fam(appFamily, name)).toBe(level);
+    if (appFamily !== "Kompozit") expect(fam("Kompozit", name)).toBe(level);
   });
 
   it("a composite without a raw name has no level", () => {

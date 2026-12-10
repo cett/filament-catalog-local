@@ -48,12 +48,16 @@ const COMPOSITE_FAMILY = "Kompozit";
 // Fibre tokens that the app's family rule turns into "Kompozit"; removed from a raw name to find its matrix.
 const FIBRE_TOKEN = /(^|[^A-Za-z])(CF|GF|carbon|glass|kevlar|aramid)(?=[^A-Za-z]|$)/gi;
 
+// Filler words that the app's family rule also turns into "Kompozit": it matches them as substrings (no word boundary), so
+// "Metallic PLA" is a composite there too. Removed from a raw name after the fibre tokens, with the same substring rule.
+const FILLER_WORD = /wood|metal|marble|stone/gi;
+
 /**
  * The hygroscopicity level of a material, or null when it has none (unknown family, "Kompozit" without a usable matrix, ...).
  *  - A family other than "Kompozit" decides by itself: the raw name is not read.
  *  - A "Kompozit" family (the app's label for every composite, the matrix is lost there) takes the level of the matrix in the
- *    raw material name: the fibre tokens are removed, the rest goes through the app's family rule, and the result is looked up.
- *    A name that gives no matrix ("Carbon fibre", "PLA Wood") gives null.
+ *    raw material name: the fibre tokens and the filler words are removed, the rest goes through the app's family rule, and
+ *    the result is looked up. A name that gives no matrix ("Carbon fibre", "Marble") gives null.
  */
 export function hygroscopicLevel(profile: {
   materialFamily: string | null | undefined;
@@ -63,7 +67,7 @@ export function hygroscopicLevel(profile: {
   if (family !== COMPOSITE_FAMILY) return FAMILY_LEVEL.get(family) ?? null;
   const raw = profile.materialNameRaw?.trim();
   if (!raw) return null;
-  const matrix = raw.replace(FIBRE_TOKEN, " ");
+  const matrix = raw.replace(FIBRE_TOKEN, " ").replace(FILLER_WORD, " ");
   return FAMILY_LEVEL.get(familyFromMaterial(matrix)) ?? null;
 }
 
