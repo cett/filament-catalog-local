@@ -1,0 +1,284 @@
+import { describe, expect, it } from "vitest";
+import { MATERIAL_FAMILIES } from "@/lib/fields";
+import {
+  DEFAULT_DRYING_THRESHOLDS,
+  calendarDayNumber,
+  dryingReferenceDate,
+  dryingStatus,
+  hygroscopicLevel,
+  type DryingInput,
+} from "@/lib/drying";
+
+// A fixed local "now" (noon, so no day boundary is near it in any time zone).
+const NOW = new Date(2026, 11, 10, 12, 0);
+
+/** The local calendar date `days` days before `from`, as the forms write it (YYYY-MM-DD). */
+function localDaysAgo(days: number, from: Date = NOW): string {
+  const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() - days);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+const base: DryingInput = {
+  level: "low",
+  status: "open",
+  lastDriedAt: null,
+  openedAt: null,
+  thresholds: DEFAULT_DRYING_THRESHOLDS,
+  now: NOW,
+};
+
+describe("hygroscopicLevel: the family map", () => {
+  it.each([
+    ["PLA", "low"],
+    ["ABS", "low"],
+    ["ASA", "low"],
+    ["PETG", "medium"],
+    ["TPU", "high"],
+    ["PC", "high"],
+    ["PA/Nylon", "very_high"],
+    ["PVA", "very_high"],
+  ])("%s is %s", (family, level) => {
+    expect(hygroscopicLevel(family)).toBe(level);
+  });
+
+  it("gives no level to a family that is not in the map, and to empty input", () => {
+    expect(hygroscopicLevel("Kompozit")).toBeNull();
+    expect(hygroscopicLevel("Egyéb")).toBeNull();
+    expect(hygroscopicLevel("PLA+")).toBeNull();
+    expect(hygroscopicLevel("PP")).toBeNull();
+    expect(hygroscopicLevel("")).toBeNull();
+    expect(hygroscopicLevel("   ")).toBeNull();
+    expect(hygroscopicLevel(null)).toBeNull();
+    expect(hygroscopicLevel(undefined)).toBeNull();
+  });
+
+  it("is case sensitive: the stored family values are exact", () => {
+    expect(hygroscopicLevel("pla")).toBeNull();
+  });
+
+  it("does not match inherited object keys", () => {
+    expect(hygroscopicLevel("constructor")).toBeNull();
+    expect(hygroscopicLevel("__proto__")).toBeNull();
+  });
+
+  it("maps only values the app really stores (a typo in the map would fail here)", () => {
+    const known: readonly string[] = MATERIAL_FAMILIES;
+    for (const family of ["PLA", "ABS", "ASA", "PETG", "TPU", "PC", "PA/Nylon", "PVA"]) {
+      expect(known).toContain(family);
+    }
+  });
+
+  it("gives a composite variant the level of its matrix (CF and GF, with a space or a dash)", () => {
+    expect(hygroscopicLevel("PA/Nylon-CF")).toBe("very_high");
+    expect(hygroscopicLevel("PLA CF")).toBe("low");
+    expect(hygroscopicLevel("PETG-GF")).toBe("medium");
+    expect(hygroscopicLevel("PC cf")).toBe("high");
+    expect(hygroscopicLevel("  TPU - GF  ")).toBe("high");
+  });
+
+  it("does not take a level from a suffix alone or from a suffix inside a word", () => {
+    expect(hygroscopicLevel("CF")).toBeNull();
+    expect(hygroscopicLevel("-CF")).toBeNull();
+    expect(hygroscopicLevel("Kompozit-CF")).toBeNull();
+    expect(hygroscopicLevel("PLACF")).toBeNull();
+  });
+});
+
+describe("calendarDayNumber: reading the stored dates", () => {
+  it("reads a date-only value as its own calendar day", () => {
+    expect(calendarDayNumber("2026-12-11")! - calendarDayNumber("2026-12-10")!).toBe(1);
+    expect(calendarDayNumber("2026-12-10T00:00")).toBe(calendarDayNumber("2026-12-10"));
+  });
+
+  it("rejects a date that does not exist", () => {
+    expect(calendarDayNumber("2026-02-30")).toBeNull();
+    expect(calendarDayNumber("2026-13-01")).toBeNull();
+    expect(calendarDayNumber("2025-02-29")).toBeNull();
+  });
+
+  it("accepts 29 February of a leap year", () => {
+    expect(calendarDayNumber("2028-02-29")).not.toBeNull();
+  });
+
+  it("rejects an unreadable value and empty input", () => {
+    expect(calendarDayNumber("not a date")).toBeNull();
+    expect(calendarDayNumber("")).toBeNull();
+    expect(calendarDayNumber("   ")).toBeNull();
+    expect(calendarDayNumber(null)).toBeNull();
+    expect(calendarDayNumber(undefined)).toBeNull();
+  });
+
+  it("reads a full timestamp on its local calendar day, whatever the time zone of the machine", () => {
+    // 23:30 local on 28 March: the instant as UTC text may be on another date, but its local day is 28 March
+    const instant = new Date(2026, 2, 28, 23, 30).toISOString();
+    expect(calendarDayNumber(instant)).toBe(calendarDayNumber("2026-03-28"));
+    expect(calendarDayNumber("2026-03-28T23:30")).toBe(calendarDayNumber("2026-03-28"));
+  });
+});
+
+describe("dryingReferenceDate: last drying, else opened date of an open spool", () => {
+  it("uses the last drying when there is one, even for an open spool", () => {
+    expect(dryingReferenceDate({ lastDriedAt: "2026-12-01", openedAt: "2026-11-01", status: "open" })).toBe("2026-12-01");
+  });
+
+  it("uses the opened date of an open spool that was never dried", () => {
+    expect(dryingReferenceDate({ lastDriedAt: null, openedAt: "2026-11-01", status: "open" })).toBe("2026-11-01");
+  });
+
+  it("has no reference for a sealed spool, an empty or a discarded one that was never dried", () => {
+    expect(dryingReferenceDate({ lastDriedAt: null, openedAt: "2026-11-01", status: "sealed" })).toBeNull();
+    expect(dryingReferenceDate({ lastDriedAt: null, openedAt: "2026-11-01", status: "empty" })).toBeNull();
+    expect(dryingReferenceDate({ lastDriedAt: null, openedAt: "2026-11-01", status: "discarded" })).toBeNull();
+  });
+
+  it("has no reference when the spool was never opened and never dried", () => {
+    expect(dryingReferenceDate({ lastDriedAt: null, openedAt: null, status: "open" })).toBeNull();
+  });
+});
+
+describe("dryingStatus: the threshold day", () => {
+  it.each([
+    [29, "ok"],
+    [30, "advised"],
+    [31, "advised"],
+  ])("low level, %i days open: %s", (days, state) => {
+    const r = dryingStatus({ ...base, level: "low", openedAt: localDaysAgo(days) });
+    expect(r.state).toBe(state);
+    if (r.state === "advised") expect(r.days).toBe(days);
+  });
+
+  it("uses the threshold of each level", () => {
+    const at = (level: "medium" | "high" | "very_high", days: number) =>
+      dryingStatus({ ...base, level, openedAt: localDaysAgo(days) }).state;
+    expect(at("medium", 6)).toBe("ok");
+    expect(at("medium", 7)).toBe("advised");
+    expect(at("high", 2)).toBe("ok");
+    expect(at("high", 3)).toBe("advised");
+    expect(at("very_high", 2)).toBe("ok");
+    expect(at("very_high", 3)).toBe("advised");
+  });
+
+  it("the defaults are 30 / 7 / 3 / 3 days", () => {
+    expect(DEFAULT_DRYING_THRESHOLDS).toEqual({ low: 30, medium: 7, high: 3, very_high: 3 });
+  });
+
+  it("uses the thresholds it is given, not the defaults", () => {
+    const r = dryingStatus({ ...base, openedAt: localDaysAgo(5), thresholds: { ...DEFAULT_DRYING_THRESHOLDS, low: 5 } });
+    expect(r).toEqual({ state: "advised", days: 5 });
+  });
+
+  it("a spool opened today is ok", () => {
+    expect(dryingStatus({ ...base, level: "very_high", openedAt: localDaysAgo(0) })).toEqual({ state: "ok" });
+  });
+});
+
+describe("dryingStatus: reference date and calendar days", () => {
+  it("counts calendar days across a month boundary (1 March minus 22 February = 7 days in 2026)", () => {
+    const now = new Date(2026, 2, 1, 0, 30);
+    const r = dryingStatus({ ...base, level: "medium", openedAt: "2026-02-22", status: "open", now });
+    expect(r).toEqual({ state: "advised", days: 7 });
+    expect(dryingStatus({ ...base, level: "medium", openedAt: "2026-02-23", status: "open", now })).toEqual({ state: "ok" });
+  });
+
+  it("counts a leap-year February correctly (1 March minus 27 February 2028 = 3 days, minus 28 February = 2 days)", () => {
+    const now = new Date(2028, 2, 1, 12, 0);
+    expect(dryingStatus({ ...base, level: "high", openedAt: "2028-02-27", status: "open", now })).toEqual({ state: "advised", days: 3 });
+    expect(dryingStatus({ ...base, level: "high", openedAt: "2028-02-28", status: "open", now })).toEqual({ state: "ok" });
+  });
+
+  it("counts whole days across the spring DST change (Europe/Budapest, 29 March 2026): 23 to 30 March is 7 days", () => {
+    // the elapsed time is 7 days minus one hour across the switch; the calendar count is exactly 7
+    const now = new Date(2026, 2, 30, 12, 0);
+    expect(dryingStatus({ ...base, level: "medium", openedAt: "2026-03-23", status: "open", now })).toEqual({ state: "advised", days: 7 });
+    expect(dryingStatus({ ...base, level: "medium", openedAt: "2026-03-24", status: "open", now })).toEqual({ state: "ok" });
+    expect(dryingStatus({ ...base, level: "medium", openedAt: "2026-03-23T23:30", status: "open", now })).toEqual({
+      state: "advised",
+      days: 7,
+    });
+  });
+
+  it("reads a stored timestamp on its local day", () => {
+    const now = new Date(2026, 11, 10, 9, 0);
+    const openedAt = new Date(2026, 11, 3, 23, 30).toISOString();
+    expect(dryingStatus({ ...base, level: "high", openedAt, status: "open", now })).toEqual({ state: "advised", days: 7 });
+  });
+
+  it("counts today on the local day, late in the evening and early in the morning (not the UTC day)", () => {
+    // 23:30 local on 10 December: already 11 December in UTC in the Americas, still 10 December in Europe
+    const late = new Date(2026, 11, 10, 23, 30);
+    expect(dryingStatus({ ...base, level: "medium", openedAt: "2026-12-04", status: "open", now: late })).toEqual({ state: "ok" });
+    expect(dryingStatus({ ...base, level: "medium", openedAt: "2026-12-03", status: "open", now: late })).toEqual({
+      state: "advised",
+      days: 7,
+    });
+    // 00:30 local on 10 December: still 9 December in UTC east of Greenwich
+    const early = new Date(2026, 11, 10, 0, 30);
+    expect(dryingStatus({ ...base, level: "medium", openedAt: "2026-12-03", status: "open", now: early })).toEqual({
+      state: "advised",
+      days: 7,
+    });
+  });
+
+  it("uses the last drying over an older opened date", () => {
+    const r = dryingStatus({
+      ...base,
+      level: "high",
+      status: "open",
+      openedAt: localDaysAgo(100),
+      lastDriedAt: localDaysAgo(1),
+    });
+    expect(r).toEqual({ state: "ok" });
+  });
+
+  it("an empty spool counts from its last drying", () => {
+    const r = dryingStatus({ ...base, level: "high", status: "empty", lastDriedAt: localDaysAgo(5) });
+    expect(r).toEqual({ state: "advised", days: 5 });
+  });
+
+  it("an opened spool that was never dried counts from its opened date", () => {
+    expect(dryingStatus({ ...base, level: "low", openedAt: localDaysAgo(31), status: "open" })).toEqual({ state: "advised", days: 31 });
+  });
+
+  it("an empty or discarded spool with no drying has no reference: unknown", () => {
+    expect(dryingStatus({ ...base, level: "low", openedAt: localDaysAgo(90), status: "empty" })).toEqual({ state: "unknown" });
+    expect(dryingStatus({ ...base, level: "low", openedAt: localDaysAgo(90), status: "discarded" })).toEqual({ state: "unknown" });
+  });
+
+  it("a reference date later than now counts as age 0 (visible with a threshold of 0 days)", () => {
+    expect(dryingStatus({ ...base, level: "low", openedAt: localDaysAgo(-5), status: "open" })).toEqual({ state: "ok" });
+    const zero = { ...DEFAULT_DRYING_THRESHOLDS, low: 0 };
+    expect(dryingStatus({ ...base, level: "low", openedAt: localDaysAgo(-5), status: "open", thresholds: zero })).toEqual({
+      state: "advised",
+      days: 0,
+    });
+  });
+
+  it("an unreadable reference date is unknown, not a warning", () => {
+    expect(dryingStatus({ ...base, level: "low", openedAt: "2026-02-30", status: "open" })).toEqual({ state: "unknown" });
+    expect(dryingStatus({ ...base, level: "low", lastDriedAt: "soon", status: "open" })).toEqual({ state: "unknown" });
+  });
+});
+
+describe("dryingStatus: no warning cases", () => {
+  it("an unknown family (no level) is unknown, however old the spool", () => {
+    expect(dryingStatus({ ...base, level: null, openedAt: localDaysAgo(900) })).toEqual({ state: "unknown" });
+  });
+
+  it("a sealed spool is never advised, even when it was dried long ago", () => {
+    expect(dryingStatus({ ...base, level: "very_high", status: "sealed", lastDriedAt: localDaysAgo(400) })).toEqual({ state: "ok" });
+    expect(dryingStatus({ ...base, level: "very_high", status: "sealed", openedAt: localDaysAgo(400) })).toEqual({ state: "ok" });
+  });
+
+  it("a sealed spool with no reference date is ok, not unknown", () => {
+    expect(dryingStatus({ ...base, level: "low", status: "sealed" })).toEqual({ state: "ok" });
+  });
+
+  it("an open spool with no reference date is unknown", () => {
+    expect(dryingStatus({ ...base, level: "low", status: "open" })).toEqual({ state: "unknown" });
+  });
+
+  it("an opened date on a spool that is not open is not a reference", () => {
+    expect(dryingStatus({ ...base, level: "low", status: null, openedAt: localDaysAgo(90) })).toEqual({ state: "unknown" });
+  });
+});
