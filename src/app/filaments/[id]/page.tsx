@@ -4,6 +4,8 @@ import { Flash, OriginBadge } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { makeFormat } from "@/lib/format";
 import { dryingAdviceMap } from "@/lib/drying-advice";
+import { moistureOf } from "@/lib/drying";
+import { moistureLine } from "@/components/drying-badge";
 import { FilamentAudit } from "@/components/filament-page/audit";
 import { FilamentDangerZone } from "@/components/filament-page/danger-zone";
 import { FilamentDatasheet } from "@/components/filament-page/datasheet";
@@ -57,7 +59,9 @@ export default async function FilamentPage({ params, searchParams }: { params: P
   const sourceById = new Map(sources.map((s) => [s.id, s]));
   const hidden = <input type="hidden" name="profileId" value={p.id} />;
   // One thresholds read and one clock per render, the same for every spool of the page.
-  const advice = dryingAdviceMap(p, spools, getDryingThresholds(), new Date());
+  const thresholds = getDryingThresholds();
+  const advice = dryingAdviceMap(p, spools, thresholds, new Date());
+  const moisture = moistureOf(p, thresholds);
 
   return (
     <>
@@ -69,7 +73,7 @@ export default async function FilamentPage({ params, searchParams }: { params: P
       </nav>
       <Flash ok={ok} err={err} />
 
-      <FilamentHeader p={p} t={t} fm={fm} O={O} />
+      <FilamentHeader p={p} t={t} fm={fm} O={O} moisture={moisture ? moistureLine(t, moisture) : null} />
 
       <div className="grid gap-5 xl:grid-cols-3">
         <div className="space-y-5 xl:col-span-2">

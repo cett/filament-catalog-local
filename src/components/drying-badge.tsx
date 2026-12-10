@@ -1,10 +1,19 @@
 import type { Fmt } from "@/components/catalog-page/profile-card";
 import type { TFn } from "@/i18n/core";
 import type { DryingAdvice } from "@/lib/drying-advice";
+import type { HygroscopicLevel } from "@/lib/drying";
 
 /** What the use form needs from the advice of a spool: the days, or null when nothing is advised. */
 export function noticeOf(advice: DryingAdvice | undefined): { days: number } | null {
   return advice ? { days: advice.days } : null;
+}
+
+/**
+ * "Moisture sensitivity: Medium (drying advised after 7 days)": the line under a profile's name on the filament page and on its
+ * catalog card. The same text in both places; the days come from the thresholds in effect (the Equipment page can change them).
+ */
+export function moistureLine(t: TFn, m: { level: HygroscopicLevel; days: number }): string {
+  return t("drying.moisture.line", { level: t(`drying.level.${m.level}`), count: m.days });
 }
 
 /**
