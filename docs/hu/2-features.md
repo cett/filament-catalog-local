@@ -148,6 +148,10 @@ A maradék ekkor **becslésként (≈)** csökken. Ha a tekercs bontatlan volt, 
 
 Ettől kezdve a maradék mért értékként szerepel, nem becslésként.
 
+**Utolsó szárítás.** A tekercs adatai között az **Utolsó szárítás** sor mutatja a legutóbbi szárítás dátumát, hőfokát és idejét: a filament-oldal tekercs-listájában, és a katalógus tekercs-táblázatában a státusz alatt. Csak az látszik, ami rögzítve van: ha nincs megadva a hőfok vagy az idő, a sor csak a dátumot mutatja. Ha a tekercsnek nincs rögzített szárítása, a sor nem jelenik meg. Az app mindig a dátum szerint legutolsó szárítás-eseményből számolja: ha egy régebbi szárítást utólag javítasz vagy törölsz, a sor követi.
+
+A **Szárítás °C / óra** mezői a profilban megadott szárítási hőfokkal és idővel indulnak, ha a profilban van ilyen adat. Rögzítés előtt bármikor átírhatod vagy törölheted őket.
+
 Ugyanitt rögzíthetsz „Szárítás” és „Állapotváltás” eseményeket is, és egy eseményt utólag javíthatsz vagy törölhetsz (lásd [Egy esemény utólagos javítása vagy törlése](#egy-esemény-utólagos-javítása-vagy-törlése)). A filament-oldalon a **Változásnapló** külön szakasz: azt mutatja, mi történt magával a profillal, a tekercsek eseményeit nem (lásd [14. A változásnapló és a filament törlése](#14-a-változásnapló-és-a-filament-törlése)).
 
 ### Egy esemény utólagos javítása vagy törlése
