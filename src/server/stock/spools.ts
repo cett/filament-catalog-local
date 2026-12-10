@@ -10,12 +10,16 @@ import { reindexProfile } from "../search";
 import { storedT } from "../settings";
 import { optDate, optNum, optText } from "./input";
 import {
+  BASE_EVENT_STATE,
   composeStatusNote,
   compareEvents,
+  deriveSpoolState,
+  eventInputFromRow,
   eventStateOf,
   stepSpoolState,
   type DerivedSpool,
   type EventFacts,
+  type EventInput,
   type StepContext,
 } from "./spool-state";
 
@@ -185,6 +189,8 @@ export function addSpoolEvent(spoolId: number, input: z.input<typeof spoolEventI
     usedG: v.usedG,
     isEstimate: v.isEstimate,
     newStatus: v.newStatus,
+    dryTempC: v.dryTempC,
+    dryHours: v.dryHours,
   };
   const stored = db.select().from(schema.spoolEvents).where(eq(schema.spoolEvents.spoolId, spoolId)).all();
   const row = {
@@ -216,6 +222,27 @@ export function addSpoolEvent(spoolId: number, input: z.input<typeof spoolEventI
       db,
     );
   reindexProfile(s.profileId, db);
+}
+
+/**
+ * Writes the drying cache (the three last-drying fields) of a spool from its stored event list. The same replay the other
+ * writers use (spool-state.ts), and only those three fields are written: a bulk write of events (the JSON import) calls this
+ * after its inserts, so the cache is never a second rule. A spool that is gone is a no-op.
+ */
+export function syncSpoolDrying(spoolId: number, db: DBX) {
+  const s = db.select().from(schema.spools).where(eq(schema.spools.id, spoolId)).get();
+  if (!s) return;
+  const facts: EventInput[] = [];
+  for (const row of db.select().from(schema.spoolEvents).where(eq(schema.spoolEvents.spoolId, spoolId)).all()) {
+    const input = eventInputFromRow(row);
+    // a status event whose status label is unreadable has no input: it does not touch the drying fields either way
+    if (input) facts.push(input);
+  }
+  const { state } = deriveSpoolState(BASE_EVENT_STATE, facts, spoolStepContext(s.initialWeightG, storedT(db)));
+  db.update(schema.spools)
+    .set({ lastDriedAt: state.lastDriedAt, lastDryTempC: state.lastDryTempC, lastDryHours: state.lastDryHours })
+    .where(eq(schema.spools.id, spoolId))
+    .run();
 }
 
 /**

@@ -273,6 +273,13 @@ export const spools = sqliteTable(
     location: text("location"),
     storageMethod: text("storage_method"),
     moistureState: text("moisture_state"),
+    /**
+     * A cache of the LATEST dry event (greatest `at`, ties by greatest id), kept by the event replay in spool-state.ts. The
+     * event list is the truth: these columns are never an input (not exported, not written by hand).
+     */
+    lastDriedAt: text("last_dried_at"),
+    lastDryTempC: real("last_dry_temp_c"),
+    lastDryHours: real("last_dry_hours"),
     notes: text("notes"),
     isDemo: integer("is_demo", { mode: "boolean" }).notNull().default(false),
     createdAt: createdAt(),
