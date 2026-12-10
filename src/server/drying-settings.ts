@@ -9,13 +9,7 @@ import { getDb, type DBX } from "@/db/client";
 import { tk } from "@/i18n/core";
 import { appMsg } from "@/i18n/errors";
 import { DEFAULT_DRYING_THRESHOLDS, HYGROSCOPIC_LEVELS, type DryingThresholds, type HygroscopicLevel } from "@/lib/drying";
-import {
-  DRYING_FIELDS,
-  DRYING_MAX_DAYS,
-  DRYING_MIN_DAYS,
-  DRYING_SETTING_KEYS,
-  parseDryingDaysText,
-} from "@/lib/drying-thresholds";
+import { DRYING_FIELDS, DRYING_MAX_DAYS, DRYING_MIN_DAYS, DRYING_SETTING_KEYS, parseDryingDaysText } from "@/lib/drying-thresholds";
 import { clearSetting, getSetting, setSetting } from "@/server/settings";
 
 export { DRYING_SETTING_KEYS };
