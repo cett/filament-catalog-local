@@ -39,23 +39,46 @@ describe("hygroscopicLevel: the family map", () => {
     ["ASA", "low"],
     ["PETG", "medium"],
     ["PCTG", "medium"],
-    ["PET", "high"],
+    ["PET", "medium"],
     ["TPU", "high"],
-    ["TPE", "high"],
+    ["TPE", "medium"],
     ["PC", "high"],
     ["PA/Nylon", "very_high"],
     ["PVA", "very_high"],
+    ["PVB", "high"],
+    ["HIPS", "low"],
   ])("%s is %s", (family, level) => {
     expect(fam(family)).toBe(level);
   });
 
-  it("pure PET is high and PETG stays medium, in separate cells", () => {
-    expect(hygroscopicLevel({ materialFamily: "PET" })).toBe("high");
+  it("pure PET is medium, and PETG stays medium, in separate cells", () => {
+    expect(hygroscopicLevel({ materialFamily: "PET" })).toBe("medium");
     expect(hygroscopicLevel({ materialFamily: "PETG" })).toBe("medium");
   });
 
-  it.each(["PVB", "PP", "HIPS", "PPS", "Egyéb", "Kompozit"])("%s has no level without a usable raw name", (family) => {
+  it("PVB is high", () => {
+    expect(fam("PVB")).toBe("high");
+  });
+
+  it("HIPS is low, like ABS", () => {
+    expect(fam("HIPS")).toBe("low");
+  });
+
+  it("PP has no level", () => {
+    expect(fam("PP")).toBeNull();
+  });
+
+  it("PPS has no level", () => {
+    expect(fam("PPS")).toBeNull();
+  });
+
+  it.each(["PP", "PPS", "Egyéb", "Kompozit"])("%s has no level without a usable raw name", (family) => {
     expect(fam(family)).toBeNull();
+  });
+
+  it("a composite of PET takes the medium level of PET", () => {
+    expect(fam("Kompozit", "PET-CF")).toBe("medium");
+    expect(fam("Kompozit", "PET CF")).toBe("medium");
   });
 
   it("gives no level to an empty, missing or unknown family", () => {

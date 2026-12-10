@@ -20,17 +20,23 @@ export const DEFAULT_DRYING_THRESHOLDS: Readonly<DryingThresholds> = { low: 30, 
  * Material family (the values of MATERIAL_FAMILIES in src/lib/fields.ts) -> hygroscopicity level.
  * A family that is not listed has no level, so it never gets a warning.
  * Notes: the app stores polyamides as "PA/Nylon" and PVA and BVOH both as "PVA", so those are the keys here.
+ * The levels follow the moisture rating of the Tuttirial (r[4], 1 to 5, src/data/tuttirial.ts): 2 low, 3 medium, 4 high,
+ * 5 very high, 1 no level. The owner's review of 2026-12-10 set PET to medium (the compromise: PET absorbs little water),
+ * TPE to medium (mostly SEBS, TPC and PEBA), and added PVB (high) and HIPS (low). PP and PPS stay without a level.
+ * tests/drying-tuttirial-consistency.test.ts pins the levels against the Tuttirial and lists the exceptions.
  */
 const FAMILY_LEVEL: ReadonlyMap<string, HygroscopicLevel> = new Map<string, HygroscopicLevel>([
   ["PLA", "low"],
   ["PLA+", "low"],
   ["ABS", "low"],
   ["ASA", "low"],
+  ["HIPS", "low"],
   ["PETG", "medium"],
   ["PCTG", "medium"],
-  ["PET", "high"],
+  ["PET", "medium"],
+  ["TPE", "medium"],
+  ["PVB", "high"],
   ["TPU", "high"],
-  ["TPE", "high"],
   ["PC", "high"],
   ["PA/Nylon", "very_high"],
   ["PVA", "very_high"],
