@@ -7,6 +7,7 @@ import { Disclosure } from "@/components/disclosure";
 import { Field } from "@/components/field";
 import { FormErrors } from "@/components/form-errors";
 import { Select } from "@/components/select";
+import { SwatchRow } from "@/components/swatch-row";
 import { useT } from "@/i18n/client";
 import { rich } from "@/i18n/rich";
 import {
@@ -17,10 +18,12 @@ import {
   familyLabel,
   fieldHintKey,
   fieldLabelKey,
+  fieldOptionKey,
   groupLabelKey,
   originKey,
   type FieldDef,
 } from "@/lib/fields";
+import { previewHexes, typedEanWarnings } from "@/lib/profile-values";
 import type { FormState } from "@/lib/form-state";
 
 export interface SpecRow {
@@ -37,6 +40,14 @@ interface Props {
   initial: Record<string, string>;
   origins: Record<string, string>;
   specs: SpecRow[];
+  /**
+   * The country select's options (code + name in the UI language, sorted), computed by the SERVER page and passed down. The client
+   * never asks Intl.DisplayNames for them: the browser's ICU names a few countries differently from the server's, so a client-side
+   * list would not match the server HTML and React would reject the hydration.
+   */
+  countries: { value: string; label: string }[];
+  /** Set when the form was filled from a catalogue entry: the save checks the "already there" rule again and writes the source row. */
+  catalog?: { id: string; title: string; retrievedAt: string };
 }
 
 const OPEN_BY_DEFAULT = new Set(["identity", "color", "physical", "print", "drying"]);
@@ -44,7 +55,7 @@ const OPEN_BY_DEFAULT = new Set(["identity", "color", "physical", "print", "dryi
 /** The data-origin choices (measured, estimate...) of the origin pickers, labelled in the caller's locale. */
 const originOptionsFor = (t: ReturnType<typeof useT>) => ORIGINS.map((o) => ({ value: o, label: t(originKey(o)) }));
 
-export function ProfileForm({ id, initial, origins, specs: initialSpecs }: Props) {
+export function ProfileForm({ id, initial, origins, specs: initialSpecs, countries, catalog }: Props) {
   const t = useT();
   const originOptions = originOptionsFor(t);
   const [state, action, pending] = useActionState<FormState, FormData>(saveProfileAction, { errors: [] });
@@ -57,6 +68,13 @@ export function ProfileForm({ id, initial, origins, specs: initialSpecs }: Props
   return (
     <form action={action} className="space-y-4" key={state.values ? JSON.stringify(state.errors) : "fresh"}>
       {id && <input type="hidden" name="id" value={id} />}
+      {catalog && (
+        <>
+          <input type="hidden" name="catalogId" value={catalog.id} />
+          <input type="hidden" name="catalogTitle" value={catalog.title} />
+          <input type="hidden" name="catalogRetrievedAt" value={catalog.retrievedAt} />
+        </>
+      )}
       <input
         type="hidden"
         name="specs"
@@ -98,6 +116,7 @@ export function ProfileForm({ id, initial, origins, specs: initialSpecs }: Props
                 f={f}
                 value={val(f.key)}
                 origin={org(f.key)}
+                countries={countries}
                 hex={f.type === "color" ? hex : undefined}
                 onHex={f.type === "color" ? setHex : undefined}
               />
@@ -208,12 +227,14 @@ function FieldInput({
   f,
   value,
   origin,
+  countries,
   hex,
   onHex,
 }: {
   f: FieldDef;
   value: string;
   origin: string;
+  countries: Props["countries"];
   hex?: string;
   onHex?: (v: string) => void;
 }) {
@@ -221,6 +242,10 @@ function FieldInput({
   const originOptions = originOptionsFor(t);
   const label = t(fieldLabelKey(f.key));
   const name = `f.${f.key}`;
+  // the hex list and the EAN list are typed text with a live preview / warning under the input
+  const [text, setText] = useState(value);
+  const typedList = f.type === "hexlist" || f.type === "eans";
+  const badEans = f.type === "eans" ? typedEanWarnings(text) : [];
   const wide = f.type === "textarea";
   const common = { id: name, name, defaultValue: value, required: f.required, "aria-describedby": f.hint ? `${name}-hint` : undefined };
   return (
@@ -251,8 +276,13 @@ function FieldInput({
           {...common}
           className="input"
           placeholder={t("common.choose")}
-          options={f.options!.map((o) => ({ value: o, label: f.key === "materialFamily" ? familyLabel(t, o) : o }))}
+          options={f.options!.map((o) => ({
+            value: o,
+            label: f.key === "materialFamily" ? familyLabel(t, o) : t(fieldOptionKey(f.key, o)),
+          }))}
         />
+      ) : f.type === "country" ? (
+        <Select {...common} className="input" placeholder={t("common.choose")} options={countries} />
       ) : f.type === "tristate" ? (
         <Select
           {...common}
@@ -285,11 +315,19 @@ function FieldInput({
       ) : (
         <input
           {...common}
-          className="input"
+          className={typedList ? "input mono" : "input"}
           type={f.type === "url" ? "url" : "text"}
           inputMode={f.type === "number" ? "decimal" : undefined}
-          placeholder={f.type === "url" ? "https://…" : undefined}
+          placeholder={f.type === "url" ? "https://…" : f.type === "hexlist" ? "#RRGGBB, #RRGGBB" : undefined}
+          // the hex and EAN lists are watched while typing (swatch preview, check digit warning); the input stays uncontrolled
+          onChange={typedList ? (e) => setText(e.target.value) : undefined}
         />
+      )}
+      {f.type === "hexlist" && <SwatchRow hexes={previewHexes(text)} label={t("profile.form.hexesAria")} />}
+      {badEans.length > 0 && (
+        <p className="mt-1 text-[11px] text-warn" role="status">
+          {t("profile.form.eanWarn", { codes: badEans.join(", ") })}
+        </p>
       )}
       {f.hint && (
         <p id={`${name}-hint`} className="mt-1 text-[11px] text-faint">

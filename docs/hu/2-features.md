@@ -107,7 +107,26 @@ A filament adatlapját a **Szerkesztés** gombbal nyithatod meg. A mezők csopor
 - **Ismeretlen érték = hagyd üresen.** Az app nem tölti ki találgatással. Egy üres mezőt később is kitölthetsz.
 - Minden mező mellett megadhatod az **adat eredetét**: gyártói adat, bolt, másodlagos webes forrás, saját mérés vagy becslés. Ez segít később eldönteni, mennyire bízhatsz az értékben.
 - **„≈ becslés”**: a becsült értékeket az app minden helyen külön jelöli. Például a tekercs maradéka akkor lesz becslés, ha nem lemérted, hanem a használatból számolod.
+- **Megjelenés, kódok és címkék.** A szabad szöveges mezők mellett az adatlapon strukturált mezők is vannak, amelyekre a katalógus szűrni tud: **Színminták (hex lista)** (2-8 szín `#RRGGBB` alakban; az űrlap gépelés közben a színek előnézeti sorát mutatja), **Többszínű irány** (koaxiális vagy hosszanti), **Felület (jelölés)** (matt vagy fényes), **Mintázat (jelölés)** (márvány vagy csillogó), **Áttetsző (jelölés)** és **Sötétben világít (jelölés)** (igen, nem vagy ismeretlen), **Áteresztési távolság (TD)** (a HueForge-érték mm-ben, nagyobb 0-nál és legfeljebb 100), **Származási ország** (a kétbetűs ISO 3166-1 kódok listájából választod, országnévként jelenik meg), **EAN kódok** és **EAN kódok (utántöltő)** (8, 12, 13 vagy 14 számjegy, vesszővel vagy szóközzel elválasztva), **Utántöltő (tekercs nélkül)** és **Címkék** (szabad címkék, vesszővel elválasztva, kisbetűsen és rendezve mentődnek, legfeljebb 20 címke, egyenként legfeljebb 40 karakter). A rossz EAN-ellenőrzőszám csak figyelmeztetést ad az űrlapon (és jelölést a filament-oldalon): menteni így is lehet. Minden más, a szabályokon kívül eső értéket mentéskor üzenettel visszautasít az app. Mindegyik mező elhagyható, és a szabad szöveges felület-, átlátszóság- és effektmezők megmaradnak a leírásra.
 - Az adatlapon a **Saját megjegyzések és tapasztalatok** részbe leírhatod, mit tapasztaltál (pl. „215 °C-on a legszebb”), a **Fotók és dokumentumok** résznél képet vagy PDF-et tölthetsz fel (JPEG, PNG, WebP vagy PDF, legfeljebb 10 MB).
+
+### Kitöltés katalógusból
+
+Az **Új filament** oldal tetején a **Kitöltés katalógusból** szakasz a [SpoolmanDB](https://github.com/Donkie/SpoolmanDB) nyilvános filamentlistájából (MIT licenc) indít profilt, így nem kell begépelned, amit a lista már tud. Az oldal egyébként ugyanúgy működik: a szakaszt figyelmen kívül hagyhatod, és kézzel töltheted ki az űrlapot.
+
+- **Keresés.** Írj be legalább 3 karaktert (gyártót, terméket, anyagot vagy színt; minden beírt szónak egyeznie kell), és nyomd meg a **Keresés** gombot. Szűkítheted gyártóra és anyagcsaládra. A találatok 20-asával jönnek, színnel, gyártóval, termékkel, anyaggal, átmérővel és tömeggel. Az oldal megnyitása nem megy az internetre; az első keresés igen (lásd [A katalógus-keresés és az internet](3-operations.md#a-katalógus-keresés-és-az-internet)). A gyártólista az első keresés után jelenik meg.
+- **Választás.** A találat melletti **Kitöltés** gomb kitölti az alatta lévő űrlapot. Semmi nem mentődik, amíg a **Filament létrehozása** gombot meg nem nyomod, ezért nézd át az értékeket, és javítsd, ami nem stimmel. Az űrlap fölötti sor felsorolja, mi nem töltődött ki; a **Vissza a találatokhoz** visszavisz a kereséshez, és választhatsz másik találatot: az űrlap ekkor újra, abból töltődik ki.
+- **Mi töltődik ki.** A gyártó, a terméknév, az anyagcsalád és az anyag a katalógus szerinti névvel, az átmérő, a nettó tömeg, az üres tekercs tömege, a szín (és a többszínű termék színlistája az irányával), a felület- és mintázatjelölés, az áteresztési távolság, a származási ország és a tekercs anyaga (műanyag vagy karton, magyarul írva, mint a demóadatokban). A sűrűség a műszaki adatok közé kerül.
+- **Mi nem.**
+  - A **fúvóka- és az asztalhőmérséklet** csak minimumot és maximumot tartalmazó tartományból töltődik. A katalógus egyetlen hőmérsékletét nem vesszük át, mert az nem mondja meg a tartományt.
+  - A **színnév** üres marad: a szín a termék nevében van (például „Budget Dark Green”), és megbízhatóan nem vágható ki. Ha kell, írd be.
+  - Az **áttetsző** és a **sötétben világít** csak „igen” értékkel töltődik. A katalógus nem állít „nem”-et (mindenhol „nem” szerepel, amit nem közöl), ezért az üres mező azt jelenti: nem ismert.
+  - A mező határain kívüli érték, vagy a nyolc számjegyű színkód (nem egyértelmű, melyik vége hordozza az átlátszóságot) kimarad, és a „Nem töltődött ki” sorban látszik.
+- **Eredet.** Minden kitöltött érték **másodlagos webes forrás** jelölést kap. Ha javítasz egy értéket, az eredet-választót te állítsd át (például saját mérésre); az app nem teszi meg helyetted. Mentéskor a profil egy **forrást** is kap („SpoolmanDB: gyártó, termék”, a lista dátumával és a mezőkkel, amelyek mögött áll) az adatlap Források szakaszában.
+- **Már megvan.** Az a találat, amely egy meglévő profilnak megfelel, **Már megvan** jelölést kap a profilra mutató hivatkozással, és nem választható. Az, amelyik csak hasonlít egyre, „Hasonló profil van” szöveget mutat a hivatkozással, és választható marad. Az ellenőrzés mentéskor újra lefut, így az időközben (például másik lapon) felvett termék nem kerül kétszer mentésre; az üzenet megnevezi a meglévő profilt. A kézzel begépelt profilt ez a szabály nem tiltja.
+- **Internet nélkül.** Ha a lista nem tölthető le, a szakasz kiírja, hogy a katalógus most nem érhető el, az alatta lévő űrlap pedig a szokásos módon működik. Ha van régebbi másolat, a keresés azt használja, és kiírja a dátumát. A **Frissítés most** azonnal újra próbálja a letöltést.
+- **Kikapcsolás.** Ha a `FILAMENT_CATALOG_SPOOLMANDB_URL` üres vagy `off`, a szakasz nem jelenik meg (lásd [A katalógus-keresés és az internet](3-operations.md#a-katalógus-keresés-és-az-internet)).
+- **Forrás és licenc.** A szakasz hivatkozással megnevezi a forrását (SpoolmanDB, MIT licenc). A licencszöveg a `THIRD_PARTY_NOTICES.md` fájlban van.
 
 ## 5. A készlet csökkentése használat után („Használtam”)
 
@@ -174,12 +193,16 @@ Az **Összehasonlítás** oldalon legfeljebb hat anyagot (filamentet) hasonlíth
 3. A **csak az eltérők** és az **üres sorok elrejtése** kapcsolóval átláthatóbbá teheted. A táblázat sorai között külön is kereshetsz (pl. „kamra”, „szárítás”).
 4. A „Saját készlet” sorban a tekercseid mennyisége is látszik.
 
+A táblázatban a strukturált megjelenés-, kód- és címkemezőknek (4. szakasz) is van sora; a színminták itt a hex értékek listájaként jelennek meg.
+
 ## 8. A katalógus nézetei és szűrői
 
 A **Katalógus** három nézetben mutatja a filamentjeidet: **Kártyák**, **Táblázat** és **Tekercsek** (tekercsenként, tényleges árral, töltöttséggel és maradékkal). A nézetet az oldal tetején váltod.
 
 - **Keresés:** gyártóra, névre, SKU-ra, anyagra, színre, leírásra, megjegyzésre. A keresés szótöredékre és ékezet nélkül is működik. A bal oldali menüben is van gyorskereső.
 - **Szűrők:** anyag, gyártó, állapot (pl. „Készleten (bontatlan + nyitott)”, „Elfogyóban”, „Van bontatlan (zárt)”), fúvókahőfok, asztalhőfok, szárítás, kamra és más. A **További szűrők** kibontja a többit (szín, átmérő, dátum, eladó, tárhely…). A **Szűrők törlése** gombbal egy kattintással alaphelyzetbe állsz.
+- **Jelölőszűrők** (a **További szűrők** alatt): **Felület (jelölés)**, **Mintázat (jelölés)**, **Áttetsző (jelölés)**, **Sötétben világít (jelölés)** és **Címke**. A felület-, mintázat- és címkelista csak azokat az értékeket kínálja, amelyekkel legalább egy filamented rendelkezik. Az **Áttetsző** és a **Sötétben világít** szűrő a megadott igenre vagy nemre szűr: az a filament, amelynek az értéke nem ismert, egyikre sem illeszkedik. A címke egész címkeként illeszkedik („silk” nem találja a „silky”-t); a címsorban több címkét is megadhatsz vesszővel elválasztva (`tags=silk,fast`), és a filamentnek mindegyikkel rendelkeznie kell.
+- A keresés megtalálja a **címkéket**, az **EAN kódokat**, a **színminták** hex értékét (pl. `FF0000`) és a kétbetűs **országkódot** (pl. `HU`); az országnévre nem keres.
 - **Rendezés:** például név, készlet, legutóbbi vásárlás szerint.
 - Az **Elfogyóban** jelzés azokra a nyitott tekercsekre vonatkozik, amelyekből 200 g vagy kevesebb maradt.
 
@@ -192,6 +215,7 @@ Az **Adatkezelés** oldalon:
 - **Mentés és visszaállítás:** itt a **Biztonsági mentés letöltése** gomb és a leírás a teljes mentésről és a visszaállításról (lásd a [Mentés](3-operations.md#mentés) részt is).
 - **Export:** „Anyagprofilok – CSV”, „Tekercsek / készlet – CSV” és „Teljes export – JSON”. A CSV Excelben közvetlenül megnyitható.
 - **Visszaolvasás (JSON / CSV):** a fenti exportokat itt olvashatod vissza a **Fájl importálása** gombbal. A pontosan egyező profilokat nem duplikálja, tehát biztonságosan újra lefuttathatod. Azt a profilt, amelyről nem eldönthető, hogy azonos-e egy tárolttal, szintén kihagyja; az eredménysor ezeket külön számolja, és megnevezi az első hármat. A rendelés egészben kerül be, vagy sehogy: ha valamelyik tétele kihagyott profilhoz tartozik, a teljes rendelés a tekercseivel együtt kimarad, és az eredménysor jelzi. Ugyanaz a rendelés (azonos eladó, rendelésszám, dátum, pénznem, végösszeg és azonos tételek) nem kerül be újra; két különböző rendelés, amely csak a fejlécen egyezik, két rendelés marad. A rendelések és a tekercsek a már meglévő profilokhoz kötődnek, de egy meglévő profil olyan tekercse, amely nem tartozik behozott rendeléshez, nem importálódik.
+- **A strukturált mezők a fájlokban:** a 4. szakasz tizenkét mezője mindkét exportban benne van: a CSV-ben a `color_hexes`, `multi_color_direction`, `finish_kind`, `pattern`, `translucent`, `glow`, `transmission_distance_mm`, `country_of_origin`, `eans`, `eans_refill`, `is_refill` és `tags` oszlopként (az `sds_url` oszlop után), a JSON-ban ugyanezen a néven minden profilnál. A fájlformátum verziója nem változott: a régebbi verzióval készült export, amelyben ezek egyike sincs, hibátlanul beolvasható, és a mezők üresek maradnak, a verzió által nem ismert kulcsot pedig kihagyja. Az az érték, amely megsérti a mező szabályait (például ismeretlen országkód), nem kerül be: az a profil vagy sor az eredmény egy sora lesz, a többi profil viszont beolvasódik. A pontatlanul beírt értékeket az import rendbe teszi (a hex és az ország nagybetűs, a címkék kisbetűsek és rendezettek).
 - **Változásnapló:** az utolsó 60 esemény.
 
 ## 10. Demo adatok betöltése és törlése
@@ -222,6 +246,8 @@ Az oldal szakaszai sorrendben:
 | Veszélyzóna | A filament törlése (14. szakasz) |
 
 Az első öt szakasz a bal oldali oszlopban van, a többi öt a jobb oldaliban.
+
+A **Teljes adatlapon** a strukturált mezők (4. szakasz) olvasható alakban látszanak: a színminták színes négyzetek soraként, a származási ország neve és kódja az app nyelvén (például „Magyarország (HU)”), a felület-, mintázat- és irányjelölések pedig a lefordított címkéjükkel.
 
 ## 12. Nyomtatási profilok
 

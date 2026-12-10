@@ -7,6 +7,7 @@ import { CompareView, type CompareProfile, type CompareRow } from "@/components/
 import { EquipmentForms } from "@/components/equipment-form";
 import { ProButton } from "@/components/pro-button";
 import { ProfileForm } from "@/components/profile-form";
+import { countryOptions } from "@/lib/field-display";
 import { PurchaseForm } from "@/components/purchase-form";
 import { TuttirialView } from "@/components/tuttirial-view";
 import { UsedForm } from "@/components/used-form";
@@ -83,7 +84,10 @@ export function profilePins(): Pins {
   };
   const origins = { manufacturer: "estimate", diameterMm: "datasheet" };
   const specs = [{ key: "tensile", label: "Tensile strength", value: "40", unit: "MPa", testMethod: "ISO 527", origin: "datasheet" }];
-  const { container } = renderLocalized(<ProfileForm id={7} initial={initial} origins={origins} specs={specs} />, "en");
+  const { container } = renderLocalized(
+    <ProfileForm id={7} initial={initial} origins={origins} specs={specs} countries={countryOptions("en")} />,
+    "en",
+  );
   const out: Pins = {};
   const details = [...container.querySelectorAll("details")];
   details.forEach((d, i) => {

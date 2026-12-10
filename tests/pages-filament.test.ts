@@ -5,6 +5,7 @@ import FilamentPage, { generateMetadata as filamentMetadata } from "@/app/filame
 import NewFilamentPage from "@/app/filaments/new/page";
 import { getDb, schema } from "@/db/client";
 import { tFor } from "@/i18n/core";
+import { ISO_COUNTRY_CODES } from "@/lib/profile-values";
 import { loadDemo } from "@/server/demo";
 import { setSetting } from "@/server/settings";
 import { renderPage } from "./render-page";
@@ -34,6 +35,12 @@ const idOf = (productName: string): number => {
     .get();
   if (!row) throw new Error(`no demo profile ${productName}`);
   return row.id;
+};
+/** The `<option ...>` tags of the country-of-origin select in a rendered page. */
+const countrySelectOptions = (html: string): string[] => {
+  const select = html.match(/<select[^>]*name="f\.countryOfOrigin"[^>]*>([\s\S]*?)<\/select>/);
+  if (!select) throw new Error("no country select in the page");
+  return select[1].match(/<option[^>]*>[^<]*<\/option>/g) ?? [];
 };
 const detail = (id: string, sp: Record<string, string> = {}) =>
   renderPage(FilamentPage({ params: Promise.resolve({ id }), searchParams: Promise.resolve(sp) }));
@@ -111,6 +118,21 @@ describe("the edit page: the form is filled from the stored profile", () => {
     expect(html).toContain('value="DEMO Flex Labs"');
   });
 
+  it("the country select comes from the server's list, in the UI language (the form computes nothing itself)", async () => {
+    const id = String(idOf("DEMO TPU 95A"));
+    try {
+      for (const locale of ["en", "hu"] as const) {
+        setSetting("language", locale);
+        const html = await renderPage(EditFilamentPage({ params: Promise.resolve({ id }) }));
+        const options = countrySelectOptions(html);
+        expect(options).toHaveLength(ISO_COUNTRY_CODES.length + 1); // + the empty choice
+        expect(options).toContain(`<option value="HU">${locale === "hu" ? "Magyarország" : "Hungary"}</option>`);
+      }
+    } finally {
+      setSetting("language", "en");
+    }
+  });
+
   it("an unknown or non-numeric id goes to the not-found page", async () => {
     await expect(EditFilamentPage({ params: Promise.resolve({ id: "x1" }) })).rejects.toThrow("NOT_FOUND");
     await expect(EditFilamentPage({ params: Promise.resolve({ id: "424242" }) })).rejects.toThrow("NOT_FOUND");
@@ -129,6 +151,20 @@ describe("the new filament page", () => {
     const html = await renderPage(NewFilamentPage({ searchParams: Promise.resolve({ from }) }));
     expect(html).toContain('value="DEMO Engineering Materials"');
     expect(html).toContain('value="DEMO ASA"');
+  });
+
+  it("the country select comes from the server's list, in the UI language (the form computes nothing itself)", async () => {
+    try {
+      for (const locale of ["en", "hu"] as const) {
+        setSetting("language", locale);
+        const html = await renderPage(NewFilamentPage({ searchParams: Promise.resolve({}) }));
+        const options = countrySelectOptions(html);
+        expect(options).toHaveLength(ISO_COUNTRY_CODES.length + 1);
+        expect(options).toContain(`<option value="HU">${locale === "hu" ? "Magyarország" : "Hungary"}</option>`);
+      }
+    } finally {
+      setSetting("language", "en");
+    }
   });
 
   it("a non-numeric source is ignored and the page starts empty", async () => {

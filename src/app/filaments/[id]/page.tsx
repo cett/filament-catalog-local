@@ -82,7 +82,7 @@ export default async function FilamentPage({ params, searchParams }: { params: P
             fm={fm}
           />
 
-          <FilamentDatasheet p={p} prov={prov} sourceById={sourceById} O={O} t={t} fm={fm} />
+          <FilamentDatasheet p={p} prov={prov} sourceById={sourceById} O={O} t={t} fm={fm} locale={locale} />
 
           <FilamentSpecs specs={specs} sourceById={sourceById} t={t} fm={fm} />
 

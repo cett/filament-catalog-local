@@ -276,7 +276,19 @@
      "sds_url": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "color_hexes": null,
+     "multi_color_direction": null,
+     "finish_kind": null,
+     "pattern": null,
+     "translucent": null,
+     "glow": null,
+     "transmission_distance_mm": null,
+     "country_of_origin": null,
+     "eans": null,
+     "eans_refill": null,
+     "is_refill": null,
+     "tags": null
     },
     {
      "id": 2,
@@ -349,7 +361,19 @@
      "sds_url": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "color_hexes": null,
+     "multi_color_direction": null,
+     "finish_kind": null,
+     "pattern": null,
+     "translucent": null,
+     "glow": null,
+     "transmission_distance_mm": null,
+     "country_of_origin": null,
+     "eans": null,
+     "eans_refill": null,
+     "is_refill": null,
+     "tags": null
     },
     {
      "id": 3,
@@ -422,7 +446,19 @@
      "sds_url": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "color_hexes": null,
+     "multi_color_direction": null,
+     "finish_kind": null,
+     "pattern": null,
+     "translucent": null,
+     "glow": null,
+     "transmission_distance_mm": null,
+     "country_of_origin": null,
+     "eans": null,
+     "eans_refill": null,
+     "is_refill": null,
+     "tags": null
     },
     {
      "id": 4,
@@ -495,7 +531,19 @@
      "sds_url": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "color_hexes": null,
+     "multi_color_direction": null,
+     "finish_kind": null,
+     "pattern": null,
+     "translucent": null,
+     "glow": null,
+     "transmission_distance_mm": null,
+     "country_of_origin": null,
+     "eans": null,
+     "eans_refill": null,
+     "is_refill": null,
+     "tags": null
     },
     {
      "id": 5,
@@ -568,7 +616,19 @@
      "sds_url": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "color_hexes": null,
+     "multi_color_direction": null,
+     "finish_kind": null,
+     "pattern": null,
+     "translucent": null,
+     "glow": null,
+     "transmission_distance_mm": null,
+     "country_of_origin": null,
+     "eans": null,
+     "eans_refill": null,
+     "is_refill": null,
+     "tags": null
     },
     {
      "id": 6,
@@ -641,7 +701,19 @@
      "sds_url": null,
      "is_demo": 1,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "color_hexes": null,
+     "multi_color_direction": null,
+     "finish_kind": null,
+     "pattern": null,
+     "translucent": null,
+     "glow": null,
+     "transmission_distance_mm": null,
+     "country_of_origin": null,
+     "eans": null,
+     "eans_refill": null,
+     "is_refill": null,
+     "tags": null
     },
     {
      "id": 7,
@@ -714,7 +786,19 @@
      "sds_url": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "color_hexes": null,
+     "multi_color_direction": null,
+     "finish_kind": null,
+     "pattern": null,
+     "translucent": null,
+     "glow": null,
+     "transmission_distance_mm": null,
+     "country_of_origin": null,
+     "eans": null,
+     "eans_refill": null,
+     "is_refill": null,
+     "tags": null
     },
     {
      "id": 8,
@@ -787,7 +871,19 @@
      "sds_url": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "color_hexes": null,
+     "multi_color_direction": null,
+     "finish_kind": null,
+     "pattern": null,
+     "translucent": null,
+     "glow": null,
+     "transmission_distance_mm": null,
+     "country_of_origin": null,
+     "eans": null,
+     "eans_refill": null,
+     "is_refill": null,
+     "tags": null
     }
    ],
    "notes": [

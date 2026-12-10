@@ -1,4 +1,5 @@
 import { schema, type DBX } from "@/db/client";
+import type { TFn } from "@/i18n/core";
 import { storedT } from "./settings";
 import { familyFromMaterial, norm } from "@/lib/normalize";
 
@@ -56,9 +57,15 @@ function compareMaterial(item: Identity, p: schema.MaterialProfile): Cmp {
  * eltér, az külön termék. Ha egy attribútum csak az egyik oldalon ismert, az bizonytalan → felülvizsgálat.
  */
 export function matchProfile(item: Identity, db: DBX): Decision {
-  const st = storedT(db);
+  return matchAgainst(item, db.select().from(schema.materialProfiles).all(), storedT(db));
+}
+
+/**
+ * The same decision against profiles the caller has already read: a page that decides for many rows reads the table once, not once
+ * per row. `st` is the translator of the reason texts (the stored language, as `matchProfile` uses).
+ */
+export function matchAgainst(item: Identity, all: schema.MaterialProfile[], st: TFn): Decision {
   const brandKeys = new Set([norm(item.brand), norm(item.manufacturer)].filter(Boolean));
-  const all = db.select().from(schema.materialProfiles).all();
   const pool = all.filter((p) => brandKeys.has(norm(p.brand)) || brandKeys.has(norm(p.manufacturer)));
   const matches: schema.MaterialProfile[] = [];
   const review: { p: schema.MaterialProfile; why: string }[] = [];
