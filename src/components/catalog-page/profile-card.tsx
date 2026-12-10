@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { Gauge, familyColor } from "@/components/charts";
+import { moistureLine } from "@/components/drying-badge";
 import { DemoBadge, Swatch } from "@/components/ui";
 import type { TFn } from "@/i18n/core";
+import { moistureOf, type DryingThresholds } from "@/lib/drying";
 import { familyLabel } from "@/lib/fields";
 import type { makeFormat } from "@/lib/format";
 import type { CatalogRow } from "@/server/catalog";
@@ -14,9 +16,10 @@ export const countsText = (t: TFn, c: { sealed: number; open: number; empty: num
     ? t("catalog.counts.withEmpty", { sealed: c.sealed, open: c.open, empty: c.empty })
     : t("catalog.counts", { sealed: c.sealed, open: c.open });
 
-export function ProfileCard({ r, t, fm }: { r: CatalogRow; t: TFn; fm: Fmt }) {
+export function ProfileCard({ r, t, fm, thresholds }: { r: CatalogRow; t: TFn; fm: Fmt; thresholds: DryingThresholds }) {
   const p = r.profile;
   const fc = familyColor(p.materialFamily);
+  const moisture = moistureOf(p, thresholds);
   const nominal = r.spools.filter((s) => s.status === "sealed" || s.status === "open").reduce((a, s) => a + (s.initialWeightG ?? 0), 0);
   return (
     <Link href={`/filaments/${p.id}`} className="card card-hover group relative block overflow-hidden !p-0">
@@ -52,6 +55,7 @@ export function ProfileCard({ r, t, fm }: { r: CatalogRow; t: TFn; fm: Fmt }) {
         )}
         {p.isDemo && <DemoBadge />}
       </div>
+      {moisture && <p className="px-4 pt-2 text-xs text-muted">{moistureLine(t, moisture)}</p>}
       <dl className="mt-3 grid grid-cols-3 gap-px border-t border-line bg-line text-center text-xs">
         {[
           [t("catalog.col.nozzle"), fm.range(p.nozzleTempMinC, p.nozzleTempMaxC, "°C")],

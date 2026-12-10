@@ -119,7 +119,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       ) : view === "cards" ? (
         <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {rows.map((r) => (
-            <ProfileCard key={r.profile.id} r={r} t={t} fm={fm} />
+            <ProfileCard key={r.profile.id} r={r} t={t} fm={fm} thresholds={thresholds} />
           ))}
         </div>
       ) : view === "table" ? (

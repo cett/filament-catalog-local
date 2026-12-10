@@ -18,11 +18,14 @@ export function FilamentHeader({
   t,
   fm,
   O,
+  moisture,
 }: {
   p: ProfileFull["profile"];
   t: T;
   fm: ReturnType<typeof makeFormat>;
   O: (k: string) => ReactNode;
+  /** The moisture sensitivity line, or null when the profile has no level (then no line at all). */
+  moisture: string | null;
 }) {
   const fc = familyColor(p.materialFamily);
   const tiles = [
@@ -87,6 +90,7 @@ export function FilamentHeader({
             {p.abrasive && <span className="badge badge-danger">{t("filament.abrasiveBadge")}</span>}
             {p.isDemo && <DemoBadge />}
           </div>
+          {moisture && <p className="mt-2 text-sm text-muted">{moisture}</p>}
         </div>
         <div className="flex w-full flex-wrap gap-2 no-print 2xl:w-auto">
           <Link href={`/tuttirial?q=${encodeURIComponent(p.materialNameRaw ?? p.materialFamily)}`} className="btn btn-ghost">

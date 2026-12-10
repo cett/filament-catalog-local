@@ -110,6 +110,18 @@ export function dryingReferenceDate(input: { lastDriedAt: string | null; openedA
   return null;
 }
 
+/**
+ * The moisture sensitivity line of a profile: its level and the days the drying warning starts at (the threshold in effect for
+ * that level). Null when the profile has no level, so the line is not shown (PP, PPS, a composite without a matrix, ...).
+ */
+export function moistureOf(
+  profile: { materialFamily: string | null | undefined; materialNameRaw?: string | null },
+  thresholds: DryingThresholds,
+): { level: HygroscopicLevel; days: number } | null {
+  const level = hygroscopicLevel(profile);
+  return level ? { level, days: thresholds[level] } : null;
+}
+
 export type DryingInput = {
   level: HygroscopicLevel | null;
   /** sealed | open | empty | discarded (the spool status) */
