@@ -150,7 +150,7 @@ From then on, the remaining amount is shown as a measured value, not as an estim
 
 **Last drying.** Among the details of a spool, the **Last drying** line shows the date, the temperature and the time of its latest drying: in the spool list of the filament page, and under the status in the spool table of the catalog. Only what is recorded is shown: if no temperature or time is entered, the line shows just the date. A spool with no recorded drying gets no line. The app always takes the latest drying event by date: if you correct or delete an older drying afterwards, the line follows.
 
-The **Drying °C / hours** fields start from the drying temperature and time of the profile, if the profile has them. You can change or clear them before you record the event.
+The **Drying °C / hours** fields start from the drying temperature and time of the profile, if the profile has them. You can change or clear them before you record the event. They are stored only on a drying event: on any other type (measurement, print use, status, note) they stay empty when saved.
 
 Here you can also record “Drying” and “Status change” events, and correct or delete an event later (see [Correcting or deleting an event afterwards](#correcting-or-deleting-an-event-afterwards)). The **Change log** of the filament page is a separate section: it shows what has happened to the profile itself, not the events of its spools (see [14. The change log and deleting a filament](#14-the-change-log-and-deleting-a-filament)).
 
