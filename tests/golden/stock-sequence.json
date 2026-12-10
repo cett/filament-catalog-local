@@ -2866,7 +2866,7 @@
      "delta_g": null,
      "remaining_g": null,
      "is_estimate": 0,
-     "dry_temp_c": 30,
+     "dry_temp_c": null,
      "dry_hours": null,
      "note": null,
      "created_at": "<sql-now>"
