@@ -135,7 +135,7 @@ describe("the badge", () => {
     const badge = dom.querySelector<HTMLElement>(".badge");
     expect(badge?.textContent).toBe("Szárítás javasolt (20 nap)");
     expect(badge?.getAttribute("title")).toBe(
-      `Közepes nedvességérzékenység: szárítás javasolt 7 nap után. Az utolsó szárítástól számolva: ${hu.date("2026-11-20")}.`,
+      `Közepes nedvességérzékenység: szárítás javasolt 7 nap után. Az utolsó szárítástól számolva: ${hu.date("2026-11-20")}`,
     );
   });
 
