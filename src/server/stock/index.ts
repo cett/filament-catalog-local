@@ -1,4 +1,14 @@
-export { addSpool, addSpoolEvent, deleteSpool, eventGoesLast, nextSpoolCode, spoolEventInput, spoolInput, updateSpool } from "./spools";
+export {
+  addSpool,
+  addSpoolEvent,
+  deleteSpool,
+  eventGoesLast,
+  nextSpoolCode,
+  spoolEventInput,
+  spoolInput,
+  syncSpoolDrying,
+  updateSpool,
+} from "./spools";
 export { createPurchase, deletePurchase, listPurchases, purchaseInput, purchaseItemInput } from "./purchases";
 export type { PurchaseCreated, PurchaseInput } from "./purchases";
 export { applySpoolEventChange, planSpoolEventChange } from "./spool-event-update";

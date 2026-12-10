@@ -111,6 +111,8 @@ When you add a feature, follow the reference slice (the equipment page): its fil
 
 The reference slice is small enough to read in one sitting: one action file, one page, one form, one server module with its zod input, and tests on every layer. Open it when you add a page, a form, a table or a column. It says which template to use for what: a form is built from `Field`, `Select` and `FormErrors` with `runForm` in the action, a table from `DataTable`, a collapsible section from `Disclosure`, a modal from `Dialog`, a redirect with a message from `guard` and `back`. It also lists the guards that fail the build, and it ends with a worked example (a new text field on a spool). If you change `src/db/schema.ts`, run `npm run db:generate` and commit the new files under `drizzle/`; the migration runs by itself at the app's first request.
 
+Spool drying: the last drying of a spool (`last_dried_at`, `last_dry_temp_c`, `last_dry_hours`) is a cache of its latest dry event. The event replay in `src/server/stock/spool-state.ts` keeps it. The event list is the truth: write events only through the replay (`addSpoolEvent`, the event edit and delete, the JSON import with `syncSpoolDrying`). A direct insert, update or delete of `spool_events` in any other file is not allowed; a test lists the files that may write it. The JSON export does not carry the cache.
+
 ## Opening a pull request
 
 - Work on a branch of your own with a descriptive name, `feature/<short-name>`.
