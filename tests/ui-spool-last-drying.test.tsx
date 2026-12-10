@@ -89,6 +89,7 @@ async function renderSpools(
       profileId={1}
       netWeightG={1000}
       drying={drying}
+      advice={new Map()}
       hidden={null}
       t={tFor(locale)}
       fm={makeFormat(locale)}
@@ -161,7 +162,7 @@ describe("catalog: the last drying under the status of a spool", () => {
   it("prints the last drying with its label under the status (en)", async () => {
     const fm = makeFormat("en");
     const dom = await toDom(
-      <SpoolsTable spoolRows={[row({ id: 1, code: "S-1", ...full })]} returnTo="/catalog" t={tFor("en")} fm={fm} />,
+      <SpoolsTable spoolRows={[row({ id: 1, code: "S-1", ...full })]} returnTo="/catalog" advice={new Map()} t={tFor("en")} fm={fm} />,
       "en",
     );
     expect(byText(dom, `Last drying: ${fm.date("2026-02-25")} · 55 °C · 4 h`)).toHaveLength(1);
@@ -170,7 +171,7 @@ describe("catalog: the last drying under the status of a spool", () => {
   it("prints only the date when the temperature and the hours are not stored (hu)", async () => {
     const fm = makeFormat("hu");
     const dom = await toDom(
-      <SpoolsTable spoolRows={[row({ id: 1, code: "S-1", ...dateOnly })]} returnTo="/catalog" t={tFor("hu")} fm={fm} />,
+      <SpoolsTable spoolRows={[row({ id: 1, code: "S-1", ...dateOnly })]} returnTo="/catalog" advice={new Map()} t={tFor("hu")} fm={fm} />,
       "hu",
     );
     expect(byText(dom, `Utolsó szárítás: ${fm.date("2026-02-25")}`)).toHaveLength(1);
@@ -179,7 +180,7 @@ describe("catalog: the last drying under the status of a spool", () => {
   it("prints nothing for a spool without a last drying", async () => {
     const fm = makeFormat("en");
     const dom = await toDom(
-      <SpoolsTable spoolRows={[row({ id: 1, code: "S-1", ...none })]} returnTo="/catalog" t={tFor("en")} fm={fm} />,
+      <SpoolsTable spoolRows={[row({ id: 1, code: "S-1", ...none })]} returnTo="/catalog" advice={new Map()} t={tFor("en")} fm={fm} />,
       "en",
     );
     expect(dom.textContent).not.toContain("Last drying");
