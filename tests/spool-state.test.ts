@@ -77,6 +77,8 @@ const facts = (over: Partial<EventFacts> & Pick<EventFacts, "type" | "at">): Eve
   usedG: null,
   isEstimate: false,
   newStatus: null,
+  dryTempC: null,
+  dryHours: null,
   ...over,
 });
 
@@ -305,6 +307,9 @@ describe("spoolDrift: the stored spool against its own event list", () => {
       lastMeasuredAt: "2026-03-09",
       openedAt: null,
       moistureState: "Szárítva: 2026-03-02",
+      lastDriedAt: null,
+      lastDryTempC: null,
+      lastDryHours: null,
     };
     const d = spoolDrift(same, derived);
     expect(d.map((x) => x.field)).toEqual(["status", "remainingG", "remainingOrigin", "lastMeasuredAt", "openedAt", "moistureState"]);
@@ -372,7 +377,7 @@ const toInput = (e: EventFacts) => ({
 });
 
 const MANAGED = ["status", "remainingG", "remainingOrigin", "lastMeasuredAt", "openedAt", "moistureState"] as const;
-const pickManaged = (s: SpoolEventState): SpoolEventState => ({
+const pickManaged = (s: SpoolEventState): Omit<SpoolEventState, "lastDriedAt" | "lastDryTempC" | "lastDryHours"> => ({
   status: s.status,
   remainingG: s.remainingG,
   remainingOrigin: s.remainingOrigin,
@@ -429,7 +434,7 @@ describe("addSpoolEvent keeps the result of every chain recorded in order (oracl
           rows.map((r) => eventInputFromRow(r) as EventInput),
           ctxFor(weight),
         );
-        expect(replay.state).toEqual(readSpool(sp.id).state);
+        expect(pickManaged(replay.state)).toEqual(readSpool(sp.id).state);
         expect(replay.events.map((e) => e.snapshot)).toEqual(expectedRows);
       }
     },
@@ -560,8 +565,8 @@ describe("a new event: at the END it is written as ever, BEFORE a stored one it 
 });
 
 describe("the managed fields", () => {
-  it("are the six the base state names, and the base is the untouched, purchase-made spool", () => {
-    expect(Object.keys(BASE_EVENT_STATE).sort()).toEqual([...MANAGED].sort());
+  it("are the six the base state names plus the three drying cache fields, and the base is the untouched, purchase-made spool", () => {
+    expect(Object.keys(BASE_EVENT_STATE).sort()).toEqual([...MANAGED, "lastDriedAt", "lastDryTempC", "lastDryHours"].sort());
     expect(BASE_EVENT_STATE).toEqual({
       status: "sealed",
       remainingG: null,
@@ -569,6 +574,9 @@ describe("the managed fields", () => {
       lastMeasuredAt: null,
       openedAt: null,
       moistureState: null,
+      lastDriedAt: null,
+      lastDryTempC: null,
+      lastDryHours: null,
     });
     expect(Object.isFrozen(BASE_EVENT_STATE)).toBe(true);
   });

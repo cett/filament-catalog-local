@@ -141,7 +141,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -258,7 +261,10 @@
      "notes": null,
      "is_demo": 1,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -282,7 +288,10 @@
      "notes": null,
      "is_demo": 1,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -306,7 +315,10 @@
      "notes": null,
      "is_demo": 1,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -431,7 +443,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -455,7 +470,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -479,7 +497,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -620,7 +641,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -673,7 +697,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -726,7 +753,10 @@
      "notes": "n",
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -779,7 +809,10 @@
      "notes": null,
      "is_demo": 1,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -832,7 +865,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -919,7 +955,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -969,7 +1008,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    }
   ]
@@ -1002,7 +1044,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -1055,7 +1100,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -1104,7 +1152,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -1145,7 +1196,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -1182,7 +1236,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -1243,7 +1300,10 @@
      "notes": "same status",
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -1280,7 +1340,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -1329,7 +1392,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -1370,7 +1436,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -1419,7 +1488,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -1464,7 +1536,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -1513,7 +1588,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -1559,7 +1637,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -1605,7 +1686,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -1651,7 +1735,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -1697,7 +1784,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -1743,7 +1833,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -1789,7 +1882,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -1835,7 +1931,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -1885,7 +1984,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -1934,7 +2036,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -1980,7 +2085,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -2030,7 +2138,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -2079,7 +2190,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -2129,7 +2243,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -2178,7 +2295,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -2240,7 +2360,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -2289,7 +2412,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -2339,7 +2465,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -2388,7 +2517,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -2502,7 +2634,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -2560,7 +2695,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -2618,7 +2756,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": "2026-03-01",
+     "last_dry_temp_c": 55,
+     "last_dry_hours": 6
     }
    },
    {
@@ -2664,7 +2805,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": "2026-03-02",
+     "last_dry_temp_c": null,
+     "last_dry_hours": 0
     }
    },
    {
@@ -2757,7 +2901,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    }
   ]
@@ -2786,7 +2933,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "2026-03-04T05:06:07.000Z"
+     "updated_at": "2026-03-04T05:06:07.000Z",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -2890,7 +3040,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {
@@ -2914,7 +3067,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    },
    {

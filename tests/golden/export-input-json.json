@@ -1136,7 +1136,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     },
     {
      "id": 2,
@@ -1156,7 +1159,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     },
     {
      "id": 3,
@@ -1176,7 +1182,10 @@
      "notes": null,
      "is_demo": 1,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": "2026-02-12",
+     "last_dry_temp_c": 55,
+     "last_dry_hours": 0
     },
     {
      "id": 4,
@@ -1196,7 +1205,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     },
     {
      "id": 5,
@@ -1216,7 +1228,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     },
     {
      "id": 6,
@@ -1236,7 +1251,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    ],
    "technical_specs": [

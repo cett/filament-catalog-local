@@ -17,6 +17,13 @@ export interface SpoolEventState {
   lastMeasuredAt: string | null;
   openedAt: string | null;
   moistureState: string | null;
+  /**
+   * The latest dry event (the cache of it on the spool). Replayed like every other field: the last dry event in replay order
+   * (by date, ties by id) sets them, so a back-dated or deleted dry event gives the earlier one, with no extra rule.
+   */
+  lastDriedAt: string | null;
+  lastDryTempC: number | null;
+  lastDryHours: number | null;
 }
 export const EVENT_STATE_FIELDS = ["status", "remainingG", "remainingOrigin", "lastMeasuredAt", "openedAt", "moistureState"] as const;
 
@@ -32,9 +39,12 @@ export const BASE_EVENT_STATE: Readonly<SpoolEventState> = Object.freeze({
   lastMeasuredAt: null,
   openedAt: null,
   moistureState: null,
+  lastDriedAt: null,
+  lastDryTempC: null,
+  lastDryHours: null,
 });
 
-/** What an event needs, with its type-specific input already read (see `eventFactsFromRow` for a stored row). */
+/** What an event needs, with its type-specific input already read (see `eventInputFromRow` for a stored row). */
 export interface EventFacts {
   /** null for an event that is not stored yet: it sorts after every stored event of the same date */
   id: number | null;
@@ -47,6 +57,9 @@ export interface EventFacts {
   isEstimate: boolean;
   /** status: the status the spool gets */
   newStatus: SpoolStatus | null;
+  /** dry: the temperature and the hours of the drying (kept for every type, as stored) */
+  dryTempC: number | null;
+  dryHours: number | null;
 }
 
 /** The snapshot an event stores about itself. */
@@ -107,6 +120,9 @@ export function stepSpoolState(
     }
   } else if (ev.type === "dry") {
     state.moistureState = ctx.moistureText(ev.at.slice(0, 10));
+    state.lastDriedAt = ev.at;
+    state.lastDryTempC = ev.dryTempC;
+    state.lastDryHours = ev.dryHours;
   }
   return { state, snapshot: { deltaG, remainingG: remainingAfter, isEstimate } };
 }
@@ -150,6 +166,9 @@ export function eventStateOf(
     lastMeasuredAt: spool.lastMeasuredAt,
     openedAt: spool.openedAt,
     moistureState: spool.moistureState,
+    lastDriedAt: spool.lastDriedAt,
+    lastDryTempC: spool.lastDryTempC,
+    lastDryHours: spool.lastDryHours,
   };
 }
 
