@@ -39,7 +39,7 @@ describe("hygroscopicLevel: the family map", () => {
     ["ASA", "low"],
     ["PETG", "medium"],
     ["PCTG", "medium"],
-    ["PET", "medium"],
+    ["PET", "high"],
     ["TPU", "high"],
     ["TPE", "high"],
     ["PC", "high"],
@@ -47,6 +47,11 @@ describe("hygroscopicLevel: the family map", () => {
     ["PVA", "very_high"],
   ])("%s is %s", (family, level) => {
     expect(fam(family)).toBe(level);
+  });
+
+  it("pure PET is high and PETG stays medium, in separate cells", () => {
+    expect(hygroscopicLevel({ materialFamily: "PET" })).toBe("high");
+    expect(hygroscopicLevel({ materialFamily: "PETG" })).toBe("medium");
   });
 
   it.each(["PVB", "PP", "HIPS", "PPS", "Egyéb", "Kompozit"])("%s has no level without a usable raw name", (family) => {

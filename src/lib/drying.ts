@@ -28,7 +28,7 @@ const FAMILY_LEVEL: ReadonlyMap<string, HygroscopicLevel> = new Map<string, Hygr
   ["ASA", "low"],
   ["PETG", "medium"],
   ["PCTG", "medium"],
-  ["PET", "medium"],
+  ["PET", "high"],
   ["TPU", "high"],
   ["TPE", "high"],
   ["PC", "high"],
