@@ -80,7 +80,7 @@ Az értékeket a gép dobozán, a típustáblán vagy a gyártó adatlapján tal
 
 **Szárítási küszöbök:**
 
-A nyomtató és a szárító kártyája mellett van a **Szárítási küszöbök** kártya. Négy mezője van, egy-egy nedvességérzékenységi szinthez (alacsony, közepes, magas, nagyon magas), napokban megadva: ennyi nap után javasolja az app a szárítást egy nyitott tekercsnél. Az alapértékek: 30, 7, 3 és 3 nap. Az üres mező az alapértéket jelenti; a mezőben lévő szám csak akkor érvényes, ha egész szám 1 és 365 között. Hibás érték esetén a mentés nem ír semmit, a hibaüzenet pedig megmondja, melyik szint mezője hibás. Az **Alapértelmezett értékek** gomb mind a négy mezőt törli. A napokat naptári napokban számoljuk: az utolsó szárítástól, vagy ha a tekercset még sosem szárították, a megnyitás napjától.
+A nyomtató és a szárító kártyája mellett van a **Szárítási küszöbök** kártya. Négy mezője van, egy-egy nedvességérzékenységi szinthez (alacsony, közepes, magas, nagyon magas), napokban megadva: ennyi nap után javasolja az app a szárítást egy nyitott tekercsnél. Az alapértékek: 30, 7, 3 és 3 nap. Az üres mező az alapértéket jelenti; a mezőben lévő szám csak akkor érvényes, ha egész szám 1 és 365 között. Hibás érték esetén a mentés nem ír semmit, a hibaüzenet pedig megmondja, melyik szint mezője hibás. Az **Alapértékek visszaállítása** gomb mind a négy mezőt törli. A napokat naptári napokban számoljuk: az utolsó szárítástól, vagy ha a tekercset még sosem szárították, a megnyitás napjától.
 
 A Tuttirial a beállításod alapján négy címke egyikét adja minden anyagra:
 
