@@ -1,4 +1,4 @@
-// Drying advice for a spool: how long a filament may sit open before it is worth drying again (issue #3, slice S1).
+// Drying advice for a spool: how long a filament may sit open before it is worth drying again (theGoodOldDeveloper/filament-catalog-local#3, slice S1).
 //
 // Pure functions only: no database, no clock of its own (the caller passes `now`), no UI. Nothing here is user-visible yet.
 //

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MATERIAL_FAMILIES } from "@/lib/fields";
 import {
   DEFAULT_DRYING_THRESHOLDS,
@@ -80,6 +80,16 @@ describe("hygroscopicLevel: the family map", () => {
     expect(fam("TPU", "PA6-CF")).toBe("high");
   });
 
+  it("a family outside the map keeps no level, even with a raw name that has one", () => {
+    expect(fam("PP", "PLA Basic")).toBeNull();
+    expect(fam("Egyéb", "PA6-CF")).toBeNull();
+  });
+
+  it("a family with surrounding spaces is read by its trimmed value", () => {
+    expect(fam(" PETG ")).toBe("medium");
+    expect(fam("PA/Nylon ")).toBe("very_high");
+  });
+
   it("maps only values the app really stores (a typo in the map would fail here)", () => {
     const known: readonly string[] = MATERIAL_FAMILIES;
     for (const family of ["PLA", "PLA+", "ABS", "ASA", "PETG", "PCTG", "PET", "TPU", "TPE", "PC", "PA/Nylon", "PVA"]) {
@@ -96,6 +106,10 @@ describe("hygroscopicLevel: the family map", () => {
     expect(fam("Kompozit", "  TPU - GF  ")).toBe("high");
     expect(fam("Kompozit", "PA Kevlar")).toBe("very_high");
     expect(fam("Kompozit", "PLA Carbon")).toBe("low");
+    expect(fam("Kompozit", "PA Glass")).toBe("very_high");
+    expect(fam("Kompozit", "PA Aramid")).toBe("very_high");
+    expect(fam("Kompozit", "Polycarbonate CF")).toBe("high");
+    expect(fam("Kompozit", "Polycarbonate")).toBe("high");
   });
 
   it("a composite whose raw name has no matrix has no level", () => {
@@ -315,5 +329,55 @@ describe("dryingStatus: no warning cases", () => {
 
   it("an opened date on a spool with no status is not a reference", () => {
     expect(dryingStatus({ ...base, level: "low", status: null, openedAt: localDaysAgo(90) })).toEqual({ state: "unknown" });
+  });
+});
+
+// The local-day rules depend on the time zone of the machine, and CI runs in UTC. These cells switch the zone themselves
+// (process.env.TZ, restored afterwards) so the same rule is checked in zones east and west of UTC, and across a DST change.
+// The first assertion of each cell proves the switch took effect: without it the other assertions would prove nothing.
+const ZONES: [string, string][] = [
+  ["America/Los_Angeles", "2026-12-10T08:30:00.000Z"],
+  ["Pacific/Kiritimati", "2026-12-09T10:30:00.000Z"],
+  ["Europe/Budapest", "2026-12-09T23:30:00.000Z"],
+];
+
+describe.each(ZONES)("the local-day rules in %s", (zone, midnightOnTheTenthAsUtc) => {
+  let saved: string | undefined;
+  beforeEach(() => {
+    saved = process.env.TZ;
+    process.env.TZ = zone;
+  });
+  afterEach(() => {
+    if (saved === undefined) delete process.env.TZ;
+    else process.env.TZ = saved;
+  });
+
+  it("applies the zone to Date", () => {
+    expect(new Date(2026, 11, 10, 0, 30).toISOString()).toBe(midnightOnTheTenthAsUtc);
+  });
+
+  it("counts today on the local day, late in the evening and early in the morning", () => {
+    const late = new Date(2026, 11, 10, 23, 30);
+    expect(dryingStatus({ ...base, level: "medium", openedAt: "2026-12-04", status: "open", now: late })).toEqual({ state: "ok" });
+    expect(dryingStatus({ ...base, level: "medium", openedAt: "2026-12-03", status: "open", now: late })).toEqual({
+      state: "advised",
+      days: 7,
+    });
+    const early = new Date(2026, 11, 10, 0, 30);
+    expect(dryingStatus({ ...base, level: "medium", openedAt: "2026-12-03", status: "open", now: early })).toEqual({
+      state: "advised",
+      days: 7,
+    });
+  });
+
+  it("counts whole calendar days across the spring DST change", () => {
+    const now = new Date(2026, 2, 30, 12, 0);
+    expect(dryingStatus({ ...base, level: "medium", openedAt: "2026-03-23", status: "open", now })).toEqual({ state: "advised", days: 7 });
+    expect(dryingStatus({ ...base, level: "medium", openedAt: "2026-03-24", status: "open", now })).toEqual({ state: "ok" });
+  });
+
+  it("reads a stored timestamp on its local calendar day", () => {
+    expect(calendarDayNumber(new Date(2026, 2, 28, 23, 30).toISOString())).toBe(calendarDayNumber("2026-03-28"));
+    expect(calendarDayNumber("2026-03-28T23:30")).toBe(calendarDayNumber("2026-03-28"));
   });
 });
