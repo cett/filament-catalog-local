@@ -160,4 +160,20 @@ test.describe.serial("spool and use", () => {
     await expect(after).toContainText("650");
     await expect(after).not.toContainText("≈ 0 g");
   });
+
+  test("a recorded drying shows as the last drying of the spool, with its temperature and time", async ({ page }) => {
+    await page.goto(`/filaments/${profileId}`);
+    const spool = await openLog(page);
+    // the date stays at its default (today): an earlier date would be a back-dated event and go to the summary page
+    const add = spool.locator("form").filter({ has: page.getByRole("button", { name: "Record", exact: true }) });
+    await add.getByLabel("Type").selectOption("dry");
+    await add.getByLabel("Drying temperature").fill("55");
+    await add.getByLabel("Drying time").fill("4");
+    await add.getByRole("button", { name: "Record", exact: true }).click();
+
+    await expect(page.getByRole("status")).toContainText("Event recorded");
+    const after = page.locator("#keszlet li").first();
+    await expect(after).toContainText("Last drying");
+    await expect(after).toContainText("55 °C · 4 h");
+  });
 });
