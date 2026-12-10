@@ -396,7 +396,10 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     },
     {
      "id": 2,
@@ -416,7 +419,10 @@
      "notes": "",
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "last_dried_at": null,
+     "last_dry_temp_c": null,
+     "last_dry_hours": null
     }
    ],
    "technical_specs": []
