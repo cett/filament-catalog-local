@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { getSqlite } from "@/db/client";
 import { DEFAULT_DRYING_THRESHOLDS } from "@/lib/drying";
-import { DRYING_SETTING_KEYS, clearDryingThresholds, getDryingThresholds, getStoredDryingTexts, saveDryingThresholds } from "@/server/drying-settings";
+import {
+  DRYING_SETTING_KEYS,
+  clearDryingThresholds,
+  getDryingThresholds,
+  getStoredDryingTexts,
+  saveDryingThresholds,
+} from "@/server/drying-settings";
 import { getSetting, setSetting } from "@/server/settings";
 import { translateError } from "@/i18n/errors";
 import { tFor } from "@/i18n/core";
@@ -14,8 +20,7 @@ beforeEach(() => {
   getSqlite().prepare("delete from settings where key like 'drying_days_%'").run();
 });
 
-const keysStored = () =>
-  Object.values(DRYING_SETTING_KEYS).filter((k) => getSetting(k) !== null);
+const keysStored = () => Object.values(DRYING_SETTING_KEYS).filter((k) => getSetting(k) !== null);
 
 describe("parseDryingDaysText", () => {
   it("returns null for an empty or blank text (use the default)", () => {
