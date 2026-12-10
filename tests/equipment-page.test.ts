@@ -33,11 +33,11 @@ describe.each(["en", "hu"] as const)("the equipment page, language %s", (lang) =
     expect(meta.title).toBe(t("nav.equipment"));
   });
 
-  it("the body carries the heading, the reason for the section and exactly two forms (printer and dryer)", async () => {
+  it("the body carries the heading, the reason for the section and exactly three forms (printer, dryer, drying thresholds)", async () => {
     const html = await renderPage(await EquipmentPage());
     expect(html).toContain(t("nav.equipment"));
     expect(html).toContain(t("equipment.why.title"));
     // the form component is a client component: without a provider it labels in the default language, so count the forms
-    expect(html.match(/<form/g)).toHaveLength(2);
+    expect(html.match(/<form/g)).toHaveLength(3);
   });
 });

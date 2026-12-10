@@ -1,8 +1,10 @@
 // Reference slice: see docs/reference-slice.md
 
+import { DryingThresholdsForm } from "@/components/drying-thresholds-form";
 import { EquipmentForms } from "@/components/equipment-form";
 import { PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
+import { getStoredDryingTexts } from "@/server/drying-settings";
 import { getEquipment } from "@/server/equipment";
 
 export async function generateMetadata() {
@@ -19,7 +21,9 @@ export default async function EquipmentPage() {
         <h2 className="text-sm font-semibold text-accent-soft">{t("equipment.why.title")}</h2>
         <p className="mt-1 text-sm leading-relaxed text-muted">{t("equipment.why.body")}</p>
       </aside>
-      <EquipmentForms equipment={getEquipment()} />
+      <EquipmentForms equipment={getEquipment()}>
+        <DryingThresholdsForm stored={getStoredDryingTexts()} />
+      </EquipmentForms>
     </>
   );
 }
