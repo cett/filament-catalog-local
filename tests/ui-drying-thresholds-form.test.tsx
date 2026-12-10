@@ -116,6 +116,14 @@ describe("the drying thresholds card: reset", () => {
     expect(field("high").value).toBe("4");
   });
 
+  it("a reset clears a typed value that was never saved, even when nothing is stored", async () => {
+    renderLocalized(<DryingThresholdsForm stored={NOTHING} />, "en");
+    fireEvent.change(field("low"), { target: { value: "45" } });
+    fireEvent.click(screen.getByRole("button", { name: t("equipment.drying.reset") }));
+    await waitFor(() => expect(actions.resetDryingThresholdsAction).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(field("low").value).toBe(""));
+  });
+
   it("the reset button calls the reset action", async () => {
     renderLocalized(<DryingThresholdsForm stored={{ ...NOTHING, medium: "14" }} />, "en");
     fireEvent.click(screen.getByRole("button", { name: t("equipment.drying.reset") }));

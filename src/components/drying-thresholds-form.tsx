@@ -14,17 +14,26 @@ import type { FormState } from "@/lib/form-state";
 
 const INITIAL: FormState = { ok: false, errors: [] };
 
-/** Entry point: a reset (the stored set goes from some keys to none) empties the fields again through a new `key`. */
+/**
+ * Entry point. The fields are remounted (a new `key`) when the stored set goes from some keys to none, and after every reset:
+ * a reset also clears a typed value that was never saved, and the stored set does not change in that case.
+ */
 export function DryingThresholdsForm({ stored }: { stored: Record<HygroscopicLevel, string | null> }) {
   const anyStored = HYGROSCOPIC_LEVELS.some((level) => stored[level] !== null);
   const [seen, setSeen] = useState({ any: anyStored, v: 0 });
   if (seen.any !== anyStored) setSeen({ any: anyStored, v: seen.v + (seen.any && !anyStored ? 1 : 0) });
-  return <ThresholdsForm key={`t-${seen.v}`} stored={stored} />;
+  const remount = () => setSeen((s) => ({ ...s, v: s.v + 1 }));
+  return <ThresholdsForm key={`t-${seen.v}`} stored={stored} onReset={remount} />;
 }
 
-function ThresholdsForm({ stored }: { stored: Record<HygroscopicLevel, string | null> }) {
+function ThresholdsForm({ stored, onReset }: { stored: Record<HygroscopicLevel, string | null>; onReset: () => void }) {
   const t = useT();
   const [state, action, pending] = useActionState(saveDryingThresholdsAction, INITIAL);
+  // after the server has deleted the four keys, the fields are emptied again (a new key, see DryingThresholdsForm)
+  const reset = async () => {
+    await resetDryingThresholdsAction();
+    onReset();
+  };
   // the text that came back after a failed save wins; otherwise the stored value, or an empty field (the default applies)
   const value = (level: HygroscopicLevel) => state.values?.[level] ?? stored[level] ?? "";
   const id = (level: string) => `eq-drying-${level}`;
@@ -59,7 +68,7 @@ function ThresholdsForm({ stored }: { stored: Record<HygroscopicLevel, string | 
         <button type="submit" className="btn btn-primary" disabled={pending}>
           {t("equipment.save")}
         </button>
-        <button type="submit" formAction={resetDryingThresholdsAction} formNoValidate className="btn btn-ghost" disabled={pending}>
+        <button type="submit" formAction={reset} formNoValidate className="btn btn-ghost" disabled={pending}>
           {t("equipment.drying.reset")}
         </button>
       </div>
