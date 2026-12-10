@@ -77,6 +77,7 @@ export default async function FilamentPage({ params, searchParams }: { params: P
             allItems={allItems}
             profileId={p.id}
             netWeightG={p.netWeightG}
+            drying={{ tempC: p.dryingTempC, hours: p.dryingTimeH }}
             hidden={hidden}
             t={t}
             fm={fm}

@@ -5,9 +5,21 @@ import { DataTable } from "@/components/data-table";
 import { StatusBadge, StockValue, Swatch } from "@/components/ui";
 import { UsedForm } from "@/components/used-form";
 import type { TFn } from "@/i18n/core";
+import { lastDryingLine } from "@/lib/last-drying";
 import type { CatalogRow } from "@/server/catalog";
 
 export type SpoolRow = { s: CatalogRow["spools"][number]; p: CatalogRow["profile"] };
+
+/** The last drying of a spool under its status badge; renders nothing when the spool has none. */
+function LastDrying({ s, t, fm }: { s: SpoolRow["s"]; t: TFn; fm: Fmt }) {
+  const line = lastDryingLine(s, fm.date);
+  if (!line) return null;
+  return (
+    <div className="mt-1 text-xs text-muted">
+      {t("spool.lastDrying")}: {line}
+    </div>
+  );
+}
 
 /** The spools table of the catalog: one row per spool; `returnTo` is where the use form of a row sends the user back. */
 export function SpoolsTable({ spoolRows, returnTo, t, fm }: { spoolRows: SpoolRow[]; returnTo: string; t: TFn; fm: Fmt }) {
@@ -44,6 +56,7 @@ export function SpoolsTable({ spoolRows, returnTo, t, fm }: { spoolRows: SpoolRo
             </td>
             <td>
               <StatusBadge status={s.status} />
+              <LastDrying s={s} t={t} fm={fm} />
             </td>
             <td>
               <StockValue g={s.stockG} basis={s.stockBasis} />

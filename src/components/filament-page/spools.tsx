@@ -11,12 +11,16 @@ import type { getT } from "@/i18n/server";
 import { rich } from "@/i18n/rich";
 import { spoolEventKey } from "@/lib/fields";
 import { todayIso, type makeFormat } from "@/lib/format";
+import { lastDryingLine } from "@/lib/last-drying";
 import { spoolStock } from "@/server/catalog";
 import type { ProfileFull } from "@/server/profiles";
 import { eventFormValues } from "@/server/spool-event-form";
 import { spoolCost } from "@/server/stock";
 
 type T = Awaited<ReturnType<typeof getT>>["t"];
+
+/** A stored number as the text of an input: empty when nothing is stored (the input then shows its placeholder). */
+const numText = (v: number | null) => (v == null ? "" : String(v));
 
 /**
  * The stock section (`#keszlet`): the spools of the profile with their gauge, cost, event log and edit forms, and the form
@@ -30,6 +34,7 @@ export function FilamentSpools({
   allItems,
   profileId,
   netWeightG,
+  drying,
   hidden,
   t,
   fm,
@@ -41,10 +46,19 @@ export function FilamentSpools({
   allItems: ProfileFull["allItems"];
   profileId: number;
   netWeightG: number | null;
+  /** the drying the profile suggests (its own fields): the dry inputs of the event form start from it */
+  drying: { tempC: number | null; hours: number | null };
   hidden: ReactNode;
   t: T;
   fm: ReturnType<typeof makeFormat>;
 }) {
+  const dryDefaults = {
+    ...EMPTY_EVENT_FORM,
+    type: "measure",
+    at: todayIso(),
+    dryTempC: numText(drying.tempC),
+    dryHours: numText(drying.hours),
+  };
   const active = spools.filter((s) => s.status === "sealed" || s.status === "open");
   const stock = active.map(spoolStock);
   const stockG = stock.reduce((a, s) => a + (s.stockG ?? 0), 0);
@@ -91,6 +105,7 @@ export function FilamentSpools({
                 : null;
             const evs = events.filter((e) => e.spoolId === s.id);
             const dries = evs.filter((e) => e.type === "dry").length;
+            const lastDrying = lastDryingLine(s, fm.date);
             return (
               <li key={s.id} className="rounded-xl border border-line bg-bg/40">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
@@ -130,6 +145,12 @@ export function FilamentSpools({
                       {fm.date(s.lastMeasuredAt)} · {dries}×
                     </dd>
                   </div>
+                  {lastDrying && (
+                    <div>
+                      <dt className="text-faint">{t("spool.lastDrying")}</dt>
+                      <dd>{lastDrying}</dd>
+                    </div>
+                  )}
                   <div>
                     <dt className="text-faint">{t("spool.price")}</dt>
                     <dd>{cost?.unitPrice != null ? fm.money(cost.unitPrice, cost.currency) : t("common.unknown")}</dd>
@@ -174,7 +195,7 @@ export function FilamentSpools({
                     <form action={addSpoolEventAction} className="mt-3 grid gap-2 sm:grid-cols-6">
                       {hidden}
                       <input type="hidden" name="spoolId" value={s.id} />
-                      <SpoolEventFields t={t} values={{ ...EMPTY_EVENT_FORM, type: "measure", at: todayIso() }} />
+                      <SpoolEventFields t={t} values={dryDefaults} />
                       <div className="flex items-end">
                         <button className="btn btn-primary btn-sm w-full">{t("spool.event.submit")}</button>
                       </div>

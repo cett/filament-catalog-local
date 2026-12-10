@@ -811,6 +811,7 @@
   "spool.form.status": "Status",
   "spool.form.storage": "Storage method",
   "spool.form.storagePlaceholder": "dry box, vacuum bag…",
+  "spool.lastDrying": "Last drying",
   "spool.lastMeasured": "Last measurement · dryings",
   "spool.location": "Location",
   "spool.locationPlaceholder": "e.g. Shelf A / box 2",
