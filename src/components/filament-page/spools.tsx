@@ -5,11 +5,13 @@ import { Gauge } from "@/components/charts";
 import { SpoolEventControls } from "@/components/filament-page/spool-event-controls";
 import { EMPTY_EVENT_FORM, SpoolEventFields } from "@/components/filament-page/spool-event-fields";
 import { SpoolForm } from "@/components/filament-page/spool-form";
+import { DryingBadge, noticeOf } from "@/components/drying-badge";
 import { DemoBadge, Empty, Section, StatusBadge, StockValue } from "@/components/ui";
 import { UsedForm } from "@/components/used-form";
 import type { getT } from "@/i18n/server";
 import { rich } from "@/i18n/rich";
 import { spoolEventKey } from "@/lib/fields";
+import type { DryingAdvice } from "@/lib/drying-advice";
 import { todayIso, type makeFormat } from "@/lib/format";
 import { lastDryingLine } from "@/lib/last-drying";
 import { spoolStock } from "@/server/catalog";
@@ -35,6 +37,7 @@ export function FilamentSpools({
   profileId,
   netWeightG,
   drying,
+  advice,
   hidden,
   t,
   fm,
@@ -48,6 +51,8 @@ export function FilamentSpools({
   netWeightG: number | null;
   /** the drying the profile suggests (its own fields): the dry inputs of the event form start from it */
   drying: { tempC: number | null; hours: number | null };
+  /** the drying advice of the spools that have some, by spool id (the others are absent) */
+  advice: ReadonlyMap<number, DryingAdvice>;
   hidden: ReactNode;
   t: T;
   fm: ReturnType<typeof makeFormat>;
@@ -111,6 +116,7 @@ export function FilamentSpools({
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
                   <span className="mono text-sm font-semibold">{s.code}</span>
                   <StatusBadge status={s.status} />
+                  <DryingBadge advice={advice.get(s.id) ?? null} t={t} fm={fm} />
                   {s.isDemo && <DemoBadge />}
                   <span className="min-w-[9rem] flex-1">
                     <Gauge value={st.stockG} max={s.initialWeightG} basis={st.stockBasis} />
@@ -119,7 +125,9 @@ export function FilamentSpools({
                     <StockValue g={st.stockG} basis={st.stockBasis} />
                     {s.initialWeightG != null && <span className="text-faint"> / {fm.g(s.initialWeightG)}</span>}
                   </span>
-                  {(s.status === "sealed" || s.status === "open") && <UsedForm spoolId={s.id} profileId={profileId} code={s.code} />}
+                  {(s.status === "sealed" || s.status === "open") && (
+                    <UsedForm spoolId={s.id} profileId={profileId} code={s.code} drying={noticeOf(advice.get(s.id))} />
+                  )}
                 </div>
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-line/60 px-4 py-3 text-xs sm:grid-cols-4">
                   <div>

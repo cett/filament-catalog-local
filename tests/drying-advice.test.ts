@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_DRYING_THRESHOLDS, type DryingThresholds } from "@/lib/drying";
-import { dryingAdvice, type DryingAdviceInput } from "@/lib/drying-advice";
+import { dryingAdvice, dryingAdviceMap, type DryingAdviceInput } from "@/lib/drying-advice";
 
 // A fixed local "now" (noon, so no day boundary is near it in any time zone).
 const NOW = new Date(2026, 11, 10, 12, 0);
@@ -112,5 +112,24 @@ describe("dryingAdvice: unknown materials", () => {
     expect(
       dryingAdvice(input({ profile: { materialFamily: "Kompozit", materialNameRaw: "PLA Wood" }, spool: { openedAt: localDaysAgo(30) } })),
     ).toMatchObject({ level: "low", threshold: 30 });
+  });
+});
+
+describe("dryingAdviceMap", () => {
+  it("keys the advice by spool id and leaves out the spools without advice", () => {
+    const spools = [
+      { id: 1, status: "open", openedAt: localDaysAgo(30), lastDriedAt: null },
+      { id: 2, status: "open", openedAt: localDaysAgo(29), lastDriedAt: null },
+      { id: 3, status: "sealed", openedAt: localDaysAgo(400), lastDriedAt: null },
+      { id: 4, status: "open", openedAt: localDaysAgo(90), lastDriedAt: localDaysAgo(3) },
+    ];
+    const map = dryingAdviceMap({ materialFamily: "PLA" }, spools, DEFAULT_DRYING_THRESHOLDS, NOW);
+    expect([...map.keys()]).toEqual([1]);
+    expect(map.get(1)).toMatchObject({ days: 30, reference: "opened" });
+  });
+
+  it("gives an empty map for a profile without a drying level", () => {
+    const spools = [{ id: 1, status: "open", openedAt: localDaysAgo(400), lastDriedAt: null }];
+    expect(dryingAdviceMap({ materialFamily: "PP" }, spools, DEFAULT_DRYING_THRESHOLDS, NOW).size).toBe(0);
   });
 });
