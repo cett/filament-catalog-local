@@ -167,7 +167,8 @@ describe("migration 0003 on a populated 0002 database", () => {
     const snapshot = JSON.stringify([db.prepare("SELECT * FROM material_profiles").all(), columns(db)]);
     migrate(drizzle(db), { migrationsFolder: REAL });
     expect(JSON.stringify([db.prepare("SELECT * FROM material_profiles").all(), columns(db)])).toBe(snapshot);
-    expect((db.prepare("SELECT COUNT(*) AS n FROM __drizzle_migrations").get() as { n: number }).n).toBe(4);
+    const journal = JSON.parse(fs.readFileSync(path.join(REAL, "meta", "_journal.json"), "utf8")) as { entries: unknown[] };
+    expect((db.prepare("SELECT COUNT(*) AS n FROM __drizzle_migrations").get() as { n: number }).n).toBe(journal.entries.length);
     db.close();
   });
 });
@@ -198,22 +199,22 @@ describe("migration 0003 on an empty database", () => {
 });
 
 describe("the migration files", () => {
-  it("the journal lists 0003 last, with a unique tag and an increasing timestamp, and its snapshot exists", () => {
+  it("the journal lists 0003 as the fourth migration, with a unique tag and an increasing timestamp, and its snapshot exists", () => {
     const journal = JSON.parse(fs.readFileSync(path.join(REAL, "meta", "_journal.json"), "utf8")) as {
       entries: { idx: number; tag: string; when: number }[];
     };
     const e = journal.entries;
     expect(e.map((x) => x.idx)).toEqual(e.map((_, i) => i));
     expect(new Set(e.map((x) => x.tag)).size).toBe(e.length);
-    expect(e.at(-1)!.tag.startsWith("0003_")).toBe(true);
+    expect(e[3].tag.startsWith("0003_")).toBe(true);
     for (let i = 1; i < e.length; i++) expect(e[i].when, e[i].tag).toBeGreaterThan(e[i - 1].when);
     expect(fs.existsSync(path.join(REAL, "meta", "0003_snapshot.json"))).toBe(true);
   });
 
   it("the SQL is additive only: ADD COLUMN statements, no drop, no rename, no data statement", () => {
-    const tag = (
-      JSON.parse(fs.readFileSync(path.join(REAL, "meta", "_journal.json"), "utf8")) as { entries: { tag: string }[] }
-    ).entries.at(-1)!.tag;
+    // migration 0003 is the fourth entry of the journal (0004 came later and has its own test)
+    const tag = (JSON.parse(fs.readFileSync(path.join(REAL, "meta", "_journal.json"), "utf8")) as { entries: { tag: string }[] }).entries[3]
+      .tag;
     const sql = fs.readFileSync(path.join(REAL, `${tag}.sql`), "utf8");
     const statements = sql.split("--> statement-breakpoint").map((s) => s.trim().replace(/;$/, ""));
     expect(statements).toHaveLength(12);
