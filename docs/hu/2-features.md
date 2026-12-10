@@ -78,6 +78,10 @@ A **Felszerelés** oldalon megadhatod a nyomtatód és a szárítód adatait. Eb
 
 Az értékeket a gép dobozán, a típustáblán vagy a gyártó adatlapján találod. A **Mentés** gombbal mented el őket. Ha minden mezőt üresen hagysz, a mentés törli az adatokat (az **Adatok törlése** gomb is ezt teszi).
 
+**Szárítási küszöbök:**
+
+A nyomtató és a szárító kártyája mellett van a **Szárítási küszöbök** kártya. Négy mezője van, egy-egy nedvességérzékenységi szinthez (alacsony, közepes, magas, nagyon magas), napokban megadva: ennyi nap után javasolja az app a szárítást egy nyitott tekercsnél. Az alapértékek: 30, 7, 3 és 3 nap. Az üres mező az alapértéket jelenti; a mezőben lévő szám csak akkor érvényes, ha egész szám 1 és 365 között. Hibás érték esetén a mentés nem ír semmit, a hibaüzenet pedig megmondja, melyik szint mezője hibás. Az **Alapértékek visszaállítása** gomb mind a négy mezőt törli. A napokat naptári napokban számoljuk: az utolsó szárítástól, vagy ha a tekercset még sosem szárították, a megnyitás napjától.
+
 A Tuttirial a beállításod alapján négy címke egyikét adja minden anyagra:
 
 - **Ideális a géphez**: kényelmesen belefér a gép adataiba.
@@ -168,7 +172,7 @@ Ettől kezdve a maradék mért értékként szerepel, nem becslésként.
 
 **Utolsó szárítás.** A tekercs adatai között az **Utolsó szárítás** sor mutatja a legutóbbi szárítás dátumát, hőfokát és idejét: a filament-oldal tekercs-listájában, és a katalógus tekercs-táblázatában a státusz alatt. Csak az látszik, ami rögzítve van: ha nincs megadva a hőfok vagy az idő, a sor csak a dátumot mutatja. Ha a tekercsnek nincs rögzített szárítása, a sor nem jelenik meg. Az app mindig a dátum szerint legutolsó szárítás-eseményből számolja: ha egy régebbi szárítást utólag javítasz vagy törölsz, a sor követi.
 
-**Szárítás javasolt.** Ha egy nyitott tekercs régóta áll, a filament-oldal tekercs-listájában a státusz mellett és a katalógus tekercs-táblázatában a státusz alatt megjelenik a „Szárítás javasolt (N nap)” jelvény. Az N naptári napokat jelent: a legutóbbi szárítás óta, vagy ha a tekercset még sosem szárították, a bontás óta. A jelvény tooltipje megmondja az anyag nedvességérzékenységi szintjét, a határ napjait és azt a dátumot, ahonnan számoltunk. A határ az anyag szintjétől függ: alacsony szintnél 30 nap, közepesnél 7 nap, magasnál és nagyon magasnál 3 nap. A zárt, az üres és a selejtezett tekercsnél soha nincs jelvény, és ahol az anyag szintjét nem ismerjük (például a PP-nél), ott sincs. A „Használtam” űrlapon halk megjegyzés jelzi, ha szárítást javasol az app; a rögzítést ez nem akadályozza, az űrlap a szokásos módon mentődik.
+**Szárítás javasolt.** Ha egy nyitott tekercs régóta áll, a filament-oldal tekercs-listájában a státusz mellett és a katalógus tekercs-táblázatában a státusz alatt megjelenik a „Szárítás javasolt (N nap)” jelvény. Az N naptári napokat jelent: a legutóbbi szárítás óta, vagy ha a tekercset még sosem szárították, a bontás óta. A jelvény tooltipje megmondja az anyag nedvességérzékenységi szintjét, a határ napjait és azt a dátumot, ahonnan számoltunk. A határ az anyag szintjétől függ: alacsony szintnél 30 nap, közepesnél 7 nap, magasnál és nagyon magasnál 3 nap. Ezeket az értékeket a Felszerelés oldalon, a **Szárítási küszöbök** kártyán átállíthatod (lásd a 2. szakaszt). A zárt, az üres és a selejtezett tekercsnél soha nincs jelvény, és ahol az anyag szintjét nem ismerjük (például a PP-nél), ott sincs. A „Használtam” űrlapon halk megjegyzés jelzi, ha szárítást javasol az app; a rögzítést ez nem akadályozza, az űrlap a szokásos módon mentődik.
 
 A **Szárítás °C / óra** mezői a profilban megadott szárítási hőfokkal és idővel indulnak, ha a profilban van ilyen adat. Rögzítés előtt bármikor átírhatod vagy törölheted őket. Csak szárítás-eseménynél tárolódnak: más típusú eseménynél (mérés, nyomtatás, állapot, megjegyzés) mentéskor üresek maradnak.
 
@@ -272,6 +276,10 @@ Az oldal szakaszai sorrendben:
 Az első öt szakasz a bal oldali oszlopban van, a többi öt a jobb oldaliban.
 
 A **Teljes adatlapon** a strukturált mezők (4. szakasz) olvasható alakban látszanak: a színminták színes négyzetek soraként, a származási ország neve és kódja az app nyelvén (például „Magyarország (HU)”), a felület-, mintázat- és irányjelölések pedig a lefordított címkéjükkel.
+
+**Nedvességérzékenység.** A fejlécben, az anyagnév mellett egy sor mutatja az anyag nedvességérzékenységi szintjét és azt, hány nap után javasol szárítást az app, például: „Nedvességérzékenység: Közepes (szárítás javasolt 7 nap után)”. Ugyanez a sor a katalógus kártyáján is látszik. A napok a Felszerelés oldalon beállított küszöböket mutatják. Ha az anyagnak nincs szintje (például a PP és a PPS), nincs ilyen sor.
+
+Az anyagok szintjét az app saját tudástárából, a Tuttirial nedvességi besorolásából számoljuk: 2 alacsony, 3 közepes, 4 magas, 5 nagyon magas. Kivételek: a PET közepes szintű, bár a Tuttirial egyetlen PET-bejegyzése kompozit; a PA/Nylon nagyon magas szintű (a PA6 szerint); a PP és a PPS nem kap szintet. Kompozit anyagnál (szénszálas, üvegszálas és hasonló) a nyers név mátrixa dönt: a „PA CF” nagyon magas, a „PLA Wood” alacsony szintű.
 
 ## 12. Nyomtatási profilok
 
