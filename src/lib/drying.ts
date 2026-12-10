@@ -6,6 +6,8 @@
 // as it is. Any other value is read with Date.parse and its LOCAL calendar day is used. Ages count whole calendar days, so a
 // DST change never moves a threshold by an hour's worth of days.
 
+import { familyFromMaterial } from "@/lib/normalize";
+
 export const HYGROSCOPIC_LEVELS = ["low", "medium", "high", "very_high"] as const;
 export type HygroscopicLevel = (typeof HYGROSCOPIC_LEVELS)[number];
 
@@ -21,23 +23,42 @@ export const DEFAULT_DRYING_THRESHOLDS: Readonly<DryingThresholds> = { low: 30, 
  */
 const FAMILY_LEVEL: ReadonlyMap<string, HygroscopicLevel> = new Map<string, HygroscopicLevel>([
   ["PLA", "low"],
+  ["PLA+", "low"],
   ["ABS", "low"],
   ["ASA", "low"],
   ["PETG", "medium"],
+  ["PCTG", "medium"],
+  ["PET", "medium"],
   ["TPU", "high"],
+  ["TPE", "high"],
   ["PC", "high"],
   ["PA/Nylon", "very_high"],
   ["PVA", "very_high"],
 ]);
 
-// A composite variant ("PA/Nylon-CF", "PLA CF", "PETG-GF") takes the level of its matrix.
-const COMPOSITE_SUFFIX = /[\s-]+(CF|GF)$/i;
+/** The family the app gives every composite (carbon, glass, kevlar, aramid) material, whatever its matrix. */
+const COMPOSITE_FAMILY = "Kompozit";
 
-/** The hygroscopicity level of a material family, or null when the family has none (unknown, empty, "Kompozit", ...). */
-export function hygroscopicLevel(family: string | null | undefined): HygroscopicLevel | null {
-  if (!family) return null;
-  const matrix = family.trim().replace(COMPOSITE_SUFFIX, "");
-  return FAMILY_LEVEL.get(matrix) ?? null;
+// Fibre tokens that the app's family rule turns into "Kompozit"; removed from a raw name to find its matrix.
+const FIBRE_TOKEN = /(^|[^A-Za-z])(CF|GF|carbon|glass|kevlar|aramid)(?=[^A-Za-z]|$)/gi;
+
+/**
+ * The hygroscopicity level of a material, or null when it has none (unknown family, "Kompozit" without a usable matrix, ...).
+ *  - A family other than "Kompozit" decides by itself: the raw name is not read.
+ *  - A "Kompozit" family (the app's label for every composite, the matrix is lost there) takes the level of the matrix in the
+ *    raw material name: the fibre tokens are removed, the rest goes through the app's family rule, and the result is looked up.
+ *    A name that gives no matrix ("Carbon fibre", "PLA Wood") gives null.
+ */
+export function hygroscopicLevel(profile: {
+  materialFamily: string | null | undefined;
+  materialNameRaw?: string | null;
+}): HygroscopicLevel | null {
+  const family = profile.materialFamily?.trim() ?? "";
+  if (family !== COMPOSITE_FAMILY) return FAMILY_LEVEL.get(family) ?? null;
+  const raw = profile.materialNameRaw?.trim();
+  if (!raw) return null;
+  const matrix = raw.replace(FIBRE_TOKEN, " ");
+  return FAMILY_LEVEL.get(familyFromMaterial(matrix)) ?? null;
 }
 
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -72,7 +93,6 @@ export function calendarDayNumber(value: string | null | undefined): number | nu
 
 /**
  * The date the drying age counts from: the last drying; if there is none, the opened date of an OPEN spool; otherwise none.
- * A sealed spool is never dried by this rule, and an empty or discarded spool counts from its last drying only.
  */
 export function dryingReferenceDate(input: { lastDriedAt: string | null; openedAt: string | null; status: string | null }): string | null {
   if (input.lastDriedAt) return input.lastDriedAt;
@@ -92,17 +112,20 @@ export type DryingInput = {
 
 export type DryingStatus = { state: "ok" } | { state: "advised"; days: number } | { state: "unknown" };
 
+// A spool in these states is never advised: a sealed one is protected, an empty or discarded one is used up.
+const NEVER_ADVISED_STATUSES: ReadonlySet<string> = new Set(["sealed", "empty", "discarded"]);
+
 /**
  * Is drying advised for this spool now?
- *  - no hygroscopicity level (unknown family): unknown;
- *  - a sealed spool: ok, never advised;
+ *  - no hygroscopicity level (unknown family): unknown, even for a sealed, empty or discarded spool;
+ *  - a sealed, empty or discarded spool: ok, never advised;
  *  - no usable reference date: unknown;
  *  - otherwise the age in whole local calendar days; advised from the threshold day on (age >= threshold), ok before it.
  * A reference date later than `now` (a back-dated entry, a time zone edge) counts as age 0.
  */
 export function dryingStatus(input: DryingInput): DryingStatus {
   if (input.level === null) return { state: "unknown" };
-  if (input.status === "sealed") return { state: "ok" };
+  if (input.status !== null && NEVER_ADVISED_STATUSES.has(input.status)) return { state: "ok" };
   const referenceDay = calendarDayNumber(dryingReferenceDate(input));
   if (referenceDay === null) return { state: "unknown" };
   const days = Math.max(0, localDayNumber(input.now) - referenceDay);

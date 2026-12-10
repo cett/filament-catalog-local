@@ -29,59 +29,87 @@ const base: DryingInput = {
 };
 
 describe("hygroscopicLevel: the family map", () => {
+  const fam = (materialFamily: string | null | undefined, materialNameRaw: string | null = null) =>
+    hygroscopicLevel({ materialFamily, materialNameRaw });
+
   it.each([
     ["PLA", "low"],
+    ["PLA+", "low"],
     ["ABS", "low"],
     ["ASA", "low"],
     ["PETG", "medium"],
+    ["PCTG", "medium"],
+    ["PET", "medium"],
     ["TPU", "high"],
+    ["TPE", "high"],
     ["PC", "high"],
     ["PA/Nylon", "very_high"],
     ["PVA", "very_high"],
   ])("%s is %s", (family, level) => {
-    expect(hygroscopicLevel(family)).toBe(level);
+    expect(fam(family)).toBe(level);
   });
 
-  it("gives no level to a family that is not in the map, and to empty input", () => {
-    expect(hygroscopicLevel("Kompozit")).toBeNull();
-    expect(hygroscopicLevel("Egyéb")).toBeNull();
-    expect(hygroscopicLevel("PLA+")).toBeNull();
-    expect(hygroscopicLevel("PP")).toBeNull();
-    expect(hygroscopicLevel("")).toBeNull();
-    expect(hygroscopicLevel("   ")).toBeNull();
-    expect(hygroscopicLevel(null)).toBeNull();
-    expect(hygroscopicLevel(undefined)).toBeNull();
+  it.each(["PVB", "PP", "HIPS", "PPS", "Egyéb", "Kompozit"])("%s has no level without a usable raw name", (family) => {
+    expect(fam(family)).toBeNull();
+  });
+
+  it("gives no level to an empty, missing or unknown family", () => {
+    expect(fam("")).toBeNull();
+    expect(fam("   ")).toBeNull();
+    expect(fam(null)).toBeNull();
+    expect(fam(undefined)).toBeNull();
+    expect(fam("Unknown family")).toBeNull();
   });
 
   it("is case sensitive: the stored family values are exact", () => {
-    expect(hygroscopicLevel("pla")).toBeNull();
+    expect(fam("pla")).toBeNull();
   });
 
   it("does not match inherited object keys", () => {
-    expect(hygroscopicLevel("constructor")).toBeNull();
-    expect(hygroscopicLevel("__proto__")).toBeNull();
+    expect(fam("constructor")).toBeNull();
+    expect(fam("__proto__")).toBeNull();
+  });
+
+  it("a non-composite family decides alone: the raw name is not read", () => {
+    expect(fam("PLA", "PETG CF")).toBe("low");
+    expect(fam("TPU", "PA6-CF")).toBe("high");
   });
 
   it("maps only values the app really stores (a typo in the map would fail here)", () => {
     const known: readonly string[] = MATERIAL_FAMILIES;
-    for (const family of ["PLA", "ABS", "ASA", "PETG", "TPU", "PC", "PA/Nylon", "PVA"]) {
+    for (const family of ["PLA", "PLA+", "ABS", "ASA", "PETG", "PCTG", "PET", "TPU", "TPE", "PC", "PA/Nylon", "PVA"]) {
       expect(known).toContain(family);
     }
   });
 
-  it("gives a composite variant the level of its matrix (CF and GF, with a space or a dash)", () => {
-    expect(hygroscopicLevel("PA/Nylon-CF")).toBe("very_high");
-    expect(hygroscopicLevel("PLA CF")).toBe("low");
-    expect(hygroscopicLevel("PETG-GF")).toBe("medium");
-    expect(hygroscopicLevel("PC cf")).toBe("high");
-    expect(hygroscopicLevel("  TPU - GF  ")).toBe("high");
+  it("a composite takes the level of its matrix from the raw name", () => {
+    expect(fam("Kompozit", "PETG-CF")).toBe("medium");
+    expect(fam("Kompozit", "PA6-CF")).toBe("very_high");
+    expect(fam("Kompozit", "PLA CF")).toBe("low");
+    expect(fam("Kompozit", "PA-GF")).toBe("very_high");
+    expect(fam("Kompozit", "PC cf")).toBe("high");
+    expect(fam("Kompozit", "  TPU - GF  ")).toBe("high");
+    expect(fam("Kompozit", "PA Kevlar")).toBe("very_high");
+    expect(fam("Kompozit", "PLA Carbon")).toBe("low");
   });
 
-  it("does not take a level from a suffix alone or from a suffix inside a word", () => {
-    expect(hygroscopicLevel("CF")).toBeNull();
-    expect(hygroscopicLevel("-CF")).toBeNull();
-    expect(hygroscopicLevel("Kompozit-CF")).toBeNull();
-    expect(hygroscopicLevel("PLACF")).toBeNull();
+  it("a composite whose raw name has no matrix has no level", () => {
+    expect(fam("Kompozit", "Carbon fibre")).toBeNull();
+    expect(fam("Kompozit", "Glass fibre")).toBeNull();
+    expect(fam("Kompozit", "PLA Wood")).toBeNull();
+    expect(fam("Kompozit", "PLA Metal")).toBeNull();
+    expect(fam("Kompozit", "Marble PLA")).toBeNull();
+    expect(fam("Kompozit", "CF")).toBeNull();
+  });
+
+  it("a composite without a raw name has no level", () => {
+    expect(fam("Kompozit")).toBeNull();
+    expect(fam("Kompozit", "")).toBeNull();
+    expect(fam("Kompozit", "   ")).toBeNull();
+  });
+
+  it("a fibre token must stand on its own, not inside a word", () => {
+    expect(fam("Kompozit", "PLACF")).toBe("low");
   });
 });
 
@@ -231,18 +259,8 @@ describe("dryingStatus: reference date and calendar days", () => {
     expect(r).toEqual({ state: "ok" });
   });
 
-  it("an empty spool counts from its last drying", () => {
-    const r = dryingStatus({ ...base, level: "high", status: "empty", lastDriedAt: localDaysAgo(5) });
-    expect(r).toEqual({ state: "advised", days: 5 });
-  });
-
   it("an opened spool that was never dried counts from its opened date", () => {
     expect(dryingStatus({ ...base, level: "low", openedAt: localDaysAgo(31), status: "open" })).toEqual({ state: "advised", days: 31 });
-  });
-
-  it("an empty or discarded spool with no drying has no reference: unknown", () => {
-    expect(dryingStatus({ ...base, level: "low", openedAt: localDaysAgo(90), status: "empty" })).toEqual({ state: "unknown" });
-    expect(dryingStatus({ ...base, level: "low", openedAt: localDaysAgo(90), status: "discarded" })).toEqual({ state: "unknown" });
   });
 
   it("a reference date later than now counts as age 0 (visible with a threshold of 0 days)", () => {
@@ -270,6 +288,18 @@ describe("dryingStatus: no warning cases", () => {
     expect(dryingStatus({ ...base, level: "very_high", status: "sealed", openedAt: localDaysAgo(400) })).toEqual({ state: "ok" });
   });
 
+  it("an empty or discarded spool is never advised, even when it was dried long ago", () => {
+    for (const status of ["empty", "discarded"]) {
+      expect(dryingStatus({ ...base, level: "very_high", status, lastDriedAt: localDaysAgo(400) })).toEqual({ state: "ok" });
+      expect(dryingStatus({ ...base, level: "low", status, openedAt: localDaysAgo(90) })).toEqual({ state: "ok" });
+      expect(dryingStatus({ ...base, level: "low", status })).toEqual({ state: "ok" });
+    }
+  });
+
+  it("an empty spool with no level is still unknown, not ok", () => {
+    expect(dryingStatus({ ...base, level: null, status: "empty" })).toEqual({ state: "unknown" });
+  });
+
   it("a sealed spool with no reference date is ok, not unknown", () => {
     expect(dryingStatus({ ...base, level: "low", status: "sealed" })).toEqual({ state: "ok" });
   });
@@ -278,7 +308,7 @@ describe("dryingStatus: no warning cases", () => {
     expect(dryingStatus({ ...base, level: "low", status: "open" })).toEqual({ state: "unknown" });
   });
 
-  it("an opened date on a spool that is not open is not a reference", () => {
+  it("an opened date on a spool with no status is not a reference", () => {
     expect(dryingStatus({ ...base, level: "low", status: null, openedAt: localDaysAgo(90) })).toEqual({ state: "unknown" });
   });
 });
