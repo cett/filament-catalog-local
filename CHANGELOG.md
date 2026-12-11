@@ -15,6 +15,11 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ## [Unreleased]
 
+### Added
+
+- A stored purchase can be edited: an Edit button on the Purchases page opens the form filled in, and the date, seller, order ID, currency, shipping, discount, total, note and every item (filament, variant, quantity, prices) can be corrected. Saving goes through a summary that writes nothing: the changed fields, the items, the spools that are created, deleted (with their IDs) or moved, the actual price per spool before and after, the total and any warnings, with Approve and save, Back to editing and Cancel. Spools that are in use or carry your own data are never deleted or moved: a filament change and an item removal need every spool of the item to be untouched, a smaller quantity deletes only the most recently created untouched spools, and a closed change says why in the form. If a spool is started elsewhere after the summary, nothing is saved and the summary is rebuilt. (https://github.com/cett/filament-catalog-local/issues/29)
+  HU: A mentett vásárlás szerkeszthető: a Vásárlások oldal Szerkesztés gombja a kitöltött űrlapot nyitja meg, és a dátum, az eladó, a rendelésazonosító, a pénznem, a szállítás, a kedvezmény, a végösszeg, a megjegyzés és minden tétel (filament, változat, darabszám, árak) javítható. A mentés egy semmit nem író összegzőn megy át: a megváltozott mezők, a tételek, a létrejövő, törlődő (azonosítóval) vagy átkerülő tekercsek, a tényleges tekercsenkénti ár előtte és utána, az összeg és a figyelmeztetések, Jóváhagyom és mentem, Vissza a szerkesztéshez és Mégse gombokkal. A használatban lévő vagy saját adatot hordozó tekercset a szerkesztés soha nem törli és nem viszi át: a filamentcseréhez és a tétel törléséhez a tétel minden tekercsének érintetlennek kell lennie, a kisebb darabszám csak a legutóbb létrehozott érintetlen tekercseket törli, és a zárt változtatás az űrlapon megmondja, miért zárt. Ha az összegző után máshol megnyitnak egy tekercset, a mentés nem fut le, és az összegző újra felépül. (https://github.com/cett/filament-catalog-local/issues/29)
+
 ## [0.2.2] - 2026-12-08
 
 ### Fixed
