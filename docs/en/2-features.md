@@ -114,7 +114,7 @@ On the **Purchases** page you can look back at your past purchases, and on the *
 
 ### Changing a purchase afterwards
 
-Every purchase on the **Purchases** page has an **Edit** button. The form opens filled in with the stored data, and everything can be corrected: the date, the seller, the order ID, the shipping, the discount, the total, the note, and for every item the filament, the variant, the quantity and the prices. You can also add an item.
+Every purchase on the **Purchases** page has an **Edit** button. The form opens filled in with the stored data, and everything can be corrected: the date, the seller, the order ID, the shipping, the discount, the total, the note, and for every item the filament, the variant, the quantity and the prices. You can also add an item. If the purchase is in another currency than the system currency, you must confirm before saving that you have checked the amounts: saving sets the system currency, and the amounts are not converted.
 
 The spools of the purchase change only as far as this is safe for your stock history. A spool counts as **untouched** while it is still sealed, has no remaining weight, was never opened or measured, has no event and has no note, storage method or moisture state of its own. Any other spool is **in use or carries your data** and is never deleted or moved by an edit.
 

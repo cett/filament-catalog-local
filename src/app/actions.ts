@@ -315,7 +315,14 @@ export async function previewPurchaseUpdateAction(_prev: PurchaseReviewState, fd
 export async function applyPurchaseUpdateAction(_prev: PurchaseReviewState, fd: FormData): Promise<PurchaseReviewState> {
   const raw = stringEntries(fd);
   const r = await runForm(() => {
-    applyPurchaseUpdate(int(fd, "id"), JSON.parse(str(fd, "input")), str(fd, "fingerprint"));
+    // the currency confirmation is the checkbox of the review (shown only when the stored currency differs)
+    applyPurchaseUpdate(
+      int(fd, "id"),
+      JSON.parse(str(fd, "input")),
+      str(fd, "fingerprint"),
+      undefined,
+      str(fd, "confirm_currency") === "on",
+    );
   }, raw);
   if (r.failed) {
     const again = await runForm(() => planPurchaseUpdate(int(fd, "id"), JSON.parse(str(fd, "input"))), raw);

@@ -125,6 +125,13 @@ describe("the purchase form in edit mode", () => {
     ]);
   });
 
+  it("the currency note shows only when the stored currency differs from the system currency (EUR row, HUF system here)", () => {
+    const differs = edit().container.querySelector('[role="note"]');
+    expect(differs?.textContent).toContain("recorded in EUR");
+    const same = renderLocalized(<PurchaseForm systemCurrency="EUR" profiles={PROFILES} today="2026-12-01" edit={EDIT} />, "en").container;
+    expect(same.querySelector('[role="note"]')).toBeNull();
+  });
+
   it("has no save button: it goes on to the summary, and posts to the preview action, not to the create action", async () => {
     const { container } = edit();
     expect(screen.getByRole("button", { name: t("purchase.edit.toReview") })).toBeTruthy();
@@ -295,6 +302,17 @@ describe("the summary step", () => {
       ],
     }),
   };
+
+  it("a currency change needs the confirmation checkbox (required); a row in the same currency does not show it", async () => {
+    const changed = edit();
+    await goToSummary(changed.container, reviewOf(planOf(), "HUF"));
+    const box = changed.container.querySelector<HTMLInputElement>('input[name="confirm_currency"]');
+    expect(box).not.toBeNull();
+    expect(box!.required).toBe(true);
+    const same = edit();
+    await goToSummary(same.container, reviewOf(planOf(), "EUR"));
+    expect(same.container.querySelector('input[name="confirm_currency"]')).toBeNull();
+  });
 
   it("replaces the form: the form is hidden, nothing was saved, and it says so", async () => {
     const { container } = edit();
