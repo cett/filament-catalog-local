@@ -16,6 +16,7 @@ export function FilamentDocuments({
   tdsUrl,
   sdsUrl,
   hidden,
+  maxMb,
   t,
 }: {
   documents: ProfileFull["documents"];
@@ -23,6 +24,8 @@ export function FilamentDocuments({
   tdsUrl: ProfileFull["profile"]["tdsUrl"];
   sdsUrl: ProfileFull["profile"]["sdsUrl"];
   hidden: ReactNode;
+  /** The upload limit in effect, in MB (the advanced settings; the server reads it). */
+  maxMb: number;
   t: T;
 }) {
   return (
@@ -76,7 +79,7 @@ export function FilamentDocuments({
           </select>
           <button className="btn shrink-0">{t("filament.docs.upload")}</button>
         </div>
-        <p className="text-[11px] text-faint">{t("filament.docs.hint")}</p>
+        <p className="text-[11px] text-faint">{t("filament.docs.hint", { max: maxMb })}</p>
       </form>
       <dl className="kv mt-4 border-t border-line pt-3 !grid-cols-[5rem_minmax(0,1fr)]">
         <dt>{t("filament.docs.productPage")}</dt>
