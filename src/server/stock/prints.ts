@@ -1,5 +1,6 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { schema, type DBX } from "@/db/client";
+import { AppError } from "@/i18n/errors";
 
 // The prints (one print = a name, a note and a failed flag; each of its spool events is one spool's share of it).
 // Every write of a print_use event goes through these helpers, and every path that deletes events calls
@@ -44,4 +45,22 @@ export function withPrintNames<T extends { type: string; printId: number | null;
       .map((p) => [p.id, p.name] as const),
   );
   return rows.map((r) => (r.printId !== null && names.has(r.printId) ? { ...r, note: names.get(r.printId) ?? null } : r));
+}
+
+/**
+ * Merges prints (Q4, the list's merge): every event of the sources moves to the target, then the prints left without events are
+ * removed by the same prune every deletion uses. The target keeps its own name, note and failed flag. One transaction; a target
+ * that does not exist is refused, and a source equal to the target is ignored.
+ */
+export function mergePrints(db: DBX, targetId: number, sourceIds: number[]) {
+  const sources = [...new Set(sourceIds)].filter((id) => id !== targetId);
+  const write = (tx: DBX) => {
+    const target = tx.select({ id: schema.prints.id }).from(schema.prints).where(eq(schema.prints.id, targetId)).get();
+    if (!target) throw new AppError("prints.error.notFound");
+    if (sources.length === 0) return;
+    tx.update(schema.spoolEvents).set({ printId: targetId }).where(inArray(schema.spoolEvents.printId, sources)).run();
+    pruneEmptyPrints(tx);
+  };
+  if ("rollback" in db) write(db);
+  else db.transaction((tx) => write(tx));
 }
