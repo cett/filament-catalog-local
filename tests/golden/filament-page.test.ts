@@ -336,7 +336,7 @@ function buildFixtures(): void {
   event(s3, { type: "measure", at: "2026-01-20", remainingG: 800 });
   event(s3, { type: "measure", at: "2026-02-01", remainingG: 700, isEstimate: true });
   event(s3, { type: "measure", at: "2026-02-10", remainingG: 760 });
-  event(s3, { type: "print_use", at: "2026-02-20", usedG: 40 });
+  event(s3, { type: "print_use", at: "2026-02-20", usedG: 40, note: "Tartó" });
   event(s3, { type: "dry", at: "2026-02-25", dryTempC: 55 });
   event(s3, { type: "status", at: "2026-03-01", newStatus: "open" });
   event(s3, { type: "note", at: "2026-03-02", note: 'check the "label" & seal' });
@@ -354,7 +354,7 @@ function buildFixtures(): void {
   updSpool(s7, { status: "discarded", initialWeightG: 1000 });
   // a spool without a purchase: open, no weight at all (unmeasured stock), a print event without a remainder
   const s8 = newSpool(rich, { status: "open", openedAt: "2026-01-02", receivedAt: "2026-01-01", location: "Drawer" }).id;
-  event(s8, { type: "print_use", at: "2026-01-03", usedG: 30 });
+  event(s8, { type: "print_use", at: "2026-01-03", usedG: 30, note: "Tartó" });
 
   // 4: the alt profile: the other side of every exclusive branch of the rich one
   const alt = createProfile({
