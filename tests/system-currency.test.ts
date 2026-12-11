@@ -196,7 +196,7 @@ describe("the starting value from the purchases", () => {
     addPurchaseIn("EUR");
     expect(getSystemCurrency()).toBe("EUR");
     expect(getSystemCurrency()).toBe("EUR");
-    const unknownCalls = warn.mock.calls.filter(([event]) => event === "system_currency.unknown_stored");
+    const unknownCalls = warn.mock.calls.filter(([event]) => event === "currency.unknown_stored");
     expect(unknownCalls.length).toBeLessThanOrEqual(1); // once per process: the flag may already be set by an earlier test
     expect(JSON.stringify(warn.mock.calls)).not.toContain("GBP");
     warn.mockRestore();
