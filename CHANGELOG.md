@@ -40,6 +40,11 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 - The Docker image can be reached on the address of the machine and behind a reverse proxy: the new optional setting `FILAMENT_CATALOG_ALLOWED_HOSTS` lists host names (exact match, no port, no wildcard; for example `filament.home,192.168.1.20`) that the host check accepts besides `127.0.0.1`, `localhost` and `[::1]`. Without the setting, a request on any other name gets `403`. Unset, nothing changes; the list is not a sign-in. The compose example and the docs say how to use it, and the Docker smoke test checks a foreign name is still refused and a listed one is answered. (https://github.com/cett/filament-catalog-local/pull/61)
   HU: A Docker-kép elérhető a gép címén és fordított proxy mögött: az új, opcionális `FILAMENT_CATALOG_ALLOWED_HOSTS` beállítás gépneveket sorol fel (pontos egyezés, port és helyettesítő karakter nélkül, például `filament.home,192.168.1.20`), amelyeket a Host-ellenőrzés a `127.0.0.1`, a `localhost` és a `[::1]` mellett elfogad. A beállítás nélkül minden más néven érkező kérés `403`-at kap. Beállítás nélkül semmi nem változik; a lista nem bejelentkezés. A compose-példa és a dokumentáció leírja a használatát, a Docker füstpróba pedig ellenőrzi, hogy az idegen név továbbra is elutasított, a felvett név pedig kap választ. (https://github.com/cett/filament-catalog-local/pull/61)
 
+### Fixed
+
+- An upload at the top of the upload limit (11 MB) is accepted. The request body limit of the proxy was 10 MB, so a larger upload was cut off and answered with a server error; the proxy limit is now 12 MB, like the server actions. (#58)
+  HU: A feltöltés-méretkorlát felső értékénél (11 MB) a feltöltés sikerül. A proxy kérés-törzs korlátja 10 MB volt, így a nagyobb feltöltést megvágta, és szerverhibát adott; a proxy korlátja most 12 MB, mint a szerver-akcióké. (#58)
+
 ### Security
 
 - Known limit: the app has no sign-in, so anyone who can reach the Settings page can change the catalogue address. Run the app behind a network boundary you trust. The address must be https, or plain http only on this computer (the check refuses the metadata and link-local addresses in their IPv4 and IPv6 spellings; a name that resolves to such an address is not checked). (#58)

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { createProfile } from "./helpers";
 
 // Journey 11: the settings page. The language switcher lives here now (not in the top bar); the system currency is locked once a
 // purchase exists (journey 04 makes one); the low-stock limit is saved, and an invalid one is refused with the typed text kept.
@@ -82,6 +83,31 @@ test.describe.serial("settings", () => {
     await expect(section.locator("#settings-advanced-cache_ttl_hours")).toHaveValue("24");
     await section.getByRole("button", { name: "Save", exact: true }).click();
     await expect(section.getByRole("status")).toHaveText("Saved.");
+  });
+
+  // the top of the upload range (11 MB) is accepted: the request body limit of the proxy must be above it, or the upload is cut off
+  // and answered with a server error. The limit is put back to its default at the end.
+  test("an upload of exactly 11 MB is accepted at the top of the upload limit", async ({ page }) => {
+    await page.goto("/settings");
+    const section = page.locator("section").filter({ has: page.locator("#settings-advanced-upload_max_mib") });
+    await section.getByText("Show advanced settings").click();
+    await section.locator("#settings-advanced-upload_max_mib").fill("11");
+    await section.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(section.getByRole("status")).toHaveText("Saved.");
+
+    const id = await createProfile(page, { manufacturer: "Acme Limit", product: "Upload Limit PLA" });
+    await page.goto(`/filaments/${id}#dokumentumok`);
+    const pdf = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(11 * 1024 * 1024 - 9)]);
+    await page.locator("#dokumentumok input[type=file]").setInputFiles({ name: "big.pdf", mimeType: "application/pdf", buffer: pdf });
+    await page.locator("#dokumentumok").getByRole("button", { name: "Upload", exact: true }).click();
+    await expect(page.getByText("Uploaded", { exact: true })).toBeVisible();
+
+    await page.goto("/settings");
+    const back = page.locator("section").filter({ has: page.locator("#settings-advanced-upload_max_mib") });
+    await back.getByText("Show advanced settings").click();
+    await back.getByRole("button", { name: "Default", exact: true }).last().click();
+    await back.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(back.getByRole("status")).toHaveText("Saved.");
   });
 
   for (const { lang, language } of [
