@@ -223,3 +223,39 @@ describe("the print's own facts: its name, note and failed flag can be edited", 
     expect(loadPrint(999999, db())).toBeNull();
   });
 });
+
+describe("the merge re-points printId only: the replayed spool state and the drying cache do not change", () => {
+  it("the spool row (remaining, status, drying cache) and every replay field of its events stay the same, except printId", () => {
+    const a = spoolWith("MG-20");
+    const target = usePrint(a, "Cél", 30, "2026-08-01");
+    const src = usePrint(a, "Forrás", 20, "2026-08-02");
+    addSpoolEvent(a, { ...noEv, type: "dry", at: "2026-08-03", dryTempC: 60, dryHours: 4 } as never, db());
+
+    const spoolBefore = db().select().from(schema.spools).where(eq(schema.spools.id, a)).get();
+    const replayFields = (e: schema.SpoolEvent) => ({
+      id: e.id,
+      type: e.type,
+      at: e.at,
+      deltaG: e.deltaG,
+      remainingG: e.remainingG,
+      isEstimate: e.isEstimate,
+      dryTempC: e.dryTempC,
+      dryHours: e.dryHours,
+      spoolId: e.spoolId,
+    });
+    const eventsBefore = eventsOfSpool(a).map(replayFields);
+
+    mergePrints(db(), target, [src]);
+
+    const spoolAfter = db().select().from(schema.spools).where(eq(schema.spools.id, a)).get();
+    expect(spoolAfter).toEqual(spoolBefore);
+    expect(spoolAfter?.lastDriedAt).toBe("2026-08-03");
+    expect(eventsOfSpool(a).map(replayFields)).toEqual(eventsBefore);
+    const printUses = eventsOfSpool(a).filter((e) => e.type === "print_use");
+    expect(printUses.length).toBe(2);
+    expect(printUses.every((e) => e.printId === target)).toBe(true);
+  });
+});
+
+const eventsOfSpool = (spoolId: number) =>
+  db().select().from(schema.spoolEvents).where(eq(schema.spoolEvents.spoolId, spoolId)).orderBy(schema.spoolEvents.id).all();
