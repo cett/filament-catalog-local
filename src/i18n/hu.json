@@ -871,6 +871,8 @@
   "stock.error.unknownPurchase": "Ismeretlen vásárlás: {id}",
   "stock.error.updateBlocked": "A módosítás nem hajtható végre: használatban lévő tekercset érint",
   "stock.moistureDried": "Szárítva: {date}",
+  "system_currency.invalid": "A rendszer-pénznem HUF, USD vagy EUR lehet.",
+  "system_currency.locked": "A rendszer-pénznem nem váltható, amíg vannak vásárlások: minden ár ebben van tárolva, átváltás nélkül.",
   "tut.card.close": "Bezárás ▴",
   "tut.card.cons": "Hátrányok, buktatók",
   "tut.card.details": "Részletek ▾",

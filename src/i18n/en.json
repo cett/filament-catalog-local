@@ -871,6 +871,8 @@
   "stock.error.unknownPurchase": "Unknown purchase: {id}",
   "stock.error.updateBlocked": "The change cannot be carried out: it affects a spool that is in use",
   "stock.moistureDried": "Dried: {date}",
+  "system_currency.invalid": "Choose HUF, USD or EUR as the system currency.",
+  "system_currency.locked": "The system currency cannot change while purchases exist: every price is stored in it, without conversion.",
   "tut.card.close": "Close ▴",
   "tut.card.cons": "Drawbacks, pitfalls",
   "tut.card.details": "Details ▾",
