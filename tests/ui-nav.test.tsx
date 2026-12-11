@@ -25,7 +25,7 @@ afterEach(() => {
 /** The desktop search box is the first search input in the tree (the mobile header has the second). */
 const desktopSearch = (container: HTMLElement) => container.querySelector<HTMLInputElement>('aside input[name="q"]')!;
 
-describe("the navigation: the seven sections in the sidebar and in the mobile strip", () => {
+describe("the navigation: the eight sections in the sidebar and in the mobile strip", () => {
   it("links every section and marks the current one with aria-current", () => {
     nav.pathname = "/catalog";
     renderLocalized(<Nav />, "en");
@@ -39,6 +39,7 @@ describe("the navigation: the seven sections in the sidebar and in the mobile st
       "/tuttirial",
       "/equipment",
       "/data",
+      "/settings",
     ]);
     expect(sidebar.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe("/catalog");
   });
