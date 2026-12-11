@@ -5,7 +5,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { FormState } from "@/lib/form-state";
-import { saveLowStockG } from "@/server/app-settings";
+import { saveCatalogAddress, saveCatalogEnabled, saveLowStockG } from "@/server/app-settings";
 import { setSystemCurrency } from "@/server/system-currency";
 import { runForm } from "@/server/action";
 import { formString } from "@/server/form-data";
@@ -13,6 +13,19 @@ import { formString } from "@/server/form-data";
 export async function saveLowStockAction(_prev: FormState, fd: FormData): Promise<FormState> {
   const values = { low_stock_g: formString(fd, "low_stock_g") };
   const r = await runForm(() => saveLowStockG(values.low_stock_g), values);
+  if (r.failed) return { ok: false, ...r.failed };
+  revalidatePath("/", "layout");
+  return { ok: true, errors: [] };
+}
+
+// The address and the switch are saved together: the address is checked first, so a refused address stores nothing, and the
+// switch is not saved either. An unchecked box sends no field, which reads as "off".
+export async function saveCatalogSettingsAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const values = { catalog_address: formString(fd, "catalog_address"), catalog_enabled: formString(fd, "catalog_enabled") };
+  const r = await runForm(() => {
+    saveCatalogAddress(values.catalog_address);
+    saveCatalogEnabled(values.catalog_enabled === "on");
+  }, values);
   if (r.failed) return { ok: false, ...r.failed };
   revalidatePath("/", "layout");
   return { ok: true, errors: [] };

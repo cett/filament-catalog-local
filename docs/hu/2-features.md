@@ -17,7 +17,7 @@ Széles képernyőn a menü balra kerül. Hét eleme van; az alábbi táblázat 
 | Tuttirial | A beépített filament-tudásbázis | [6. A Tuttirial használata és a keresés](#6-a-tuttirial-használata-és-a-keresés) |
 | Felszerelés | A nyomtatód és a szárítód adatai | [2. Állítsd be a felszerelésedet](#2-állítsd-be-a-felszerelésedet) |
 | Adatkezelés | Export, import, mentés és a változásnapló | [9. Adatkezelés: export, import, mentés](#9-adatkezelés-export-import-mentés) |
-| Beállítások | A felület nyelve, a rendszer-pénznem és az alacsony készlet küszöb | [1. Első indítás és nyelv](#1-első-indítás-és-nyelv) |
+| Beállítások | A felület nyelve, a rendszer-pénznem, az alacsony készlet küszöb és a katalógus-keresés | [1. Első indítás és nyelv](#1-első-indítás-és-nyelv) |
 
 A menü fölött keresőmező van: írj be egy szót, nyomj Entert, és a **Katalógus** megnyílik a találatokkal. A menü alján a **+ Új filament** és a **+ Új vásárlás** gomb új filamentet, illetve új vásárlást indít. Keskeny képernyőn a menü az oldal tetején van, kis gombok soraként.
 
@@ -50,11 +50,12 @@ A böngészőfül az app ikonját mutatja: a színes gyűrűt a ponttal, ugyanaz
 
 Az első indításkor a „Válassz nyelvet” ablak jelenik meg. Ez lesz az alapértelmezett nyelv minden induláskor. Később a **Beállítások** oldalon bármikor átállíthatod (a bal oldali menüben, vagy `g`, majd `s`).
 
-A **Beállítások** oldalon három dolog van:
+A **Beállítások** oldalon négy dolog van:
 
 - **Nyelv**: a felület nyelve. A mentés után az oldal újratöltődik.
 - **Rendszer-pénznem**: egy pénznem van az egész adatbázisban (HUF, USD vagy EUR). Az árak átváltás nélkül ebben a pénznemben tárolódnak. A pénznem addig állítható, amíg nincs vásárlás; ha már van vásárlás, a mező zárva van. Ha valamelyik vásárlás más pénznemben van, mint a rendszer-pénznem, a Beállítások oldal megmondja, hány ilyen van, és az ilyen vásárlások a saját pénznemükben látszanak. Az összes vásárlás egy pénznemben van, ha mindegyik a rendszer-pénznemben van.
 - **Alacsony készlet küszöb**: grammban. Az a nyitott tekercs, amelyben ennyi vagy ennél kevesebb filament van, elfogyóban lévőnek számít a Dashboardon és a katalógus szűrőjében (alapértelmezés: 200 g).
+- **Katalógus-keresés**: a nyilvános SpoolmanDB filamentlista címe és be/ki kapcsolója. Kikapcsolva a „Kitöltés katalógusból” szakasz nem jelenik meg, és semmi nem töltődik le. Részletek: [A katalógus-keresés és az internet](3-operations.md#a-katalógus-keresés-és-az-internet).
 
 ## 2. Állítsd be a felszerelésedet
 
@@ -155,7 +156,7 @@ Az **Új filament** oldal tetején a **Kitöltés katalógusból** szakasz a [Sp
 - **Eredet.** Minden kitöltött érték **másodlagos webes forrás** jelölést kap. Ha javítasz egy értéket, az eredet-választót te állítsd át (például saját mérésre); az app nem teszi meg helyetted. Mentéskor a profil egy **forrást** is kap („SpoolmanDB: gyártó, termék”, a lista dátumával és a mezőkkel, amelyek mögött áll) az adatlap Források szakaszában.
 - **Már megvan.** Az a találat, amely egy meglévő profilnak megfelel, **Már megvan** jelölést kap a profilra mutató hivatkozással, és nem választható. Az, amelyik csak hasonlít egyre, „Hasonló profil van” szöveget mutat a hivatkozással, és választható marad. Az ellenőrzés mentéskor újra lefut, így az időközben (például másik lapon) felvett termék nem kerül kétszer mentésre; az üzenet megnevezi a meglévő profilt. A kézzel begépelt profilt ez a szabály nem tiltja.
 - **Internet nélkül.** Ha a lista nem tölthető le, a szakasz kiírja, hogy a katalógus most nem érhető el, az alatta lévő űrlap pedig a szokásos módon működik. Ha van régebbi másolat, a keresés azt használja, és kiírja a dátumát. A **Frissítés most** azonnal újra próbálja a letöltést.
-- **Kikapcsolás.** Ha a `FILAMENT_CATALOG_SPOOLMANDB_URL` üres vagy `off`, a szakasz nem jelenik meg (lásd [A katalógus-keresés és az internet](3-operations.md#a-katalógus-keresés-és-az-internet)).
+- **Kikapcsolás.** Ha a Beállítások oldalon a **Katalógus keresése** ki van kapcsolva, a szakasz nem jelenik meg (lásd [A katalógus-keresés és az internet](3-operations.md#a-katalógus-keresés-és-az-internet)).
 - **Forrás és licenc.** A szakasz hivatkozással megnevezi a forrását (SpoolmanDB, MIT licenc). A licencszöveg a `THIRD_PARTY_NOTICES.md` fájlban van.
 
 ## 5. A készlet csökkentése használat után („Használtam”)

@@ -7,10 +7,10 @@ import {
   ENV_VARS,
   allowedHostsSetting,
   databaseUrl,
-  isCatalogOff,
   isDevelopment,
   quitEnabled,
-  spoolmanDbUrl,
+  RETIRED_ENV_VARS,
+  retiredEnvSet,
   uploadDirSetting,
 } from "@/config/env";
 
@@ -39,38 +39,14 @@ describe("the getters read the environment when asked, exactly as the code did b
     expect(uploadDirSetting()).toBe("");
   });
 
-  it("spoolmanDbUrl: the default when absent, the value as it is otherwise (an empty one switches the catalogue off)", () => {
+  it("retiredEnvSet: names the removed catalogue variable only while it is set, never its value", () => {
+    expect(RETIRED_ENV_VARS).toEqual(["FILAMENT_CATALOG_SPOOLMANDB_URL"]);
     vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", undefined as unknown as string);
-    expect(spoolmanDbUrl()).toBe("https://donkie.github.io/SpoolmanDB/filaments.json");
+    expect(retiredEnvSet()).toEqual([]);
     vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", "https://mirror.example.test/f.json");
-    expect(spoolmanDbUrl()).toBe("https://mirror.example.test/f.json");
+    expect(retiredEnvSet()).toEqual(["FILAMENT_CATALOG_SPOOLMANDB_URL"]);
     vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", "");
-    expect(spoolmanDbUrl()).toBe("");
-    vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", "  ");
-    expect(spoolmanDbUrl()).toBe("");
-  });
-
-  it.each(["off", "OFF", "Off", "  off  ", "\toff\n", "oFf"])(
-    "spoolmanDbUrl: the word off (%j) switches the catalogue off, like an empty value",
-    (value) => {
-      vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", value);
-      expect(spoolmanDbUrl()).toBe("");
-    },
-  );
-
-  it.each(["offline", "off-site", "of", "o ff", "https://off.example.test/f.json", "http://127.0.0.1:1/off"])(
-    "spoolmanDbUrl: %j is not the word off, so it stays an address as given",
-    (value) => {
-      vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", value);
-      expect(spoolmanDbUrl()).toBe(value);
-      expect(isCatalogOff(value)).toBe(false);
-    },
-  );
-
-  it("isCatalogOff: empty, only spaces and the word off in any case, spaces around it ignored", () => {
-    for (const v of ["", " ", "   \t ", "off", "OFF", " Off "]) expect(isCatalogOff(v), `value ${JSON.stringify(v)}`).toBe(true);
-    for (const v of ["0", "no", "false", "none", "disabled", "https://donkie.github.io/SpoolmanDB/filaments.json"])
-      expect(isCatalogOff(v), `value ${JSON.stringify(v)}`).toBe(false);
+    expect(retiredEnvSet()).toEqual(["FILAMENT_CATALOG_SPOOLMANDB_URL"]);
   });
 
   it("allowedHostsSetting: an empty string when absent, the value as it is otherwise (the proxy parses it)", () => {
