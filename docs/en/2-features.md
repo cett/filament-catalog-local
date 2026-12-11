@@ -44,7 +44,7 @@ After `g`, the second key is read if you press it within 900 ms. A lowercase let
 
 ### The print list
 
-**Prints** lists every print you logged as a use of filament on a spool. One row is one print: its date, its name, the grams you logged for it, how many spools it drew from, and its note. A print with no name shows as *Unnamed print*; its name is empty because the use was logged without one.
+**Prints** lists every print you logged as a use of filament on a spool. One row is one print: its date, its name, the filament used (the grams you logged for it, with the unit), how many spools it drew from, and its note. A print with no name shows as *Unnamed print*; its name is empty because the use was logged without one.
 
 The search box matches part of a print name, ignoring upper and lower case and accents. **Failed prints only** shows the prints marked as failed. The filters narrow the list further: **Printed from** and **Printed to** give a date range (both ends included, on the print's latest date), and **Material**, **Maker** and **Spool** keep the prints that have a logged use on a spool of that material, maker or spool. **Clear filters** removes them all. The sort is by latest date first (the default), by name, or by the most grams logged. The totals line counts the prints, the grams and the failed ones of the list you see, and the list shows 50 prints per page.
 

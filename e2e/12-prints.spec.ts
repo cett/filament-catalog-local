@@ -46,7 +46,11 @@ test.describe.serial("prints", () => {
     const failed = rows.filter({ hasText: "Próbakocka" });
     await expect(failed).toHaveCount(1);
     await expect(failed.locator(".badge")).toHaveText("failed");
-    await expect(page.getByText(/\d+ prints · [\d.,]+ g logged · \d+ failed/)).toBeVisible();
+    await expect(page.getByText(/\d+ prints · [\d.,]+ g used · \d+ failed/)).toBeVisible();
+    // the two controls have their own headers, and the grams column is headed with the unit's meaning
+    await expect(page.getByRole("columnheader", { name: "Merge", exact: true })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Keep", exact: true })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Filament used", exact: true })).toBeVisible();
   });
 
   test("the search ignores accents, and the failed filter keeps the failed print only", async ({ page }) => {
