@@ -2,9 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { updatePrintAction } from "@/app/actions";
 import { Field } from "@/components/field";
+import { Select } from "@/components/select";
 import { Flash, PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
-import { loadPrint, printSpools } from "@/server/prints";
+import { listPrinterChoices, loadPrint, printSpools } from "@/server/prints";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -24,6 +25,7 @@ export default async function EditPrintPage({
   const print = /^\d+$/.test(id) ? loadPrint(Number(id)) : null;
   if (!print) notFound();
   const spools = printSpools(print.id);
+  const printers = listPrinterChoices();
   return (
     <>
       <PageHeader eyebrow={t("prints.eyebrow")} title={t("prints.edit.title")} sub={t("prints.edit.sub")} />
@@ -36,6 +38,19 @@ export default async function EditPrintPage({
         <Field label={t("prints.edit.note")}>
           <textarea name="note" defaultValue={print.note ?? ""} className="input" rows={3} maxLength={2000} />
         </Field>
+        {printers.length >= 2 ? (
+          <Field label={t("prints.printer.label")}>
+            <Select
+              name="printer"
+              defaultValue={print.printerProfileId ? String(print.printerProfileId) : ""}
+              placeholder={t("prints.printer.none")}
+              options={printers.map((p) => ({
+                value: String(p.id),
+                label: p.name?.trim() ? p.name : t("prints.printer.unnamed", { id: String(p.id) }),
+              }))}
+            />
+          </Field>
+        ) : null}
         <label className="flex items-center gap-2">
           <input type="checkbox" name="failed" value="1" defaultChecked={print.failed} />
           <span>{t("prints.edit.failed")}</span>

@@ -298,6 +298,8 @@ export const prints = sqliteTable("prints", {
   name: text("name").notNull().default(""),
   note: text("note"),
   failed: integer("failed", { mode: "boolean" }).notNull().default(false),
+  /** the printer the print was made on; nullable: a print with no printer stays without one */
+  printerProfileId: integer("printer_profile_id").references(() => printerProfiles.id, { onDelete: "set null" }),
   createdAt: createdAt(),
 });
 

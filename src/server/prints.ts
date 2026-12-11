@@ -25,6 +25,25 @@ export interface PrintListRow {
   spoolCount: number;
   /** the spools its events are on, by code: the code is linked to the spool on its profile's stock section */
   spools: { id: number; code: string; profileId: number }[];
+  /** the printer profile it was made on, and that profile's name (null when the profile has none) */
+  printerProfileId: number | null;
+  printerName: string | null;
+}
+
+/** A printer a print can be made on: the choice list of the entry and edit forms. */
+export interface PrinterChoice {
+  id: number;
+  name: string | null;
+  active: boolean;
+}
+
+/** The printer profiles, for the choice list. The form asks only when there are two or more. */
+export function listPrinterChoices(db: DBX = getDb()): PrinterChoice[] {
+  return db
+    .select({ id: schema.printerProfiles.id, name: schema.printerProfiles.name, active: schema.printerProfiles.active })
+    .from(schema.printerProfiles)
+    .orderBy(schema.printerProfiles.id)
+    .all();
 }
 
 export interface PrintListOptions {
@@ -91,7 +110,11 @@ function printDetail(db: DBX): Map<number, PrintDetail> {
 
 /** The spools one print's events are on, by code (its edit page lists them). */
 export function printSpools(printId: number, db: DBX = getDb()): { id: number; code: string; profileId: number }[] {
-  const d = printDetail(db).get(printId);
+  return spoolsOf(printDetail(db).get(printId));
+}
+
+/** The spools of one print's detail, by code: the one order the list and the print page both show. */
+function spoolsOf(d: PrintDetail | undefined): { id: number; code: string; profileId: number }[] {
   return [...(d?.spools.entries() ?? [])]
     .map(([id, s]) => ({ id, code: s.code, profileId: s.profileId }))
     .sort((a, b) => a.code.localeCompare(b.code) || a.id - b.id);
@@ -150,9 +173,12 @@ export function listPrints(db: DBX = getDb(), opts: PrintListOptions = {}): Prin
       usedG: sql<number>`-COALESCE(SUM(${schema.spoolEvents.deltaG}), 0)`,
       eventCount: sql<number>`COUNT(${schema.spoolEvents.id})`,
       spoolCount: sql<number>`COUNT(DISTINCT ${schema.spoolEvents.spoolId})`,
+      printerProfileId: schema.prints.printerProfileId,
+      printerName: schema.printerProfiles.name,
     })
     .from(schema.prints)
     .innerJoin(schema.spoolEvents, eq(schema.spoolEvents.printId, schema.prints.id))
+    .leftJoin(schema.printerProfiles, eq(schema.printerProfiles.id, schema.prints.printerProfileId))
     .groupBy(schema.prints.id)
     .all();
 
@@ -166,10 +192,7 @@ export function listPrints(db: DBX = getDb(), opts: PrintListOptions = {}): Prin
   const listed: PrintListRow[] = rows
     .map((r) => {
       const unnamed = r.name.trim() === "";
-      const spools = [...(detail.get(r.id)?.spools.entries() ?? [])]
-        .map(([id, s]) => ({ id, code: s.code, profileId: s.profileId }))
-        .sort((a, b) => a.code.localeCompare(b.code) || a.id - b.id);
-      return { ...r, unnamed, label: unnamed ? t("prints.unnamed") : r.name, spools };
+      return { ...r, unnamed, label: unnamed ? t("prints.unnamed") : r.name, spools: spoolsOf(detail.get(r.id)) };
     })
     .filter((r) => !literal || (!r.unnamed && ((needle !== "" && norm(r.name).includes(needle)) || r.name.toLowerCase().includes(literal))))
     .filter((r) => !from || r.at >= from)
@@ -221,10 +244,19 @@ export function listSpoolChoices(db: DBX = getDb()): { id: number; label: string
 }
 
 /** One print's own facts, for its edit page (Q4); null when there is no such print. */
-export function loadPrint(id: number, db: DBX = getDb()): { id: number; name: string; note: string | null; failed: boolean } | null {
+export function loadPrint(
+  id: number,
+  db: DBX = getDb(),
+): { id: number; name: string; note: string | null; failed: boolean; printerProfileId: number | null } | null {
   return (
     db
-      .select({ id: schema.prints.id, name: schema.prints.name, note: schema.prints.note, failed: schema.prints.failed })
+      .select({
+        id: schema.prints.id,
+        name: schema.prints.name,
+        note: schema.prints.note,
+        failed: schema.prints.failed,
+        printerProfileId: schema.prints.printerProfileId,
+      })
       .from(schema.prints)
       .where(eq(schema.prints.id, id))
       .get() ?? null

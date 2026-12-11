@@ -56,6 +56,8 @@ To log one print that used several spools, press **New print** on the list. Give
 
 The grams are the amounts you logged, as you typed them. With the **Spool** filter set, the grams column still adds up the whole print, every spool it drew from, not only the filtered one. A print is not limited by what the spool still holds: the spool's remaining weight stops at zero, but the print keeps the grams you entered.
 
+A print can also name the printer it was made on. The **Printer** column of the list shows it. With one printer in Equipment the printer is set on its own; with two or more, **New print** and the print's page offer a choice. The prints you logged before this are given the printer when you have exactly one printer; with none or several they stay without one. Merging prints gives an empty target the first printer a merged print names.
+
 ### The Dashboard
 
 The **Dashboard** is the start page. At the top, five tiles show **Total spools**, **In stock**, **Sealed**, **Open spools** and **Material profiles**; each tile opens the matching view of the catalog. Below them you find **Stock by material type** (measured, estimated and nominal amounts are shown separately), **Running low**, **Open spools** and **Recent purchases**. The **all →** link of a list opens the full list.

@@ -26,6 +26,8 @@ export const printEntryInput = z.object({
     .refine((v) => !Number.isNaN(Date.parse(v)), appMsg("validation.invalidDate")),
   note: optText(PRINT_TEXT_MAX),
   failed: z.boolean().default(false),
+  // the printer: empty means none; a number is a printer profile id
+  printerProfileId: z.preprocess((v) => (v === "" || v == null ? null : Number(v)), z.number().int().positive().nullable()).default(null),
   lines: z.array(line).min(1, appMsg("prints.error.noLines")).max(PRINT_ENTRY_MAX_LINES),
 });
 
@@ -35,6 +37,7 @@ export interface PrintEntryInput {
   at: string;
   note?: string | null;
   failed?: boolean;
+  printerProfileId?: number | string | null;
   lines: { spoolId: number | string; usedG: number | string | null }[];
 }
 
@@ -45,7 +48,7 @@ export interface PrintEntryInput {
 export function addPrintEntry(input: PrintEntryInput, db: DBX = getDb()): number {
   const v = printEntryInput.parse(input);
   const write = (tx: DBX) => {
-    const printId = createPrint(tx, { name: v.name, note: v.note, failed: v.failed });
+    const printId = createPrint(tx, { name: v.name, note: v.note, failed: v.failed, printerProfileId: v.printerProfileId });
     for (const l of v.lines) {
       try {
         addSpoolEvent(

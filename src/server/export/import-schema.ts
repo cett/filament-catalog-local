@@ -13,6 +13,8 @@ export const exportFileSchema = z.object({
         name: z.string().nullish(),
         note: z.string().nullish(),
         failed: z.boolean().default(false),
+        // the printer's name (an optional key: the printer profile it names must be in the file or already there; unknown is none)
+        printer: z.string().nullish(),
       }),
     )
     .default([]),

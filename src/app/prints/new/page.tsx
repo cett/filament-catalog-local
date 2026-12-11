@@ -3,7 +3,7 @@ import { PrintEntryForm } from "@/components/print-entry-form";
 import { Flash, PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { todayIso } from "@/lib/format";
-import { listSpoolChoices } from "@/server/prints";
+import { listPrinterChoices, listSpoolChoices } from "@/server/prints";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -17,7 +17,7 @@ export default async function NewPrintPage({ searchParams }: { searchParams: Pro
     <>
       <PageHeader eyebrow={t("prints.eyebrow")} title={t("prints.new.title")} sub={t("prints.new.sub")} />
       <Flash ok={sp.ok} err={sp.err} />
-      <PrintEntryForm action={addPrintEntryAction} spools={listSpoolChoices()} today={todayIso()} />
+      <PrintEntryForm action={addPrintEntryAction} spools={listSpoolChoices()} printers={listPrinterChoices()} today={todayIso()} />
     </>
   );
 }

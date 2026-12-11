@@ -27,13 +27,27 @@ export function exportJson(t: TFn = tFor(DEFAULT_LOCALE)) {
   const events = db.select().from(S.spoolEvents).orderBy(asc(S.spoolEvents.id)).all();
   const printRows = db.select().from(S.prints).orderBy(asc(S.prints.id)).all();
   const printNameOf = new Map(printRows.map((p) => [p.id, p.name] as const));
+  const printerNameOf = new Map(
+    db
+      .select({ id: S.printerProfiles.id, name: S.printerProfiles.name })
+      .from(S.printerProfiles)
+      .all()
+      .map((p) => [p.id, p.name?.trim() ? p.name : null] as const),
+  );
 
   return {
     format: EXPORT_FORMAT,
     version: EXPORT_VERSION,
     exported_at: new Date().toISOString(),
     // the prints of the print_use events (an optional key: the format of version 1 only grew it, see import-schema)
-    prints: printRows.map((p) => ({ ref: p.id, name: p.name, note: p.note, failed: p.failed })),
+    prints: printRows.map((p) => ({
+      ref: p.id,
+      name: p.name,
+      note: p.note,
+      failed: p.failed,
+      // the printer by its name (not its id); a printer with no name exports as none
+      printer: p.printerProfileId == null ? null : (printerNameOf.get(p.printerProfileId) ?? null),
+    })),
     units: {
       ...UNITS,
       remaining_g: "g",
