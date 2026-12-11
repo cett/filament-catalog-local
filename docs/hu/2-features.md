@@ -48,7 +48,7 @@ A **Nyomtatások** azokat a nyomtatásokat sorolja fel, amelyeket filament-fogy�
 
 A keresőmező a nyomtatás nevének egy részére keres, kis- és nagybetű, valamint ékezetek nélkül. A **Csak a sikertelen nyomtatások** a sikertelennek jelölteket mutatja. A rendezés alapból a legutóbbi elöl, de lehet név szerint vagy a legtöbb naplózott gramm szerint is. Az összesítő sor a látott lista nyomtatásainak, grammjainak és sikertelen darabszámát mutatja, egy oldalon 50 nyomtatás van.
 
-Összevonni nyomtatásokat úgy lehet, hogy bejelölöd azokat, amelyeket összevonsz, és a rádiógombbal kiválasztod, melyiket tartod meg, majd a **A kijelölt nyomtatások összevonása** gombot nyomod. A bejelölt nyomtatások eseményei a megtartott nyomtatásba kerülnek, az a saját nevét, megjegyzését és sikertelen-jelzését tartja meg; a többi eltűnik a listából, az összesítés nem változik.
+Összevonni nyomtatásokat úgy lehet, hogy bejelölöd azokat, amelyeket összevonsz, és a rádiógombbal kiválasztod, melyiket tartod meg, majd a **A kijelölt nyomtatások összevonása** gombot nyomod. A bejelölt nyomtatások eseményei a megtartott nyomtatásba kerülnek, a többi eltűnik a listából, az összesítés nem változik. A megtartott nyomtatás megtartja a sikertelen-jelzését. Ha nincs neve, átveszi az első bejelölt nevét, a bejelölt nyomtatások megjegyzései pedig a megtartott megjegyzése alá kerülnek (legfeljebb 2000 karakterig).
 
 Egy nyomtatás nevét, megjegyzését vagy sikertelen-jelölését a listában a nevére kattintva szerkesztheted. A nyomtatás oldalán van ez a három mező és a **Mentés** gomb. A grammokat és a tekercseket itt nem lehet szerkeszteni, azok a naplózott eseményekből jönnek.
 

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "@/db/client";
 import { createProfile } from "@/server/profiles";
 import { addSpool, addSpoolEvent } from "@/server/stock";
-import { createPrint, mergePrints, updatePrintFacts } from "@/server/stock/prints";
+import { createPrint, joinNotes, mergePrints, PRINT_TEXT_MAX, updatePrintFacts } from "@/server/stock/prints";
 import { listPrints, loadPrint, summarizePrints } from "@/server/prints";
 import { profile } from "./helpers";
 
@@ -97,14 +97,99 @@ describe("the merge: the events move to the target, the sources are removed", ()
     expect(eventsOfPrint(src)).toHaveLength(1);
   });
 
-  it("an unnamed print can be the target, and its name stays empty", () => {
+  it("an unnamed print can be the target, and takes the name of the ticked print that has one", () => {
     const a = spoolWith("MG-6");
     const target = createPrint(db(), { name: "", note: null, failed: false });
     addSpoolEvent(a, { ...noEv, type: "print_use", at: "2026-08-01", usedG: "5", note: "Egy" } as never);
     const src = printsAll().at(-1)?.id ?? 0;
     mergePrints(db(), target, [src]);
-    expect(printsAll()).toEqual([expect.objectContaining({ id: target, name: "" })]);
+    expect(printsAll()).toEqual([expect.objectContaining({ id: target, name: "Egy" })]);
     expect(eventsOfPrint(target)).toHaveLength(1);
+  });
+});
+
+describe("the merge keeps the names and the notes of the ticked prints (no silent drop)", () => {
+  it("an unnamed target takes the name of the first ticked print in the given order that has one; a named target keeps its own", () => {
+    const a = spoolWith("MG-10");
+    const blank = usePrint(a, "Üres", 5, "2026-08-01");
+    updatePrintFacts(db(), blank, { name: "  ", note: null, failed: false });
+    const first = usePrint(a, "Első", 5, "2026-08-02");
+    const second = usePrint(a, "Második", 5, "2026-08-03");
+    const unnamed = createPrint(db(), { name: "", note: null, failed: false });
+    mergePrints(db(), unnamed, [blank, first, second]);
+    expect(printsAll()).toEqual([expect.objectContaining({ id: unnamed, name: "Első" })]);
+
+    const b = spoolWith("MG-11");
+    const named = usePrint(b, "Cél", 5, "2026-08-04");
+    const other = usePrint(b, "Más", 5, "2026-08-05");
+    mergePrints(db(), named, [other]);
+    expect(printsAll()).toEqual(expect.arrayContaining([expect.objectContaining({ id: named, name: "Cél" })]));
+  });
+
+  it("the target's note stays first and the sources' notes follow it, one per line", () => {
+    const a = spoolWith("MG-12");
+    const target = usePrint(a, "Cél", 5, "2026-08-01"); // note: "megjegyzés"
+    const s1 = usePrint(a, "S1", 5, "2026-08-02");
+    const s2 = usePrint(a, "S2", 5, "2026-08-03");
+    updatePrintFacts(db(), s1, { name: "S1", note: "második", failed: false });
+    updatePrintFacts(db(), s2, { name: "S2", note: "harmadik", failed: false });
+    mergePrints(db(), target, [s1, s2]);
+    expect(printsAll()).toEqual([expect.objectContaining({ id: target, note: ["megjegyzés", "második", "harmadik"].join("\n") })]);
+  });
+
+  it("an empty note and a note already in the text are skipped; a target without a note takes the sources' notes", () => {
+    const a = spoolWith("MG-13");
+    const target = usePrint(a, "Cél", 5, "2026-08-01"); // note: "megjegyzés"
+    const dup = usePrint(a, "Dup", 5, "2026-08-02");
+    const empty = usePrint(a, "Üres megj", 5, "2026-08-03");
+    updatePrintFacts(db(), dup, { name: "Dup", note: "megjegyzés", failed: false });
+    updatePrintFacts(db(), empty, { name: "Üres megj", note: "   ", failed: false });
+    mergePrints(db(), target, [dup, empty]);
+    expect(printsAll()).toEqual([expect.objectContaining({ id: target, note: "megjegyzés" })]);
+
+    const b = spoolWith("MG-14");
+    const bare = createPrint(db(), { name: "Csupasz", note: null, failed: false });
+    const withNote = usePrint(b, "Jegyzetes", 5, "2026-08-05");
+    updatePrintFacts(db(), withNote, { name: "Jegyzetes", note: "csak ez", failed: false });
+    mergePrints(db(), bare, [withNote]);
+    expect(printsAll()).toEqual(expect.arrayContaining([expect.objectContaining({ id: bare, note: "csak ez" })]));
+  });
+
+  it("the target keeps its failed flag: a failed source does not make the kept print failed, and a failed target stays failed", () => {
+    const a = spoolWith("MG-15");
+    const ok = usePrint(a, "Jó", 5, "2026-08-01");
+    const bad = usePrint(a, "Rossz", 5, "2026-08-02", true);
+    mergePrints(db(), ok, [bad]);
+    expect(printsAll()).toEqual([expect.objectContaining({ id: ok, failed: false })]);
+
+    const b = spoolWith("MG-16");
+    const failedTarget = usePrint(b, "Hibás", 5, "2026-08-03", true);
+    const good = usePrint(b, "Sima", 5, "2026-08-04");
+    mergePrints(db(), failedTarget, [good]);
+    expect(printsAll()).toEqual(expect.arrayContaining([expect.objectContaining({ id: failedTarget, failed: true })]));
+  });
+
+  it("the joined note is cut to the limit, and a name or note over the limit is refused by the edit", () => {
+    const a = spoolWith("MG-17");
+    const target = usePrint(a, "Cél", 5, "2026-08-01");
+    const big = usePrint(a, "Nagy", 5, "2026-08-02");
+    updatePrintFacts(db(), target, { name: "Cél", note: "a".repeat(1500), failed: false });
+    updatePrintFacts(db(), big, { name: "Nagy", note: "b".repeat(1500), failed: false });
+    mergePrints(db(), target, [big]);
+    const kept = printsAll().find((p) => p.id === target);
+    expect(kept?.note).toHaveLength(PRINT_TEXT_MAX);
+    expect(kept?.note?.startsWith("a".repeat(1500) + "\n")).toBe(true);
+
+    expect(() => updatePrintFacts(db(), target, { name: "x".repeat(PRINT_TEXT_MAX + 1), note: null, failed: false })).toThrow();
+    expect(() => updatePrintFacts(db(), target, { name: "Cél", note: "x".repeat(PRINT_TEXT_MAX + 1), failed: false })).toThrow();
+    expect(printsAll().find((p) => p.id === target)?.note).toHaveLength(PRINT_TEXT_MAX);
+  });
+});
+
+describe("joinNotes", () => {
+  it("is null with nothing to join, keeps the order, and trims", () => {
+    expect(joinNotes([null, "  ", undefined as never])).toBeNull();
+    expect(joinNotes(["  első ", null, "második"])).toBe(["első", "második"].join("\n"));
   });
 });
 
