@@ -2,6 +2,7 @@ import { desc } from "drizzle-orm";
 import { getDb, schema, type DBX } from "@/db/client";
 import { LOW_STOCK_G, type SpoolStatus } from "@/lib/fields";
 import { norm } from "@/lib/normalize";
+import { getLowStockG } from "@/server/app-settings";
 import { decimal } from "@/lib/parse";
 import { LIST_SEPARATOR, splitList } from "@/lib/profile-values";
 import { searchProfileIds } from "./search";
@@ -118,11 +119,11 @@ const num = (v: string | undefined) => {
   return Number.isFinite(n) ? n : null;
 };
 
-export function isLowStock(s: SpoolView): boolean {
-  return s.status === "open" && s.stockG !== null && s.stockG <= LOW_STOCK_G;
+export function isLowStock(s: SpoolView, limit = LOW_STOCK_G): boolean {
+  return s.status === "open" && s.stockG !== null && s.stockG <= limit;
 }
 
-export function filterCatalog(rows: CatalogRow[], f: CatalogFilters): CatalogRow[] {
+export function filterCatalog(rows: CatalogRow[], f: CatalogFilters, lowLimit = LOW_STOCK_G): CatalogRow[] {
   const ids = searchProfileIds(f.q);
   const rank = ids ? new Map(ids.map((id, i) => [id, i])) : null;
   const colorQ = norm(f.color);
@@ -155,7 +156,7 @@ export function filterCatalog(rows: CatalogRow[], f: CatalogFilters): CatalogRow
     if (wantTags.length && !wantTags.every((tag) => splitList(p.tags).includes(tag))) return false;
     if (dia !== null && (p.diameterMm === null || Math.abs(p.diameterMm - dia) > 0.011)) return false;
     if (f.status === "none" && spools.length > 0) return false;
-    if (f.status === "low" && !spools.some(isLowStock)) return false;
+    if (f.status === "low" && !spools.some((s) => isLowStock(s, lowLimit))) return false;
     if (f.status === "instock" && counts.sealed + counts.open === 0) return false;
     if (f.status && ["sealed", "open", "empty", "discarded"].includes(f.status) && counts[f.status as SpoolStatus] === 0) return false;
     if (sellerQ && !sellers.some((s) => norm(s).includes(sellerQ))) return false;
@@ -213,6 +214,7 @@ export function catalogFacets(rows: CatalogRow[]) {
 // ---- dashboard --------------------------------------------------------------------------
 
 export function dashboardStats(db: DBX = getDb()) {
+  const lowLimit = getLowStockG(db);
   const rows = loadCatalog(db);
   const allSpools = rows.flatMap((r) => r.spools.map((s) => ({ ...s, profile: r.profile })));
   const active = allSpools.filter((s) => s.status === "sealed" || s.status === "open");
@@ -241,7 +243,8 @@ export function dashboardStats(db: DBX = getDb()) {
     unknownCount: active.filter((s) => s.stockG === null).length,
     byFamily: [...byFamily.values()].sort((a, b) => b.grams - a.grams),
     openSpools: active.filter((s) => s.status === "open").sort((a, b) => (a.stockG ?? 1e9) - (b.stockG ?? 1e9)),
-    lowSpools: active.filter(isLowStock).sort((a, b) => (a.stockG ?? 0) - (b.stockG ?? 0)),
+    lowLimit,
+    lowSpools: active.filter((s) => isLowStock(s, lowLimit)).sort((a, b) => (a.stockG ?? 0) - (b.stockG ?? 0)),
     recentPurchases: purchases.map((p) => {
       const its = items.filter((i) => i.purchaseId === p.id);
       return {

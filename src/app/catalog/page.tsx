@@ -10,6 +10,7 @@ import { rich } from "@/i18n/rich";
 import { makeFormat } from "@/lib/format";
 import { dryingAdviceMap, type DryingAdvice } from "@/lib/drying-advice";
 import { catalogFacets, filterCatalog, loadCatalog, type CatalogFilters } from "@/server/catalog";
+import { getLowStockG } from "@/server/app-settings";
 import { getDryingThresholds } from "@/server/drying-settings";
 
 export async function generateMetadata() {
@@ -54,7 +55,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   const view = ["cards", "table", "spools"].includes(one(sp.view)) ? one(sp.view) : "cards";
   const all = loadCatalog();
   const facets = catalogFacets(all);
-  const rows = filterCatalog(all, f);
+  const rows = filterCatalog(all, f, getLowStockG());
   const qs = (patch: Record<string, string>) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries({ ...f, view, ...patch })) if (v) p.set(k, v);

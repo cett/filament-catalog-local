@@ -757,6 +757,7 @@
   "purchases.sub": "Separate transactions, with several products and spool pieces. Known and calculated prices are shown separately.",
   "purchases.total": "Order total",
   "purchases.unknownSeller": "Unknown seller",
+  "settings.lowStock.invalid": "The low-stock limit is a whole number of grams from {min} to {max}.",
   "source.added": "Source added",
   "source.deleted": "Source deleted",
   "specs.col.method": "Test method",
