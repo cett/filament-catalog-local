@@ -92,6 +92,54 @@ test.describe.serial("prints", () => {
     await expect(row.locator(".badge")).toHaveText("failed");
   });
 
+  test("a print on two spools is entered at once: both lines are logged; a refused line logs neither", async ({ page }) => {
+    // a second spool on the journey's profile, so the entry has two spools to pick from
+    await page.goto(`/filaments/${profileId}`);
+    await page.getByText("Add spool without a purchase").click();
+    const add = page.locator("form").filter({ has: page.getByRole("button", { name: "Add spool" }) });
+    await add.getByLabel("Purchased weight (g)").fill("1000");
+    await add.getByRole("button", { name: "Add spool" }).click();
+    await expect(page).toHaveURL(new RegExp(`/filaments/${profileId}\\?ok=`));
+
+    // the spool choices name their profile: the two spools of the journey's profile are the options with its name
+    await page.goto("/prints/new");
+    const choices = page.locator("fieldset select").first().locator("option", { hasText: "Journey Print PLA" });
+    const [first, second] = [await choices.nth(0).getAttribute("value"), await choices.nth(1).getAttribute("value")];
+    await page.getByLabel("Name (the item)").fill("Kétteres");
+    await page
+      .locator("fieldset select")
+      .nth(0)
+      .selectOption(first ?? "");
+    await page.locator("fieldset input").nth(0).fill("10");
+    await page.getByRole("button", { name: "+ line" }).click();
+    await page
+      .locator("fieldset select")
+      .nth(1)
+      .selectOption(second ?? "");
+    await page.locator("fieldset input").nth(1).fill("20");
+    await page.getByRole("button", { name: "Save the print" }).click();
+    await expect(page.getByRole("status")).toContainText("The print is logged on its spools");
+
+    await page.goto("/prints");
+    const rows = page.locator("table tbody tr");
+    await expect(rows.filter({ hasText: "Kétteres" })).toHaveCount(1);
+    await expect(rows.filter({ hasText: "Kétteres" })).toContainText("30");
+
+    // a date earlier than the spools' later events: refused, so the print is not listed
+    await page.goto("/prints/new");
+    await page.getByLabel("Name (the item)").fill("Visszadatált");
+    await page.getByLabel("Date").fill("2000-01-01");
+    await page
+      .locator("fieldset select")
+      .nth(0)
+      .selectOption(first ?? "");
+    await page.locator("fieldset input").nth(0).fill("5");
+    await page.getByRole("button", { name: "Save the print" }).click();
+    await expect(page.getByRole("alert")).toBeVisible();
+    await page.goto("/prints");
+    await expect(rows.filter({ hasText: "Visszadatált" })).toHaveCount(0);
+  });
+
   test("the menu links the print list, and g then n opens it from any page", async ({ page }) => {
     await page.goto("/catalog");
     await expect(page.locator('aside a[href="/prints"]').first()).toBeVisible();

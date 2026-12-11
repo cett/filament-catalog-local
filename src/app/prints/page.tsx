@@ -52,6 +52,11 @@ export default async function PrintsPage({
     <>
       <PageHeader eyebrow={t("prints.eyebrow")} title={t("nav.prints")} sub={t("prints.sub")} />
       <Flash ok={sp.ok} err={sp.err} />
+      <div className="mb-4 flex justify-end">
+        <Link href="/prints/new" className="btn btn-primary">
+          {t("prints.new.button")}
+        </Link>
+      </div>
       <form action="/prints" className="mb-4 grid gap-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end" role="search">
         <Field label={t("prints.search")}>
           <input name="q" defaultValue={q} className="input" maxLength={200} />

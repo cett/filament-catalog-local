@@ -52,6 +52,8 @@ A keresőmező a nyomtatás nevének egy részére keres, kis- és nagybetű, va
 
 Egy nyomtatás nevét, megjegyzését vagy sikertelen-jelölését a listában a nevére kattintva szerkesztheted. A nyomtatás oldalán van ez a három mező és a **Mentés** gomb. A grammokat és a tekercseket itt nem lehet szerkeszteni, azok a naplózott eseményekből jönnek.
 
+Egy nyomtatást, amelyhez több tekercset használtál, az **Új nyomtatás** gombbal vihetsz fel. Add meg a tárgyat, a dátumot és a megjegyzést, majd tekercsenként egy sort a felhasznált grammmal; a **+ sor** új sort ad. Minden sor együtt mentődik: ha a rendszer elutasít egy sort, például mert a dátuma korábbi, mint a tekercs egy későbbi eseménye, semmi nem mentődik.
+
 A grammok a naplózott (beírt) mennyiségek. Egy nyomtatást nem korlátoz, mennyi van még a tekercsen: a tekercs maradéka nem megy nulla alá, a nyomtatás viszont a beírt grammot tartja.
 
 ### A Dashboard
