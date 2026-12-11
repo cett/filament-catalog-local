@@ -170,7 +170,8 @@ export default async function PrintsPage({
             <DataTable className="card overflow-x-auto !p-0" tableClassName="min-w-[640px]">
               <thead>
                 <tr>
-                  <th aria-label={t("prints.merge.keep")} />
+                  <th>{t("prints.col.merge")}</th>
+                  <th>{t("prints.col.keep")}</th>
                   <th>{t("prints.col.date")}</th>
                   <th>{t("prints.col.name")}</th>
                   <th className="text-right">{t("prints.col.used")}</th>
@@ -182,7 +183,9 @@ export default async function PrintsPage({
                 {shown.map((r) => (
                   <tr key={r.id}>
                     <td className="whitespace-nowrap">
-                      <input type="checkbox" name="ids" value={r.id} aria-label={r.label} />{" "}
+                      <input type="checkbox" name="ids" value={r.id} aria-label={r.label} />
+                    </td>
+                    <td className="whitespace-nowrap">
                       <input type="radio" name="target" value={r.id} aria-label={t("prints.merge.keep")} />
                     </td>
                     <td className="whitespace-nowrap">{f.date(r.at)}</td>
@@ -192,7 +195,7 @@ export default async function PrintsPage({
                       </Link>{" "}
                       {r.failed && <span className="badge">{t("prints.failedBadge")}</span>}
                     </td>
-                    <td className="text-right tabular-nums">{f.num(r.usedG, 1)}</td>
+                    <td className="text-right tabular-nums">{f.num(r.usedG, 1)} g</td>
                     <td className="text-right tabular-nums">{f.num(r.spoolCount)}</td>
                     <td className="text-sm text-muted">{r.note ?? ""}</td>
                   </tr>

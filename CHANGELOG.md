@@ -55,6 +55,9 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 - The catalogue search has its address and its on/off switch on the Settings page, instead of the environment variable `FILAMENT_CATALOG_SPOOLMANDB_URL`. The address is checked when it is saved (https, or http on this computer only, no user name or password), and it is kept when the search is switched off. (#58)
   HU: A katalógus-keresés címe és be/ki kapcsolója a Beállítások oldalon van a korábbi `FILAMENT_CATALOG_SPOOLMANDB_URL` környezeti változó helyett. A cím mentéskor ellenőrzött (https, vagy http csak ezen a gépen; felhasználónév és jelszó nélkül), kikapcsolásnál megmarad.
 
+- The print list reads clearly: the Merge and Keep controls have their own column headers, and the grams column is headed Filament used, with the unit after the number. (#73)
+  HU: A nyomtatási lista érthetőbb: az összevonás és a megtartás vezérlőinek külön fejléce van, a grammoszlop fejléce Filament fogyás, a szám után a mértékegységgel.
+
 ### Removed
 
 - The environment variable `FILAMENT_CATALOG_SPOOLMANDB_URL` is no longer read. If it is still set, the log names it once and the app ignores it. The Windows workaround of setting it to `off` is gone: switch the search off on the Settings page. (#58)
