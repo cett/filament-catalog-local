@@ -1,0 +1,81 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// Journey 11: the settings page. The language switcher lives here now (not in the top bar); the system currency is locked once a
+// purchase exists (journey 04 makes one); the low-stock limit is saved, and an invalid one is refused with the typed text kept.
+// The journey puts the limit back to its default at the end, and the settings page loads without console errors in both languages.
+
+const lowStockForm = (page: Page) => page.locator("form").filter({ has: page.locator("#settings-low-stock") });
+const currencyForm = (page: Page) => page.locator("form").filter({ has: page.locator("#settings-system-currency") });
+
+/** Collects the console errors and the uncaught page errors of the page from now on. */
+function watchErrors(page: Page): string[] {
+  const seen: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error") seen.push(`console.error: ${m.text()}`);
+  });
+  page.on("pageerror", (e) => seen.push(`pageerror: ${e.message}`));
+  return seen;
+}
+
+test.describe.serial("settings", () => {
+  test("the settings page is in the menu, and the language switcher moved there from the top bar", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("group", { name: "Language" })).toHaveCount(0);
+    await page.getByRole("link", { name: "Settings", exact: true }).first().click();
+    await expect(page).toHaveURL(/\/settings$/);
+    await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Language" })).toBeVisible();
+  });
+
+  // journey 06 removed the demo data, and with it the purchases of journey 04: no purchase is left here, so the field is open
+  test("the system currency can be changed while there is no purchase, and goes back to HUF", async ({ page }) => {
+    await page.goto("/settings");
+    const form = currencyForm(page);
+    await expect(form.locator("#settings-system-currency")).toBeEnabled();
+    await form.locator("#settings-system-currency").selectOption("EUR");
+    await form.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(form.getByRole("status")).toHaveText("Saved.");
+
+    await page.goto("/settings");
+    await expect(currencyForm(page).locator("#settings-system-currency")).toHaveValue("EUR");
+    await currencyForm(page).locator("#settings-system-currency").selectOption("HUF");
+    await currencyForm(page).getByRole("button", { name: "Save", exact: true }).click();
+    await expect(currencyForm(page).getByRole("status")).toHaveText("Saved.");
+  });
+
+  test("a low-stock limit is saved, and an invalid one is refused with the typed text kept", async ({ page }) => {
+    await page.goto("/settings");
+    await lowStockForm(page).locator("#settings-low-stock").fill("350");
+    await lowStockForm(page).getByRole("button", { name: "Save", exact: true }).click();
+    await expect(lowStockForm(page).getByRole("status")).toHaveText("Saved.");
+
+    await page.goto("/settings");
+    await expect(lowStockForm(page).locator("#settings-low-stock")).toHaveValue("350");
+
+    await lowStockForm(page).locator("#settings-low-stock").fill("0");
+    await lowStockForm(page).getByRole("button", { name: "Save", exact: true }).click();
+    await expect(lowStockForm(page).getByText("The low-stock limit is a whole number of grams from 1 to 100000.")).toBeVisible();
+    await expect(lowStockForm(page).locator("#settings-low-stock")).toHaveValue("0");
+  });
+
+  test("the default limit is put back", async ({ page }) => {
+    await page.goto("/settings");
+    await lowStockForm(page).locator("#settings-low-stock").fill("200");
+    await lowStockForm(page).getByRole("button", { name: "Save", exact: true }).click();
+    await expect(lowStockForm(page).getByRole("status")).toHaveText("Saved.");
+  });
+
+  for (const { lang, language } of [
+    { lang: "en", language: "Language" },
+    { lang: "hu", language: "Nyelv" },
+  ] as const) {
+    test(`the settings page loads clean in ${lang}`, async ({ page, context }) => {
+      await context.addCookies([{ name: "fc_lang", value: lang, domain: "127.0.0.1", path: "/" }]);
+      const errors = watchErrors(page);
+      await page.goto("/settings");
+      await page.waitForLoadState("networkidle");
+      await expect(page.getByRole("group", { name: language })).toBeVisible();
+      expect(errors).toEqual([]);
+    });
+  }
+});
