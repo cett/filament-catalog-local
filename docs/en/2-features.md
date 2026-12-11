@@ -48,6 +48,10 @@ After `g`, the second key is read if you press it within 900 ms. A lowercase let
 
 The search box matches part of a print name, ignoring upper and lower case and accents. **Failed prints only** shows the prints marked as failed. The sort is by latest date first (the default), by name, or by the most grams logged. The totals line counts the prints, the grams and the failed ones of the list you see, and the list shows 50 prints per page.
 
+To merge prints, tick the ones to combine and pick the one to keep with its radio button, then press **Merge the ticked prints**. The events of the ticked prints move into the kept one, which keeps its own name, note and failed flag; the others disappear from the list, and the totals do not change.
+
+To change a print's name, note or failed flag, click its name in the list. Its page has those three fields and a **Save** button. The grams and spools are not edited there: they come from the logged events.
+
 The grams are the amounts you logged, as you typed them. A print is not limited by what the spool still holds: the spool's remaining weight stops at zero, but the print keeps the grams you entered.
 
 ### The Dashboard

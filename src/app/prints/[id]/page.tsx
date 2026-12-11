@@ -1,0 +1,53 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { updatePrintAction } from "@/app/actions";
+import { Field } from "@/components/field";
+import { Flash, PageHeader } from "@/components/ui";
+import { getT } from "@/i18n/server";
+import { loadPrint } from "@/server/prints";
+
+export async function generateMetadata() {
+  const { t } = await getT();
+  return { title: t("prints.edit.title") };
+}
+
+export default async function EditPrintPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ ok?: string; err?: string }>;
+}) {
+  const { id } = await params;
+  const sp = await searchParams;
+  const { t } = await getT();
+  const print = /^\d+$/.test(id) ? loadPrint(Number(id)) : null;
+  if (!print) notFound();
+  return (
+    <>
+      <PageHeader eyebrow={t("prints.eyebrow")} title={t("prints.edit.title")} sub={t("prints.edit.sub")} />
+      <Flash ok={sp.ok} err={sp.err} />
+      <form action={updatePrintAction} className="card max-w-xl space-y-4">
+        <input type="hidden" name="id" value={print.id} />
+        <Field label={t("prints.edit.name")}>
+          <input name="name" defaultValue={print.name} className="input" maxLength={200} />
+        </Field>
+        <Field label={t("prints.edit.note")}>
+          <textarea name="note" defaultValue={print.note ?? ""} className="input" rows={3} maxLength={500} />
+        </Field>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" name="failed" value="1" defaultChecked={print.failed} />
+          <span>{t("prints.edit.failed")}</span>
+        </label>
+        <div className="flex justify-end gap-2">
+          <Link href="/prints" className="btn btn-ghost">
+            {t("prints.edit.back")}
+          </Link>
+          <button type="submit" className="btn btn-primary">
+            {t("prints.edit.save")}
+          </button>
+        </div>
+      </form>
+    </>
+  );
+}

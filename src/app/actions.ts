@@ -31,6 +31,7 @@ import {
   type SpecInput,
 } from "@/server/profiles";
 import { formPositiveInt, formString } from "@/server/form-data";
+import { mergeListedPrints, updateListedPrintFacts } from "@/server/stock/prints";
 import { changeText, eventReviewUrl, parseChange, readChangeForm, readEventInput } from "@/server/spool-event-form";
 import {
   addSpool,
@@ -334,6 +335,31 @@ export async function applyPurchaseUpdateAction(_prev: PurchaseReviewState, fd: 
 
 export async function deletePurchaseAction(fd: FormData) {
   await guard("/purchases", "", "purchase.deleted", () => deletePurchase(int(fd, "id")));
+}
+
+// ---- nyomtatások ------------------------------------------------------------------------
+
+/** The list's merge: the ticked prints become one, the picked target keeps its own name, note and failed flag. */
+export async function mergePrintsAction(fd: FormData) {
+  const ids = fd
+    .getAll("ids")
+    .map((v) => Number(v))
+    .filter((n) => Number.isInteger(n) && n > 0);
+  // the target is read inside the guard: a form with no radio picked is a user error, shown as a flash, not a thrown page
+  await guard("/prints", "", "prints.merged", () => {
+    const target = int(fd, "target");
+    if (!ids.some((id) => id !== target)) throw new AppError("prints.error.mergeFew");
+    mergeListedPrints(target, ids);
+  });
+}
+
+/** The edit page's save: the name, the note and the failed flag of one print. An empty name is the unnamed print. */
+export async function updatePrintAction(fd: FormData) {
+  const id = int(fd, "id"); // a hidden field the page writes: a bad value is a broken form, not a user error
+  const name = str(fd, "name").trim();
+  const note = str(fd, "note").trim() || null;
+  const failed = fd.get("failed") === "1";
+  await guard(`/prints/${id}`, "", "prints.saved", () => updateListedPrintFacts(id, { name, note, failed }));
 }
 
 // ---- dokumentumok -----------------------------------------------------------------------

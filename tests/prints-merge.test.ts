@@ -4,7 +4,7 @@ import { getDb, schema } from "@/db/client";
 import { createProfile } from "@/server/profiles";
 import { addSpool, addSpoolEvent } from "@/server/stock";
 import { createPrint, mergePrints, updatePrintFacts } from "@/server/stock/prints";
-import { listPrints, summarizePrints } from "@/server/prints";
+import { listPrints, loadPrint, summarizePrints } from "@/server/prints";
 import { profile } from "./helpers";
 
 // The merge of prints (issue #40, Q4): the events of the sources move to the target, the sources are removed, the target keeps
@@ -115,5 +115,13 @@ describe("the print's own facts: its name, note and failed flag can be edited", 
     updatePrintFacts(db(), id, { name: "", note: "új megjegyzés", failed: true });
     expect(printsAll()).toEqual([expect.objectContaining({ id, name: "", note: "új megjegyzés", failed: true })]);
     expect(() => updatePrintFacts(db(), 999999, { name: "x", note: null, failed: false })).toThrow();
+  });
+
+  it("the edit page reads the three facts back, and an unknown print is no page", () => {
+    const a = spoolWith("MG-8");
+    const id = usePrint(a, "Kulcstartó", 5, "2026-08-02");
+    updatePrintFacts(db(), id, { name: "", note: null, failed: true });
+    expect(loadPrint(id, db())).toEqual({ id, name: "", note: null, failed: true });
+    expect(loadPrint(999999, db())).toBeNull();
   });
 });

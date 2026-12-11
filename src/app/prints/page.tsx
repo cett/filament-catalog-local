@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { mergePrintsAction } from "@/app/actions";
 import { DataTable } from "@/components/data-table";
 import { EmptyStart } from "@/components/empty-start";
 import { Field } from "@/components/field";
 import { Select } from "@/components/select";
-import { PageHeader } from "@/components/ui";
+import { Flash, PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { makeFormat } from "@/lib/format";
 import { listPrints, summarizePrints, type PrintSort } from "@/server/prints";
@@ -21,7 +22,7 @@ export async function generateMetadata() {
 export default async function PrintsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; failed?: string; sort?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; failed?: string; sort?: string; page?: string; ok?: string; err?: string }>;
 }) {
   const sp = await searchParams;
   const { t, locale } = await getT();
@@ -50,6 +51,7 @@ export default async function PrintsPage({
   return (
     <>
       <PageHeader eyebrow={t("prints.eyebrow")} title={t("nav.prints")} sub={t("prints.sub")} />
+      <Flash ok={sp.ok} err={sp.err} />
       <form action="/prints" className="mb-4 grid gap-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end" role="search">
         <Field label={t("prints.search")}>
           <input name="q" defaultValue={q} className="input" maxLength={200} />
@@ -84,31 +86,46 @@ export default async function PrintsPage({
           <p className="mb-3 text-sm text-muted tabular-nums">
             {t("prints.summary", { count: f.num(totals.count), grams: f.num(totals.usedG, 1), failed: f.num(totals.failed) })}
           </p>
-          <DataTable className="card overflow-x-auto !p-0" tableClassName="min-w-[640px]">
-            <thead>
-              <tr>
-                <th>{t("prints.col.date")}</th>
-                <th>{t("prints.col.name")}</th>
-                <th className="text-right">{t("prints.col.used")}</th>
-                <th className="text-right">{t("prints.col.spools")}</th>
-                <th>{t("prints.col.note")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((r) => (
-                <tr key={r.id}>
-                  <td className="whitespace-nowrap">{f.date(r.at)}</td>
-                  <td>
-                    <span className={r.unnamed ? "italic text-faint" : "font-medium"}>{r.label}</span>{" "}
-                    {r.failed && <span className="badge">{t("prints.failedBadge")}</span>}
-                  </td>
-                  <td className="text-right tabular-nums">{f.num(r.usedG, 1)}</td>
-                  <td className="text-right tabular-nums">{f.num(r.spoolCount)}</td>
-                  <td className="text-sm text-muted">{r.note ?? ""}</td>
+          <form action={mergePrintsAction}>
+            <p className="mb-2 text-sm text-muted">{t("prints.merge.pick")}</p>
+            <DataTable className="card overflow-x-auto !p-0" tableClassName="min-w-[640px]">
+              <thead>
+                <tr>
+                  <th aria-label={t("prints.merge.keep")} />
+                  <th>{t("prints.col.date")}</th>
+                  <th>{t("prints.col.name")}</th>
+                  <th className="text-right">{t("prints.col.used")}</th>
+                  <th className="text-right">{t("prints.col.spools")}</th>
+                  <th>{t("prints.col.note")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </DataTable>
+              </thead>
+              <tbody>
+                {shown.map((r) => (
+                  <tr key={r.id}>
+                    <td className="whitespace-nowrap">
+                      <input type="checkbox" name="ids" value={r.id} aria-label={r.label} />{" "}
+                      <input type="radio" name="target" value={r.id} aria-label={t("prints.merge.keep")} />
+                    </td>
+                    <td className="whitespace-nowrap">{f.date(r.at)}</td>
+                    <td>
+                      <Link href={`/prints/${r.id}`} className={r.unnamed ? "italic text-faint" : "font-medium"}>
+                        {r.label}
+                      </Link>{" "}
+                      {r.failed && <span className="badge">{t("prints.failedBadge")}</span>}
+                    </td>
+                    <td className="text-right tabular-nums">{f.num(r.usedG, 1)}</td>
+                    <td className="text-right tabular-nums">{f.num(r.spoolCount)}</td>
+                    <td className="text-sm text-muted">{r.note ?? ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
+            <div className="mt-3 flex justify-end">
+              <button type="submit" className="btn">
+                {t("prints.merge.button")}
+              </button>
+            </div>
+          </form>
           {pages > 1 && (
             <nav className="mt-4 flex items-center justify-between text-sm" aria-label={t("prints.pages")}>
               {page > 1 ? <Link href={href({ page: page - 1 })}>{t("prints.prev")}</Link> : <span />}
