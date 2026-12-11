@@ -45,6 +45,7 @@ Az app magától semmit nem küld el, és internet nélkül is működik. Az egy
 - **Kikapcsolás.** A Beállítások oldalon vedd ki a **Katalógus keresése** jelölőnégyzetet, és mentsd: a **Kitöltés katalógusból** szakasz nem jelenik meg, semmi nem töltődik le, és a gyorsítótár-mappába sem kerül semmi. Az app többi része nem érintett. A megadott cím megmarad, így a jelölőnégyzet újbóli bekapcsolásával a keresés visszajön.
   - A beállítás az adatbázisban tárolódik, ezért a Windows-csomagban és a forrásból futtatva is ugyanúgy működik, és azonnal érvényes: nem kell újraindítani. A címet mentéskor ellenőrzi az app: `https` (`http` csak ezen a gépen), felhasználónév és jelszó nélkül, és nem lehet felhőbeli metaadat- vagy link-local cím.
   - **Frissítés korábbi verzióról:** a `FILAMENT_CATALOG_SPOOLMANDB_URL` környezeti változót már nem olvassa az app. Ha még be van állítva, az app egy sort ír a naplóba, amely megnevezi, és figyelmen kívül hagyja; a címet és a kapcsolót a Beállítások oldalon add meg, a változót pedig törölheted.
+- **Ki változtathatja a címet.** Az app nem hitelesít: bárki, aki eléri a Beállítások oldalt, átállíthatja a katalógus címét, ezért az appot olyan hálózati határ mögött futtasd, amelyben megbízol (ez a gép, vagy egy hálózat, amelyet csak te használsz). A cím `https` legyen, vagy sima `http` csak ezen a gépen.
 
 ## Mentés
 

@@ -29,15 +29,18 @@ const ipv6Groups = (inner: string): number[] | null => {
   return parts.map((p) => parseInt(p, 16));
 };
 
-// IPv6 forms that carry an IPv4 address in their last 32 bits: IPv4-compatible (::/96), IPv4-mapped (::ffff:0:0/96), the
-// translated form (::ffff:0:0:0/96) and the NAT64 prefix (64:ff9b::/96). The embedded address is checked as IPv4.
-const embeddedIPv4 = (g: number[]): [number, number] | null => {
+// The IPv4 addresses an IPv6 literal carries, as [high group, low group] pairs: the IPv4-compatible (::/96), IPv4-mapped
+// (::ffff:0:0/96), translated (::ffff:0:0:0/96) and NAT64 (64:ff9b::/96) forms, the 6to4 prefix (2002::/16, bits 16 to 47), and
+// the Teredo prefix (2001:0::/32, where the client address is stored inverted in the last 32 bits).
+const embeddedIPv4 = (g: number[]): number[][] => {
+  const out: number[][] = [];
   const zeroHigh = g[0] === 0 && g[1] === 0 && g[2] === 0 && g[3] === 0 && g[4] === 0;
-  const isMapped = zeroHigh && g[5] === 0xffff;
-  const isCompatible = zeroHigh && g[5] === 0;
-  const isTranslated = g[0] === 0 && g[1] === 0 && g[2] === 0 && g[3] === 0 && g[4] === 0xffff && g[5] === 0;
-  const isNat64 = g[0] === 0x64 && g[1] === 0xff9b && g[2] === 0 && g[3] === 0 && g[4] === 0 && g[5] === 0;
-  return isMapped || isCompatible || isTranslated || isNat64 ? [g[6], g[7]] : null;
+  if (zeroHigh && (g[5] === 0xffff || g[5] === 0)) out.push([g[6], g[7]]);
+  if (g[0] === 0 && g[1] === 0 && g[2] === 0 && g[3] === 0 && g[4] === 0xffff && g[5] === 0) out.push([g[6], g[7]]);
+  if (g[0] === 0x64 && g[1] === 0xff9b && g[2] === 0 && g[3] === 0 && g[4] === 0 && g[5] === 0) out.push([g[6], g[7]]);
+  if (g[0] === 0x2002) out.push([g[1], g[2]]);
+  if (g[0] === 0x2001 && g[1] === 0) out.push([~g[6] & 0xffff, ~g[7] & 0xffff]);
+  return out;
 };
 
 // Addresses that point at the metadata service, at an unspecified address, or at the link-local range. A download must never go
@@ -55,8 +58,10 @@ const forbiddenHost = (hostname: string): boolean => {
   if (g.slice(0, 7).every((x) => x === 0) && g[7] === 1) return false; // [::1] is the loopback, judged by the loopback rule below
   if ((g[0] & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
   if (g[0] === 0xfd00 && g[1] === 0x0ec2 && g.slice(2, 7).every((x) => x === 0) && g[7] === 0x254) return true; // AWS metadata over IPv6
-  const embedded = embeddedIPv4(g);
-  return embedded !== null && forbiddenIPv4(embedded[0] >> 8, embedded[0] & 0xff);
+  // NAT64 with a non-standard prefix (64:ff9b:1::/48) puts the IPv4 address where this check does not read it: refused whole
+  if (g[0] === 0x64 && g[1] === 0xff9b && g[2] === 1) return true;
+  // the first two octets of the embedded address are the high group; the rule for the IPv4 range reads only those
+  return embeddedIPv4(g).some(([high]) => forbiddenIPv4(high >> 8, high & 0xff));
 };
 
 /** Checks an address typed or stored for the catalogue. https is allowed; plain http only to this computer (for tests). */
