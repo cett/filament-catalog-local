@@ -49,12 +49,26 @@ export function fmtRange(min: number | null | undefined, max: number | null | un
   return `${fmtNum((min ?? max) as number, 2, locale)}${u}`;
 }
 
-/** A nyelvhez kötött formázók (kényelmi csomag). */
-export function makeFormat(locale: Locale) {
+/**
+ * What the money formatter takes as the currency of an amount (cett/filament-catalog-local#58, slice 1a). With uniform purchases (one
+ * currency, or none) every amount is shown in the system currency, the one its stored value means. With mixed purchases each amount
+ * keeps the currency of its own row. Nothing is converted, so nothing is relabelled.
+ */
+export type MoneyScope = { currency: string; mixed: boolean };
+
+/** No system currency known: every amount shows the currency of its own row. */
+export const ROW_CURRENCY_SCOPE: MoneyScope = { currency: "HUF", mixed: true };
+
+export function moneyCurrency(rowCurrency: string, scope: MoneyScope): string {
+  return scope.mixed ? rowCurrency : scope.currency;
+}
+
+/** A nyelvhez kötött formázók (kényelmi csomag). A pénznem-hatókör nélkül minden összeg a saját sora pénznemén látszik. */
+export function makeFormat(locale: Locale, scope: MoneyScope = ROW_CURRENCY_SCOPE) {
   return {
     num: (v: number | null | undefined, digits = 0) => fmtNum(v, digits, locale),
     g: (v: number | null | undefined) => fmtG(v, locale),
-    money: (v: number | null | undefined, currency = "HUF") => fmtMoney(v, currency, locale),
+    money: (v: number | null | undefined, currency = "HUF") => fmtMoney(v, moneyCurrency(currency, scope), locale),
     date: (v: string | null | undefined) => fmtDate(v, locale),
     dateTime: (v: string | null | undefined) => fmtDateTime(v, locale),
     range: (min: number | null | undefined, max: number | null | undefined, unit = "") => fmtRange(min, max, unit, locale),

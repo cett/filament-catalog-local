@@ -3,12 +3,13 @@ import { BarList, Donut, Gauge, familyColor } from "@/components/charts";
 import { DemoBadge, Empty, PageHeader, Section, StockValue, Swatch } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { familyLabel } from "@/lib/fields";
+import { getMoneyScope } from "@/server/system-currency";
 import { makeFormat } from "@/lib/format";
 import { dashboardStats } from "@/server/catalog";
 
 export default async function DashboardPage() {
   const { t, locale } = await getT();
-  const f = makeFormat(locale);
+  const f = makeFormat(locale, getMoneyScope());
   const s = dashboardStats();
   const stats = [
     {

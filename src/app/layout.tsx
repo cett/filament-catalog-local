@@ -3,8 +3,10 @@ import type { ReactNode } from "react";
 import { LanguagePicker } from "@/components/language-picker";
 import { Nav } from "@/components/nav";
 import { TopBar } from "@/components/top-bar";
+import { MoneyScopeProvider } from "@/components/money-scope";
 import { I18nProvider } from "@/i18n/client";
 import { getT, savedLanguage } from "@/i18n/server";
+import { getMoneyScope } from "@/server/system-currency";
 import "./globals.css";
 
 export const dynamic = "force-dynamic";
@@ -30,14 +32,16 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <LanguagePicker />
         ) : (
           <I18nProvider locale={locale}>
-            <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 btn btn-primary">
-              {t("a11y.skipToContent")}
-            </a>
-            <Nav />
-            <main id="main" className="mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 lg:pl-[17rem] lg:pr-8 lg:py-8">
-              <TopBar />
-              {children}
-            </main>
+            <MoneyScopeProvider scope={getMoneyScope()}>
+              <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 btn btn-primary">
+                {t("a11y.skipToContent")}
+              </a>
+              <Nav />
+              <main id="main" className="mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 lg:pl-[17rem] lg:pr-8 lg:py-8">
+                <TopBar />
+                {children}
+              </main>
+            </MoneyScopeProvider>
           </I18nProvider>
         )}
       </body>
