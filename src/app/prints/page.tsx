@@ -175,6 +175,7 @@ export default async function PrintsPage({
                   <th>{t("prints.col.date")}</th>
                   <th>{t("prints.col.name")}</th>
                   <th className="text-right">{t("prints.col.used")}</th>
+                  <th className="text-right">{t("prints.col.cost")}</th>
                   <th>{t("prints.col.spools")}</th>
                   <th>{t("prints.col.printer")}</th>
                   <th>{t("prints.col.note")}</th>
@@ -197,6 +198,13 @@ export default async function PrintsPage({
                       {r.failed && <span className="badge">{t("prints.failedBadge")}</span>}
                     </td>
                     <td className="text-right tabular-nums">{f.num(r.usedG, 1)} g</td>
+                    <td className="whitespace-nowrap text-right tabular-nums">
+                      {r.cost ? (
+                        f.money(r.cost.amount, r.cost.currency)
+                      ) : (
+                        <span className="italic text-faint">{t("prints.cost.unknown")}</span>
+                      )}
+                    </td>
                     <td className="whitespace-nowrap text-sm">
                       {r.spools.slice(0, 3).map((s, i) => (
                         <span key={s.id}>
@@ -228,7 +236,9 @@ export default async function PrintsPage({
               </tbody>
             </DataTable>
             <div className="mt-3 flex items-center justify-end gap-3">
-              <p className="mr-auto text-sm text-muted">{t("prints.merge.hint")}</p>
+              <p className="mr-auto text-sm text-muted">
+                {t("prints.merge.hint")} {t("prints.merge.printer")}
+              </p>
               <button type="submit" className="btn">
                 {t("prints.merge.button")}
               </button>
