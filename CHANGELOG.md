@@ -58,6 +58,11 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 - The environment variable `FILAMENT_CATALOG_SPOOLMANDB_URL` is no longer read. If it is still set, the log names it once and the app ignores it. The Windows workaround of setting it to `off` is gone: switch the search off on the Settings page. (#58)
   HU: A `FILAMENT_CATALOG_SPOOLMANDB_URL` környezeti változót már nem olvassa az app; ha még be van állítva, a napló egyszer megnevezi, és figyelmen kívül hagyja. A Windows-os `off` megkerülő megoldás megszűnt: a keresést a Beállítások oldalon kapcsold ki.
 
+### Fixed
+
+- An upload at the top of the upload limit (11 MB) is accepted. The request body limit of the proxy was 10 MB, so a larger upload was cut off and answered with a server error; the proxy limit is now 12 MB, like the server actions. (#58)
+  HU: A feltöltés-méretkorlát felső értékénél (11 MB) a feltöltés sikerül. A proxy kérés-törzs korlátja 10 MB volt, így a nagyobb feltöltést megvágta, és szerverhibát adott; a proxy korlátja most 12 MB, mint a szerver-akcióké. (#58)
+
 ### Security
 
 - Known limit: the app has no sign-in, so anyone who can reach the Settings page can change the catalogue address. Run the app behind a network boundary you trust. The address must be https, or plain http only on this computer (the check refuses the metadata and link-local addresses in their IPv4 and IPv6 spellings; a name that resolves to such an address is not checked). (#58)
