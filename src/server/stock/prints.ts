@@ -22,6 +22,16 @@ export function renamePrint(db: DBX, printId: number, name: string) {
   db.update(schema.prints).set({ name }).where(eq(schema.prints.id, printId)).run();
 }
 
+/**
+ * Edits a print's own facts (Q4, the print's page): its name, its note and its failed flag. An unknown print is refused. An empty
+ * name is allowed: it is the unnamed print, the list shows its fallback label.
+ */
+export function updatePrintFacts(db: DBX, printId: number, p: PrintFacts) {
+  const row = db.select({ id: schema.prints.id }).from(schema.prints).where(eq(schema.prints.id, printId)).get();
+  if (!row) throw new AppError("prints.error.notFound");
+  db.update(schema.prints).set({ name: p.name, note: p.note, failed: p.failed }).where(eq(schema.prints.id, printId)).run();
+}
+
 /** Deletes the prints no spool event refers to any more. Idempotent: a call where nothing is orphaned is a no-op. */
 export function pruneEmptyPrints(db: DBX) {
   db.delete(schema.prints)
