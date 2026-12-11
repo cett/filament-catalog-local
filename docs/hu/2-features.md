@@ -53,7 +53,7 @@ Az első indításkor a „Válassz nyelvet” ablak jelenik meg. Ez lesz az ala
 A **Beállítások** oldalon három dolog van:
 
 - **Nyelv**: a felület nyelve. A mentés után az oldal újratöltődik.
-- **Rendszer-pénznem**: egy pénznem van az egész adatbázisban (HUF, USD vagy EUR). Az árak átváltás nélkül ebben a pénznemben tárolódnak. A pénznem addig állítható, amíg nincs vásárlás; ha már van vásárlás, a mező zárva van. Ha a vásárlásaid több pénznemben vannak, a rendszer-pénznem HUF marad, és minden vásárlás a saját pénznemében látszik.
+- **Rendszer-pénznem**: egy pénznem van az egész adatbázisban (HUF, USD vagy EUR). Az árak átváltás nélkül ebben a pénznemben tárolódnak. A pénznem addig állítható, amíg nincs vásárlás; ha már van vásárlás, a mező zárva van. Ha valamelyik vásárlás más pénznemben van, mint a rendszer-pénznem, a Beállítások oldal megmondja, hány ilyen van, és az ilyen vásárlások a saját pénznemükben látszanak. Az összes vásárlás egy pénznemben van, ha mindegyik a rendszer-pénznemben van.
 - **Alacsony készlet küszöb**: grammban. Az a nyitott tekercs, amelyben ennyi vagy ennél kevesebb filament van, elfogyóban lévőnek számít a Dashboardon és a katalógus szűrőjében (alapértelmezés: 200 g).
 
 ## 2. Állítsd be a felszerelésedet
