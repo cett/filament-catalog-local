@@ -63,8 +63,21 @@ export function getMoneyScope(db: DBX = getDb()): MoneyScope {
 /** True once any purchase exists. Every stored price is in the system currency without conversion, so a change after
  * this point would silently relabel them. purchase_items cannot exist without a purchase (foreign key, cascade), so the
  * purchases table alone is the check. */
+/**
+ * The one place that says whether there is financial data: it locks the system currency. Purchases now; the cost fields join it
+ * when they are added.
+ */
 export function hasFinancialData(db: DBX = getDb()): boolean {
   return db.select({ id: schema.purchases.id }).from(schema.purchases).limit(1).get() !== undefined;
+}
+
+/**
+ * A purchase is recorded in the system currency only: the create, the update and the import all call this. Another currency is
+ * refused; nothing is converted.
+ */
+export function assertSystemCurrency(currency: string, db: DBX = getDb()): void {
+  const system = getSystemCurrency(db);
+  if (currency !== system) throw new AppError("system_currency.purchase_mismatch", { currency, system });
 }
 
 /** How many purchases are in a currency other than the given one. Zero means every purchase is in it (an empty table too): the

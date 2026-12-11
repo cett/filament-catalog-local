@@ -72,7 +72,7 @@ function buildFixtures(): void {
     purchasedAt: "2026-01-10",
     seller: "Seller One",
     orderReference: "ORD-77",
-    currency: "EUR",
+    currency: "HUF",
     shippingTotal: 6,
     discountTotal: 3,
     orderTotal: 66.5,

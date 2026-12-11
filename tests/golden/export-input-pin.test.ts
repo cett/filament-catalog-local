@@ -199,7 +199,7 @@ describe("importJsonExport: the merge", () => {
           ref: 1,
           purchased_at: "2026-02-10",
           seller: "Json Shop",
-          currency: "EUR",
+          currency: "HUF",
           source_kind: "web",
           items: [
             { ref: 301, profile_ref: 20, quantity: 2, unit_price: 0 },

@@ -109,7 +109,7 @@ export function buildExportFixture(): { rich: number; alt: number; minimal: numb
     purchasedAt: "2026-03-01",
     seller: AWKWARD,
     orderReference: "ORD-9",
-    currency: "eur",
+    currency: "huf",
     shippingTotal: 6,
     discountTotal: 2,
     orderTotal: 41.5,

@@ -160,7 +160,7 @@ function buildFixtures(): void {
     purchasedAt: "2026-01-10",
     seller: "Shop One",
     orderReference: "ORD-1",
-    currency: "EUR",
+    currency: "HUF",
     shippingTotal: 6,
     discountTotal: 3,
     items: [
