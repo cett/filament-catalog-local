@@ -120,7 +120,8 @@ export default async function PrintsPage({
                 ))}
               </tbody>
             </DataTable>
-            <div className="mt-3 flex justify-end">
+            <div className="mt-3 flex items-center justify-end gap-3">
+              <p className="mr-auto text-sm text-muted">{t("prints.merge.hint")}</p>
               <button type="submit" className="btn">
                 {t("prints.merge.button")}
               </button>

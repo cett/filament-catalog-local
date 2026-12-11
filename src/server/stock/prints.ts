@@ -12,6 +12,9 @@ export interface PrintFacts {
   failed: boolean;
 }
 
+/** The longest name or note a print keeps (the merge joins notes up to this length, the edit refuses longer text). */
+export const PRINT_TEXT_MAX = 2000;
+
 /** Writes a new print and returns its id. */
 export function createPrint(db: DBX, p: PrintFacts): number {
   return db.insert(schema.prints).values({ name: p.name, note: p.note, failed: p.failed }).returning({ id: schema.prints.id }).get().id;
@@ -29,6 +32,9 @@ export function renamePrint(db: DBX, printId: number, name: string) {
 export function updatePrintFacts(db: DBX, printId: number, p: PrintFacts) {
   const row = db.select({ id: schema.prints.id }).from(schema.prints).where(eq(schema.prints.id, printId)).get();
   if (!row) throw new AppError("prints.error.notFound");
+  if (Array.from(p.name).length > PRINT_TEXT_MAX || Array.from(p.note ?? "").length > PRINT_TEXT_MAX) {
+    throw new AppError("prints.error.tooLong");
+  }
   db.update(schema.prints).set({ name: p.name, note: p.note, failed: p.failed }).where(eq(schema.prints.id, printId)).run();
 }
 
@@ -58,16 +64,48 @@ export function withPrintNames<T extends { type: string; printId: number | null;
 }
 
 /**
+ * The notes of merged prints, one under the other: the first is the target's, the others follow in the order given. An empty
+ * note and a note already in the text are skipped; the result is cut to PRINT_TEXT_MAX characters. Null when nothing is left.
+ */
+export function joinNotes(notes: (string | null)[]): string | null {
+  const seen = new Set<string>();
+  const parts: string[] = [];
+  for (const n of notes) {
+    const t = (n ?? "").trim();
+    if (!t || seen.has(t)) continue;
+    seen.add(t);
+    parts.push(t);
+  }
+  if (parts.length === 0) return null;
+  return Array.from(parts.join("\n")).slice(0, PRINT_TEXT_MAX).join("");
+}
+
+/**
  * Merges prints (Q4, the list's merge): every event of the sources moves to the target, then the prints left without events are
- * removed by the same prune every deletion uses. The target keeps its own name, note and failed flag. One transaction; a target
- * that does not exist is refused, and a source equal to the target is ignored.
+ * removed by the same prune every deletion uses. The target keeps its name and its failed flag. Its name is filled from the first
+ * ticked print with a name when the target is unnamed; its note gets the notes of the sources below its own (see joinNotes).
+ * One transaction; a target that does not exist is refused, and a source equal to the target is ignored.
  */
 export function mergePrints(db: DBX, targetId: number, sourceIds: number[]) {
   const sources = [...new Set(sourceIds)].filter((id) => id !== targetId);
   const write = (tx: DBX) => {
-    const target = tx.select({ id: schema.prints.id }).from(schema.prints).where(eq(schema.prints.id, targetId)).get();
+    const target = tx
+      .select({ id: schema.prints.id, name: schema.prints.name, note: schema.prints.note })
+      .from(schema.prints)
+      .where(eq(schema.prints.id, targetId))
+      .get();
     if (!target) throw new AppError("prints.error.notFound");
     if (sources.length === 0) return;
+    const rows = tx
+      .select({ id: schema.prints.id, name: schema.prints.name, note: schema.prints.note })
+      .from(schema.prints)
+      .where(inArray(schema.prints.id, sources))
+      .all();
+    const byId = new Map(rows.map((r) => [r.id, r] as const));
+    const ordered = sources.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
+    const name = target.name.trim() ? target.name : (ordered.find((s) => s.name.trim())?.name.trim() ?? target.name);
+    const note = joinNotes([target.note, ...ordered.map((s) => s.note)]);
+    tx.update(schema.prints).set({ name, note }).where(eq(schema.prints.id, targetId)).run();
     tx.update(schema.spoolEvents).set({ printId: targetId }).where(inArray(schema.spoolEvents.printId, sources)).run();
     pruneEmptyPrints(tx);
   };
