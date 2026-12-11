@@ -1,0 +1,123 @@
+import Link from "next/link";
+import { DataTable } from "@/components/data-table";
+import { EmptyStart } from "@/components/empty-start";
+import { Field } from "@/components/field";
+import { Select } from "@/components/select";
+import { PageHeader } from "@/components/ui";
+import { getT } from "@/i18n/server";
+import { makeFormat } from "@/lib/format";
+import { listPrints, summarizePrints, type PrintSort } from "@/server/prints";
+
+// The print list (issue #40): every print with the filament it deducted, searched, filtered and sorted here. Read-only in Q3.
+
+const PAGE_SIZE = 50;
+const SORTS: readonly PrintSort[] = ["recent", "name", "used"];
+
+export async function generateMetadata() {
+  const { t } = await getT();
+  return { title: t("nav.prints") };
+}
+
+export default async function PrintsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; failed?: string; sort?: string; page?: string }>;
+}) {
+  const sp = await searchParams;
+  const { t, locale } = await getT();
+  const f = makeFormat(locale);
+  const q = (sp.q ?? "").trim();
+  const failedOnly = sp.failed === "1";
+  const sort: PrintSort = (SORTS as readonly string[]).includes(sp.sort ?? "") ? (sp.sort as PrintSort) : "recent";
+
+  // the totals are over every row the filters leave, the table shows one page of them
+  const rows = listPrints(undefined, { q, failedOnly, sort });
+  const totals = summarizePrints(rows);
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const page = Math.min(Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1), pages);
+  const shown = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  const href = (over: { page?: number }) => {
+    const p = new URLSearchParams();
+    if (q) p.set("q", q);
+    if (failedOnly) p.set("failed", "1");
+    if (sort !== "recent") p.set("sort", sort);
+    if (over.page && over.page > 1) p.set("page", String(over.page));
+    const s = p.toString();
+    return s ? `/prints?${s}` : "/prints";
+  };
+
+  return (
+    <>
+      <PageHeader eyebrow={t("prints.eyebrow")} title={t("nav.prints")} sub={t("prints.sub")} />
+      <form action="/prints" className="mb-4 grid gap-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end" role="search">
+        <Field label={t("prints.search")}>
+          <input name="q" defaultValue={q} className="input" maxLength={200} />
+        </Field>
+        <Field label={t("prints.sort.label")}>
+          <Select
+            name="sort"
+            defaultValue={sort}
+            className="input !w-auto"
+            options={[
+              { value: "recent", label: t("prints.sort.recent") },
+              { value: "name", label: t("prints.sort.name") },
+              { value: "used", label: t("prints.sort.used") },
+            ]}
+          />
+        </Field>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="failed" value="1" defaultChecked={failedOnly} />
+          {t("prints.failedOnly")}
+        </label>
+        <button type="submit" className="btn">
+          {t("prints.apply")}
+        </button>
+      </form>
+
+      {rows.length === 0 && !q && !failedOnly ? (
+        <EmptyStart title={t("prints.empty")} />
+      ) : rows.length === 0 ? (
+        <p className="text-sm text-muted">{t("prints.none")}</p>
+      ) : (
+        <>
+          <p className="mb-3 text-sm text-muted tabular-nums">
+            {t("prints.summary", { count: f.num(totals.count), grams: f.num(totals.usedG, 1), failed: f.num(totals.failed) })}
+          </p>
+          <DataTable className="card overflow-x-auto !p-0" tableClassName="min-w-[640px]">
+            <thead>
+              <tr>
+                <th>{t("prints.col.date")}</th>
+                <th>{t("prints.col.name")}</th>
+                <th className="text-right">{t("prints.col.used")}</th>
+                <th className="text-right">{t("prints.col.spools")}</th>
+                <th>{t("prints.col.note")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((r) => (
+                <tr key={r.id}>
+                  <td className="whitespace-nowrap">{f.date(r.at)}</td>
+                  <td>
+                    <span className={r.unnamed ? "italic text-faint" : "font-medium"}>{r.label}</span>{" "}
+                    {r.failed && <span className="badge">{t("prints.failedBadge")}</span>}
+                  </td>
+                  <td className="text-right tabular-nums">{f.num(r.usedG, 1)}</td>
+                  <td className="text-right tabular-nums">{f.num(r.spoolCount)}</td>
+                  <td className="text-sm text-muted">{r.note ?? ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+          {pages > 1 && (
+            <nav className="mt-4 flex items-center justify-between text-sm" aria-label={t("prints.pages")}>
+              {page > 1 ? <Link href={href({ page: page - 1 })}>{t("prints.prev")}</Link> : <span />}
+              <span className="text-muted">{t("prints.page", { page: f.num(page), pages: f.num(pages) })}</span>
+              {page < pages ? <Link href={href({ page: page + 1 })}>{t("prints.next")}</Link> : <span />}
+            </nav>
+          )}
+        </>
+      )}
+    </>
+  );
+}
