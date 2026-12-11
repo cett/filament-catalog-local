@@ -175,7 +175,7 @@ export default async function PrintsPage({
                   <th>{t("prints.col.date")}</th>
                   <th>{t("prints.col.name")}</th>
                   <th className="text-right">{t("prints.col.used")}</th>
-                  <th className="text-right">{t("prints.col.spools")}</th>
+                  <th>{t("prints.col.spools")}</th>
                   <th>{t("prints.col.note")}</th>
                 </tr>
               </thead>
@@ -196,7 +196,24 @@ export default async function PrintsPage({
                       {r.failed && <span className="badge">{t("prints.failedBadge")}</span>}
                     </td>
                     <td className="text-right tabular-nums">{f.num(r.usedG, 1)} g</td>
-                    <td className="text-right tabular-nums">{f.num(r.spoolCount)}</td>
+                    <td className="whitespace-nowrap text-sm">
+                      {r.spools.slice(0, 3).map((s, i) => (
+                        <span key={s.id}>
+                          {i > 0 ? ", " : ""}
+                          <Link href={`/filaments/${s.profileId}#keszlet-${s.id}`} className="mono hover:text-accent-soft">
+                            {s.code}
+                          </Link>
+                        </span>
+                      ))}
+                      {r.spools.length > 3 ? (
+                        <>
+                          {" "}
+                          <Link href={`/prints/${r.id}`} className="text-muted">
+                            {t("prints.spools.more", { count: f.num(r.spools.length - 3) })}
+                          </Link>
+                        </>
+                      ) : null}
+                    </td>
                     <td className="text-sm text-muted">{r.note ?? ""}</td>
                   </tr>
                 ))}

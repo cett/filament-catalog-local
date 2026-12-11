@@ -112,7 +112,7 @@ export function FilamentSpools({
             const dries = evs.filter((e) => e.type === "dry").length;
             const lastDrying = lastDryingLine(s, fm.date);
             return (
-              <li key={s.id} className="rounded-xl border border-line bg-bg/40">
+              <li key={s.id} id={`keszlet-${s.id}`} className="rounded-xl border border-line bg-bg/40">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
                   <span className="mono text-sm font-semibold">{s.code}</span>
                   <StatusBadge status={s.status} />

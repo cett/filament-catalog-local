@@ -44,7 +44,7 @@ A `g` után a második billentyűt akkor olvassa be az app, ha 900 ms-on belül 
 
 ### A nyomtatási lista
 
-A **Nyomtatások** azokat a nyomtatásokat sorolja fel, amelyeket filament-fogyásként rögzítettél egy tekercsen. Egy sor egy nyomtatás: a dátuma, a neve, a filament fogyása (a naplózott gramm, a mértékegységgel), a tekercsek száma és a megjegyzése. A név nélküli nyomtatás a *Nevtelen nyomtatás* néven látszik; a neve azért üres, mert a fogyást névvel nem rögzítettük.
+A **Nyomtatások** azokat a nyomtatásokat sorolja fel, amelyeket filament-fogyásként rögzítettél egy tekercsen. Egy sor egy nyomtatás: a dátuma, a neve, a filament fogyása (a naplózott gramm, a mértékegységgel), a tekercsek kódjai (mindegyik a tekercsére visz a filament Készlet szakaszában; három látszik, a többi „+N”, ami a nyomtatás oldalára visz), és a megjegyzése. A név nélküli nyomtatás a *Nevtelen nyomtatás* néven látszik; a neve azért üres, mert a fogyást névvel nem rögzítettük.
 
 A keresőmező a nyomtatás nevének egy részére keres, kis- és nagybetű, valamint ékezetek nélkül. A **Csak a sikertelen nyomtatások** a sikertelennek jelölteket mutatja. A szűrők tovább szűkítik a listát: a **Nyomtatva ettől** és a **Nyomtatva eddig** dátumtartományt ad (mindkét végpont benne van, a nyomtatás legutolsó dátumára), az **Anyag**, a **Gyártó** és a **Tekercs** pedig azokat a nyomtatásokat tartja meg, amelyekhez a megadott anyagú, gyártójú vagy tekercsen naplózott felhasználás tartozik. A **Szűrők törlése** mindet eltünteti. A rendezés alapból a legutóbbi elöl, de lehet név szerint vagy a legtöbb naplózott gramm szerint is. Az összesítő sor a látott lista nyomtatásainak, grammjainak és sikertelen darabszámát mutatja, egy oldalon 50 nyomtatás van.
 

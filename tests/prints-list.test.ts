@@ -5,7 +5,7 @@ import { storedT } from "@/server/settings";
 import { createProfile } from "@/server/profiles";
 import { addSpool, addSpoolEvent } from "@/server/stock";
 import { createPrint } from "@/server/stock/prints";
-import { listPrintFilterChoices, listPrints, summarizePrints } from "@/server/prints";
+import { listPrintFilterChoices, listPrints, printSpools, summarizePrints } from "@/server/prints";
 import { profile } from "./helpers";
 
 // The print list reader (issue #40, Q2): one row per print with its events summed, the fallback label of an unnamed print, the
@@ -275,5 +275,29 @@ describe("the print list filters: date range, material, maker and spool", () => 
     expect(choices.makers).not.toContain("FilterChoiceEmptyMaker");
     expect(choices.spools.map((s) => s.id).sort((a, b) => a - b)).toEqual([withPrint, emptied, discarded].sort((a, b) => a - b));
     expect(choices.spools.find((s) => s.id === emptied)?.label).toContain("FilterChoiceEmptied");
+  });
+});
+
+describe("the print list: the spools column carries the codes, each with its spool id and profile id", () => {
+  it("a print on two spools lists both, sorted by code; the print page lists the same", () => {
+    const a = spoolOf("CODES-A", "CodeMaker", "PLA");
+    const b = spoolOf("CODES-B", "CodeMaker", "PLA");
+    const pid = createPrint(db(), { name: "Ketto-kod", note: null, failed: false });
+    useOn(a, pid, 4, "2026-08-03");
+    useOn(b, pid, 6, "2026-08-03");
+    const ref = (id: number) => {
+      const s = db().select().from(schema.spools).where(eq(schema.spools.id, id)).get();
+      return { id, code: s?.code ?? "", profileId: s?.profileId ?? 0 };
+    };
+    const expected = [ref(a), ref(b)].sort((x, y) => x.code.localeCompare(y.code) || x.id - y.id);
+    expect(listPrints(db()).find((r) => r.id === pid)?.spools).toEqual(expected);
+    expect(printSpools(pid)).toEqual(expected);
+  });
+
+  it("a print on one spool lists that one code", () => {
+    const s = spoolOf("CODES-ONE", "CodeMaker", "PLA");
+    namedPrint(s, "Egy-kod", 3, { at: "2026-08-04" });
+    const row = listPrints(db()).find((r) => r.label === "Egy-kod");
+    expect(row?.spools).toHaveLength(1);
   });
 });
