@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "@/db/client";
 import { createProfile } from "@/server/profiles";
 import { addSpool, addSpoolEvent } from "@/server/stock";
-import { createPrint, joinNotes, mergePrints, PRINT_TEXT_MAX, updatePrintFacts } from "@/server/stock/prints";
+import { createPrint, joinNotes, PRINT_TEXT_MAX, updatePrintFacts } from "@/server/stock/prints";
+import { mergePrints } from "@/server/stock/spools";
 import { listPrints, loadPrint, summarizePrints } from "@/server/prints";
 import { profile } from "./helpers";
 

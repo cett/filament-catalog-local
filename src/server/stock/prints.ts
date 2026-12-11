@@ -3,8 +3,9 @@ import { getDb, schema, type DBX } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 
 // The prints (one print = a name, a note and a failed flag; each of its spool events is one spool's share of it).
-// Every write of a print_use event goes through these helpers, and every path that deletes events calls
-// pruneEmptyPrints in the same transaction, so a print without events never stays behind (the rule the migration 0005 starts).
+// The event table is written by the event writers only (spools.ts, spool-event-update.ts, import-json.ts): the merge that
+// re-points events lives in spools.ts. Every path that deletes events calls pruneEmptyPrints in the same transaction, so a
+// print without events never stays behind (the rule the migration 0005 starts).
 
 export interface PrintFacts {
   name: string;
@@ -78,46 +79,6 @@ export function joinNotes(notes: (string | null)[]): string | null {
     parts.push(t);
   }
   return parts.length === 0 ? null : parts.join("\n");
-}
-
-/**
- * Merges prints (Q4, the list's merge): every event of the sources moves to the target, then the prints left without events are
- * removed by the same prune every deletion uses. The target keeps its name and its failed flag. Its name is filled from the first
- * ticked print with a name when the target is unnamed; its note gets the notes of the sources below its own (see joinNotes).
- * One transaction; a target that does not exist is refused, and a source equal to the target is ignored. A joined note longer than
- * PRINT_TEXT_MAX refuses the whole merge before anything is written.
- */
-export function mergePrints(db: DBX, targetId: number, sourceIds: number[]) {
-  const sources = [...new Set(sourceIds)].filter((id) => id !== targetId);
-  const write = (tx: DBX) => {
-    const target = tx
-      .select({ id: schema.prints.id, name: schema.prints.name, note: schema.prints.note })
-      .from(schema.prints)
-      .where(eq(schema.prints.id, targetId))
-      .get();
-    if (!target) throw new AppError("prints.error.notFound");
-    if (sources.length === 0) return;
-    const rows = tx
-      .select({ id: schema.prints.id, name: schema.prints.name, note: schema.prints.note })
-      .from(schema.prints)
-      .where(inArray(schema.prints.id, sources))
-      .all();
-    const byId = new Map(rows.map((r) => [r.id, r] as const));
-    const ordered = sources.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
-    const name = target.name.trim() ? target.name : (ordered.find((s) => s.name.trim())?.name.trim() ?? target.name);
-    const note = joinNotes([target.note, ...ordered.map((s) => s.note)]);
-    if (note !== null && Array.from(note).length > PRINT_TEXT_MAX) throw new AppError("prints.error.mergeTooLong");
-    tx.update(schema.prints).set({ name, note }).where(eq(schema.prints.id, targetId)).run();
-    tx.update(schema.spoolEvents).set({ printId: targetId }).where(inArray(schema.spoolEvents.printId, sources)).run();
-    pruneEmptyPrints(tx);
-  };
-  if ("rollback" in db) write(db);
-  else db.transaction((tx) => write(tx));
-}
-
-/** The list's merge, on the application database (the form action calls this: pages and actions do not reach the database). */
-export function mergeListedPrints(targetId: number, sourceIds: number[]) {
-  mergePrints(getDb(), targetId, sourceIds);
 }
 
 /** The edit page's save, on the application database (the form action calls this, as the merge does). */
