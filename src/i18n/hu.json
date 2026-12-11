@@ -786,6 +786,7 @@
   "settings.lowStock.unit": "g",
   "settings.lowStock.hint": "Egész gramm, {min} és {max} között.",
   "settings.lowStock.invalid":"Az alacsony készlet küszöb egész gramm lehet, {min} és {max} között.",
+  "settings.catalog.invalid": "A katalógus címe teljes https-cím legyen (http csak ezen a gépen), felhasználónév és jelszó nélkül, és nem lehet felhőbeli metaadat- vagy link-local cím.",
   "source.added": "Forrás hozzáadva",
   "source.deleted": "Forrás törölve",
   "specs.col.method": "Vizsgálati módszer",
