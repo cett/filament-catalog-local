@@ -72,7 +72,11 @@ describe("the JSON export after events were edited and deleted", () => {
       .orderBy(schema.spoolEvents.id)
       .all();
     // one edit and one delete, through the plan and the fingerprint as the UI does
-    const editChange = { kind: "edit", eventId: rows[0].id, input: ev({ type: "print_use", at: "2026-08-01", usedG: "130", note: "Tartó" }) } as never;
+    const editChange = {
+      kind: "edit",
+      eventId: rows[0].id,
+      input: ev({ type: "print_use", at: "2026-08-01", usedG: "130", note: "Tartó" }),
+    } as never;
     applySpoolEventChange(sp.id, editChange, planSpoolEventChange(sp.id, editChange).fingerprint);
     const delChange = { kind: "delete", eventId: rows[3].id } as never;
     applySpoolEventChange(sp.id, delChange, planSpoolEventChange(sp.id, delChange).fingerprint);
@@ -88,7 +92,17 @@ describe("the JSON export after events were edited and deleted", () => {
     expect(exportedSpool).toBeTruthy();
     for (const e of exportedSpool.events)
       // print_ref: the optional key of a print_use event (its print); the other events carry it as null
-      expect(Object.keys(e).sort()).toEqual(["at", "delta_g", "dry_hours", "dry_temp_c", "is_estimate", "note", "print_ref", "remaining_g", "type"]);
+      expect(Object.keys(e).sort()).toEqual([
+        "at",
+        "delta_g",
+        "dry_hours",
+        "dry_temp_c",
+        "is_estimate",
+        "note",
+        "print_ref",
+        "remaining_g",
+        "type",
+      ]);
 
     Object.assign(mine.fields, { sku: "EV-RT-2", product_name: "Event round trip, copy" });
     const report = importJsonExport(exported);
