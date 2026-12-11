@@ -5,6 +5,7 @@ import {
   DEFAULT_DATABASE_URL,
   DEFAULT_UPLOAD_DIR,
   ENV_VARS,
+  allowedHostsSetting,
   databaseUrl,
   isCatalogOff,
   isDevelopment,
@@ -70,6 +71,15 @@ describe("the getters read the environment when asked, exactly as the code did b
     for (const v of ["", " ", "   \t ", "off", "OFF", " Off "]) expect(isCatalogOff(v), `value ${JSON.stringify(v)}`).toBe(true);
     for (const v of ["0", "no", "false", "none", "disabled", "https://donkie.github.io/SpoolmanDB/filaments.json"])
       expect(isCatalogOff(v), `value ${JSON.stringify(v)}`).toBe(false);
+  });
+
+  it("allowedHostsSetting: an empty string when absent, the value as it is otherwise (the proxy parses it)", () => {
+    vi.stubEnv("FILAMENT_CATALOG_ALLOWED_HOSTS", undefined as unknown as string);
+    expect(allowedHostsSetting()).toBe("");
+    vi.stubEnv("FILAMENT_CATALOG_ALLOWED_HOSTS", "filament.home, 192.0.2.20");
+    expect(allowedHostsSetting()).toBe("filament.home, 192.0.2.20");
+    vi.stubEnv("FILAMENT_CATALOG_ALLOWED_HOSTS", "");
+    expect(allowedHostsSetting()).toBe("");
   });
 
   it("quitEnabled: only the exact value 1", () => {

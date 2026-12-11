@@ -1,0 +1,30 @@
+# What the image build must not see: dependencies and build output (the build makes its own), the data of a local run,
+# version control, reports of test runs, and every environment file (a secret or a developer's setting must not end up in a layer).
+node_modules
+**/node_modules
+.next
+data
+backups
+.git
+coverage
+dist
+runtime
+playwright-report
+test-results
+e2e-results.json
+
+# Environment files, except the committed example.
+.env*
+!.env.example
+
+# Local databases and logs, whatever folder they are in.
+**/*.db
+**/*.db-wal
+**/*.db-shm
+*.log
+
+# Tooling of the developer's machine.
+.claude
+_promptok
+.DS_Store
+tsconfig.tsbuildinfo

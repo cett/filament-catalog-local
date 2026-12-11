@@ -145,12 +145,13 @@ The app starts with no environment variable set: each one has a working default,
 | `UPLOAD_DIR` | `./data/uploads` | you (the Windows launcher sets its own value) | Where uploaded documents are stored. A relative path is relative to the working directory. |
 | `FILAMENT_CATALOG_SPOOLMANDB_URL` | `https://donkie.github.io/SpoolmanDB/filaments.json` | you | The address of the SpoolmanDB filament list the new-filament search downloads. Only `https` (`http` only on this computer, for tests); empty or the word `off` switches the search off. Set an address only if you host your own copy. |
 | `FILAMENT_CATALOG_ALLOW_QUIT` | none | the Windows launcher | Only the value `1` enables `POST /api/quit`. The Windows launcher sets it; leave it unset everywhere else. |
+| `FILAMENT_CATALOG_ALLOWED_HOSTS` | none | you | Optional comma separated host names (no port, no scheme, no wildcard) the app answers to besides `127.0.0.1`, `localhost` and `[::1]`, for example `filament.home,192.168.1.20`. Needed behind a reverse proxy or on the address of the machine; it is not a sign-in. An invalid item is skipped with one warning at start-up. |
 | `NODE_ENV` | none | Next.js and the launcher | Set by Next.js and the launcher. `development` turns on the missing-translation warnings. |
 | `FILAMENT_CATALOG_DATA_DIR` | none | you (the launcher reads it) | Windows launcher: the folder of the data (default: `%LOCALAPPDATA%\FilamentCatalog`). |
 | `FILAMENT_CATALOG_PORT` | none | you (the launcher reads it) | Windows launcher: a fixed port, 1024 to 65535 (default: the first free port from 3210 up). |
 | `FILAMENT_CATALOG_NO_BROWSER` | none | you (the launcher reads it) | Windows launcher: `1` does not open a browser. |
-| `PORT` | none | the Windows launcher (from source you can give it too) | Set by the launcher for the Next.js server it starts. |
-| `HOSTNAME` | none | the Windows launcher | Set by the launcher for the Next.js server it starts (the loopback address). |
+| `PORT` | none | the Windows launcher and the Docker image (from source you can give it too) | Set by the launcher and by the Docker image (3000) for the Next.js server it starts. |
+| `HOSTNAME` | none | the Windows launcher and the Docker image | Set by the launcher (the loopback address) and by the Docker image (`0.0.0.0`, every address of the container) for the Next.js server it starts. |
 | `NEXT_TELEMETRY_DISABLED` | none | the Windows launcher | Set by the launcher to `1`. |
 
 The variables of the build and test tooling (`E2E_*`, `CI` and the like) are not settings of the running app, so they are not in the table (`src/config/env.ts` says so too).
@@ -197,3 +198,117 @@ When run from source, the app writes to the terminal on two channels: the Next.j
 In the Windows package the output of the app goes to the `launcher.log` file: [The launcher.log](5-troubleshooting.md#the-launcherlog).
 
 Building and running the Windows package is described in [4-development.md](4-development.md) and [6-release.md](6-release.md).
+
+## Running in Docker
+
+The repository has a `Dockerfile`, so the app can also run in a container. The image is a Linux image (`node:22-bookworm-slim`) that runs the same standalone build as the Windows package. No ready-made image is published: you build it on the machine that runs it, from a clone of the repository, and you update it the same way.
+
+### Build and start
+
+With Docker Compose (the usual way), in the folder of the clone:
+
+```bash
+cp docker-compose.example.yml docker-compose.yml
+mkdir -p data
+sudo chown 1000:1000 data
+docker compose up -d --build
+```
+
+The app is then at `http://127.0.0.1:3210`. `docker-compose.yml` is yours: git ignores it, so an update does not touch it. Without Compose:
+
+```bash
+docker build -t filament-catalog .
+docker run -d --name filament-catalog -p 127.0.0.1:3210:3000 -v filament-data:/data filament-catalog
+```
+
+The first start creates the database in `/data` and runs the migrations, like anywhere else. The image sets `NODE_ENV=production`, `HOSTNAME=0.0.0.0`, `PORT=3000`, `NEXT_TELEMETRY_DISABLED=1`, `DATABASE_URL=file:/data/filament-catalog.db` and `UPLOAD_DIR=/data/uploads`. `FILAMENT_CATALOG_ALLOW_QUIT` is not set, so `POST /api/quit` stays off (see [Port and health check](#port-and-health-check)). The process in the container runs as the user `node` (uid 1000), not as root.
+
+### The data folder
+
+Everything the app stores is in the `/data` folder of the container: the database (`filament-catalog.db`, and while the app runs also `filament-catalog.db-wal` and `filament-catalog.db-shm`), and the `uploads` folder. In the compose example it is the `data` folder next to the compose file.
+
+A host folder mounted there (`./data:/data`) keeps its own owner, and it must be writable for uid 1000, the user of the container. If it is not, the app cannot open the database: `GET /api/health` answers `503` and the container turns `unhealthy`. The fix is `sudo chown 1000:1000 data`. Create the folder yourself first: if Docker creates it, it belongs to root. A named volume (`-v filament-data:/data`) gets the right owner from the image and needs no such step.
+
+### Settings
+
+Settings go into the `environment:` part of the compose file (or `-e NAME=value` for `docker run`). The variables are in the table under [Environment variables](#environment-variables-optional); the image already sets the ones named above. Keep `DATABASE_URL` and `UPLOAD_DIR` under `/data` (or on another mounted folder): whatever is written elsewhere in the container is gone when the container is replaced, and an update replaces it. The app always listens on port 3000 inside the container; the port you reach it on is the left number of `ports:` in the compose file. The container needs no internet connection: the app sends nothing on its own.
+
+### Reaching the app by address or name
+
+The app checks the `Host` header of every request and answers `403` (`Forbidden: this app only answers on 127.0.0.1 / localhost.`) to a name it does not know. This protects against DNS rebinding: a web page that points its own domain name at your machine would otherwise reach the app through your browser. The names the app knows are `127.0.0.1`, `localhost` and `[::1]`, and the port is ignored. A request that arrives on the address of the machine on the local network (`http://192.168.1.20:3210`) or behind a reverse proxy (`http://filament.home`) carries another name, so publishing the port (`"3210:3000"`) is not enough: that name must be listed too.
+
+List the names in `FILAMENT_CATALOG_ALLOWED_HOSTS`, separated by commas, in the `environment:` part of the compose file (or `-e FILAMENT_CATALOG_ALLOWED_HOSTS=filament.home,192.168.1.20` for `docker run`):
+
+- Write the host name only: no port, no `http://`, no path. IPv6 goes in square brackets (`[fd00::1]`).
+- The match is exact and ignores case. There is no wildcard and no suffix match: `filament.home` does not let in `evil.filament.home` or `filament.home.evil.example`.
+- The three local names always stay valid; the list only adds to them. Unset or empty, the app answers exactly as before.
+- An item that is not a plain host name (it holds `/`, `*`, `:`, `@` or a space) is skipped, and the app writes one warning line with the item to the container log when it starts (`docker compose logs`); the app keeps running.
+- The value is read when a request arrives, so it is the one the container was started with: change it in the compose file and run `docker compose up -d` again to recreate the container.
+
+The list is not a sign-in. Whoever reaches a listed name still reads, changes and deletes everything (see [Security](#security)). A reverse proxy must pass the `Host` header of the request on unchanged (in nginx `proxy_set_header Host $http_host;`): saving a form checks that the `Origin` of the browser equals the `Host` the app sees, and a proxy that rewrites `Host` makes every save fail.
+
+### Health check
+
+The image has a health check: every 10 seconds Node asks `GET /api/health` (see [Port and health check](#port-and-health-check)), and `docker ps` shows `(healthy)` or `(unhealthy)`. The state alone: `docker inspect --format '{{.State.Health.Status}}' <container>`. The app writes the log lines described under [Logs](#logs) to the container log: `docker compose logs --tail 50`.
+
+### Update
+
+`scripts/docker-update.sh` updates the container by hand. Run it from the folder of the compose file (when that is the folder of the clone, as above, simply `scripts/docker-update.sh`). It needs only `bash`, `git` and `docker compose`. In this order, it:
+
+1. runs `git pull --ff-only` in the clone; when there is nothing new it says `Already up to date` and stops (exit code 0), unless you gave `--force` (an update that did not finish, for example after a failed build, is tried again instead, even with nothing new in git);
+2. builds the new image **while the old container keeps running**; a failed build leaves the old container as it is, and the script ends with a non-zero exit code;
+3. stops the container, copies the database files (`filament-catalog.db`, `-wal` and `-shm`, the ones that exist) into `data/backups/pre-update-<date>-<time>/`, and keeps the newest 5 such snapshots;
+4. runs `docker compose up -d`;
+5. waits up to 120 seconds for the container to be healthy. If it is not, the script prints the end of the container log and the path of the snapshot, and ends with a non-zero exit code.
+
+It never goes back by itself: the migrations of the new version only go forward, and after a migration an older version of the app is not guaranteed to open the database. Going back is your decision. The way back, with the snapshot of the failed update (`git checkout main` returns the clone to the newest code later):
+
+```bash
+docker compose stop
+git checkout <the older commit>
+rm -f data/filament-catalog.db data/filament-catalog.db-wal data/filament-catalog.db-shm
+cp data/backups/pre-update-<date>-<time>/* data/
+docker compose up -d --build
+```
+
+Remove the three current files before the copy: a `-wal` file of the newer version next to an older `.db` file is a mismatch. Settings, all optional environment variables: `REPO_DIR` (the clone; default: the folder above the script), `COMPOSE_DIR` (the folder of the compose file; default: the current folder), `DATA_DIR` (default: `data` in it), `DB_FILE` (default: `filament-catalog.db`), `SERVICE` (one service of the compose file), `KEEP` (how many snapshots to keep; default 5), `HEALTH_TIMEOUT` (seconds; default 120). Only one update runs at a time: a second one stops with a message while the first is running. The container writes into the data folder, so the script does not trust what it finds there: a symbolic link in place of the `backups` folder or of a database file stops the update (the old container is started again) instead of being followed.
+
+### Scheduled update (optional)
+
+Nothing in the repository schedules the update, and nothing updates the app by itself. If you want a regular update, call the script from cron or a systemd timer. Think about it first: an unattended update changes the running version at night, and when the new version does not come up healthy, the app stays down until you look at it, because nothing rolls back. The paths below are examples.
+
+```
+# crontab -e: every Sunday at 04:30
+30 4 * * 0 cd /srv/filament && ./filament-catalog-local/scripts/docker-update.sh >> update.log 2>&1
+```
+
+```ini
+# /etc/systemd/system/filament-update.service
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/filament
+ExecStart=/srv/filament/filament-catalog-local/scripts/docker-update.sh
+
+# /etc/systemd/system/filament-update.timer
+[Timer]
+OnCalendar=Sun 04:30
+Persistent=true
+[Install]
+WantedBy=timers.target
+```
+
+### Backup of the container data
+
+The backup is the same as everywhere else ([Backup](#backup)), with these ways in a container:
+
+- A consistent copy of the database while the app runs: `curl -o filament-backup.db http://127.0.0.1:3210/api/backup`. It does not hold the uploaded documents: copy the `data/uploads` folder separately.
+- The whole `data` folder, copied while the container is stopped.
+- With `sqlite3` installed on the host: `sqlite3 data/filament-catalog.db ".backup 'filament-copy.db'"` makes a consistent copy as well.
+
+Copying the `filament-catalog.db` file alone is not a backup: the latest changes can still be in the `-wal` file. Copy all three files, or use one of the ways above. `npm run db:backup` is not in the image, which holds only the built app. The update script takes its own snapshot before every update, see above.
+
+### Security
+
+The app has no sign-in: anyone who reaches its port can read, change and delete everything. That is why the compose example publishes the port on `127.0.0.1`, so only the machine itself reaches it. To reach it from the local network, write `"3210:3000"` (or `"<address of the machine>:3210:3000"`) in `ports:`, list the address or name you use in `FILAMENT_CATALOG_ALLOWED_HOSTS` (see [Reaching the app by address or name](#reaching-the-app-by-address-or-name)), and do that only on a network you trust, or behind a reverse proxy or a VPN that asks who is calling. Do not publish the app to the internet. Leave `FILAMENT_CATALOG_ALLOW_QUIT` unset.
+
+The app also answers only to the host names it knows (`127.0.0.1`, `localhost`, `[::1]`, and the ones you list in `FILAMENT_CATALOG_ALLOWED_HOSTS`), a protection against DNS rebinding. Adding a name there lets requests with that `Host` in; it is not a sign-in. See [Reaching the app by address or name](#reaching-the-app-by-address-or-name).

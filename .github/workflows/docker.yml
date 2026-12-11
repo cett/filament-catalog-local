@@ -1,0 +1,60 @@
+name: Docker
+
+# The smoke test of the container image: it is built from the Dockerfile and started with an empty volume. It runs only when something
+# that goes into the image (or this test) changes, so an ordinary source change does not pay for an image build here: the CI workflow
+# builds the app itself. The release of an image (a registry, a tag) is not part of this repository.
+on:
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - docker-compose.example.yml
+      - package*.json
+      - next.config.ts
+      - drizzle/**
+      - src/db/**
+      - src/proxy.ts
+      - scripts/docker-smoke.sh
+      - scripts/docker-update.sh
+      - .github/workflows/docker.yml
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - docker-compose.example.yml
+      - package*.json
+      - next.config.ts
+      - drizzle/**
+      - src/db/**
+      - src/proxy.ts
+      - scripts/docker-smoke.sh
+      - scripts/docker-update.sh
+      - .github/workflows/docker.yml
+
+# The workflow only reads the repository; nothing here needs write access.
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scripts parse, and the compose example is valid
+        run: |
+          for f in scripts/docker-smoke.sh scripts/docker-update.sh; do bash -n "$f"; done
+          docker compose -f docker-compose.example.yml config --quiet
+
+      - name: Build the image
+        run: docker build --tag filament-catalog:smoke .
+
+      - name: Size of the image
+        run: docker image ls filament-catalog:smoke
+
+      # Empty volume, healthy, GET /api/health and GET / are 200, not root, POST /api/quit refused, a profile and the database
+      # file survive a restart and a new container on the same volume (scripts/docker-smoke.sh).
+      - name: Smoke test
+        run: bash scripts/docker-smoke.sh filament-catalog:smoke
