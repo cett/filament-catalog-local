@@ -165,3 +165,26 @@ describe("the print list: the totals are over the rows it returns", () => {
     expect(summarizePrints(listPrints(db()))).toEqual({ count: 2, usedG: 55, failed: 1 });
   });
 });
+
+describe("the print list search: % and _ are literal characters, not wildcards", () => {
+  it("a query of only % finds the print whose name holds a %, not every print", () => {
+    const s = spoolWith("SEARCH-PCT");
+    namedPrint(s, "Zaj 100% kesz", 10);
+    namedPrint(s, "Sima nev", 10, { at: "2026-08-02" });
+    expect(listPrints(db(), { q: "%" }).map((r) => r.label)).toEqual(["Zaj 100% kesz"]);
+  });
+
+  it("a query of only _ finds the print whose name holds an underscore, not every print", () => {
+    const s = spoolWith("SEARCH-UND");
+    namedPrint(s, "Mas_nev", 10);
+    namedPrint(s, "Sima nev", 10, { at: "2026-08-02" });
+    expect(listPrints(db(), { q: "_" }).map((r) => r.label)).toEqual(["Mas_nev"]);
+  });
+
+  it("the normalised search still finds accent-free and upper-case parts of a name", () => {
+    const s = spoolWith("SEARCH-NORM");
+    namedPrint(s, "Árvíz", 10);
+    expect(listPrints(db(), { q: "arviz" }).map((r) => r.label)).toEqual(["Árvíz"]);
+    expect(listPrints(db(), { q: "ÁRV" }).map((r) => r.label)).toEqual(["Árvíz"]);
+  });
+});

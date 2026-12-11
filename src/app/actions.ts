@@ -349,7 +349,8 @@ export async function mergePrintsAction(fd: FormData) {
     .filter((n) => Number.isInteger(n) && n > 0);
   // the target is read inside the guard: a form with no radio picked is a user error, shown as a flash, not a thrown page
   await guard("/prints", "", "prints.merged", () => {
-    const target = int(fd, "target");
+    const target = Number(str(fd, "target"));
+    if (!Number.isInteger(target) || target <= 0) throw new AppError("prints.error.mergeNoTarget");
     if (!ids.some((id) => id !== target)) throw new AppError("prints.error.mergeFew");
     mergeListedPrints(target, ids);
   });

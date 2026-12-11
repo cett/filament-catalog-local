@@ -57,13 +57,16 @@ export function listPrints(db: DBX = getDb(), opts: PrintListOptions = {}): Prin
     .groupBy(schema.prints.id)
     .all();
 
+  // The search reads the name two ways: normalised (accent and case blind, a part of the name is enough), and literally, for the
+  // characters the normalisation drops (a query of only "%" or "_" must find the name that holds it, not every print).
   const needle = norm(opts.q);
+  const literal = (opts.q ?? "").trim().toLowerCase();
   const listed: PrintListRow[] = rows
     .map((r) => {
       const unnamed = r.name.trim() === "";
       return { ...r, unnamed, label: unnamed ? t("prints.unnamed") : r.name };
     })
-    .filter((r) => !needle || (!r.unnamed && norm(r.name).includes(needle)))
+    .filter((r) => !literal || (!r.unnamed && ((needle !== "" && norm(r.name).includes(needle)) || r.name.toLowerCase().includes(literal))))
     .filter((r) => !opts.failedOnly || r.failed);
 
   const sort = opts.sort ?? "recent";
