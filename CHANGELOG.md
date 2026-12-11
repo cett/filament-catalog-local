@@ -15,6 +15,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-11
+
 ### Added
 
 - A stored purchase can be edited: an Edit button on the Purchases page opens the form filled in, and the date, seller, order ID, currency, shipping, discount, total, note and every item (filament, variant, quantity, prices) can be corrected. Saving goes through a summary that writes nothing: the changed fields, the items, the spools that are created, deleted (with their IDs) or moved, the actual price per spool before and after, the total and any warnings, with Approve and save, Back to editing and Cancel. Spools that are in use or carry your own data are never deleted or moved: a filament change and an item removal need every spool of the item to be untouched, a smaller quantity deletes only the most recently created untouched spools, and a closed change says why in the form. If a spool is started elsewhere after the summary, nothing is saved and the summary is rebuilt. (https://github.com/cett/filament-catalog-local/issues/29)
