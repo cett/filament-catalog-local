@@ -61,6 +61,37 @@ test.describe.serial("prints", () => {
     await expect(page.locator("table tbody tr")).toContainText("Próbakocka");
   });
 
+  test("two prints are merged from the list: the ticked ones move into the picked one", async ({ page }) => {
+    await page.goto("/prints");
+    const rows = page.locator("table tbody tr");
+    const before = await rows.count();
+    await rows.filter({ hasText: "Tartókonzol" }).getByRole("radio").check();
+    await rows.filter({ hasText: "Próbakocka" }).getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Merge the ticked prints" }).click();
+
+    await expect(page.getByRole("status")).toContainText("Prints merged");
+    await expect(rows).toHaveCount(before - 1);
+    await expect(rows.filter({ hasText: "Próbakocka" })).toHaveCount(0);
+    await expect(rows.filter({ hasText: "Tartókonzol" })).toHaveCount(1);
+  });
+
+  test("a print is edited on its own page: the name and the failed flag are saved and listed", async ({ page }) => {
+    await page.goto("/prints");
+    await page.locator("table tbody tr").filter({ hasText: "Tartókonzol" }).getByRole("link", { name: "Tartókonzol" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Edit print" })).toBeVisible();
+
+    await page.getByLabel("Name").fill("Tartókonzol 2");
+    await page.getByLabel("Failed print").check();
+    await page.getByRole("button", { name: "Save" }).click();
+
+    await expect(page.getByRole("status")).toContainText("Print saved");
+    await expect(page.getByLabel("Name")).toHaveValue("Tartókonzol 2");
+    await page.getByRole("link", { name: "Back to the list" }).click();
+    const row = page.locator("table tbody tr").filter({ hasText: "Tartókonzol 2" });
+    await expect(row).toHaveCount(1);
+    await expect(row.locator(".badge")).toHaveText("failed");
+  });
+
   test("the menu links the print list, and g then n opens it from any page", async ({ page }) => {
     await page.goto("/catalog");
     await expect(page.locator('aside a[href="/prints"]').first()).toBeVisible();

@@ -83,3 +83,14 @@ export function summarizePrints(rows: PrintListRow[]) {
     failed: rows.filter((r) => r.failed).length,
   };
 }
+
+/** One print's own facts, for its edit page (Q4); null when there is no such print. */
+export function loadPrint(id: number, db: DBX = getDb()): { id: number; name: string; note: string | null; failed: boolean } | null {
+  return (
+    db
+      .select({ id: schema.prints.id, name: schema.prints.name, note: schema.prints.note, failed: schema.prints.failed })
+      .from(schema.prints)
+      .where(eq(schema.prints.id, id))
+      .get() ?? null
+  );
+}

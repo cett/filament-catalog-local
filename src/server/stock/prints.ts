@@ -1,5 +1,5 @@
 import { eq, inArray, sql } from "drizzle-orm";
-import { schema, type DBX } from "@/db/client";
+import { getDb, schema, type DBX } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 
 // The prints (one print = a name, a note and a failed flag; each of its spool events is one spool's share of it).
@@ -73,4 +73,14 @@ export function mergePrints(db: DBX, targetId: number, sourceIds: number[]) {
   };
   if ("rollback" in db) write(db);
   else db.transaction((tx) => write(tx));
+}
+
+/** The list's merge, on the application database (the form action calls this: pages and actions do not reach the database). */
+export function mergeListedPrints(targetId: number, sourceIds: number[]) {
+  mergePrints(getDb(), targetId, sourceIds);
+}
+
+/** The edit page's save, on the application database (the form action calls this, as the merge does). */
+export function updateListedPrintFacts(printId: number, p: PrintFacts) {
+  updatePrintFacts(getDb(), printId, p);
 }
