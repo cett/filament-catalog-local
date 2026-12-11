@@ -25,11 +25,15 @@ export function exportJson(t: TFn = tFor(DEFAULT_LOCALE)) {
   const items = db.select().from(S.purchaseItems).all();
   const spools = db.select().from(S.spools).orderBy(asc(S.spools.id)).all();
   const events = db.select().from(S.spoolEvents).orderBy(asc(S.spoolEvents.id)).all();
+  const printRows = db.select().from(S.prints).orderBy(asc(S.prints.id)).all();
+  const printNameOf = new Map(printRows.map((p) => [p.id, p.name] as const));
 
   return {
     format: EXPORT_FORMAT,
     version: EXPORT_VERSION,
     exported_at: new Date().toISOString(),
+    // the prints of the print_use events (an optional key: the format of version 1 only grew it, see import-schema)
+    prints: printRows.map((p) => ({ ref: p.id, name: p.name, note: p.note, failed: p.failed })),
     units: {
       ...UNITS,
       remaining_g: "g",
@@ -136,7 +140,9 @@ export function exportJson(t: TFn = tFor(DEFAULT_LOCALE)) {
           is_estimate: e.isEstimate,
           dry_temp_c: e.dryTempC,
           dry_hours: e.dryHours,
-          note: e.note,
+          // a print_use event keeps its print's name in `note` too, so an older reader still sees it; `print_ref` names the print
+          note: e.type === "print_use" ? (printNameOf.get(e.printId ?? -1) ?? e.note) : e.note,
+          print_ref: e.printId ?? null,
         })),
     })),
   };
