@@ -786,6 +786,7 @@
   "settings.lowStock.unit": "g",
   "settings.lowStock.hint": "A whole number of grams, from {min} to {max}.",
   "settings.lowStock.invalid":"The low-stock limit is a whole number of grams from {min} to {max}.",
+  "settings.catalog.invalid": "The catalogue address must be a full https address (http only on this computer), with no user name or password, and not a cloud metadata or link-local address.",
   "source.added": "Source added",
   "source.deleted": "Source deleted",
   "specs.col.method": "Test method",

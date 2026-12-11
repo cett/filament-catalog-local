@@ -26,6 +26,7 @@ export function checkCatalogAddress(raw: string): CatalogAddressCheck {
   try {
     parsed = new URL(text);
   } catch {
+    // Not an address at all: the designed answer is "unparsable", the parser's message adds nothing for the user.
     return { ok: false, problem: "unparsable" };
   }
   if (parsed.username !== "" || parsed.password !== "") return { ok: false, problem: "credentials" };
@@ -43,6 +44,7 @@ export function isSameOriginRedirect(from: string, to: string): boolean {
     const b = new URL(to);
     return a.protocol === b.protocol && a.host === b.host;
   } catch {
+    // An address that does not parse is never the same origin: the redirect is refused (fail closed).
     return false;
   }
 }
