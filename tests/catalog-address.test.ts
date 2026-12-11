@@ -29,6 +29,12 @@ describe("checkCatalogAddress: refused", () => {
     ["http://169.254.169.254/latest/meta-data/", "host"],
     ["https://metadata.google.internal/computeMetadata/v1/", "host"],
     ["http://[fe80::1]/list.json", "host"],
+    ["https://0.0.0.0/list.json", "host"],
+    ["https://0/list.json", "host"],
+    ["https://[::]/list.json", "host"],
+    ["https://[::ffff:169.254.169.254]/latest/meta-data/", "host"],
+    ["https://[::ffff:a9fe:a9fe]/latest/meta-data/", "host"],
+    ["https://[::ffff:0.0.0.0]/list.json", "host"],
   ])("refuses %j as %s", (raw, problem) => {
     const result = checkCatalogAddress(raw);
     expect(result).toEqual({ ok: false, problem });

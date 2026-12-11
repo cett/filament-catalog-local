@@ -11,11 +11,23 @@ export type CatalogAddressCheck = { ok: true; url: string } | { ok: false; probl
 // The machine itself: localhost, any 127.x.x.x address, the IPv6 loopback.
 const LOOPBACK_HOST = /^(localhost|127(\.\d{1,3}){3}|\[::1\])$/;
 
-// Addresses that point at the machine's own network or at a cloud metadata service. A download must never go there.
+// "This network" (0.0.0.0/8) and link-local 169.254.0.0/16 (where cloud metadata services live) for an IPv4 address.
+const forbiddenIPv4 = (first: number, second: number): boolean => first === 0 || (first === 169 && second === 254);
+
+// Addresses that point at the metadata service, at an unspecified address, or at the link-local range. A download must never go
+// there. The URL parser has already put IPv4 literals in canonical form; the IPv4-mapped IPv6 form ([::ffff:a.b.c.d]) is read
+// back to its IPv4 address, so it cannot be used to reach the same place. Private LAN addresses stay allowed: a self-hosted copy
+// of the list is a documented use.
 const forbiddenHost = (hostname: string): boolean => {
   if (hostname === "metadata.google.internal") return true;
-  if (/^169\.254\./.test(hostname)) return true;
-  if (hostname === "[fe80::1]" || /^\[fe80:/i.test(hostname)) return true;
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(hostname);
+  if (v4) return forbiddenIPv4(Number(v4[1]), Number(v4[2]));
+  const mapped = /^\[::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})\]$/i.exec(hostname);
+  if (mapped) {
+    const high = parseInt(mapped[1], 16);
+    return forbiddenIPv4(high >> 8, high & 0xff);
+  }
+  if (hostname === "[::]" || hostname === "[fe80::1]" || /^\[fe80:/i.test(hostname)) return true;
   return false;
 };
 
