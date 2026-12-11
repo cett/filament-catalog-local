@@ -1,14 +1,22 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb, getSqlite, schema } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 import { DEFAULT_SYSTEM_CURRENCY, SYSTEM_CURRENCY_KEY, parseSystemCurrency } from "@/lib/system-currency";
-import { getSystemCurrency, hasFinancialData, setSystemCurrency } from "@/server/system-currency";
-import { clearSetting, setSetting } from "@/server/settings";
+import {
+  getSystemCurrency,
+  hasFinancialData,
+  hasMixedPurchaseCurrencies,
+  resolveSystemCurrency,
+  setSystemCurrency,
+} from "@/server/system-currency";
+import { log } from "@/lib/log";
+import { clearSetting, getSetting, setSetting } from "@/server/settings";
 
 // The system currency: a known code is used as is; a missing key or anything else falls back to HUF. The getter reads
 // the stored key on every call (no cache).
 
 beforeEach(() => {
+  getSqlite().prepare("delete from purchases").run();
   getSqlite().prepare("delete from settings where key = ?").run(SYSTEM_CURRENCY_KEY);
 });
 
@@ -118,5 +126,86 @@ describe("setSystemCurrency", () => {
   it("rejects an invalid value before the lock is checked", () => {
     addPurchase();
     expect(keyOf(() => setSystemCurrency("GBP"))).toBe("system_currency.invalid");
+  });
+});
+
+// The starting value comes from the purchases while the key is missing: one supported currency there gives that currency, several
+// give HUF with the "mixed" source. The getter writes nothing; saving a value stores the key.
+
+const addPurchaseIn = (currency: string) =>
+  getDb().insert(schema.purchases).values({ purchasedAt: "2026-05-01", seller: "Shop A", currency }).run();
+
+describe("the starting value from the purchases", () => {
+  it("is the one currency every purchase is in, with no key stored", () => {
+    addPurchaseIn("EUR");
+    addPurchaseIn("EUR");
+    expect(resolveSystemCurrency()).toEqual({ currency: "EUR", source: "purchases" });
+    expect(getSystemCurrency()).toBe("EUR");
+    expect(hasMixedPurchaseCurrencies()).toBe(false);
+    expect(getSetting(SYSTEM_CURRENCY_KEY)).toBeNull();
+  });
+
+  it("allows saving the one currency in use, and stores it", () => {
+    addPurchaseIn("EUR");
+    expect(keyOf(() => setSystemCurrency("EUR"))).toBe("");
+    expect(getSetting(SYSTEM_CURRENCY_KEY)).toBe("EUR");
+    expect(resolveSystemCurrency()).toEqual({ currency: "EUR", source: "stored" });
+  });
+
+  it("refuses a different currency while purchases exist", () => {
+    addPurchaseIn("EUR");
+    expect(keyOf(() => setSystemCurrency("USD"))).toBe("system_currency.locked");
+    expect(keyOf(() => setSystemCurrency("HUF"))).toBe("system_currency.locked");
+    expect(getSetting(SYSTEM_CURRENCY_KEY)).toBeNull();
+  });
+
+  it("is HUF with the mixed source when the purchases hold more than one currency", () => {
+    addPurchaseIn("EUR");
+    addPurchaseIn("USD");
+    expect(resolveSystemCurrency()).toEqual({ currency: "HUF", source: "mixed" });
+    expect(getSystemCurrency()).toBe("HUF");
+    expect(hasMixedPurchaseCurrencies()).toBe(true);
+    expect(getSetting(SYSTEM_CURRENCY_KEY)).toBeNull();
+  });
+
+  it("refuses a change in the mixed state, and an explicit HUF choice is stored", () => {
+    addPurchaseIn("EUR");
+    addPurchaseIn("USD");
+    expect(keyOf(() => setSystemCurrency("EUR"))).toBe("system_currency.locked");
+    expect(keyOf(() => setSystemCurrency("HUF"))).toBe("");
+    expect(getSetting(SYSTEM_CURRENCY_KEY)).toBe("HUF");
+    expect(resolveSystemCurrency()).toEqual({ currency: "HUF", source: "stored" });
+    expect(hasMixedPurchaseCurrencies()).toBe(true);
+  });
+
+  it("is HUF with the default source when the only purchase is in an unsupported currency", () => {
+    addPurchaseIn("GBP");
+    expect(resolveSystemCurrency()).toEqual({ currency: "HUF", source: "default" });
+    expect(hasMixedPurchaseCurrencies()).toBe(false);
+  });
+
+  it("a stored key wins over the purchases", () => {
+    setSystemCurrency("USD");
+    addPurchaseIn("EUR");
+    expect(resolveSystemCurrency()).toEqual({ currency: "USD", source: "stored" });
+  });
+
+  it("an unknown stored value counts as a missing key, and the log line never carries its text", () => {
+    const warn = vi.spyOn(log, "warn").mockImplementation(() => {});
+    setSetting(SYSTEM_CURRENCY_KEY, "GBP");
+    addPurchaseIn("EUR");
+    expect(getSystemCurrency()).toBe("EUR");
+    expect(getSystemCurrency()).toBe("EUR");
+    const unknownCalls = warn.mock.calls.filter(([event]) => event === "system_currency.unknown_stored");
+    expect(unknownCalls.length).toBeLessThanOrEqual(1); // once per process: the flag may already be set by an earlier test
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("GBP");
+    warn.mockRestore();
+  });
+
+  it("the getter writes nothing", () => {
+    addPurchaseIn("EUR");
+    getSystemCurrency();
+    resolveSystemCurrency();
+    expect(getSetting(SYSTEM_CURRENCY_KEY)).toBeNull();
   });
 });
