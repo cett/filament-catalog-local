@@ -65,6 +65,25 @@ test.describe.serial("settings", () => {
     await expect(lowStockForm(page).getByRole("status")).toHaveText("Saved.");
   });
 
+  // the advanced block is closed until opened; a value out of range is refused with its message and the typed text kept, and the
+  // "Default" button puts the default back into the box (nothing is stored until Save)
+  test("the advanced block starts closed; an out-of-range value is refused, and the default button puts the default back", async ({
+    page,
+  }) => {
+    await page.goto("/settings");
+    const section = page.locator("section").filter({ has: page.locator("#settings-advanced-cache_ttl_hours") });
+    await expect(section.locator("details")).not.toHaveAttribute("open", "");
+    await section.getByText("Show advanced settings").click();
+    await section.locator("#settings-advanced-cache_ttl_hours").fill("500");
+    await section.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(section.getByText("The catalogue cache lifetime is a whole number of hours, from 1 to 168.")).toBeVisible();
+    await expect(section.locator("#settings-advanced-cache_ttl_hours")).toHaveValue("500");
+    await section.getByRole("button", { name: "Default", exact: true }).first().click();
+    await expect(section.locator("#settings-advanced-cache_ttl_hours")).toHaveValue("24");
+    await section.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(section.getByRole("status")).toHaveText("Saved.");
+  });
+
   for (const { lang, language } of [
     { lang: "en", language: "Language" },
     { lang: "hu", language: "Nyelv" },

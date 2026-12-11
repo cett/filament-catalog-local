@@ -3,6 +3,7 @@ import { getSqlite } from "@/db/client";
 import { ADVANCED_FIELDS, parseAdvancedValue, parseWholeInRange, advancedField } from "@/lib/app-settings";
 import { DEFAULT_FIT_TUNING } from "@/lib/fit";
 import { getAdvancedValues, getCacheTtlMs, getFitTuning, getUploadMaxBytes, saveAdvancedValues } from "@/server/app-settings";
+import { MESSAGES } from "@/i18n/core";
 import { AppError } from "@/i18n/errors";
 import { UPLOAD_MAX_BYTES } from "@/server/uploads";
 
@@ -110,8 +111,12 @@ describe("saveAdvancedValues", () => {
 
   it("refuses one bad value with that field's error, and stores nothing (not even the valid ones)", () => {
     saveAdvancedValues(valid({ cache_ttl_hours: "48" }));
-    expect(errorKeyOf(() => saveAdvancedValues(valid({ cache_ttl_hours: "48", upload_max_mib: "12" })))).toBe("settings.advanced.uploadMax.invalid");
-    expect(errorKeyOf(() => saveAdvancedValues(valid({ cache_ttl_hours: "0", fit_reserve_c: "7" })))).toBe("settings.advanced.cacheTtl.invalid");
+    expect(errorKeyOf(() => saveAdvancedValues(valid({ cache_ttl_hours: "48", upload_max_mib: "12" })))).toBe(
+      "settings.advanced.uploadMax.invalid",
+    );
+    expect(errorKeyOf(() => saveAdvancedValues(valid({ cache_ttl_hours: "0", fit_reserve_c: "7" })))).toBe(
+      "settings.advanced.cacheTtl.invalid",
+    );
     expect(errorKeyOf(() => saveAdvancedValues(valid({ fit_reserve_c: "51" })))).toBe("settings.advanced.fitReserve.invalid");
     expect(errorKeyOf(() => saveAdvancedValues(valid({ fit_hard_ease: "6" })))).toBe("settings.advanced.fitHardEase.invalid");
     // the failed saves changed nothing: the stored 48 is still there and the others are still the defaults
@@ -138,5 +143,19 @@ describe("saveAdvancedValues", () => {
     const sqlite = getSqlite();
     sqlite.prepare("insert into settings (key, value, updated_at) values (?, ?, ?)").run("upload_max_mib", "99", new Date().toISOString());
     expect(getUploadMaxBytes()).toBe(10 * 1024 * 1024);
+  });
+});
+
+describe("the advanced texts", () => {
+  it("every field has its label, hint and refusal in both languages, and the refusal and the hint name the range", () => {
+    for (const f of ADVANCED_FIELDS) {
+      const stem = f.errorKey.replace(/\.invalid$/, "");
+      for (const lang of ["hu", "en"] as const) {
+        expect(MESSAGES[lang][`${stem}.invalid`], `${lang} ${stem}.invalid`).toBeTypeOf("string");
+        expect(MESSAGES[lang][f.errorKey], f.errorKey).toMatch(/\{min\}/);
+        expect(MESSAGES[lang][f.errorKey], f.errorKey).toMatch(/\{max\}/);
+        expect(MESSAGES[lang][`${stem}.hint`], `${lang} ${stem}.hint`).toMatch(/\{min\}/);
+      }
+    }
   });
 });

@@ -341,7 +341,10 @@ describe("computeFit – a küszöbök paraméterként (tuning)", () => {
   it("a tartalék: a határ pontosan a tartomány teteje + tartalék, és egy fokkal alatta még „tight”", () => {
     expect(computeFit(PETG, { printer: NOZZLE_265 }).reasons[0].key).toBe("fit.reason.nozzle.tight");
     expect(computeFit(PETG, { printer: { maxNozzleC: 270, maxBedC: 120 } }).reasons[0].key).toBe("fit.reason.nozzle.ok");
-    expect(computeFit(PETG, { printer: NOZZLE_265 }, tuned({ reserveC: 5 })).reasons[0]).toMatchObject({ key: "fit.reason.nozzle.ok", fit: "ideal" });
+    expect(computeFit(PETG, { printer: NOZZLE_265 }, tuned({ reserveC: 5 })).reasons[0]).toMatchObject({
+      key: "fit.reason.nozzle.ok",
+      fit: "ideal",
+    });
     expect(computeFit(PETG, { printer: NOZZLE_265 }, tuned({ reserveC: 5 })).fit).toBe("ideal");
     expect(computeFit(PETG, { printer: NOZZLE_265 }, tuned({ reserveC: 0 })).fit).toBe("ideal");
     expect(computeFit(PETG, { printer: NOZZLE_265 }, tuned({ reserveC: 20 })).fit).toBe("ok");
@@ -350,8 +353,8 @@ describe("computeFit – a küszöbök paraméterként (tuning)", () => {
   it("a tartalék a fúvókánál és az asztalnál is ugyanazt a küszöböt használja", () => {
     // PETG asztal 70–85: alapértéken a 94 °C „tight” (85 + 10 = 95 a határ), a 95 °C már nem; 5-ös tartalékkal a 89 „tight”, a 90 nem
     const bedKey = (maxBedC: number, reserveC?: number) =>
-      computeFit(PETG, { printer: { maxNozzleC: 300, maxBedC } }, reserveC === undefined ? undefined : tuned({ reserveC })).reasons.find((x) =>
-        x.key.startsWith("fit.reason.bed"),
+      computeFit(PETG, { printer: { maxNozzleC: 300, maxBedC } }, reserveC === undefined ? undefined : tuned({ reserveC })).reasons.find(
+        (x) => x.key.startsWith("fit.reason.bed"),
       )?.key;
     expect(bedKey(94)).toBe("fit.reason.bed.tight");
     expect(bedKey(95)).toBe("fit.reason.bed.ok");
@@ -385,7 +388,9 @@ describe("computeFit – a küszöbök paraméterként (tuning)", () => {
           [10, 50],
         ] as const) {
           // a larger headroom is stricter: the verdict can only stay or get worse (a larger rank is worse)
-          expect(rank(computeFit(r, { printer }, tuned({ reserveC: a })).fit)).toBeLessThanOrEqual(rank(computeFit(r, { printer }, tuned({ reserveC: b })).fit));
+          expect(rank(computeFit(r, { printer }, tuned({ reserveC: a })).fit)).toBeLessThanOrEqual(
+            rank(computeFit(r, { printer }, tuned({ reserveC: b })).fit),
+          );
         }
         for (const [a, b] of [
           [0, 1],
@@ -393,7 +398,9 @@ describe("computeFit – a küszöbök paraméterként (tuning)", () => {
           [2, 5],
         ] as const) {
           // a larger ease threshold caps more materials: the verdict can only stay or get worse
-          expect(rank(computeFit(r, { printer }, tuned({ hardEase: a })).fit)).toBeLessThanOrEqual(rank(computeFit(r, { printer }, tuned({ hardEase: b })).fit));
+          expect(rank(computeFit(r, { printer }, tuned({ hardEase: a })).fit)).toBeLessThanOrEqual(
+            rank(computeFit(r, { printer }, tuned({ hardEase: b })).fit),
+          );
         }
       }
   });
