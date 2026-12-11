@@ -1,13 +1,23 @@
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema, type DBX } from "@/db/client";
+import type { TFn } from "@/i18n/core";
 import { AppError, appMsg } from "@/i18n/errors";
-import { SPOOL_EVENT_TYPES, SPOOL_STATUSES, spoolStatusKey } from "@/lib/fields";
+import { SPOOL_EVENT_TYPES, SPOOL_STATUSES, spoolStatusKey, type SpoolStatus } from "@/lib/fields";
 import { emptyToNull } from "@/lib/parse";
 import { audit } from "../audit";
 import { reindexProfile } from "../search";
 import { storedT } from "../settings";
 import { optDate, optNum, optText } from "./input";
+import {
+  composeStatusNote,
+  compareEvents,
+  eventStateOf,
+  stepSpoolState,
+  type DerivedSpool,
+  type EventFacts,
+  type StepContext,
+} from "./spool-state";
 
 export function nextSpoolCode(db: DBX): string {
   const row = db
@@ -117,48 +127,87 @@ export const spoolEventInput = z
       ctx.addIssue({ code: "custom", message: appMsg("validation.needStatus"), path: ["newStatus"] });
   });
 
+/** The calculation context of one spool: its full weight and the moisture text in the language the app is set to. */
+export function spoolStepContext(initialWeightG: number | null, st: TFn): StepContext {
+  return { initialWeightG, moistureText: (date) => st("stock.moistureDried", { date }) };
+}
+
+/** The note a stored event carries: a status event starts it with the label of the status it sets. */
+export function storedEventNote(type: string, newStatus: SpoolStatus | null, note: string | null, st: TFn): string | null {
+  return type === "status" && newStatus ? composeStatusNote(st(spoolStatusKey(newStatus)), note) : note;
+}
+
+type StoredSnapshot = { id: number; deltaG: number | null; remainingG: number | null; isEstimate: boolean };
+
+/**
+ * Writes the result of a replay: the managed fields of the spool and the snapshot of every event whose snapshot changed. The
+ * other columns of the spool and of the events are not touched.
+ */
+export function writeDerivedSpool(spoolId: number, derived: DerivedSpool, stored: StoredSnapshot[], db: DBX) {
+  db.update(schema.spools)
+    .set({ ...derived.state, updatedAt: new Date().toISOString() })
+    .where(eq(schema.spools.id, spoolId))
+    .run();
+  for (const e of derived.events) {
+    const old = stored.find((r) => r.id === e.id);
+    if (!old) continue;
+    const snap = e.snapshot;
+    if (old.deltaG === snap.deltaG && old.remainingG === snap.remainingG && old.isEstimate === snap.isEstimate) continue;
+    db.update(schema.spoolEvents)
+      .set({ deltaG: snap.deltaG, remainingG: snap.remainingG, isEstimate: snap.isEstimate })
+      .where(eq(schema.spoolEvents.id, e.id as number))
+      .run();
+  }
+}
+
 /**
  * Tekercsesemény rögzítése. A maradék SOHA nem kitalált érték:
  *  - mérés → mért (vagy kifejezetten becsültnek jelölt) érték;
  *  - nyomtatás → csak akkor számolunk maradékot, ha van kiinduló érték; az eredmény mindig „becslés”.
+ *
+ * Az esemény hatását a közös számítás adja (spool-state.ts), ugyanaz, mint a szerkesztésnél és a törlésnél.
+ *  - Ha az új esemény nem előzi meg egyetlen tárolt eseményt sem (a megszokott eset: sorrendben vesszük fel), az eddigi
+ *    tekercs-állapotból lépünk tovább: a kézzel átírt tekercs-adat megmarad, ahogy eddig is.
+ *  - Ha visszamenőleges dátumú (egy tárolt esemény később van nála), NEM ír semmit (AppError eventBackdated): az újraszámolás
+ *    összegzőt és jóváhagyást kér, lásd planSpoolEventChange / applySpoolEventChange `kind: "add"`.
  */
 export function addSpoolEvent(spoolId: number, input: z.input<typeof spoolEventInput>, db: DBX = getDb()) {
   const v = spoolEventInput.parse(input);
   const s = db.select().from(schema.spools).where(eq(schema.spools.id, spoolId)).get();
   if (!s) throw new AppError("stock.error.spoolNotFound");
   const st = storedT(db);
-  const set: Partial<typeof schema.spools.$inferInsert> = { updatedAt: new Date().toISOString() };
-  let remainingAfter: number | null = null;
-  let delta: number | null = null;
-  let estimate = v.isEstimate;
+  const ctx = spoolStepContext(s.initialWeightG, st);
+  const facts: EventFacts = {
+    id: null,
+    type: v.type,
+    at: v.at,
+    remainingG: v.remainingG,
+    usedG: v.usedG,
+    isEstimate: v.isEstimate,
+    newStatus: v.newStatus,
+  };
+  const stored = db.select().from(schema.spoolEvents).where(eq(schema.spoolEvents.spoolId, spoolId)).all();
+  const row = {
+    spoolId,
+    type: v.type,
+    at: v.at,
+    dryTempC: v.dryTempC,
+    dryHours: v.dryHours,
+    note: storedEventNote(v.type, v.newStatus, v.note, st),
+  };
 
-  if (v.type === "measure") {
-    remainingAfter = v.remainingG;
-    set.remainingG = v.remainingG;
-    set.remainingOrigin = v.isEstimate ? "estimate" : "measured";
-    if (!v.isEstimate) set.lastMeasuredAt = v.at;
-    if (s.remainingG !== null && v.remainingG !== null) delta = v.remainingG - s.remainingG;
-  } else if (v.type === "print_use") {
-    delta = -(v.usedG as number);
-    const base = s.remainingG ?? (s.status === "sealed" || s.remainingOrigin === null ? s.initialWeightG : null);
-    if (base !== null && base !== undefined) {
-      remainingAfter = Math.max(0, base - (v.usedG as number));
-      set.remainingG = remainingAfter;
-      set.remainingOrigin = "estimate";
-    }
-    estimate = true;
-    if (s.status === "sealed") {
-      set.status = "open";
-      set.openedAt = s.openedAt ?? v.at.slice(0, 10);
-    }
-  } else if (v.type === "status" && v.newStatus) {
-    set.status = v.newStatus;
-    if (v.newStatus === "open" && !s.openedAt) set.openedAt = v.at.slice(0, 10);
-    if (v.newStatus === "empty") {
-      set.remainingG = 0;
-      set.remainingOrigin = "measured";
-      remainingAfter = 0;
-    }
+  // a back-dated event recalculates the later events and the spool: it never goes in silently, it needs the summary
+  // (planSpoolEventChange with kind "add"), where the user sees what changes and confirms
+  if (stored.some((e) => compareEvents(e, facts) > 0)) throw new AppError("stock.error.eventBackdated");
+  const step = stepSpoolState(eventStateOf(s), facts, ctx);
+  db.insert(schema.spoolEvents)
+    .values({ ...row, deltaG: step.snapshot.deltaG, remainingG: step.snapshot.remainingG, isEstimate: step.snapshot.isEstimate })
+    .run();
+  db.update(schema.spools)
+    .set({ ...step.state, updatedAt: new Date().toISOString() })
+    .where(eq(schema.spools.id, spoolId))
+    .run();
+  if (v.type === "status" && v.newStatus)
     audit(
       "spool",
       spoolId,
@@ -166,23 +215,20 @@ export function addSpoolEvent(spoolId: number, input: z.input<typeof spoolEventI
       st("audit.spool.status", { code: s.code, from: st(spoolStatusKey(s.status)), to: st(spoolStatusKey(v.newStatus)) }),
       db,
     );
-  } else if (v.type === "dry") {
-    set.moistureState = st("stock.moistureDried", { date: v.at.slice(0, 10) });
-  }
-
-  db.insert(schema.spoolEvents)
-    .values({
-      spoolId,
-      type: v.type,
-      at: v.at,
-      deltaG: delta,
-      remainingG: remainingAfter,
-      isEstimate: estimate,
-      dryTempC: v.dryTempC,
-      dryHours: v.dryHours,
-      note: v.type === "status" && v.newStatus ? [st(spoolStatusKey(v.newStatus)), v.note].filter(Boolean).join(" – ") : v.note,
-    })
-    .run();
-  db.update(schema.spools).set(set).where(eq(schema.spools.id, spoolId)).run();
   reindexProfile(s.profileId, db);
+}
+
+/**
+ * Whether a new event would go to the END of the spool's event list (the usual case: `addSpoolEvent` writes it on the current
+ * spool, as always) or before a stored one (it needs the summary first). The server decides, not the form.
+ */
+export function eventGoesLast(spoolId: number, input: z.input<typeof spoolEventInput>, db: DBX = getDb()): boolean {
+  const v = spoolEventInput.parse(input);
+  const facts = { id: null, at: v.at };
+  return !db
+    .select()
+    .from(schema.spoolEvents)
+    .where(eq(schema.spoolEvents.spoolId, spoolId))
+    .all()
+    .some((e) => compareEvents(e, facts) > 0);
 }

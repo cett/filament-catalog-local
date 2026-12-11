@@ -29,6 +29,14 @@ export function back(path: string, kind: "ok" | "err", msg: string, hash = ""): 
   return redirect(flashUrl(path, kind, msg, hash));
 }
 
+/**
+ * A redirect with no flash: the address already says what the user sees (the summary page of a change that is not written yet,
+ * where nothing was done and so there is nothing to report). Like `back`, the one place in `src` that imports `redirect`.
+ */
+export function forward(path: string): never {
+  return redirect(path);
+}
+
 /** Every string entry of the form (files are skipped): the raw values a failed form action hands back to refill the form. */
 export function stringEntries(fd: FormData): Record<string, string> {
   const raw: Record<string, string> = {};
