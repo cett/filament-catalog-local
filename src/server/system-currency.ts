@@ -60,12 +60,11 @@ export function getMoneyScope(db: DBX = getDb()): MoneyScope {
   return { currency, uniform: countPurchasesOutside(currency, db) === 0 };
 }
 
-/** True once any purchase exists. Every stored price is in the system currency without conversion, so a change after
- * this point would silently relabel them. purchase_items cannot exist without a purchase (foreign key, cascade), so the
- * purchases table alone is the check. */
 /**
- * The one place that says whether there is financial data: it locks the system currency. Purchases now; the cost fields join it
- * when they are added.
+ * The one place that says whether there is financial data: it locks the system currency. Once any purchase exists, every stored
+ * price is in the system currency without conversion, so a change would silently relabel them. Purchases now; the cost fields
+ * join this check when they are added. purchase_items cannot exist without a purchase (foreign key, cascade), so the purchases
+ * table alone is the check.
  */
 export function hasFinancialData(db: DBX = getDb()): boolean {
   return db.select({ id: schema.purchases.id }).from(schema.purchases).limit(1).get() !== undefined;
