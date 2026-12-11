@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { MESSAGES } from "@/i18n/core";
-import { FIT_ORDER, chamberKind, computeFit, type Fit, type FitDryer, type FitPrinter, type FitRequirements } from "@/lib/fit";
+import {
+  DEFAULT_FIT_TUNING,
+  FIT_ORDER,
+  HARD_EASE,
+  RESERVE_C,
+  chamberKind,
+  computeFit,
+  type Fit,
+  type FitDryer,
+  type FitPrinter,
+  type FitRequirements,
+  type FitTuning,
+} from "@/lib/fit";
 
 // ── követelmények (tipikus filamenttípusok) ──────────────────────────────────────────────────────────────────
 const req = (over: Partial<FitRequirements>): FitRequirements => ({
@@ -306,6 +318,83 @@ describe("computeFit – tulajdonságok a teljes bemeneti térben", () => {
       for (const p of printers) {
         const res = computeFit(r, { printer: p });
         if (res.reasons.some((x) => x.unknown)) expect(res.fit).not.toBe("ideal");
+      }
+  });
+});
+
+// ── haladó blokk: a két küszöb paraméter (alapérték = a régi viselkedés) ───────────────────────────────────────
+describe("computeFit – a küszöbök paraméterként (tuning)", () => {
+  const tuned = (over: Partial<FitTuning>): FitTuning => ({ ...DEFAULT_FIT_TUNING, ...over });
+  // PETG a nyomtatón: a fúvóka tartománya 230–260, a gépé 265 °C: a 260 + 10 °C tartalékhoz 270 kellene (tight)
+  const NOZZLE_265: FitPrinter = { maxNozzleC: 265, maxBedC: 120 };
+
+  it("az alapérték a régi konstansokkal egyezik, és az explicit alapérték ugyanazt adja", () => {
+    expect(DEFAULT_FIT_TUNING).toEqual({ reserveC: RESERVE_C, hardEase: HARD_EASE });
+    expect(RESERVE_C).toBe(10);
+    expect(HARD_EASE).toBe(2);
+    for (const r of [PLA, PETG, ABS, PA12, PA_CF, PEEK, { ...PA12, ease: 2 }, { ...PA12, ease: 3 }])
+      for (const printer of [FULL, ENCLOSED, OPEN, BASIC, HOT, { maxNozzleC: 265, maxBedC: 120 }]) {
+        expect(computeFit(r, { printer })).toEqual(computeFit(r, { printer }, tuned({})));
+      }
+  });
+
+  it("a tartalék: a határ pontosan a tartomány teteje + tartalék, és egy fokkal alatta még „tight”", () => {
+    expect(computeFit(PETG, { printer: NOZZLE_265 }).reasons[0].key).toBe("fit.reason.nozzle.tight");
+    expect(computeFit(PETG, { printer: { maxNozzleC: 270, maxBedC: 120 } }).reasons[0].key).toBe("fit.reason.nozzle.ok");
+    expect(computeFit(PETG, { printer: NOZZLE_265 }, tuned({ reserveC: 5 })).reasons[0]).toMatchObject({ key: "fit.reason.nozzle.ok", fit: "ideal" });
+    expect(computeFit(PETG, { printer: NOZZLE_265 }, tuned({ reserveC: 5 })).fit).toBe("ideal");
+    expect(computeFit(PETG, { printer: NOZZLE_265 }, tuned({ reserveC: 0 })).fit).toBe("ideal");
+    expect(computeFit(PETG, { printer: NOZZLE_265 }, tuned({ reserveC: 20 })).fit).toBe("ok");
+  });
+
+  it("a tartalék a fúvókánál és az asztalnál is ugyanazt a küszöböt használja", () => {
+    // PETG asztal 70–85: alapértéken a 94 °C „tight” (85 + 10 = 95 a határ), a 95 °C már nem; 5-ös tartalékkal a 89 „tight”, a 90 nem
+    const bedKey = (maxBedC: number, reserveC?: number) =>
+      computeFit(PETG, { printer: { maxNozzleC: 300, maxBedC } }, reserveC === undefined ? undefined : tuned({ reserveC })).reasons.find((x) =>
+        x.key.startsWith("fit.reason.bed"),
+      )?.key;
+    expect(bedKey(94)).toBe("fit.reason.bed.tight");
+    expect(bedKey(95)).toBe("fit.reason.bed.ok");
+    expect(bedKey(89, 5)).toBe("fit.reason.bed.tight");
+    expect(bedKey(90, 5)).toBe("fit.reason.bed.ok");
+  });
+
+  it("a nehézség: a FULL gépen a PA12 (nyomtathatóság 2) alapértéken „ok”, 1-re állítva ideális; 0 kikapcsolja a korlátot", () => {
+    // FULL gépen a PA12 minden követelménye tartalékkal teljesül, így az ítéletet csak a nehézség korlátja vihetné le
+    const pa12 = (ease: number) => ({ ...PA12, ease });
+    expect(computeFit(pa12(2), { printer: FULL }).fit).toBe("ok");
+    expect(keys(computeFit(pa12(2), { printer: FULL }).reasons)).toContain("difficulty");
+    expect(computeFit(pa12(2), { printer: FULL }, tuned({ hardEase: 1 })).fit).toBe("ideal");
+    expect(computeFit(pa12(2), { printer: FULL }, tuned({ hardEase: 0 })).fit).toBe("ideal");
+    // az 1-es nyomtathatóságú anyag az 1-es küszöbnél még kényes
+    expect(computeFit(pa12(1), { printer: FULL }, tuned({ hardEase: 1 })).fit).toBe("ok");
+    expect(computeFit(pa12(1), { printer: FULL }, tuned({ hardEase: 0 })).fit).toBe("ideal");
+    // ease nélkül a korlát nincs, a küszöb nem számít
+    expect(computeFit(PA12, { printer: FULL }).fit).toBe("ideal");
+    expect(computeFit(PA12, { printer: FULL }, tuned({ hardEase: 5 })).fit).toBe("ideal");
+  });
+
+  it("a szigorúbb beállítás soha nem javítja az ítéletet (monoton)", () => {
+    const printers: FitPrinter[] = [FULL, ENCLOSED, OPEN, BASIC, HOT, NOZZLE_265];
+    const rank = (f: Fit | null) => (f === null ? -1 : FIT_ORDER.indexOf(f));
+    for (const r of [PLA, PETG, ABS, PA12, PA_CF, PEEK, { ...PA12, ease: 1 }, { ...PA12, ease: 4 }])
+      for (const printer of printers) {
+        for (const [a, b] of [
+          [0, 10],
+          [10, 20],
+          [10, 50],
+        ] as const) {
+          // a larger headroom is stricter: the verdict can only stay or get worse (a larger rank is worse)
+          expect(rank(computeFit(r, { printer }, tuned({ reserveC: a })).fit)).toBeLessThanOrEqual(rank(computeFit(r, { printer }, tuned({ reserveC: b })).fit));
+        }
+        for (const [a, b] of [
+          [0, 1],
+          [1, 2],
+          [2, 5],
+        ] as const) {
+          // a larger ease threshold caps more materials: the verdict can only stay or get worse
+          expect(rank(computeFit(r, { printer }, tuned({ hardEase: a })).fit)).toBeLessThanOrEqual(rank(computeFit(r, { printer }, tuned({ hardEase: b })).fit));
+        }
       }
   });
 });
