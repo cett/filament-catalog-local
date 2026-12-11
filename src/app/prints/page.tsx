@@ -112,7 +112,7 @@ export default async function PrintsPage({
                       <input type="radio" name="target" value={r.id} aria-label={t("prints.merge.keep")} />
                     </td>
                     <td className="whitespace-nowrap">{f.date(r.at)}</td>
-                    <td>
+                    <td className="[overflow-wrap:anywhere]">
                       <Link href={`/prints/${r.id}`} className={r.unnamed ? "italic text-faint" : "font-medium"}>
                         {r.label}
                       </Link>{" "}

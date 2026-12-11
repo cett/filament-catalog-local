@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getDb, type DBX } from "@/db/client";
-import { appMsg } from "@/i18n/errors";
+import { AppError, appMsg } from "@/i18n/errors";
 import { optNum, optText } from "./input";
 import { createPrint, PRINT_TEXT_MAX } from "./prints";
 import { addSpoolEvent } from "./spools";
@@ -47,23 +47,29 @@ export function addPrintEntry(input: PrintEntryInput, db: DBX = getDb()): number
   const write = (tx: DBX) => {
     const printId = createPrint(tx, { name: v.name, note: v.note, failed: v.failed });
     for (const l of v.lines) {
-      addSpoolEvent(
-        l.spoolId,
-        {
-          type: "print_use",
-          at: v.at,
-          remainingG: null,
-          usedG: String(l.usedG),
-          isEstimate: false,
-          dryTempC: null,
-          dryHours: null,
-          newStatus: null,
-          note: v.name,
-          printFailed: v.failed,
-        },
-        tx,
-        printId,
-      );
+      try {
+        addSpoolEvent(
+          l.spoolId,
+          {
+            type: "print_use",
+            at: v.at,
+            remainingG: null,
+            usedG: String(l.usedG),
+            isEstimate: false,
+            dryTempC: null,
+            dryHours: null,
+            newStatus: null,
+            note: v.name,
+            printFailed: v.failed,
+          },
+          tx,
+          printId,
+        );
+      } catch (e) {
+        // the spool-event wording asks for a summary and an approval, which this form has no step for: say what to do here
+        if (e instanceof AppError && e.key === "stock.error.eventBackdated") throw new AppError("prints.error.lineBackdated");
+        throw e;
+      }
     }
     return printId;
   };

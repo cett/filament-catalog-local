@@ -33,7 +33,7 @@ export default async function EditPrintPage({
           <input name="name" defaultValue={print.name} className="input" maxLength={200} />
         </Field>
         <Field label={t("prints.edit.note")}>
-          <textarea name="note" defaultValue={print.note ?? ""} className="input" rows={3} maxLength={500} />
+          <textarea name="note" defaultValue={print.note ?? ""} className="input" rows={3} maxLength={2000} />
         </Field>
         <label className="flex items-center gap-2">
           <input type="checkbox" name="failed" value="1" defaultChecked={print.failed} />

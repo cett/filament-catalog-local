@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "@/db/client";
+import { AppError } from "@/i18n/errors";
 import { createProfile } from "@/server/profiles";
 import { listSpoolChoices } from "@/server/prints";
 import { addSpool, addSpoolEvent } from "@/server/stock";
@@ -161,5 +162,21 @@ describe("the spool choices of the entry", () => {
     const choices = listSpoolChoices(db());
     expect(choices.map((c) => c.id)).toEqual([live]);
     expect(choices[0]?.label).toContain("(");
+  });
+});
+
+describe("the multi-spool entry: a backdated line names the fix in this form", () => {
+  it("the refusal is the prints.error.lineBackdated key, and nothing is written", () => {
+    const late = spoolWith("BACKDATED-LATE");
+    addSpoolEvent(late, { ...noEv, type: "print_use", at: "2026-09-01", usedG: "5", note: "Kesobbi", printFailed: false } as never);
+    const before = db().select().from(schema.prints).all().length;
+    let key: string | undefined;
+    try {
+      addPrintEntry({ name: "Regi", at: "2026-08-01", lines: [{ spoolId: late, usedG: "3" }] }, db());
+    } catch (e) {
+      key = e instanceof AppError ? e.key : undefined;
+    }
+    expect(key).toBe("prints.error.lineBackdated");
+    expect(db().select().from(schema.prints).all().length).toBe(before);
   });
 });
