@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, not, sql } from "drizzle-orm";
 import { getDb, schema, type DBX } from "@/db/client";
 import { norm } from "@/lib/normalize";
 import { storedT } from "./settings";
@@ -82,6 +82,27 @@ export function summarizePrints(rows: PrintListRow[]) {
     usedG: rows.reduce((sum, r) => sum + r.usedG, 0),
     failed: rows.filter((r) => r.failed).length,
   };
+}
+
+/** A spool a print can be logged on (the multi-spool entry): every spool that is not empty or discarded, labelled with its profile. */
+export function listSpoolChoices(db: DBX = getDb()): { id: number; label: string }[] {
+  return db
+    .select({
+      id: schema.spools.id,
+      code: schema.spools.code,
+      manufacturer: schema.materialProfiles.manufacturer,
+      productName: schema.materialProfiles.productName,
+      colorName: schema.materialProfiles.colorName,
+    })
+    .from(schema.spools)
+    .innerJoin(schema.materialProfiles, eq(schema.spools.profileId, schema.materialProfiles.id))
+    .where(not(inArray(schema.spools.status, ["empty", "discarded"])))
+    .orderBy(schema.materialProfiles.manufacturer, schema.materialProfiles.productName, schema.spools.code)
+    .all()
+    .map((r) => ({
+      id: r.id,
+      label: `${r.manufacturer} ${r.productName}${r.colorName ? ` · ${r.colorName}` : ""} (${r.code})`,
+    }));
 }
 
 /** One print's own facts, for its edit page (Q4); null when there is no such print. */

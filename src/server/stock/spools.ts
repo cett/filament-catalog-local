@@ -200,7 +200,13 @@ export function writeDerivedSpool(spoolId: number, derived: DerivedSpool, stored
  *  - Ha visszamenőleges dátumú (egy tárolt esemény később van nála), NEM ír semmit (AppError eventBackdated): az újraszámolás
  *    összegzőt és jóváhagyást kér, lásd planSpoolEventChange / applySpoolEventChange `kind: "add"`.
  */
-export function addSpoolEvent(spoolId: number, input: z.input<typeof spoolEventInput>, db: DBX = getDb()) {
+export function addSpoolEvent(
+  spoolId: number,
+  input: z.input<typeof spoolEventInput>,
+  db: DBX = getDb(),
+  // a print_use event joins this print instead of writing a new one (the multi-spool entry writes one print for all its lines)
+  existingPrintId: number | null = null,
+) {
   const v = spoolEventInput.parse(input);
   const s = db.select().from(schema.spools).where(eq(schema.spools.id, spoolId)).get();
   if (!s) throw new AppError("stock.error.spoolNotFound");
@@ -227,7 +233,9 @@ export function addSpoolEvent(spoolId: number, input: z.input<typeof spoolEventI
   // carries no note of its own (the name is the print's)
   const write = (tx: DBX) => {
     const printId =
-      v.type === "print_use" ? createPrint(tx, { name: v.note ?? "", note: v.printNote ?? null, failed: v.printFailed }) : null;
+      v.type === "print_use"
+        ? (existingPrintId ?? createPrint(tx, { name: v.note ?? "", note: v.printNote ?? null, failed: v.printFailed }))
+        : null;
     tx.insert(schema.spoolEvents)
       .values({
         spoolId,

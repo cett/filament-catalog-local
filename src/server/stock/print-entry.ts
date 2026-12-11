@@ -1,0 +1,71 @@
+import { z } from "zod";
+import { getDb, type DBX } from "@/db/client";
+import { appMsg } from "@/i18n/errors";
+import { optNum, optText } from "./input";
+import { createPrint, PRINT_TEXT_MAX } from "./prints";
+import { addSpoolEvent } from "./spools";
+
+// The multi-spool entry (Q4b, issue #40): one print, logged on one or more spools, in one transaction. Either every line is
+// written, or nothing is: a refused line (an unknown spool, a back-dated date) rolls the print and the earlier lines back.
+
+/** Most spool lines one print can have on one form. */
+export const PRINT_ENTRY_MAX_LINES = 20;
+
+const line = z.object({
+  spoolId: z.coerce.number().int().positive(appMsg("prints.error.pickSpool")),
+  usedG: optNum(0, 20000, "spool.event.used").refine((v) => v !== null && v > 0, appMsg("validation.needUsed")),
+});
+
+export const printEntryInput = z.object({
+  name: z.string().trim().min(1, appMsg("validation.needPrintName")).max(PRINT_TEXT_MAX),
+  at: z
+    .string()
+    .trim()
+    .min(8)
+    .max(40)
+    .refine((v) => !Number.isNaN(Date.parse(v)), appMsg("validation.invalidDate")),
+  note: optText(PRINT_TEXT_MAX),
+  failed: z.boolean().default(false),
+  lines: z.array(line).min(1, appMsg("prints.error.noLines")).max(PRINT_ENTRY_MAX_LINES),
+});
+
+/** What the entry form sends: the values as typed (strings from the form, numbers from tests); the schema checks them. */
+export interface PrintEntryInput {
+  name: string;
+  at: string;
+  note?: string | null;
+  failed?: boolean;
+  lines: { spoolId: number | string; usedG: number | string | null }[];
+}
+
+/**
+ * Writes one print and one print_use event per line, on the spools the lines name. Returns the print's id. All or nothing: any
+ * refused line throws, and the transaction writes none of the print or its events.
+ */
+export function addPrintEntry(input: PrintEntryInput, db: DBX = getDb()): number {
+  const v = printEntryInput.parse(input);
+  const write = (tx: DBX) => {
+    const printId = createPrint(tx, { name: v.name, note: v.note, failed: v.failed });
+    for (const l of v.lines) {
+      addSpoolEvent(
+        l.spoolId,
+        {
+          type: "print_use",
+          at: v.at,
+          remainingG: null,
+          usedG: String(l.usedG),
+          isEstimate: false,
+          dryTempC: null,
+          dryHours: null,
+          newStatus: null,
+          note: v.name,
+          printFailed: v.failed,
+        },
+        tx,
+        printId,
+      );
+    }
+    return printId;
+  };
+  return "rollback" in db ? write(db) : db.transaction((tx) => write(tx));
+}

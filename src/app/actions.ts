@@ -32,6 +32,7 @@ import {
 } from "@/server/profiles";
 import { formPositiveInt, formString } from "@/server/form-data";
 import { mergeListedPrints, updateListedPrintFacts } from "@/server/stock/prints";
+import { addPrintEntry } from "@/server/stock/print-entry";
 import { changeText, eventReviewUrl, parseChange, readChangeForm, readEventInput } from "@/server/spool-event-form";
 import {
   addSpool,
@@ -360,6 +361,19 @@ export async function updatePrintAction(fd: FormData) {
   const note = str(fd, "note").trim() || null;
   const failed = fd.get("failed") === "1";
   await guard(`/prints/${id}`, "", "prints.saved", () => updateListedPrintFacts(id, { name, note, failed }));
+}
+
+/** The multi-spool entry (Q4b): one print on the spools of its lines, all or nothing. The lines come as JSON from the form. */
+export async function addPrintEntryAction(fd: FormData) {
+  await guard("/prints/new", "", "prints.entry.saved", () => {
+    addPrintEntry({
+      name: str(fd, "name"),
+      at: str(fd, "at"),
+      note: str(fd, "note"),
+      failed: str(fd, "failed") === "1",
+      lines: JSON.parse(str(fd, "lines") || "[]"),
+    });
+  });
 }
 
 // ---- dokumentumok -----------------------------------------------------------------------

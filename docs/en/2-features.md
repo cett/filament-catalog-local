@@ -52,6 +52,8 @@ To merge prints, tick the ones to combine and pick the one to keep with its radi
 
 To change a print's name, note or failed flag, click its name in the list. Its page has those three fields and a **Save** button. The grams and spools are not edited there: they come from the logged events.
 
+To log one print that used several spools, press **New print** on the list. Give its name, date and note, then one line per spool with the grams used on it; **+ line** adds a row. All the lines are saved together: if one of them is refused, for example because its date is earlier than a later event on that spool, nothing is saved.
+
 The grams are the amounts you logged, as you typed them. A print is not limited by what the spool still holds: the spool's remaining weight stops at zero, but the print keeps the grams you entered.
 
 ### The Dashboard
