@@ -22,7 +22,6 @@ export type EnvVarSpec = {
 
 export const DEFAULT_DATABASE_URL = "file:./data/filament-catalog.db";
 export const DEFAULT_UPLOAD_DIR = "./data/uploads";
-export const DEFAULT_SPOOLMANDB_URL = "https://donkie.github.io/SpoolmanDB/filaments.json";
 
 /** Every environment variable of the app and its launcher, in the order `.env.example` lists them. */
 export const ENV_VARS: readonly EnvVarSpec[] = [
@@ -37,13 +36,6 @@ export const ENV_VARS: readonly EnvVarSpec[] = [
     owner: "app",
     defaultValue: DEFAULT_UPLOAD_DIR,
     description: "Where uploaded documents are stored. A relative path is relative to the working directory.",
-  },
-  {
-    name: "FILAMENT_CATALOG_SPOOLMANDB_URL",
-    owner: "app",
-    defaultValue: DEFAULT_SPOOLMANDB_URL,
-    description:
-      "The address of the SpoolmanDB filament list the new-filament search downloads. Only https (http only on this computer, for tests); empty or the word off switches the search off. Set an address only if you host your own copy.",
   },
   {
     name: "FILAMENT_CATALOG_ALLOW_QUIT",
@@ -110,23 +102,11 @@ export const databaseUrl = (): string => process.env.DATABASE_URL ?? DEFAULT_DAT
 export const uploadDirSetting = (): string => process.env.UPLOAD_DIR ?? DEFAULT_UPLOAD_DIR;
 
 /**
- * True when a catalogue address setting means "switched off": empty, only spaces, or the word "off" (any case, spaces around it
- * ignored). The word exists because an empty variable cannot be set everywhere (on Windows `set NAME=` removes the variable).
- * One rule for every reader of the setting: the getter, the page and the catalogue module.
+ * Variables that were removed from the list above. The app no longer reads them; it only names the ones that are set, once, so
+ * that the owner knows they do nothing. The names come back, never the values.
  */
-export const isCatalogOff = (value: string): boolean => {
-  const v = value.trim().toLowerCase();
-  return v === "" || v === "off";
-};
-
-/**
- * The address of the SpoolmanDB list as given, or the default. A value that switches the catalogue off (see `isCatalogOff`) comes
- * back as "". Whether the address is allowed (https, no credentials) is the downloader's decision, not this module's.
- */
-export const spoolmanDbUrl = (): string => {
-  const raw = process.env.FILAMENT_CATALOG_SPOOLMANDB_URL ?? DEFAULT_SPOOLMANDB_URL;
-  return isCatalogOff(raw) ? "" : raw;
-};
+export const RETIRED_ENV_VARS: readonly string[] = ["FILAMENT_CATALOG_SPOOLMANDB_URL"];
+export const retiredEnvSet = (): string[] => RETIRED_ENV_VARS.filter((name) => process.env[name] !== undefined);
 
 /**
  * The extra host names setting as given ("" when absent). The list is parsed, and its items checked, by `src/proxy.ts`, which is

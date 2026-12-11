@@ -5,16 +5,15 @@
 //
 // Two rules that matter:
 //  - opening the page downloads NOTHING: `load()` is called only for a query of at least MIN_QUERY_LENGTH characters or for a picked
-//    entry (`catalog`). A switched-off catalogue (empty address) is known from the setting alone, with no `load()` at all.
+//    entry (`catalog`). A switched-off catalogue (the switch in the settings) is known from the settings alone, with no `load()` at all.
 //  - a product the app already has cannot be picked: every result row goes through `matchAgainst` (one read of the profile table
 //    for the whole page), and the save checks again (see ./save.ts).
 import { getDb, type DBX, schema } from "@/db/client";
-import { spoolmanDbUrl } from "@/config/env";
 import { norm } from "@/lib/normalize";
 import { matchAgainst } from "@/server/match";
 import { storedT } from "@/server/settings";
 import { identityOf } from "./identity";
-import { getCatalog } from "./index";
+import { catalogUrl, getCatalog } from "./index";
 import { mapEntry, type CatalogPrefill } from "./map";
 import { MIN_QUERY_LENGTH, findById, searchCatalog } from "./search";
 import type { CatalogStatus } from "./state";
@@ -119,8 +118,8 @@ export function decideRows(entries: CatalogEntry[], db: DBX): CatalogRow[] {
   });
 }
 
-/** True when the address setting switches the catalogue on. Read from the setting alone: no download, no disk. */
-export const catalogOn = (): boolean => spoolmanDbUrl() !== "";
+/** True when the settings switch the catalogue on. Read from the settings alone: no download, no disk. */
+export const catalogOn = (): boolean => catalogUrl() !== "";
 
 export async function loadCatalogSection(query: CatalogQuery, db: DBX = getDb()): Promise<CatalogSection> {
   if (!catalogOn()) return { kind: "off" };

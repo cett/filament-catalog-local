@@ -1,11 +1,13 @@
-// The settings page (cett/filament-catalog-local#58, slice 1a): the language, the system currency and the low-stock limit.
+// The settings page (cett/filament-catalog-local#58, slices 1a and 2): the language, the system currency, the low-stock limit and
+// the catalogue search (its address and its on/off switch).
 
+import { CatalogSettingsForm } from "@/components/catalog-settings-form";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { LowStockForm } from "@/components/low-stock-form";
 import { SystemCurrencyForm } from "@/components/system-currency-form";
 import { PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
-import { getLowStockG } from "@/server/app-settings";
+import { getCatalogAddress, getCatalogEnabled, getLowStockG } from "@/server/app-settings";
 import { countPurchasesOutside, hasFinancialData, resolveSystemCurrency } from "@/server/system-currency";
 
 export async function generateMetadata() {
@@ -36,6 +38,7 @@ export default async function SettingsPage() {
           outside={countPurchasesOutside(system.currency)}
         />
         <LowStockForm stored={getLowStockG()} />
+        <CatalogSettingsForm address={getCatalogAddress()} enabled={getCatalogEnabled()} />
       </div>
     </>
   );

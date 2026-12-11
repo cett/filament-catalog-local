@@ -3,11 +3,12 @@
 // the layer above can turn it into a state of the page instead of an error page.
 //
 // The rules (the measured file is 6 MiB and downloads in under a second, see the zeroth slice):
-//  - only https; http only on the loopback, for the tests and a local stub. The URL is the owner's setting (an
-//    environment variable), never anything a user of the page types, so there is no request-forgery surface from the UI;
-//  - at most 3 redirects, each only to https and only to the SAME host as the address it came from. A host name cannot be
-//    judged "local" or "public" without resolving it, and a resolved address cannot be pinned through an injected fetch; so a
-//    catalogue host is not allowed to send the server to any other host at all (a moved catalogue means a new setting);
+//  - only https; http only on the loopback, for the tests and a local stub. The URL is the owner's setting (the settings page
+//    stores it), never anything a user of the page types, so there is no request-forgery surface from the UI. The address is
+//    checked again here, with the same check the settings page uses (src/lib/catalog-address.ts);
+//  - at most 3 redirects, each only to the SAME scheme, host and port as the address it came from (isSameOriginRedirect). A host
+//    name cannot be judged "local" or "public" without resolving it, and a resolved address cannot be pinned through an injected
+//    fetch; so a catalogue host is not allowed to send the server to any other place at all (a moved catalogue means a new setting);
 //  - 5 s until the response headers, 15 s for the whole download;
 //  - the body is counted WHILE it streams, on the decoded bytes, against a 25 MiB cap. A Content-Length is only a hint:
 //    a compressed bomb or a lying header does not pass;
@@ -17,6 +18,7 @@
 //
 // Nothing of the downloaded text is logged; a failure logs its short reason and the kind of the error, never its message
 // (which can quote the address).
+import { checkCatalogAddress, isSameOriginRedirect } from "@/lib/catalog-address";
 import { errKind, log } from "@/lib/log";
 
 export const DOWNLOAD_LIMITS = {
@@ -84,15 +86,10 @@ function parseUrl(raw: string, base?: string | URL): URL | null {
   }
 }
 
-const LOOPBACK_HOST = /^(localhost|127(\.\d{1,3}){3}|\[::1\])$/;
-
-/** The configured catalogue address as a URL, or null when it is not allowed: https, or http on the loopback only, no credentials. */
+/** The configured catalogue address as a URL, or null when it is not allowed (the rules of checkCatalogAddress). */
 export function checkCatalogUrl(raw: string): URL | null {
-  const u = parseUrl(raw.trim());
-  if (!u || u.username || u.password) return null;
-  if (u.protocol === "https:") return u;
-  if (u.protocol === "http:" && LOOPBACK_HOST.test(u.hostname.toLowerCase())) return u;
-  return null;
+  const check = checkCatalogAddress(raw);
+  return check.ok ? new URL(check.url) : null;
 }
 
 /** A header value that is safe to send back: printable ASCII, not empty, not long. A damaged cache file must not break the request. */
@@ -161,8 +158,7 @@ async function run(
       if (hops >= o.maxRedirects) throw new Failure("too-many-redirects");
       const next = location ? parseUrl(location, current) : null;
       if (!next) throw new Failure("bad-redirect");
-      if (next.protocol !== "https:" || next.username || next.password || next.hostname !== current.hostname)
-        throw new Failure("redirect-rejected");
+      if (!isSameOriginRedirect(current.href, next.href) || next.username || next.password) throw new Failure("redirect-rejected");
       current = next;
       hops++;
     }

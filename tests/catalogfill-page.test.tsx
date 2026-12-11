@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import NewFilamentPage from "@/app/filaments/new/page";
 import { getDb, schema } from "@/db/client";
 import { tFor } from "@/i18n/core";
+import { saveCatalogAddress, saveCatalogEnabled } from "@/server/app-settings";
 import { resetCatalog } from "@/server/catalogdb";
 import { catalogCacheDir } from "@/server/catalogdb/cache";
 import { createProfile } from "@/server/profiles";
@@ -76,7 +77,8 @@ const stubFetch = (answer: () => Response | Promise<Response> = () => jsonRespon
 const page = (sp: Record<string, string> = {}) => renderPage(NewFilamentPage({ searchParams: Promise.resolve(sp) }));
 
 beforeEach(() => {
-  vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", URL_ON);
+  saveCatalogAddress(URL_ON);
+  saveCatalogEnabled(true);
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
   const dir = catalogCacheDir();
   if (dir) fs.rmSync(dir, { recursive: true, force: true });
@@ -135,8 +137,8 @@ describe("opening the page", () => {
     expect(html).toContain(hu("catalogFill.tooShort", { min: 3 }));
   });
 
-  it.each(["", "off", " OFF "])("a switched-off catalogue (%j) leaves no section at all and the form works", async (value) => {
-    vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", value);
+  it("a switched-off catalogue leaves no section at all and the form works", async () => {
+    saveCatalogEnabled(false);
     const html = await page({ q: "acme" });
     expect(html).not.toContain(en("catalogFill.title"));
     expect(html).not.toContain('name="q"');

@@ -8,7 +8,8 @@ export type CatalogAddressProblem = "empty" | "unparsable" | "scheme" | "credent
 
 export type CatalogAddressCheck = { ok: true; url: string } | { ok: false; problem: CatalogAddressProblem };
 
-const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+// The machine itself: localhost, any 127.x.x.x address, the IPv6 loopback.
+const LOOPBACK_HOST = /^(localhost|127(\.\d{1,3}){3}|\[::1\])$/;
 
 // Addresses that point at the machine's own network or at a cloud metadata service. A download must never go there.
 const forbiddenHost = (hostname: string): boolean => {
@@ -32,7 +33,7 @@ export function checkCatalogAddress(raw: string): CatalogAddressCheck {
   if (parsed.username !== "" || parsed.password !== "") return { ok: false, problem: "credentials" };
   if (forbiddenHost(parsed.hostname)) return { ok: false, problem: "host" };
   if (parsed.protocol === "https:") return { ok: true, url: parsed.href };
-  if (parsed.protocol === "http:" && LOOPBACK_HOSTS.has(parsed.hostname)) return { ok: true, url: parsed.href };
+  if (parsed.protocol === "http:" && LOOPBACK_HOST.test(parsed.hostname)) return { ok: true, url: parsed.href };
   if (parsed.protocol === "http:" || parsed.protocol === "https:") return { ok: false, problem: "host" };
   return { ok: false, problem: "scheme" };
 }
