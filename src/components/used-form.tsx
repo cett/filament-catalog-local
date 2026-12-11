@@ -56,9 +56,20 @@ export async function UsedForm({
         <Field label={t("spool.use.date")}>
           <input type="date" name="at" defaultValue={localToday()} className="input" />
         </Field>
-        <Field label={t("spool.use.note")}>
-          <input name="note" className="input" placeholder={t("spool.use.notePlaceholder")} maxLength={500} />
+        {/* the print's name is the `note` field the action reads (a print_use event's name); the note and the flag are the print's own */}
+        <Field label={t("spool.use.name")}>
+          <input name="note" required maxLength={200} className="input" placeholder={t("spool.use.namePlaceholder")} />
         </Field>
+        <Field label={t("spool.use.note")}>
+          <input name="printNote" className="input" placeholder={t("spool.use.notePlaceholder")} maxLength={500} />
+        </Field>
+        <label className="flex cursor-pointer items-start gap-2 text-sm">
+          <input type="checkbox" name="printFailed" value="on" className="mt-0.5" />
+          <span>
+            {t("spool.use.failed")}
+            <span className="block text-[11px] leading-snug text-faint">{t("spool.use.failedHint")}</span>
+          </span>
+        </label>
         <p className="text-[11px] leading-snug text-faint">{t("spool.use.hint")}</p>
         {drying && <p className="text-[11px] leading-snug text-muted">{t("drying.advised.notice", { count: drying.days })}</p>}
         <button className="btn btn-primary btn-sm">{t("spool.use.submit")}</button>
