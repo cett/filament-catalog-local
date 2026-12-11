@@ -386,6 +386,53 @@ describe("costs and warnings", () => {
     expect(plan.warnings.map((w) => w.key)).toEqual(["purchase.update.warn.currency", "purchase.update.warn.total"]);
   });
 
+  // a row stored in EUR while the system currency is HUF (a second HUF purchase keeps the system at HUF)
+  const legacyEur = () => {
+    const m = make(2);
+    make(1);
+    getDb().update(schema.purchases).set({ currency: "EUR" }).where(eq(schema.purchases.id, m.purchaseId)).run();
+    return m;
+  };
+  const amountsOf = (purchaseId: number) =>
+    getDb()
+      .select()
+      .from(schema.purchaseItems)
+      .where(eq(schema.purchaseItems.purchaseId, purchaseId))
+      .all()
+      .map((i) => [i.quantity, i.unitPrice]);
+  const hufInput = (purchaseId: number) =>
+    inputOf(purchaseId, (i) => {
+      i.currency = "HUF";
+    });
+
+  it("a row already in the system currency saves without a confirmation", () => {
+    const m = make(2);
+    const plan = planPurchaseUpdate(m.purchaseId, hufInput(m.purchaseId));
+    applyPurchaseUpdate(m.purchaseId, hufInput(m.purchaseId), plan.fingerprint);
+    const row = getDb().select().from(schema.purchases).where(eq(schema.purchases.id, m.purchaseId)).get()!;
+    expect(row.currency).toBe("HUF");
+  });
+
+  it("a row in another currency is not saved without the confirmation: nothing changes", () => {
+    const m = legacyEur();
+    const before = amountsOf(m.purchaseId);
+    const plan = planPurchaseUpdate(m.purchaseId, hufInput(m.purchaseId));
+    expect(() => applyPurchaseUpdate(m.purchaseId, hufInput(m.purchaseId), plan.fingerprint)).toThrow(AppError);
+    const row = getDb().select().from(schema.purchases).where(eq(schema.purchases.id, m.purchaseId)).get()!;
+    expect(row.currency).toBe("EUR");
+    expect(amountsOf(m.purchaseId)).toEqual(before);
+  });
+
+  it("with the confirmation the row takes the system currency, and the amounts are not converted", () => {
+    const m = legacyEur();
+    const before = amountsOf(m.purchaseId);
+    const plan = planPurchaseUpdate(m.purchaseId, hufInput(m.purchaseId));
+    applyPurchaseUpdate(m.purchaseId, hufInput(m.purchaseId), plan.fingerprint, getDb(), true);
+    const row = getDb().select().from(schema.purchases).where(eq(schema.purchases.id, m.purchaseId)).get()!;
+    expect(row.currency).toBe("HUF");
+    expect(amountsOf(m.purchaseId)).toEqual(before);
+  });
+
   it("refuses a currency other than the system currency: the update writes the system currency only", () => {
     const m = make(2);
     expect(() =>

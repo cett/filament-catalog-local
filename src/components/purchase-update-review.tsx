@@ -62,6 +62,8 @@ export function PurchaseUpdateReview({ purchaseId, review, profiles, stored, cur
   const { plan } = live;
   const input = JSON.parse(live.input) as { currency: string; items: { profileId: number; variant: string }[] };
   const currencyAfter = input.currency.toUpperCase();
+  // the saved currency differs from the stored one: the amounts are not converted, so the user confirms the change
+  const currencyChange = currencyBefore !== currencyAfter;
   const label = (id: number | null | undefined) => profiles.find((p) => p.id === id)?.label ?? `#${id}`;
   const dash = "—";
   const money = (v: number | null, cur: string) => (v === null ? dash : f.money(v, cur));
@@ -222,6 +224,18 @@ export function PurchaseUpdateReview({ purchaseId, review, profiles, stored, cur
           </tbody>
         </DataTable>
       </section>
+
+      {currencyChange && (
+        <section className="card space-y-3" data-testid="purchase-currency-confirm">
+          <p role="note" className="text-sm text-warn">
+            {t("purchase.update.currency.note", { from: currencyBefore, to: currencyAfter })}
+          </p>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="confirm_currency" value="on" required />
+            <span>{t("purchase.update.currency.confirm", { to: currencyAfter })}</span>
+          </label>
+        </section>
+      )}
 
       <div className="flex flex-wrap justify-end gap-2">
         <Link href="/purchases" className="btn btn-ghost">

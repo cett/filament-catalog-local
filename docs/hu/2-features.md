@@ -114,7 +114,7 @@ A **Vásárlások** oldalon visszanézheted az eddigi vásárlásaidat, a **Kata
 
 ### Vásárlás utólagos módosítása
 
-A **Vásárlások** oldalon minden vásárlásnál van **Szerkesztés** gomb. Az űrlap a mentett adatokkal töltve nyílik meg, és minden javítható: a dátum, az eladó, a rendelésazonosító, a szállítás, a kedvezmény, a végösszeg, a megjegyzés, tételenként pedig a filament, a változat, a darabszám és az árak. Új tételt is felvehetsz.
+A **Vásárlások** oldalon minden vásárlásnál van **Szerkesztés** gomb. Az űrlap a mentett adatokkal töltve nyílik meg, és minden javítható: a dátum, az eladó, a rendelésazonosító, a szállítás, a kedvezmény, a végösszeg, a megjegyzés, tételenként pedig a filament, a változat, a darabszám és az árak. Új tételt is felvehetsz. Ha a vásárlás más pénznemben van, mint a rendszer-pénznem, a mentés előtt meg kell erősíteni, hogy ellenőrizted az összegeket: a mentés a rendszer-pénznemre állítja a vásárlást, az összegek nincsenek átváltva.
 
 A vásárlás tekercsei csak addig változnak, amíg ez nem veszélyezteti a készlet előzményeit. Egy tekercs **érintetlen**, amíg bontatlan, nincs maradék-súlya, soha nem bontottad meg és nem mérted, nincs eseménye, és nincs saját megjegyzése, tárolási módja vagy nedvesség-állapota. Minden más tekercs **használatban van, vagy saját adatod van rajta**, ezt a szerkesztés soha nem törli és nem viszi át másik termékhez.
 

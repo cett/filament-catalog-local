@@ -360,7 +360,13 @@ export function planPurchaseUpdate(id: number, raw: PurchaseUpdateInput, db: DBX
  * Applies a plan in one transaction. Refuses (AppError) when the plan has a block, or when the fingerprint differs from the
  * one the user confirmed (a spool was opened meanwhile, another edit landed): nothing is written then.
  */
-export function applyPurchaseUpdate(id: number, raw: PurchaseUpdateInput, expectedFingerprint: string, db: DBX = getDb()): PurchasePlan {
+export function applyPurchaseUpdate(
+  id: number,
+  raw: PurchaseUpdateInput,
+  expectedFingerprint: string,
+  db: DBX = getDb(),
+  confirmCurrency = false,
+): PurchasePlan {
   const S = schema;
   const run = (tx: DBX): PurchasePlan => {
     const plan = planPurchaseUpdate(id, raw, tx);
@@ -368,6 +374,9 @@ export function applyPurchaseUpdate(id: number, raw: PurchaseUpdateInput, expect
     if (plan.fingerprint !== expectedFingerprint) throw new AppError("stock.error.planChanged");
     const v = purchaseUpdateInput.parse(raw);
     const purchase = tx.select().from(S.purchases).where(eq(S.purchases.id, id)).get() as schema.Purchase;
+    // a row stored in another currency changes its label on save (the amounts are not converted): the user confirms it, or nothing is written
+    if (purchase.currency !== v.currency && !confirmCurrency)
+      throw new AppError("stock.error.currencyUnconfirmed", { from: purchase.currency, to: v.currency });
     const stored = tx.select().from(S.purchaseItems).where(eq(S.purchaseItems.purchaseId, id)).all();
     const touchedProfiles = new Set<number>();
 

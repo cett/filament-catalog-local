@@ -126,6 +126,11 @@ export function PurchaseForm({
         {edit && <input type="hidden" name="id" value={edit.id} />}
         <input type="hidden" name="items" value={JSON.stringify(items)} />
         <FormErrors errors={state.errors} />
+        {edit && edit.header.currency !== systemCurrency && (
+          <p role="note" className="rounded-xl border border-warn/35 bg-warn/10 px-4 py-3 text-sm text-warn">
+            {t("purchase.update.currency.note", { from: edit.header.currency, to: systemCurrency })}
+          </p>
+        )}
 
         <section className="card">
           <h2 className="mb-4 text-base font-semibold">{t("purchase.form.transaction")}</h2>

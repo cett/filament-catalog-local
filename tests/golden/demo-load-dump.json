@@ -1221,7 +1221,7 @@
     "profile_id": 4,
     "variant": null,
     "quantity": 1,
-    "unit_price": 24.9,
+    "unit_price": 9990,
     "shipping_share": null,
     "discount_share": null,
     "created_at": "<sql-now>"
@@ -1232,7 +1232,7 @@
     "profile_id": 5,
     "variant": "0,5 kg",
     "quantity": 1,
-    "unit_price": 39.9,
+    "unit_price": 15990,
     "shipping_share": null,
     "discount_share": null,
     "created_at": "<sql-now>"
@@ -1284,7 +1284,7 @@
     "seller": "DEMO Mérnöki Anyagok Kft.",
     "order_reference": "DEMO-2040",
     "currency": "HUF",
-    "shipping_total": 6.9,
+    "shipping_total": 2690,
     "discount_total": null,
     "order_total": null,
     "source_kind": "manual",
