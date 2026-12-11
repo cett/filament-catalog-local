@@ -804,7 +804,7 @@
   "settings.advanced.cacheTtl.invalid": "The catalogue cache lifetime is a whole number of hours, from {min} to {max}.",
   "settings.advanced.fitReserve.label": "Fit headroom",
   "settings.advanced.fitReserve.unit": "°C",
-  "settings.advanced.fitReserve.hint": "A whole number of degrees, from {min} to {max}. This much headroom is needed between the printer's maximum temperature and the top of the suggested range for the \"Ideal for this printer\" label.",
+  "settings.advanced.fitReserve.hint": "A whole number of degrees, from {min} to {max}. This much headroom is needed between the printer's maximum temperature and the top of the suggested range for the \"Ideal for your printer\" label.",
   "settings.advanced.fitReserve.invalid": "The fit headroom is a whole number of degrees, from {min} to {max}.",
   "settings.advanced.fitHardEase.label": "Difficulty threshold",
   "settings.advanced.fitHardEase.hint": "A whole number, from {min} to {max}. A material with this printability (1-5) or lower gets at most the \"Works well\" label. 0: no such limit.",
