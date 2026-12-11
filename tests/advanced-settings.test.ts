@@ -176,3 +176,10 @@ describe("the upload limit in effect", () => {
     expect(!atLimit.ok && atLimit.error.key).toBe("upload.error.badType");
   });
 });
+
+describe("the fit labels the advanced hints quote", () => {
+  it("name the labels the fit shows (English): the headroom hint the Ideal label, the difficulty hint the Prints well label", () => {
+    expect(MESSAGES.en["settings.advanced.fitReserve.hint"]).toContain(MESSAGES.en["fit.label.ideal"]);
+    expect(MESSAGES.en["settings.advanced.fitHardEase.hint"]).toContain(MESSAGES.en["fit.label.ok"]);
+  });
+});
