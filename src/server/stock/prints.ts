@@ -65,7 +65,8 @@ export function withPrintNames<T extends { type: string; printId: number | null;
 
 /**
  * The notes of merged prints, one under the other: the first is the target's, the others follow in the order given. An empty
- * note and a note already in the text are skipped; the result is cut to PRINT_TEXT_MAX characters. Null when nothing is left.
+ * note and a note already in the text are skipped. Null when nothing is left. The length is not cut here: a merge whose joined
+ * note is longer than PRINT_TEXT_MAX is refused by mergePrints, so no note is ever shortened without the user knowing.
  */
 export function joinNotes(notes: (string | null)[]): string | null {
   const seen = new Set<string>();
@@ -76,15 +77,15 @@ export function joinNotes(notes: (string | null)[]): string | null {
     seen.add(t);
     parts.push(t);
   }
-  if (parts.length === 0) return null;
-  return Array.from(parts.join("\n")).slice(0, PRINT_TEXT_MAX).join("");
+  return parts.length === 0 ? null : parts.join("\n");
 }
 
 /**
  * Merges prints (Q4, the list's merge): every event of the sources moves to the target, then the prints left without events are
  * removed by the same prune every deletion uses. The target keeps its name and its failed flag. Its name is filled from the first
  * ticked print with a name when the target is unnamed; its note gets the notes of the sources below its own (see joinNotes).
- * One transaction; a target that does not exist is refused, and a source equal to the target is ignored.
+ * One transaction; a target that does not exist is refused, and a source equal to the target is ignored. A joined note longer than
+ * PRINT_TEXT_MAX refuses the whole merge before anything is written.
  */
 export function mergePrints(db: DBX, targetId: number, sourceIds: number[]) {
   const sources = [...new Set(sourceIds)].filter((id) => id !== targetId);
@@ -105,6 +106,7 @@ export function mergePrints(db: DBX, targetId: number, sourceIds: number[]) {
     const ordered = sources.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
     const name = target.name.trim() ? target.name : (ordered.find((s) => s.name.trim())?.name.trim() ?? target.name);
     const note = joinNotes([target.note, ...ordered.map((s) => s.note)]);
+    if (note !== null && Array.from(note).length > PRINT_TEXT_MAX) throw new AppError("prints.error.mergeTooLong");
     tx.update(schema.prints).set({ name, note }).where(eq(schema.prints.id, targetId)).run();
     tx.update(schema.spoolEvents).set({ printId: targetId }).where(inArray(schema.spoolEvents.printId, sources)).run();
     pruneEmptyPrints(tx);

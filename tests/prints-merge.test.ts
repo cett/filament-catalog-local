@@ -169,20 +169,32 @@ describe("the merge keeps the names and the notes of the ticked prints (no silen
     expect(printsAll()).toEqual(expect.arrayContaining([expect.objectContaining({ id: failedTarget, failed: true })]));
   });
 
-  it("the joined note is cut to the limit, and a name or note over the limit is refused by the edit", () => {
+  it("a joined note over the limit refuses the merge and writes nothing; at the limit it is kept whole", () => {
     const a = spoolWith("MG-17");
     const target = usePrint(a, "Cél", 5, "2026-08-01");
     const big = usePrint(a, "Nagy", 5, "2026-08-02");
     updatePrintFacts(db(), target, { name: "Cél", note: "a".repeat(1500), failed: false });
     updatePrintFacts(db(), big, { name: "Nagy", note: "b".repeat(1500), failed: false });
+    expect(() => mergePrints(db(), target, [big])).toThrow();
+    expect(printsAll()).toHaveLength(2);
+    expect(eventsOfPrint(big)).toHaveLength(1);
+    expect(printsAll().find((p) => p.id === target)?.note).toBe("a".repeat(1500));
+
+    // exactly at the limit: 1000 + newline + 999 = 2000 characters, kept whole
+    updatePrintFacts(db(), target, { name: "Cél", note: "a".repeat(1000), failed: false });
+    updatePrintFacts(db(), big, { name: "Nagy", note: "b".repeat(999), failed: false });
     mergePrints(db(), target, [big]);
     const kept = printsAll().find((p) => p.id === target);
+    expect(kept?.note).toBe("a".repeat(1000) + "\n" + "b".repeat(999));
     expect(kept?.note).toHaveLength(PRINT_TEXT_MAX);
-    expect(kept?.note?.startsWith("a".repeat(1500) + "\n")).toBe(true);
+  });
 
+  it("the edit refuses a name or note over the limit and writes nothing", () => {
+    const a = spoolWith("MG-18");
+    const target = usePrint(a, "Cél", 5, "2026-08-01");
     expect(() => updatePrintFacts(db(), target, { name: "x".repeat(PRINT_TEXT_MAX + 1), note: null, failed: false })).toThrow();
     expect(() => updatePrintFacts(db(), target, { name: "Cél", note: "x".repeat(PRINT_TEXT_MAX + 1), failed: false })).toThrow();
-    expect(printsAll().find((p) => p.id === target)?.note).toHaveLength(PRINT_TEXT_MAX);
+    expect(printsAll().find((p) => p.id === target)).toEqual(expect.objectContaining({ name: "Cél", note: "megjegyzés" }));
   });
 });
 
