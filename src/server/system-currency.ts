@@ -39,7 +39,7 @@ export function resolveSystemCurrency(db: DBX = getDb()): SystemCurrencyResoluti
   if (known !== undefined) return { currency: known, source: "stored" };
   if (stored !== null && !unknownStoredLogged) {
     unknownStoredLogged = true;
-    log.warn("system_currency.unknown_stored");
+    log.warn("currency.unknown_stored");
   }
   const codes = purchaseCurrencies(db);
   if (codes.length > 1) return { currency: DEFAULT_SYSTEM_CURRENCY, source: "mixed" };
