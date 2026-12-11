@@ -86,7 +86,7 @@ describe("export: a visszaolvasás nyelvfüggetlen", () => {
       purchasedAt: null,
       seller: "Teszt Bolt",
       orderReference: null,
-      currency: "EUR",
+      currency: "HUF",
       shippingTotal: null,
       discountTotal: null,
       orderTotal: null,

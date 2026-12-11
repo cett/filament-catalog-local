@@ -3,6 +3,7 @@ import { PurchaseForm } from "@/components/purchase-form";
 import { PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { todayIso } from "@/lib/format";
+import { getSystemCurrency } from "@/server/system-currency";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -15,7 +16,7 @@ export default async function NewPurchasePage() {
   return (
     <>
       <PageHeader eyebrow={t("common.manualEntry")} title={t("purchases.new.title")} sub={t("purchases.new.sub")} />
-      <PurchaseForm profiles={profiles} today={todayIso()} />
+      <PurchaseForm profiles={profiles} today={todayIso()} systemCurrency={getSystemCurrency()} />
     </>
   );
 }

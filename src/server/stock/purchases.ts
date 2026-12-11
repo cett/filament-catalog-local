@@ -5,6 +5,7 @@ import { AppError, appMsg } from "@/i18n/errors";
 import { audit } from "../audit";
 import { reindexProfile } from "../search";
 import { storedT } from "../settings";
+import { assertSystemCurrency } from "../system-currency";
 import { optDate, optNum, optText } from "./input";
 import { nextSpoolCode } from "./spools";
 
@@ -92,6 +93,7 @@ export function createPurchase(
   const v = purchaseInput.parse(input);
   const S = schema;
   const run = (tx: DBX): PurchaseCreated => {
+    assertSystemCurrency(v.currency, tx);
     const purchase = tx
       .insert(S.purchases)
       .values({

@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { structuredText } from "@/lib/field-display";
 import { FIELDS, familyLabel, fieldLabelKey, groupLabelKey } from "@/lib/fields";
+import { getMoneyScope } from "@/server/system-currency";
 import { makeFormat, safeHex } from "@/lib/format";
 import { norm } from "@/lib/normalize";
 import { loadCatalog } from "@/server/catalog";
@@ -16,7 +17,7 @@ export async function generateMetadata() {
 export default async function ComparePage({ searchParams }: { searchParams: Promise<{ ids?: string }> }) {
   const { ids } = await searchParams;
   const { t, locale } = await getT();
-  const fm = makeFormat(locale);
+  const fm = makeFormat(locale, getMoneyScope());
   const catalog = loadCatalog();
   const known = new Set(catalog.map((r) => r.profile.id));
   const selected = [

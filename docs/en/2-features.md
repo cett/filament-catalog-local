@@ -17,6 +17,7 @@ On a wide screen the menu is on the left. It has seven items; in the first colum
 | Tuttirial | The built-in filament knowledge base | [6. Using the Tuttirial and searching](#6-using-the-tuttirial-and-searching) |
 | Equipment | Your printer and dryer details | [2. Set up your equipment](#2-set-up-your-equipment) |
 | Data | Export, import, backup and the change log | [9. Data management: export, import, backup](#9-data-management-export-import-backup) |
+| Settings | The interface language, the system currency and the low-stock limit | [1. First start and language](#1-first-start-and-language) |
 
 Above the menu there is a search box: type a word and press Enter, and the **Catalog** opens with the results. At the bottom of the menu, the **+ New filament** and **+ New purchase** buttons start a new filament or a new purchase. On a narrow screen the menu is at the top of the page, as a row of small buttons.
 
@@ -35,6 +36,7 @@ The shortcuts are for a physical keyboard. They work with lowercase letters, wit
 | `g`, then `t` | Opens the Tuttirial |
 | `g`, then `e` | Opens the Equipment page |
 | `g`, then `a` | Opens the Data page |
+| `g`, then `s` | Opens the Settings page |
 
 After `g`, the second key is read if you press it within 900 ms. A lowercase letter that is not in the table cancels the sequence and does nothing, so `g` then `n` does not open a new filament.
 
@@ -46,7 +48,13 @@ The browser tab shows the icon of the app: the colored ring with the dot, the sa
 
 ## 1. First start and language
 
-On the first start, the “Choose your language” window appears. This becomes the default language every time you start the app. You can change it later at any time with the language switcher in the top-right corner.
+On the first start, the “Choose your language” window appears. This becomes the default language every time you start the app. You can change it later at any time on the **Settings** page (in the left-hand menu, or `g`, then `s`).
+
+The **Settings** page has three parts:
+
+- **Language**: the language of the interface. Saving it reloads the page.
+- **System currency**: one currency for the whole database (HUF, USD or EUR). Prices are stored in it without conversion. The currency can be changed only while there are no purchases; once a purchase exists, the field is locked. If a purchase is in another currency than the system currency, the Settings page says how many there are, and those purchases show in their own currency.
+- **Low-stock limit**: in grams. An open spool with this much filament or less counts as running low on the Dashboard and in the catalog filter (default: 200 g).
 
 ## 2. Set up your equipment
 
@@ -96,7 +104,7 @@ Next to the label, the **Why?** button shows the reasons. If your dryer's temper
 A purchase has two parts: first you need a **filament** (a material profile), then you record the **purchase** for it.
 
 1. **Add a filament:** click **+ New filament**. Fill in what you know (manufacturer, product name, material family, colour…), then click **Create filament**. If you have already added a similar filament, the **Copy** button on its data sheet starts a new version from the old data.
-2. **Record a purchase:** click **+ New purchase**. Enter the seller, the date and the currency. With **+ Item** you can add as many items as you bought. For each item, choose the filament, the quantity and the unit price.
+2. **Record a purchase:** click **+ New purchase**. Enter the seller and the date. The currency is the system currency; the form only shows it. With **+ Item** you can add as many items as you bought. For each item, choose the filament, the quantity and the unit price.
 3. Entering the price, shipping and discount is optional. What you don't know can stay empty.
 4. **Record purchase**: each piece becomes a separate spool in “Sealed” state, with its own ID.
 
@@ -106,13 +114,13 @@ On the **Purchases** page you can look back at your past purchases, and on the *
 
 ### Changing a purchase afterwards
 
-Every purchase on the **Purchases** page has an **Edit** button. The form opens filled in with the stored data, and everything can be corrected: the date, the seller, the order ID, the currency, the shipping, the discount, the total, the note, and for every item the filament, the variant, the quantity and the prices. You can also add an item.
+Every purchase on the **Purchases** page has an **Edit** button. The form opens filled in with the stored data, and everything can be corrected: the date, the seller, the order ID, the shipping, the discount, the total, the note, and for every item the filament, the variant, the quantity and the prices. You can also add an item. If the purchase is in another currency than the system currency, you must confirm before saving that you have checked the amounts: saving sets the system currency, and the amounts are not converted.
 
 The spools of the purchase change only as far as this is safe for your stock history. A spool counts as **untouched** while it is still sealed, has no remaining weight, was never opened or measured, has no event and has no note, storage method or moisture state of its own. Any other spool is **in use or carries your data** and is never deleted or moved by an edit.
 
 | What you change | When it is allowed | What happens to the spools |
 |---|---|---|
-| Date, seller, order ID, currency, shipping, discount, total, note, prices, variant | Always | Nothing. The costs are recalculated at once. |
+| Date, seller, order ID, shipping, discount, total, note, prices, variant | Always | Nothing. The costs are recalculated at once. |
 | Quantity up, or a new item | Always | New sealed spools with new IDs are created. The received date and the location of the form apply to them only. |
 | Quantity down | While enough untouched spools are left | The most recently created untouched spools are deleted. Their IDs are listed in the summary. |
 | Another filament for an item | Only if every spool of the item is untouched | The spools move to the new filament. A starting weight that was the old filament's net weight becomes the new one's. |
@@ -242,7 +250,7 @@ On the **Data** page:
 
 - **Backup and restore:** here you find the **Download backup** button and the description of full backup and restore (see also the [Backup](3-operations.md#backup) section).
 - **Export:** “Material profiles – CSV”, “Spools / stock – CSV” and “Full export – JSON”. The CSV files can be opened directly in Excel.
-- **Import (JSON / CSV):** you can import the exports above back here with the **Import file** button. Exactly matching profiles are not duplicated, so it is safe to run the import again. A profile that may or may not be the same as a stored one is skipped too; the result line counts these separately and names the first three. A purchase is imported whole or not at all: if one of its items belongs to a skipped profile, the whole purchase is left out together with its spools and the result line says so. The same purchase (same seller, order reference, date, currency, total and the same items) is not imported again; two different purchases that only share the header stay two purchases. Purchases and spools attach to the profiles you already have, but a spool of an existing profile that belongs to no imported purchase is not imported.
+- **Import (JSON / CSV):** you can import the exports above back here with the **Import file** button. Exactly matching profiles are not duplicated, so it is safe to run the import again. A profile that may or may not be the same as a stored one is skipped too; the result line counts these separately and names the first three. A purchase is imported whole or not at all: if one of its items belongs to a skipped profile, the whole purchase is left out together with its spools and the result line says so. The same purchase (same seller, order reference, date, currency, total and the same items) is not imported again; two different purchases that only share the header stay two purchases. A purchase in another currency than the system currency is left out and named in the result line; the system currency does not change. Purchases and spools attach to the profiles you already have, but a spool of an existing profile that belongs to no imported purchase is not imported.
 - **The structured fields in the files:** the twelve fields of section 4 are in both exports: in the CSV as the columns `color_hexes`, `multi_color_direction`, `finish_kind`, `pattern`, `translucent`, `glow`, `transmission_distance_mm`, `country_of_origin`, `eans`, `eans_refill`, `is_refill` and `tags` (after the `sds_url` column), in the JSON under the same names in each profile. The file format version is unchanged: an export made by an older version, which has none of them, imports fine and leaves them empty, and a key this version does not know is skipped. A value that breaks the rules of the field (for example an unknown country code) is not imported: that profile or row is reported as a line of the result, and the other profiles are still imported. Values typed loosely are tidied on import (hex and country in upper case, tags in lower case and sorted).
 - **Change log:** the last 60 events.
 

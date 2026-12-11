@@ -6,6 +6,7 @@ import { tFor } from "@/i18n/core";
 import { createProfile } from "@/server/profiles";
 import { setSetting } from "@/server/settings";
 import { createPurchase, updateSpool } from "@/server/stock";
+import { getSystemCurrency } from "@/server/system-currency";
 import { profile } from "./helpers";
 
 // The two actions of a purchase edit: the preview writes nothing and hands the plan back, the apply writes only the plan the user
@@ -210,6 +211,18 @@ describe("previewPurchaseUpdateAction", () => {
     expect(to.startsWith("/purchases?ok=")).toBe(true);
     const row = db().select().from(schema.purchases).where(eq(schema.purchases.seller, "NoIdShop")).get()!;
     expect(row.sourceKind).toBe("manual");
+  });
+
+  it("the create action writes the system currency: a submitted currency is not read", async () => {
+    const profileId = fresh();
+    const fd = new FormData();
+    fd.append("seller", "CurrencyFormShop");
+    fd.append("currency", "GBP"); // a value the form never shows: the row must not take it
+    fd.append("items", JSON.stringify([{ profileId, variant: "", quantity: "1", unitPrice: "100", shippingShare: "", discountShare: "" }]));
+    const to = await redirectOf(createPurchaseAction({ errors: [] }, fd));
+    expect(to.startsWith("/purchases?ok=")).toBe(true);
+    const row = db().select().from(schema.purchases).where(eq(schema.purchases.seller, "CurrencyFormShop")).get()!;
+    expect(row.currency).toBe(getSystemCurrency());
   });
 });
 

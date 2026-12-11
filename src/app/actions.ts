@@ -46,6 +46,7 @@ import {
   planSpoolEventChange,
   updateSpool,
 } from "@/server/stock";
+import { getSystemCurrency } from "@/server/system-currency";
 import { deleteDocument, saveUpload, type DocKind } from "@/server/uploads";
 
 // the readers of the form data live in server/form-data.ts; the short names keep the actions below readable
@@ -261,7 +262,8 @@ function readPurchaseForm(fd: FormData) {
     purchasedAt: str(fd, "purchasedAt"),
     seller: str(fd, "seller"),
     orderReference: str(fd, "orderReference"),
-    currency: str(fd, "currency") || "HUF",
+    // the purchase is written in the system currency: the form only shows it, a submitted value is not read
+    currency: getSystemCurrency(),
     shippingTotal: str(fd, "shippingTotal"),
     discountTotal: str(fd, "discountTotal"),
     orderTotal: str(fd, "orderTotal"),
@@ -313,7 +315,14 @@ export async function previewPurchaseUpdateAction(_prev: PurchaseReviewState, fd
 export async function applyPurchaseUpdateAction(_prev: PurchaseReviewState, fd: FormData): Promise<PurchaseReviewState> {
   const raw = stringEntries(fd);
   const r = await runForm(() => {
-    applyPurchaseUpdate(int(fd, "id"), JSON.parse(str(fd, "input")), str(fd, "fingerprint"));
+    // the currency confirmation is the checkbox of the review (shown only when the stored currency differs)
+    applyPurchaseUpdate(
+      int(fd, "id"),
+      JSON.parse(str(fd, "input")),
+      str(fd, "fingerprint"),
+      undefined,
+      str(fd, "confirm_currency") === "on",
+    );
   }, raw);
   if (r.failed) {
     const again = await runForm(() => planPurchaseUpdate(int(fd, "id"), JSON.parse(str(fd, "input"))), raw);

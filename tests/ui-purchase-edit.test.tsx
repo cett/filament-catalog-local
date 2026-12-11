@@ -91,7 +91,7 @@ afterEach(() => {
   actions.applyPurchaseUpdateAction.mockImplementation(async () => ({ errors: [] }));
 });
 
-const edit = () => renderLocalized(<PurchaseForm profiles={PROFILES} today="2026-12-01" edit={EDIT} />, "en");
+const edit = () => renderLocalized(<PurchaseForm systemCurrency="HUF" profiles={PROFILES} today="2026-12-01" edit={EDIT} />, "en");
 const input = (c: HTMLElement, name: string) => c.querySelector<HTMLInputElement>(`input[name="${name}"]`);
 const itemsOf = (c: HTMLElement) => JSON.parse(input(c, "items")!.value) as Array<Record<string, string>>;
 const selects = (c: HTMLElement) => Array.from(c.querySelectorAll<HTMLSelectElement>("select"));
@@ -115,13 +115,21 @@ describe("the purchase form in edit mode", () => {
     expect(input(container, "purchasedAt")!.value).toBe("2026-11-20");
     expect(input(container, "seller")!.value).toBe("Shop A");
     expect(input(container, "orderReference")!.value).toBe("R-1");
-    expect(input(container, "currency")!.value).toBe("EUR");
+    // the currency is shown, not edited: the system currency (HUF here), whatever the stored row holds
+    expect(container.querySelector<HTMLInputElement>('input[aria-describedby="purchase-currency-hint"]')!.value).toBe("HUF");
     expect(input(container, "shippingTotal")!.value).toBe("5");
     expect(input(container, "notes")!.value).toBe("stored note");
     expect(itemsOf(container)).toEqual([
       { id: "11", profileId: "1", variant: "", quantity: "2", unitPrice: "20", shippingShare: "", discountShare: "" },
       { id: "12", profileId: "2", variant: "matte", quantity: "3", unitPrice: "30", shippingShare: "1", discountShare: "2" },
     ]);
+  });
+
+  it("the currency note shows only when the stored currency differs from the system currency (EUR row, HUF system here)", () => {
+    const differs = edit().container.querySelector('[role="note"]');
+    expect(differs?.textContent).toContain("recorded in EUR");
+    const same = renderLocalized(<PurchaseForm systemCurrency="EUR" profiles={PROFILES} today="2026-12-01" edit={EDIT} />, "en").container;
+    expect(same.querySelector('[role="note"]')).toBeNull();
   });
 
   it("has no save button: it goes on to the summary, and posts to the preview action, not to the create action", async () => {
@@ -138,7 +146,7 @@ describe("the purchase form in edit mode", () => {
   });
 
   it("the new-purchase form is unchanged: create action, no id, no review", () => {
-    const { container } = renderLocalized(<PurchaseForm profiles={PROFILES} today="2026-12-01" />, "en");
+    const { container } = renderLocalized(<PurchaseForm systemCurrency="HUF" profiles={PROFILES} today="2026-12-01" />, "en");
     expect(input(container, "id")).toBeNull();
     expect(screen.getByRole("button", { name: t("purchase.form.submit") })).toBeTruthy();
     expect(input(container, "receivedAt")).not.toBeNull();
@@ -208,7 +216,7 @@ describe("the purchase form in edit mode", () => {
     fireEvent.change(qtyInputs(container)[0], { target: { value: "3" } });
     expect(screen.getByLabelText(t("purchase.edit.receivedAt"))).toBeTruthy();
     expect(screen.queryByLabelText(t("purchase.form.receivedAt"))).toBeNull();
-    const created = renderLocalized(<PurchaseForm profiles={PROFILES} today="2026-12-01" />, "en");
+    const created = renderLocalized(<PurchaseForm systemCurrency="HUF" profiles={PROFILES} today="2026-12-01" />, "en");
     fireEvent.change(created.container.querySelector('input[type="number"][max="200"]')!, { target: { value: "2" } });
     expect(created.container.textContent).toContain(t("purchase.form.itemsCreated", { count: 2 }));
     expect(created.container.textContent).not.toContain(t("purchase.edit.itemsCreated", { count: 2 }));
@@ -294,6 +302,17 @@ describe("the summary step", () => {
       ],
     }),
   };
+
+  it("a currency change needs the confirmation checkbox (required); a row in the same currency does not show it", async () => {
+    const changed = edit();
+    await goToSummary(changed.container, reviewOf(planOf(), "HUF"));
+    const box = changed.container.querySelector<HTMLInputElement>('input[name="confirm_currency"]');
+    expect(box).not.toBeNull();
+    expect(box!.required).toBe(true);
+    const same = edit();
+    await goToSummary(same.container, reviewOf(planOf(), "EUR"));
+    expect(same.container.querySelector('input[name="confirm_currency"]')).toBeNull();
+  });
 
   it("replaces the form: the form is hidden, nothing was saved, and it says so", async () => {
     const { container } = edit();

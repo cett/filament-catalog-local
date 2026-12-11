@@ -39,7 +39,7 @@ function seed(qty: number, seller = `EditShop${++n}`) {
     purchasedAt: "2026-12-01",
     seller,
     orderReference: `PG-${n}`,
-    currency: "EUR",
+    currency: "HUF",
     shippingTotal: 5,
     discountTotal: null,
     orderTotal: null,
@@ -118,7 +118,7 @@ describe("the edit page", () => {
     expect(html).toContain(`name="id" value="${m.purchaseId}"`);
     expect(html).toContain('value="Prefill Shop"');
     expect(html).toContain('value="2026-12-01"');
-    expect(html).toContain('value="EUR"');
+    expect(html).toContain('value="HUF"');
     expect(html).toContain('value="5"'); // the shipping total
     expect(html).toContain('value="a note"');
     // the item the form will post back: the stored row id, the product, the variant, the quantity and the price

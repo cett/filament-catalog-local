@@ -156,7 +156,7 @@ describe("stock: the scripted sequence", () => {
         purchasedAt: "2026-01-15",
         seller: 'Shop & <Co>, "Quoted"\nLine two',
         orderReference: "ORD-1",
-        currency: "eur",
+        currency: "huf",
         shippingTotal: 12.5,
         discountTotal: 3,
         orderTotal: null,

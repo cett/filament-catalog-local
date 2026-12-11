@@ -17,6 +17,7 @@ Széles képernyőn a menü balra kerül. Hét eleme van; az alábbi táblázat 
 | Tuttirial | A beépített filament-tudásbázis | [6. A Tuttirial használata és a keresés](#6-a-tuttirial-használata-és-a-keresés) |
 | Felszerelés | A nyomtatód és a szárítód adatai | [2. Állítsd be a felszerelésedet](#2-állítsd-be-a-felszerelésedet) |
 | Adatkezelés | Export, import, mentés és a változásnapló | [9. Adatkezelés: export, import, mentés](#9-adatkezelés-export-import-mentés) |
+| Beállítások | A felület nyelve, a rendszer-pénznem és az alacsony készlet küszöb | [1. Első indítás és nyelv](#1-első-indítás-és-nyelv) |
 
 A menü fölött keresőmező van: írj be egy szót, nyomj Entert, és a **Katalógus** megnyílik a találatokkal. A menü alján a **+ Új filament** és a **+ Új vásárlás** gomb új filamentet, illetve új vásárlást indít. Keskeny képernyőn a menü az oldal tetején van, kis gombok soraként.
 
@@ -35,6 +36,7 @@ A parancsok fizikai billentyűzethez valók. Kisbetűvel működnek, Ctrl, Alt v
 | `g`, majd `t` | Megnyílik a Tuttirial |
 | `g`, majd `e` | Megnyílik a Felszerelés oldal |
 | `g`, majd `a` | Megnyílik az Adatkezelés oldal |
+| `g`, majd `s` | Megnyílik a Beállítások oldal |
 
 A `g` után a második billentyűt akkor olvassa be az app, ha 900 ms-on belül megnyomod. Ha a táblázatban nem szereplő kisbetű jön, a sorozat megszakad és nem történik semmi, tehát a `g`, majd `n` nem nyit új filamentet.
 
@@ -46,7 +48,13 @@ A böngészőfül az app ikonját mutatja: a színes gyűrűt a ponttal, ugyanaz
 
 ## 1. Első indítás és nyelv
 
-Az első indításkor a „Válassz nyelvet” ablak jelenik meg. Ez lesz az alapértelmezett nyelv minden induláskor. Később a jobb felső sarokban lévő nyelvváltóval bármikor átállíthatod.
+Az első indításkor a „Válassz nyelvet” ablak jelenik meg. Ez lesz az alapértelmezett nyelv minden induláskor. Később a **Beállítások** oldalon bármikor átállíthatod (a bal oldali menüben, vagy `g`, majd `s`).
+
+A **Beállítások** oldalon három dolog van:
+
+- **Nyelv**: a felület nyelve. A mentés után az oldal újratöltődik.
+- **Rendszer-pénznem**: egy pénznem van az egész adatbázisban (HUF, USD vagy EUR). Az árak átváltás nélkül ebben a pénznemben tárolódnak. A pénznem addig állítható, amíg nincs vásárlás; ha már van vásárlás, a mező zárva van. Ha valamelyik vásárlás más pénznemben van, mint a rendszer-pénznem, a Beállítások oldal megmondja, hány ilyen van, és az ilyen vásárlások a saját pénznemükben látszanak. Az összes vásárlás egy pénznemben van, ha mindegyik a rendszer-pénznemben van.
+- **Alacsony készlet küszöb**: grammban. Az a nyitott tekercs, amelyben ennyi vagy ennél kevesebb filament van, elfogyóban lévőnek számít a Dashboardon és a katalógus szűrőjében (alapértelmezés: 200 g).
 
 ## 2. Állítsd be a felszerelésedet
 
@@ -96,7 +104,7 @@ A címke mellett a **Miért?** gombbal indoklást is látsz. Ha a szárítód h�
 A vásárlás két részből áll: előbb kell egy **filament** (anyagprofil), majd erre rögzíted a **vásárlást**.
 
 1. **Filament felvétele:** kattints a **+ Új filament** gombra. Töltsd ki, amit tudsz (gyártó, terméknév, anyagcsalád, szín…), majd **Filament létrehozása**. Ha hasonló filamentet már felvettél, az adatlapján a **Másolás** gomb egy új változatot indít a régi adataiból.
-2. **Vásárlás rögzítése:** kattints a **+ Új vásárlás** gombra. Add meg az eladót, a dátumot és a pénznemet. A **+ Tétel** gombbal annyi tételt vehetsz fel, ahány terméket vettél. Minden tételnél válaszd ki a filamentet, a darabszámot és az egységárat.
+2. **Vásárlás rögzítése:** kattints a **+ Új vásárlás** gombra. Add meg az eladót és a dátumot. A pénznem a rendszer-pénznem, ezt az űrlap csak mutatja. A **+ Tétel** gombbal annyi tételt vehetsz fel, ahány terméket vettél. Minden tételnél válaszd ki a filamentet, a darabszámot és az egységárat.
 3. Az ár, a szállítás és a kedvezmény megadása nem kötelező. Ami nem ismert, maradjon üresen.
 4. **Vásárlás rögzítése**: minden darabból külön tekercs jön létre „Bontatlan” állapotban, saját azonosítóval.
 
@@ -106,13 +114,13 @@ A **Vásárlások** oldalon visszanézheted az eddigi vásárlásaidat, a **Kata
 
 ### Vásárlás utólagos módosítása
 
-A **Vásárlások** oldalon minden vásárlásnál van **Szerkesztés** gomb. Az űrlap a mentett adatokkal töltve nyílik meg, és minden javítható: a dátum, az eladó, a rendelésazonosító, a pénznem, a szállítás, a kedvezmény, a végösszeg, a megjegyzés, tételenként pedig a filament, a változat, a darabszám és az árak. Új tételt is felvehetsz.
+A **Vásárlások** oldalon minden vásárlásnál van **Szerkesztés** gomb. Az űrlap a mentett adatokkal töltve nyílik meg, és minden javítható: a dátum, az eladó, a rendelésazonosító, a szállítás, a kedvezmény, a végösszeg, a megjegyzés, tételenként pedig a filament, a változat, a darabszám és az árak. Új tételt is felvehetsz. Ha a vásárlás más pénznemben van, mint a rendszer-pénznem, a mentés előtt meg kell erősíteni, hogy ellenőrizted az összegeket: a mentés a rendszer-pénznemre állítja a vásárlást, az összegek nincsenek átváltva.
 
 A vásárlás tekercsei csak addig változnak, amíg ez nem veszélyezteti a készlet előzményeit. Egy tekercs **érintetlen**, amíg bontatlan, nincs maradék-súlya, soha nem bontottad meg és nem mérted, nincs eseménye, és nincs saját megjegyzése, tárolási módja vagy nedvesség-állapota. Minden más tekercs **használatban van, vagy saját adatod van rajta**, ezt a szerkesztés soha nem törli és nem viszi át másik termékhez.
 
 | Mit módosítasz | Mikor szabad | Mi történik a tekercsekkel |
 |---|---|---|
-| Dátum, eladó, rendelésazonosító, pénznem, szállítás, kedvezmény, végösszeg, megjegyzés, árak, változat | Mindig | Semmi. A költségek azonnal újraszámolódnak. |
+| Dátum, eladó, rendelésazonosító, szállítás, kedvezmény, végösszeg, megjegyzés, árak, változat | Mindig | Semmi. A költségek azonnal újraszámolódnak. |
 | Darabszám növelése, vagy új tétel | Mindig | Új, bontatlan tekercsek jönnek létre új azonosítóval. Az űrlap beérkezési dátuma és helye csak rájuk vonatkozik. |
 | Darabszám csökkentése | Amíg marad elég érintetlen tekercs | A legutóbb létrehozott érintetlen tekercsek törlődnek. Az azonosítóik az összegzőn látszanak. |
 | Másik filament egy tételhez | Csak ha a tétel minden tekercse érintetlen | A tekercsek átkerülnek az új filamenthez. Ha a kezdősúly a régi filament nettó súlya volt, az új filament nettó súlya lesz. |
@@ -242,7 +250,7 @@ Az **Adatkezelés** oldalon:
 
 - **Mentés és visszaállítás:** itt a **Biztonsági mentés letöltése** gomb és a leírás a teljes mentésről és a visszaállításról (lásd a [Mentés](3-operations.md#mentés) részt is).
 - **Export:** „Anyagprofilok – CSV”, „Tekercsek / készlet – CSV” és „Teljes export – JSON”. A CSV Excelben közvetlenül megnyitható.
-- **Visszaolvasás (JSON / CSV):** a fenti exportokat itt olvashatod vissza a **Fájl importálása** gombbal. A pontosan egyező profilokat nem duplikálja, tehát biztonságosan újra lefuttathatod. Azt a profilt, amelyről nem eldönthető, hogy azonos-e egy tárolttal, szintén kihagyja; az eredménysor ezeket külön számolja, és megnevezi az első hármat. A rendelés egészben kerül be, vagy sehogy: ha valamelyik tétele kihagyott profilhoz tartozik, a teljes rendelés a tekercseivel együtt kimarad, és az eredménysor jelzi. Ugyanaz a rendelés (azonos eladó, rendelésszám, dátum, pénznem, végösszeg és azonos tételek) nem kerül be újra; két különböző rendelés, amely csak a fejlécen egyezik, két rendelés marad. A rendelések és a tekercsek a már meglévő profilokhoz kötődnek, de egy meglévő profil olyan tekercse, amely nem tartozik behozott rendeléshez, nem importálódik.
+- **Visszaolvasás (JSON / CSV):** a fenti exportokat itt olvashatod vissza a **Fájl importálása** gombbal. A pontosan egyező profilokat nem duplikálja, tehát biztonságosan újra lefuttathatod. Azt a profilt, amelyről nem eldönthető, hogy azonos-e egy tárolttal, szintén kihagyja; az eredménysor ezeket külön számolja, és megnevezi az első hármat. A rendelés egészben kerül be, vagy sehogy: ha valamelyik tétele kihagyott profilhoz tartozik, a teljes rendelés a tekercseivel együtt kimarad, és az eredménysor jelzi. Ugyanaz a rendelés (azonos eladó, rendelésszám, dátum, pénznem, végösszeg és azonos tételek) nem kerül be újra. A más pénznemű vásárlás kimarad, és az eredménysor megnevezi (a rendszer-pénznem nem változik); két különböző rendelés, amely csak a fejlécen egyezik, két rendelés marad. A rendelések és a tekercsek a már meglévő profilokhoz kötődnek, de egy meglévő profil olyan tekercse, amely nem tartozik behozott rendeléshez, nem importálódik.
 - **A strukturált mezők a fájlokban:** a 4. szakasz tizenkét mezője mindkét exportban benne van: a CSV-ben a `color_hexes`, `multi_color_direction`, `finish_kind`, `pattern`, `translucent`, `glow`, `transmission_distance_mm`, `country_of_origin`, `eans`, `eans_refill`, `is_refill` és `tags` oszlopként (az `sds_url` oszlop után), a JSON-ban ugyanezen a néven minden profilnál. A fájlformátum verziója nem változott: a régebbi verzióval készült export, amelyben ezek egyike sincs, hibátlanul beolvasható, és a mezők üresek maradnak, a verzió által nem ismert kulcsot pedig kihagyja. Az az érték, amely megsérti a mező szabályait (például ismeretlen országkód), nem kerül be: az a profil vagy sor az eredmény egy sora lesz, a többi profil viszont beolvasódik. A pontatlanul beírt értékeket az import rendbe teszi (a hex és az ország nagybetűs, a címkék kisbetűsek és rendezettek).
 - **Változásnapló:** az utolsó 60 esemény.
 
