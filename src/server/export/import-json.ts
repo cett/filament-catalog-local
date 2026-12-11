@@ -17,6 +17,7 @@ import {
 } from "../profiles";
 import { reindexProfile } from "../search";
 import { storedT } from "../settings";
+import { getSystemCurrency } from "../system-currency";
 import { nextSpoolCode, syncSpoolDrying } from "../stock";
 import { skipUncertain, type BulkImportReport } from "./import-csv";
 import { exportFileSchema } from "./import-schema";
@@ -190,8 +191,15 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
     // purchase is whole-or-nothing, and a spool imported without its purchase would be imported a second time (now linked to
     // the purchase) when the same file is imported again after the uncertain profile has been resolved.
     const skippedItems = new Set<number>();
+    // a purchase in another currency than the system currency is refused, not converted (the same whole-or-nothing rule as above)
+    const system = getSystemCurrency(tx);
     for (const pu of data.purchases) {
       if (!pu.items.length) continue;
+      if (pu.currency !== system) {
+        for (const i of pu.items) skippedItems.add(i.ref);
+        report.errors.push(t("import.error.purchaseCurrency", { ref: pu.ref, currency: pu.currency, system }));
+        continue;
+      }
       if (pu.items.some((i) => resolveProfile(i.profile_ref) === undefined)) {
         for (const i of pu.items) skippedItems.add(i.ref);
         report.errors.push(t("import.error.purchaseSkipped", { ref: pu.ref }));

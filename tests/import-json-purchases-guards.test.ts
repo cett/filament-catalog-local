@@ -85,6 +85,25 @@ function dropProfile(id: number) {
   deleteProfile(id, getDb());
 }
 
+describe("JSON import: the currency of a purchase", () => {
+  it("a purchase in another currency than the system currency is left out, with the #ref in errors; nothing is converted", () => {
+    const b = brand();
+    const p = fresh(b, "Cur");
+    createPurchase(order("GUARD-CUR", [item(p)]));
+    const doc = docOf(b);
+    const pu = doc.purchases.find((x) => x.order_reference === "GUARD-CUR")!;
+    // the stored row goes away and the file carries it in EUR: the system currency is HUF (no purchase is left to change it)
+    deletePurchase(pu.ref, getDb());
+    Object.assign(pu, { currency: "EUR" }); // the export type of a purchase row does not name the currency: the file carries it
+
+    const r = importJsonExport(doc);
+
+    expect(r.errors.some((m) => m.includes(`#${pu.ref}`) && m.includes("EUR") && m.includes("HUF"))).toBe(true);
+    expect(r.purchases).toBe(0);
+    expect(ordersOf("GUARD-CUR")).toHaveLength(0);
+  });
+});
+
 describe("JSON import: a purchase with an uncertain profile", () => {
   it("is left out as a whole, with the #ref in errors; no item, no spool of the uncertain profile, the count rises", () => {
     const b = brand();

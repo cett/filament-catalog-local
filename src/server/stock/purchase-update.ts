@@ -6,6 +6,7 @@ import { AppError, appMsg } from "@/i18n/errors";
 import { audit } from "../audit";
 import { reindexProfile } from "../search";
 import { storedT } from "../settings";
+import { assertSystemCurrency } from "../system-currency";
 import { spoolCost } from "./cost";
 import { insertSpoolsForItem, purchaseInput, purchaseItemInput } from "./purchases";
 import { deleteSpool } from "./spools";
@@ -183,6 +184,9 @@ function costOf(
 export function planPurchaseUpdate(id: number, raw: PurchaseUpdateInput, db: DBX = getDb()): PurchasePlan {
   const S = schema;
   const v = purchaseUpdateInput.parse(raw);
+  // the update writes the system currency: a stored row in another currency is shown as a warning of the plan (the label changes,
+  // the amounts are not converted), but the new values must be in the system currency
+  assertSystemCurrency(v.currency, db);
   const purchase = db.select().from(S.purchases).where(eq(S.purchases.id, id)).get();
   if (!purchase) throw new AppError("stock.error.unknownPurchase", { id });
   const stored = db.select().from(S.purchaseItems).where(eq(S.purchaseItems.purchaseId, id)).orderBy(asc(S.purchaseItems.id)).all();

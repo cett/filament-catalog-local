@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { todayIso } from "@/lib/format";
 import { loadPurchaseEdit } from "@/server/stock";
+import { getSystemCurrency } from "@/server/system-currency";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -46,7 +47,7 @@ export default async function EditPurchasePage({ params }: { params: Promise<{ i
   return (
     <>
       <PageHeader eyebrow={t("purchases.eyebrow")} title={t("purchases.edit.title")} sub={t("purchases.edit.sub")} />
-      <PurchaseForm profiles={loadProfileOptions(locale)} today={todayIso()} edit={edit} />
+      <PurchaseForm profiles={loadProfileOptions(locale)} today={todayIso()} edit={edit} systemCurrency={getSystemCurrency()} />
     </>
   );
 }

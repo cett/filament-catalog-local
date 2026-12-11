@@ -46,6 +46,7 @@ import {
   planSpoolEventChange,
   updateSpool,
 } from "@/server/stock";
+import { getSystemCurrency } from "@/server/system-currency";
 import { deleteDocument, saveUpload, type DocKind } from "@/server/uploads";
 
 // the readers of the form data live in server/form-data.ts; the short names keep the actions below readable
@@ -261,7 +262,8 @@ function readPurchaseForm(fd: FormData) {
     purchasedAt: str(fd, "purchasedAt"),
     seller: str(fd, "seller"),
     orderReference: str(fd, "orderReference"),
-    currency: str(fd, "currency") || "HUF",
+    // the purchase is written in the system currency: the form only shows it, a submitted value is not read
+    currency: getSystemCurrency(),
     shippingTotal: str(fd, "shippingTotal"),
     discountTotal: str(fd, "discountTotal"),
     orderTotal: str(fd, "orderTotal"),

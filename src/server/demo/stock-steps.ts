@@ -1,5 +1,6 @@
 import type { DBX } from "@/db/client";
 import { addSpoolEvent, createPurchase, updateSpool } from "../stock";
+import { getSystemCurrency } from "../system-currency";
 
 /** The ids of the demo profiles that the stock steps refer to (the order of the `demos` list). */
 export interface DemoProfileIds {
@@ -15,13 +16,15 @@ export interface DemoProfileIds {
 /** The demo purchases and their spool events: the steps of loadDemo that follow the profiles, moved here unchanged. */
 export function loadStock(ids: DemoProfileIds, db: DBX): void {
   const { plaBasic, plaSilk, petg, asa, pacf, tpu, plaMatte } = ids;
+  // the demo purchases are in the system currency (HUF by default): a purchase in another currency is refused
+  const currency = getSystemCurrency(db);
 
   const p1 = createPurchase(
     {
       purchasedAt: "2026-09-14",
       seller: "DEMO Filament Bolt",
       orderReference: "DEMO-1001",
-      currency: "HUF",
+      currency,
       shippingTotal: 1990,
       discountTotal: 1500,
       orderTotal: 27460,
@@ -44,7 +47,7 @@ export function loadStock(ids: DemoProfileIds, db: DBX): void {
       purchasedAt: "2026-10-22",
       seller: "DEMO Mérnöki Anyagok Kft.",
       orderReference: "DEMO-2040",
-      currency: "EUR",
+      currency,
       shippingTotal: 6.9,
       discountTotal: null,
       orderTotal: null,
@@ -67,7 +70,7 @@ export function loadStock(ids: DemoProfileIds, db: DBX): void {
       purchasedAt: "2026-11-05",
       seller: "DEMO Filament Bolt",
       orderReference: "DEMO-1042",
-      currency: "HUF",
+      currency,
       shippingTotal: 0,
       discountTotal: null,
       orderTotal: 13980,

@@ -371,16 +371,31 @@ describe("costs and warnings", () => {
     expect(plan.costAfter.total).toBeNull();
   });
 
-  it("warns about a currency change and about a total that differs from the items", () => {
+  it("warns about a stored row in another currency (the label changes, the amounts are not converted) and about a total that differs", () => {
     const m = make(2);
+    make(1); // a second purchase in HUF: with one EUR row alone the starting value would be EUR
+    // a row from before the system currency: stored in EUR while the system currency is HUF
+    getDb().update(schema.purchases).set({ currency: "EUR" }).where(eq(schema.purchases.id, m.purchaseId)).run();
     const plan = planPurchaseUpdate(
       m.purchaseId,
       inputOf(m.purchaseId, (i) => {
-        i.currency = "EUR";
+        i.currency = "HUF"; // the form submits the system currency, the row is still stored in EUR
         i.orderTotal = 1;
       }),
     );
     expect(plan.warnings.map((w) => w.key)).toEqual(["purchase.update.warn.currency", "purchase.update.warn.total"]);
+  });
+
+  it("refuses a currency other than the system currency: the update writes the system currency only", () => {
+    const m = make(2);
+    expect(() =>
+      planPurchaseUpdate(
+        m.purchaseId,
+        inputOf(m.purchaseId, (i) => {
+          i.currency = "EUR";
+        }),
+      ),
+    ).toThrow(AppError);
   });
 
   it("does not warn when the entered total matches the items", () => {

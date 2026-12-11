@@ -529,7 +529,7 @@
     "purchased_at": "2026-03-01",
     "seller": "Maker & <Sons>, \"Quoted\"\nSecond line",
     "order_reference": "ORD-9",
-    "currency": "EUR",
+    "currency": "HUF",
     "shipping_total": 6,
     "discount_total": 2,
     "order_total": 41.5,

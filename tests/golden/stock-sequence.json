@@ -92,7 +92,7 @@
      "purchased_at": "2026-01-15",
      "seller": "Shop & <Co>, \"Quoted\"\nLine two",
      "order_reference": "ORD-1",
-     "currency": "EUR",
+     "currency": "HUF",
      "shipping_total": 12.5,
      "discount_total": 3,
      "order_total": null,

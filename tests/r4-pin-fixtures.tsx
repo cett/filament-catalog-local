@@ -65,7 +65,7 @@ export function purchasePins(): Pins {
     { id: 1, label: "DEMO Polymers DEMO PLA", search: "demo polymers demo pla", netWeightG: 1000 },
     { id: 2, label: "DEMO Flex DEMO TPU", search: "demo flex demo tpu", netWeightG: 750 },
   ];
-  const { container } = renderLocalized(<PurchaseForm profiles={profiles} today="2026-01-02" />, "en");
+  const { container } = renderLocalized(<PurchaseForm systemCurrency="HUF" profiles={profiles} today="2026-01-02" />, "en");
   const sections = container.querySelectorAll("section");
   return {
     "purchase.transaction": html(sections[0]),

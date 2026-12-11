@@ -48,7 +48,18 @@ export interface PurchaseEditInit {
 const blank = (): Item => ({ id: "", profileId: "", variant: "", quantity: "1", unitPrice: "", shippingShare: "", discountShare: "" });
 const n = (s: string) => (s.trim() === "" ? null : decimal(s));
 
-export function PurchaseForm({ profiles, today, edit }: { profiles: ProfileOption[]; today: string; edit?: PurchaseEditInit }) {
+export function PurchaseForm({
+  profiles,
+  today,
+  edit,
+  systemCurrency,
+}: {
+  profiles: ProfileOption[];
+  today: string;
+  edit?: PurchaseEditInit;
+  /** The system currency: every purchase is written in it, the form only shows it */
+  systemCurrency: string;
+}) {
   const t = useT();
   const locale = useLocale();
   const [state, action, pending] = useActionState<PurchaseReviewState, FormData>(
@@ -72,7 +83,7 @@ export function PurchaseForm({ profiles, today, edit }: { profiles: ProfileOptio
   );
   const [shipping, setShipping] = useState(edit?.header.shippingTotal ?? "");
   const [discount, setDiscount] = useState(edit?.header.discountTotal ?? "");
-  const [currency, setCurrency] = useState(edit?.header.currency ?? "HUF");
+  const currency = systemCurrency;
   const [filter, setFilter] = useState("");
   // the summary of a purchase edit replaces the form until the user goes back to it; the form stays mounted (hidden) so nothing typed is lost
   const [dismissed, setDismissed] = useState<PurchaseReviewState | null>(null);
@@ -129,14 +140,11 @@ export function PurchaseForm({ profiles, today, edit }: { profiles: ProfileOptio
               <input name="orderReference" defaultValue={v("orderReference")} className="input mono" />
             </Field>
             <Field label={t("purchase.form.currency")}>
-              <input
-                name="currency"
-                value={currency}
-                onChange={(e) => setCurrency(e.target.value.toUpperCase().slice(0, 3))}
-                className="input mono"
-                pattern="[A-Za-z]{3}"
-                required
-              />
+              {/* read-only and without a name: the purchase is written in the system currency, a submitted value is not read */}
+              <input value={currency} readOnly className="input mono" aria-describedby="purchase-currency-hint" />
+              <span id="purchase-currency-hint" className="mt-1 block text-xs text-muted">
+                {t("purchase.form.currencyHint")}
+              </span>
             </Field>
             <Field label={t("purchase.form.shipping")}>
               <input
