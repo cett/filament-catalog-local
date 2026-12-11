@@ -31,7 +31,7 @@ const ev = (over: Record<string, unknown>) => ({
   note: "",
   ...over,
 });
-const print = (at: string, usedG: number) => ev({ type: "print_use", at, usedG: String(usedG) });
+const print = (at: string, usedG: number) => ev({ type: "print_use", at, usedG: String(usedG), note: "Tartó" });
 const measure = (at: string, remainingG: number, isEstimate = false) =>
   ev({ type: "measure", at, remainingG: String(remainingG), isEstimate });
 const status = (at: string, newStatus: string, note = "") => ev({ type: "status", at, newStatus, note });

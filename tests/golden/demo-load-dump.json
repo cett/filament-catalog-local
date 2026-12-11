@@ -14,6 +14,7 @@
   "notes": 2,
   "print_profiles": 2,
   "printer_profiles": 0,
+  "prints": 3,
   "purchase_items": 7,
   "purchases": 3,
   "search_index": 7,
@@ -1181,6 +1182,29 @@
    }
   ],
   "printer_profiles": [],
+  "prints": [
+   {
+    "id": 1,
+    "name": "DEMO: szeletelő szerinti fogyás",
+    "note": null,
+    "failed": 0,
+    "created_at": "<sql-now>"
+   },
+   {
+    "id": 2,
+    "name": "DEMO: Tartó v2",
+    "note": null,
+    "failed": 0,
+    "created_at": "<sql-now>"
+   },
+   {
+    "id": 3,
+    "name": "DEMO: Próbakocka",
+    "note": null,
+    "failed": 0,
+    "created_at": "<sql-now>"
+   }
+  ],
   "purchase_items": [
    {
     "id": 1,
@@ -1442,7 +1466,8 @@
     "dry_temp_c": null,
     "dry_hours": null,
     "note": "Nyitott",
-    "created_at": "<sql-now>"
+    "created_at": "<sql-now>",
+    "print_id": null
    },
    {
     "id": 2,
@@ -1454,8 +1479,9 @@
     "is_estimate": 1,
     "dry_temp_c": null,
     "dry_hours": null,
-    "note": "DEMO: szeletelő szerinti fogyás",
-    "created_at": "<sql-now>"
+    "note": null,
+    "created_at": "<sql-now>",
+    "print_id": 1
    },
    {
     "id": 3,
@@ -1468,7 +1494,8 @@
     "dry_temp_c": null,
     "dry_hours": null,
     "note": "DEMO: mérlegen mérve, tekercs tömege levonva",
-    "created_at": "<sql-now>"
+    "created_at": "<sql-now>",
+    "print_id": null
    },
    {
     "id": 4,
@@ -1481,7 +1508,8 @@
     "dry_temp_c": 65,
     "dry_hours": 6,
     "note": "DEMO: szárító, A zóna",
-    "created_at": "<sql-now>"
+    "created_at": "<sql-now>",
+    "print_id": null
    },
    {
     "id": 5,
@@ -1494,7 +1522,8 @@
     "dry_temp_c": null,
     "dry_hours": null,
     "note": null,
-    "created_at": "<sql-now>"
+    "created_at": "<sql-now>",
+    "print_id": 2
    },
    {
     "id": 6,
@@ -1507,7 +1536,8 @@
     "dry_temp_c": null,
     "dry_hours": null,
     "note": "Nyitott",
-    "created_at": "<sql-now>"
+    "created_at": "<sql-now>",
+    "print_id": null
    },
    {
     "id": 7,
@@ -1520,7 +1550,8 @@
     "dry_temp_c": null,
     "dry_hours": null,
     "note": "DEMO: elfogyott",
-    "created_at": "<sql-now>"
+    "created_at": "<sql-now>",
+    "print_id": null
    },
    {
     "id": 8,
@@ -1533,7 +1564,8 @@
     "dry_temp_c": null,
     "dry_hours": null,
     "note": "Kiürült",
-    "created_at": "<sql-now>"
+    "created_at": "<sql-now>",
+    "print_id": null
    },
    {
     "id": 9,
@@ -1546,7 +1578,8 @@
     "dry_temp_c": 80,
     "dry_hours": 12,
     "note": "DEMO: első felbontás előtt",
-    "created_at": "<sql-now>"
+    "created_at": "<sql-now>",
+    "print_id": null
    },
    {
     "id": 10,
@@ -1559,7 +1592,8 @@
     "dry_temp_c": null,
     "dry_hours": null,
     "note": null,
-    "created_at": "<sql-now>"
+    "created_at": "<sql-now>",
+    "print_id": 3
    }
   ],
   "spools": [

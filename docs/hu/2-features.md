@@ -1,17 +1,18 @@
 # Használati útmutató
 
-Egy gyors áttekintés a bal oldali menüről: **Dashboard**, **Katalógus**, **Vásárlások**, **Összehasonlítás**, **Tuttirial**, **Felszerelés**, **Adatkezelés**. A jobb felső sarokban van a nyelvváltó és a **PRO** gomb.
+Egy gyors áttekintés a bal oldali menüről: **Dashboard**, **Katalógus**, **Nyomtatások**, **Vásárlások**, **Összehasonlítás**, **Tuttirial**, **Felszerelés**, **Adatkezelés**. A jobb felső sarokban van a nyelvváltó és a **PRO** gomb.
 
 ## A menü és a billentyűparancsok
 
 ### A bal oldali menü
 
-Széles képernyőn a menü balra kerül. Hét eleme van; az alábbi táblázat első oszlopában a felirat pontosan olyan, ahogy az app mutatja.
+Széles képernyőn a menü balra kerül. Kilenc eleme van; az alábbi táblázat első oszlopában a felirat pontosan olyan, ahogy az app mutatja.
 
 | Menüpont | Mire való | Hol van leírva |
 | --- | --- | --- |
 | Dashboard | A készleted pillanatképe | [A Dashboard](#a-dashboard) |
 | Katalógus | A filamentjeid, kereséssel, szűrőkkel és három nézettel | [8. A katalógus nézetei és szűrői](#8-a-katalógus-nézetei-és-szűrői) |
+| Nyomtatások | Minden nyomtatás a naplózott filamenttel, kereséssel, sikertelen-szűrővel és rendezéssel | [A nyomtatási lista](#a-nyomtatási-lista) |
 | Vásárlások | A rögzített vásárlásaid, és az új vásárlás űrlapja | [3. Új vásárlás hozzáadása](#3-új-vásárlás-hozzáadása) |
 | Összehasonlítás | Legfeljebb hat anyag egymás mellett | [7. Összehasonlítás](#7-összehasonlítás) |
 | Tuttirial | A beépített filament-tudásbázis | [6. A Tuttirial használata és a keresés](#6-a-tuttirial-használata-és-a-keresés) |
@@ -31,6 +32,7 @@ A parancsok fizikai billentyűzethez valók. Kisbetűvel működnek, Ctrl, Alt v
 | `n` | Megnyílik az új filament űrlap |
 | `g`, majd `d` | Megnyílik a Dashboard |
 | `g`, majd `k` | Megnyílik a Katalógus |
+| `g`, majd `n` | Megnyílik a Nyomtatások oldal |
 | `g`, majd `v` | Megnyílik a Vásárlások oldal |
 | `g`, majd `o` | Megnyílik az Összehasonlítás oldal |
 | `g`, majd `t` | Megnyílik a Tuttirial |
@@ -38,7 +40,21 @@ A parancsok fizikai billentyűzethez valók. Kisbetűvel működnek, Ctrl, Alt v
 | `g`, majd `a` | Megnyílik az Adatkezelés oldal |
 | `g`, majd `s` | Megnyílik a Beállítások oldal |
 
-A `g` után a második billentyűt akkor olvassa be az app, ha 900 ms-on belül megnyomod. Ha a táblázatban nem szereplő kisbetű jön, a sorozat megszakad és nem történik semmi, tehát a `g`, majd `n` nem nyit új filamentet.
+A `g` után a második billentyűt akkor olvassa be az app, ha 900 ms-on belül megnyomod. Ha a táblázatban nem szereplő kisbetű jön, a sorozat megszakad és nem történik semmi. Az `n` önmagában továbbra is új filament űrlapot nyit; csak `g` után nyitja a Nyomtatások oldalt.
+
+### A nyomtatási lista
+
+A **Nyomtatások** azokat a nyomtatásokat sorolja fel, amelyeket filament-fogyásként rögzítettél egy tekercsen. Egy sor egy nyomtatás: a dátuma, a neve, a naplózott gramm, a tekercsek száma és a megjegyzése. A név nélküli nyomtatás a *Nevtelen nyomtatás* néven látszik; a neve azért üres, mert a fogyást névvel nem rögzítettük.
+
+A keresőmező a nyomtatás nevének egy részére keres, kis- és nagybetű, valamint ékezetek nélkül. A **Csak a sikertelen nyomtatások** a sikertelennek jelölteket mutatja. A szűrők tovább szűkítik a listát: a **Nyomtatva ettől** és a **Nyomtatva eddig** dátumtartományt ad (mindkét végpont benne van, a nyomtatás legutolsó dátumára), az **Anyag**, a **Gyártó** és a **Tekercs** pedig azokat a nyomtatásokat tartja meg, amelyekhez a megadott anyagú, gyártójú vagy tekercsen naplózott felhasználás tartozik. A **Szűrők törlése** mindet eltünteti. A rendezés alapból a legutóbbi elöl, de lehet név szerint vagy a legtöbb naplózott gramm szerint is. Az összesítő sor a látott lista nyomtatásainak, grammjainak és sikertelen darabszámát mutatja, egy oldalon 50 nyomtatás van.
+
+Összevonni nyomtatásokat úgy lehet, hogy bejelölöd azokat, amelyeket összevonsz, és a rádiógombbal kiválasztod, melyiket tartod meg, majd a **A kijelölt nyomtatások összevonása** gombot nyomod. A bejelölt nyomtatások eseményei a megtartott nyomtatásba kerülnek, a többi eltűnik a listából, az összesítés nem változik. A megtartott nyomtatás megtartja a sikertelen-jelzését. Ha nincs neve, átveszi az első bejelölt nevét, a bejelölt nyomtatások megjegyzései pedig a megtartott megjegyzése alá kerülnek. Ha az összefűzött megjegyzés 2000 karakternél hosszabb lenne, az összevonás nem történik meg, és semmi nem változik; előbb rövidítsd meg valamelyik megjegyzést.
+
+Egy nyomtatás nevét, megjegyzését vagy sikertelen-jelölését a listában a nevére kattintva szerkesztheted. A nyomtatás oldalán van ez a három mező és a **Mentés** gomb. A grammokat és a tekercseket itt nem lehet szerkeszteni, azok a naplózott eseményekből jönnek.
+
+Egy nyomtatást, amelyhez több tekercset használtál, az **Új nyomtatás** gombbal vihetsz fel. Add meg a tárgyat, a dátumot és a megjegyzést, majd tekercsenként egy sort a felhasznált grammmal; a **+ sor** új sort ad. Minden sor együtt mentődik: ha a rendszer elutasít egy sort, például mert a dátuma korábbi, mint a tekercs egy későbbi eseménye, semmi nem mentődik.
+
+A grammok a naplózott (beírt) mennyiségek. A **Tekercs** szűrő beállításakor a grammoszlop is a nyomtatás teljes mennyiségét mutatja, az összes tekercsét, nem csak a szűrtét. Egy nyomtatást nem korlátoz, mennyi van még a tekercsen: a tekercs maradéka nem megy nulla alá, a nyomtatás viszont a beírt grammot tartja.
 
 ### A Dashboard
 

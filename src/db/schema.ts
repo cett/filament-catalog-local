@@ -288,6 +288,19 @@ export const spools = sqliteTable(
   (t) => [uniqueIndex("sp_code_uq").on(t.code), index("sp_profile_idx").on(t.profileId), index("sp_status_idx").on(t.status)],
 );
 
+/**
+ * Egy nyomtatás (tárgy + megjegyzés + sikertelen-jelző). Egy nyomtatás több tekercsen is lehet: minden tekercs-fogyás
+ * egy `print_use` esemény, amely a nyomtatásra mutat. A dátum az eseményeiből jön (a legkorábbi), külön oszlop nincs.
+ * Üres nyomtatás (nincs esemény) nem marad: a törlési utak takarítják (pruneEmptyPrints).
+ */
+export const prints = sqliteTable("prints", {
+  id: id(),
+  name: text("name").notNull().default(""),
+  note: text("note"),
+  failed: integer("failed", { mode: "boolean" }).notNull().default(false),
+  createdAt: createdAt(),
+});
+
 export const spoolEvents = sqliteTable(
   "spool_events",
   {
@@ -303,9 +316,11 @@ export const spoolEvents = sqliteTable(
     dryTempC: real("dry_temp_c"),
     dryHours: real("dry_hours"),
     note: text("note"),
+    /** print_use: a nyomtatás, amelyhez a fogyás tartozik (minden print_use-nak van). */
+    printId: integer("print_id").references(() => prints.id),
     createdAt: createdAt(),
   },
-  (t) => [index("se_spool_idx").on(t.spoolId, t.at)],
+  (t) => [index("se_spool_idx").on(t.spoolId, t.at), index("se_print_idx").on(t.printId)],
 );
 
 export const documents = sqliteTable(

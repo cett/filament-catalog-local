@@ -43,6 +43,7 @@
    "notes": 2,
    "print_profiles": 2,
    "printer_profiles": 0,
+   "prints": 0,
    "purchase_items": 5,
    "purchases": 2,
    "search_index": 8,
@@ -935,6 +936,7 @@
     }
    ],
    "printer_profiles": [],
+   "prints": [],
    "purchase_items": [
     {
      "id": 1,
@@ -1101,7 +1103,8 @@
      "dry_temp_c": null,
      "dry_hours": null,
      "note": null,
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": null
     },
     {
      "id": 2,
@@ -1114,7 +1117,8 @@
      "dry_temp_c": 55,
      "dry_hours": 0,
      "note": "n",
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": null
     }
    ],
    "spools": [

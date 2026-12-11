@@ -186,6 +186,10 @@ describe("the static guard: which files may write the event table", () => {
     });
   }
 
+  // The merge of prints (spools.ts) re-points the printId of print_use events, and that is the only event column it writes. The
+  // replay does not read printId (spool-state.ts reads the type, the date, the grams, the estimate flag, the status and the dry
+  // fields), and the drying cache (lastDriedAt and the last dry values) comes from dry events only. So re-pointing a print leaves the
+  // replayed spool state and the drying cache unchanged; prints-merge.test.ts pins this with a cell.
   it("only the replay writer, the event edit module and the JSON import write spool events", () => {
     const writers = sourceFiles(SRC)
       .filter((f) => WRITE.test(fs.readFileSync(f, "utf8")))

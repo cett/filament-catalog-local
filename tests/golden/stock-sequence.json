@@ -1608,7 +1608,8 @@
      "dry_temp_c": null,
      "dry_hours": null,
      "note": null,
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": null
     }
    }
   ]
@@ -1657,7 +1658,8 @@
      "dry_temp_c": null,
      "dry_hours": null,
      "note": null,
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": null
     }
    }
   ]
@@ -1706,7 +1708,8 @@
      "dry_temp_c": null,
      "dry_hours": null,
      "note": "guess",
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": null
     }
    }
   ]
@@ -1755,7 +1758,8 @@
      "dry_temp_c": null,
      "dry_hours": null,
      "note": null,
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": null
     }
    }
   ]
@@ -1804,7 +1808,8 @@
      "dry_temp_c": null,
      "dry_hours": null,
      "note": null,
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": null
     }
    }
   ]
@@ -1853,7 +1858,8 @@
      "dry_temp_c": null,
      "dry_hours": null,
      "note": null,
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": 1
     }
    }
   ]
@@ -1902,7 +1908,8 @@
      "dry_temp_c": null,
      "dry_hours": null,
      "note": null,
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": null
     }
    }
   ]
@@ -1951,7 +1958,8 @@
      "dry_temp_c": null,
      "dry_hours": null,
      "note": null,
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": 2
     }
    }
   ]
@@ -2056,7 +2064,8 @@
      "dry_temp_c": null,
      "dry_hours": null,
      "note": null,
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": 3
     }
    }
   ]
@@ -2105,7 +2114,8 @@
      "dry_temp_c": null,
      "dry_hours": null,
      "note": null,
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": 4
     }
    }
   ]
@@ -2210,7 +2220,8 @@
      "dry_temp_c": null,
      "dry_hours": null,
      "note": null,
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": 5
     }
    }
   ]
@@ -2315,7 +2326,8 @@
      "dry_temp_c": null,
      "dry_hours": null,
      "note": "Nyitott",
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": null
     }
    },
    {
@@ -2432,7 +2444,8 @@
      "dry_temp_c": null,
      "dry_hours": null,
      "note": null,
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": 6
     }
    }
   ]
@@ -2536,8 +2549,9 @@
      "is_estimate": 1,
      "dry_temp_c": null,
      "dry_hours": null,
-     "note": "n",
-     "created_at": "<sql-now>"
+     "note": null,
+     "created_at": "<sql-now>",
+     "print_id": 7
     }
    }
   ]
@@ -2559,7 +2573,8 @@
      "dry_temp_c": null,
      "dry_hours": null,
      "note": "Nyitott",
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": null
     }
    },
    {
@@ -2593,7 +2608,8 @@
      "dry_temp_c": null,
      "dry_hours": null,
      "note": "Nyitott – again",
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": null
     }
    },
    {
@@ -2654,7 +2670,8 @@
      "dry_temp_c": null,
      "dry_hours": null,
      "note": "Kiürült – used up",
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": null
     }
    },
    {
@@ -2715,7 +2732,8 @@
      "dry_temp_c": null,
      "dry_hours": null,
      "note": "Selejtezett",
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": null
     }
    },
    {
@@ -2776,7 +2794,8 @@
      "dry_temp_c": 55,
      "dry_hours": 6,
      "note": null,
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": null
     }
    }
   ]
@@ -2825,7 +2844,8 @@
      "dry_temp_c": null,
      "dry_hours": 0,
      "note": null,
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": null
     }
    }
   ]
@@ -2847,7 +2867,8 @@
      "dry_temp_c": null,
      "dry_hours": null,
      "note": "a \"note\", with <b> & more",
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": null
     }
    }
   ]
@@ -2869,7 +2890,8 @@
      "dry_temp_c": null,
      "dry_hours": null,
      "note": null,
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": null
     }
    }
   ]
@@ -2953,7 +2975,8 @@
      "dry_temp_c": null,
      "dry_hours": null,
      "note": null,
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": 8
     }
    },
    {

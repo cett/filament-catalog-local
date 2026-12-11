@@ -1,17 +1,18 @@
 # User guide
 
-A quick overview of the left-hand menu: **Dashboard**, **Catalog**, **Purchases**, **Compare**, **Tuttirial**, **Equipment**, **Data**. The language switcher and the **PRO** button are in the top-right corner.
+A quick overview of the left-hand menu: **Dashboard**, **Catalog**, **Prints**, **Purchases**, **Compare**, **Tuttirial**, **Equipment**, **Data**. The language switcher and the **PRO** button are in the top-right corner.
 
 ## The menu and the keyboard shortcuts
 
 ### The left-hand menu
 
-On a wide screen the menu is on the left. It has seven items; in the first column of the table below, the label is exactly as the app shows it.
+On a wide screen the menu is on the left. It has nine items; in the first column of the table below, the label is exactly as the app shows it.
 
 | Menu item | What it is for | Where it is described |
 | --- | --- | --- |
 | Dashboard | A snapshot of your stock | [The Dashboard](#the-dashboard) |
 | Catalog | Your filaments, with search, filters and three views | [8. Catalog views and filters](#8-catalog-views-and-filters) |
+| Prints | Every print with the filament you logged for it, with search, a failed filter and sorting | [The print list](#the-print-list) |
 | Purchases | Your recorded purchases, and the form for a new one | [3. Add a new purchase](#3-add-a-new-purchase) |
 | Compare | Up to six materials side by side | [7. Compare](#7-compare) |
 | Tuttirial | The built-in filament knowledge base | [6. Using the Tuttirial and searching](#6-using-the-tuttirial-and-searching) |
@@ -31,6 +32,7 @@ The shortcuts are for a physical keyboard. They work with lowercase letters, wit
 | `n` | Opens the new filament form |
 | `g`, then `d` | Opens the Dashboard |
 | `g`, then `k` | Opens the Catalog |
+| `g`, then `n` | Opens the Prints page |
 | `g`, then `v` | Opens the Purchases page |
 | `g`, then `o` | Opens the Compare page |
 | `g`, then `t` | Opens the Tuttirial |
@@ -38,7 +40,21 @@ The shortcuts are for a physical keyboard. They work with lowercase letters, wit
 | `g`, then `a` | Opens the Data page |
 | `g`, then `s` | Opens the Settings page |
 
-After `g`, the second key is read if you press it within 900 ms. A lowercase letter that is not in the table cancels the sequence and does nothing, so `g` then `n` does not open a new filament.
+After `g`, the second key is read if you press it within 900 ms. A lowercase letter that is not in the table cancels the sequence and does nothing. `n` on its own still opens the new filament form; only after `g` it opens the Prints page.
+
+### The print list
+
+**Prints** lists every print you logged as a use of filament on a spool. One row is one print: its date, its name, the grams you logged for it, how many spools it drew from, and its note. A print with no name shows as *Unnamed print*; its name is empty because the use was logged without one.
+
+The search box matches part of a print name, ignoring upper and lower case and accents. **Failed prints only** shows the prints marked as failed. The filters narrow the list further: **Printed from** and **Printed to** give a date range (both ends included, on the print's latest date), and **Material**, **Maker** and **Spool** keep the prints that have a logged use on a spool of that material, maker or spool. **Clear filters** removes them all. The sort is by latest date first (the default), by name, or by the most grams logged. The totals line counts the prints, the grams and the failed ones of the list you see, and the list shows 50 prints per page.
+
+To merge prints, tick the ones to combine and pick the one to keep with its radio button, then press **Merge the ticked prints**. The events of the ticked prints move into the kept one, and the others disappear from the list; the totals do not change. The kept print keeps its failed flag. If it has no name, it takes the first ticked name, and the notes of the ticked prints are added below its note. If the joined note would be longer than 2000 characters, the merge is refused and nothing changes; shorten one of the notes first.
+
+To change a print's name, note or failed flag, click its name in the list. Its page has those three fields and a **Save** button. The grams and spools are not edited there: they come from the logged events.
+
+To log one print that used several spools, press **New print** on the list. Give its name, date and note, then one line per spool with the grams used on it; **+ line** adds a row. All the lines are saved together: if one of them is refused, for example because its date is earlier than a later event on that spool, nothing is saved.
+
+The grams are the amounts you logged, as you typed them. With the **Spool** filter set, the grams column still adds up the whole print, every spool it drew from, not only the filtered one. A print is not limited by what the spool still holds: the spool's remaining weight stops at zero, but the print keeps the grams you entered.
 
 ### The Dashboard
 

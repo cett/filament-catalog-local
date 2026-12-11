@@ -31,6 +31,8 @@ import {
   type SpecInput,
 } from "@/server/profiles";
 import { formPositiveInt, formString } from "@/server/form-data";
+import { updateListedPrintFacts } from "@/server/stock/prints";
+import { addPrintEntry } from "@/server/stock/print-entry";
 import { changeText, eventReviewUrl, parseChange, readChangeForm, readEventInput } from "@/server/spool-event-form";
 import {
   addSpool,
@@ -42,6 +44,7 @@ import {
   deleteSpool,
   eventGoesLast,
   loadPurchaseEdit,
+  mergeListedPrints,
   planPurchaseUpdate,
   planSpoolEventChange,
   updateSpool,
@@ -334,6 +337,45 @@ export async function applyPurchaseUpdateAction(_prev: PurchaseReviewState, fd: 
 
 export async function deletePurchaseAction(fd: FormData) {
   await guard("/purchases", "", "purchase.deleted", () => deletePurchase(int(fd, "id")));
+}
+
+// ---- nyomtatások ------------------------------------------------------------------------
+
+/** The list's merge: the ticked prints become one, the picked target keeps its own name, note and failed flag. */
+export async function mergePrintsAction(fd: FormData) {
+  const ids = fd
+    .getAll("ids")
+    .map((v) => Number(v))
+    .filter((n) => Number.isInteger(n) && n > 0);
+  // the target is read inside the guard: a form with no radio picked is a user error, shown as a flash, not a thrown page
+  await guard("/prints", "", "prints.merged", () => {
+    const target = Number(str(fd, "target"));
+    if (!Number.isInteger(target) || target <= 0) throw new AppError("prints.error.mergeNoTarget");
+    if (!ids.some((id) => id !== target)) throw new AppError("prints.error.mergeFew");
+    mergeListedPrints(target, ids);
+  });
+}
+
+/** The edit page's save: the name, the note and the failed flag of one print. An empty name is the unnamed print. */
+export async function updatePrintAction(fd: FormData) {
+  const id = int(fd, "id"); // a hidden field the page writes: a bad value is a broken form, not a user error
+  const name = str(fd, "name").trim();
+  const note = str(fd, "note").trim() || null;
+  const failed = fd.get("failed") === "1";
+  await guard(`/prints/${id}`, "", "prints.saved", () => updateListedPrintFacts(id, { name, note, failed }));
+}
+
+/** The multi-spool entry (Q4b): one print on the spools of its lines, all or nothing. The lines come as JSON from the form. */
+export async function addPrintEntryAction(fd: FormData) {
+  await guard("/prints/new", "", "prints.entry.saved", () => {
+    addPrintEntry({
+      name: str(fd, "name"),
+      at: str(fd, "at"),
+      note: str(fd, "note"),
+      failed: str(fd, "failed") === "1",
+      lines: JSON.parse(str(fd, "lines") || "[]"),
+    });
+  });
 }
 
 // ---- dokumentumok -----------------------------------------------------------------------

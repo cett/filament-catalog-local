@@ -127,6 +127,7 @@ test.describe.serial("purchase", () => {
       .locator("details")
       .filter({ has: page.getByLabel(/Log filament used/) })
       .first();
+    await form.getByLabel("Name (the item)").fill("Test print");
     await form.getByLabel("Used (g)").fill("50");
     await form.getByRole("button", { name: "Log it" }).click();
     await expect(page.getByRole("status")).toContainText("Event recorded");
@@ -162,6 +163,7 @@ test.describe.serial("purchase", () => {
       .locator("details")
       .filter({ has: other.getByLabel(/Log filament used/) })
       .first();
+    await used.getByLabel("Name (the item)").fill("Test print");
     await used.getByLabel("Used (g)").fill("10");
     await used.getByRole("button", { name: "Log it" }).click();
     await expect(other.getByRole("status")).toContainText("Event recorded");

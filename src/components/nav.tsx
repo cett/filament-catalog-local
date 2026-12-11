@@ -10,6 +10,7 @@ import { QuitButton } from "@/components/quit-button";
 const ITEMS = [
   { href: "/", labelKey: "nav.dashboard", icon: "M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10" },
   { href: "/catalog", labelKey: "nav.catalog", icon: "M4 6h16M4 12h16M4 18h10" },
+  { href: "/prints", labelKey: "nav.prints", icon: "M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z" },
   {
     href: "/purchases",
     labelKey: "nav.purchases",
@@ -40,7 +41,7 @@ export function Nav() {
   const router = useRouter();
   const searchRef = useRef<HTMLInputElement>(null);
 
-  // billentyűk: "/" → keresés, "g" majd betű → navigáció, "n" → új filament
+  // billentyűk: "/" → keresés, "g" majd betű → navigáció (g+n: nyomtatások), "n" → új filament
   useEffect(() => {
     let gAt = 0;
     const onKey = (e: KeyboardEvent) => {
@@ -61,6 +62,7 @@ export function Nav() {
         const map: Record<string, string> = {
           d: "/",
           k: "/catalog",
+          n: "/prints",
           v: "/purchases",
           o: "/compare",
           t: "/tuttirial",

@@ -1,0 +1,220 @@
+import Link from "next/link";
+import { mergePrintsAction } from "@/app/actions";
+import { DataTable } from "@/components/data-table";
+import { EmptyStart } from "@/components/empty-start";
+import { Field } from "@/components/field";
+import { Select } from "@/components/select";
+import { FilterForm } from "@/components/filter-form";
+import { Flash, PageHeader } from "@/components/ui";
+import { getT } from "@/i18n/server";
+import { makeFormat } from "@/lib/format";
+import { listPrintFilterChoices, listPrints, summarizePrints, type PrintSort } from "@/server/prints";
+
+// The print list (issue #40): every print with the filament logged for it, searched, filtered and sorted here. Read-only in Q3.
+
+const PAGE_SIZE = 50;
+const SORTS: readonly PrintSort[] = ["recent", "name", "used"];
+
+export async function generateMetadata() {
+  const { t } = await getT();
+  return { title: t("nav.prints") };
+}
+
+export default async function PrintsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    q?: string;
+    failed?: string;
+    sort?: string;
+    page?: string;
+    from?: string;
+    to?: string;
+    material?: string;
+    maker?: string;
+    spool?: string;
+    ok?: string;
+    err?: string;
+  }>;
+}) {
+  const sp = await searchParams;
+  const { t, locale } = await getT();
+  const f = makeFormat(locale);
+  const q = (sp.q ?? "").trim();
+  const failedOnly = sp.failed === "1";
+  const sort: PrintSort = (SORTS as readonly string[]).includes(sp.sort ?? "") ? (sp.sort as PrintSort) : "recent";
+  const from = (sp.from ?? "").trim();
+  const to = (sp.to ?? "").trim();
+  const material = (sp.material ?? "").trim();
+  const maker = (sp.maker ?? "").trim();
+  const spoolNum = Number.parseInt(sp.spool ?? "", 10);
+  const spoolId = Number.isInteger(spoolNum) && spoolNum > 0 ? spoolNum : undefined;
+  const filtered = Boolean(q || failedOnly || from || to || material || maker || spoolId);
+  const choices = listPrintFilterChoices();
+
+  // the totals are over every row the filters leave, the table shows one page of them
+  const rows = listPrints(undefined, {
+    q,
+    failedOnly,
+    sort,
+    from,
+    to,
+    material: material || undefined,
+    maker: maker || undefined,
+    spoolId,
+  });
+  const totals = summarizePrints(rows);
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const page = Math.min(Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1), pages);
+  const shown = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  const href = (over: { page?: number }) => {
+    const p = new URLSearchParams();
+    if (q) p.set("q", q);
+    if (failedOnly) p.set("failed", "1");
+    if (sort !== "recent") p.set("sort", sort);
+    if (from) p.set("from", from);
+    if (to) p.set("to", to);
+    if (material) p.set("material", material);
+    if (maker) p.set("maker", maker);
+    if (spoolId) p.set("spool", String(spoolId));
+    if (over.page && over.page > 1) p.set("page", String(over.page));
+    const s = p.toString();
+    return s ? `/prints?${s}` : "/prints";
+  };
+
+  return (
+    <>
+      <PageHeader eyebrow={t("prints.eyebrow")} title={t("nav.prints")} sub={t("prints.sub")} />
+      <Flash ok={sp.ok} err={sp.err} />
+      <div className="mb-4 flex justify-end">
+        <Link href="/prints/new" className="btn btn-primary">
+          {t("prints.new.button")}
+        </Link>
+      </div>
+      <div role="search" className="mb-4">
+        <FilterForm action="/prints" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end">
+          <Field label={t("prints.search")}>
+            <input name="q" defaultValue={q} className="input" maxLength={200} />
+          </Field>
+          <Field label={t("prints.sort.label")}>
+            <Select
+              name="sort"
+              defaultValue={sort}
+              className="input"
+              options={[
+                { value: "recent", label: t("prints.sort.recent") },
+                { value: "name", label: t("prints.sort.name") },
+                { value: "used", label: t("prints.sort.used") },
+              ]}
+            />
+          </Field>
+          <Field label={t("prints.filter.from")}>
+            <input type="date" name="from" defaultValue={from} className="input" />
+          </Field>
+          <Field label={t("prints.filter.to")}>
+            <input type="date" name="to" defaultValue={to} className="input" />
+          </Field>
+          <Field label={t("prints.filter.material")}>
+            <Select
+              name="material"
+              defaultValue={material}
+              placeholder={t("prints.filter.any")}
+              options={choices.materials.map((m) => ({ value: m, label: m }))}
+            />
+          </Field>
+          <Field label={t("prints.filter.maker")}>
+            <Select
+              name="maker"
+              defaultValue={maker}
+              placeholder={t("prints.filter.any")}
+              options={choices.makers.map((m) => ({ value: m, label: m }))}
+            />
+          </Field>
+          <Field label={t("prints.filter.spool")}>
+            <Select
+              name="spool"
+              defaultValue={spoolId ? String(spoolId) : ""}
+              placeholder={t("prints.filter.any")}
+              options={choices.spools.map((s) => ({ value: String(s.id), label: s.label }))}
+            />
+          </Field>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="failed" value="1" defaultChecked={failedOnly} />
+            {t("prints.failedOnly")}
+          </label>
+          <div className="flex items-center gap-3">
+            <button type="submit" className="btn">
+              {t("prints.apply")}
+            </button>
+            {filtered ? (
+              <Link href="/prints" className="text-sm">
+                {t("prints.filter.clear")}
+              </Link>
+            ) : null}
+          </div>
+        </FilterForm>
+      </div>
+
+      {rows.length === 0 && !filtered ? (
+        <EmptyStart title={t("prints.empty")} />
+      ) : rows.length === 0 ? (
+        <p className="text-sm text-muted">{t("prints.none")}</p>
+      ) : (
+        <>
+          <p className="mb-3 text-sm text-muted tabular-nums">
+            {t("prints.summary", { count: f.num(totals.count), grams: f.num(totals.usedG, 1), failed: f.num(totals.failed) })}
+          </p>
+          <form action={mergePrintsAction}>
+            <p className="mb-2 text-sm text-muted">{t("prints.merge.pick")}</p>
+            <DataTable className="card overflow-x-auto !p-0" tableClassName="min-w-[640px]">
+              <thead>
+                <tr>
+                  <th aria-label={t("prints.merge.keep")} />
+                  <th>{t("prints.col.date")}</th>
+                  <th>{t("prints.col.name")}</th>
+                  <th className="text-right">{t("prints.col.used")}</th>
+                  <th className="text-right">{t("prints.col.spools")}</th>
+                  <th>{t("prints.col.note")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((r) => (
+                  <tr key={r.id}>
+                    <td className="whitespace-nowrap">
+                      <input type="checkbox" name="ids" value={r.id} aria-label={r.label} />{" "}
+                      <input type="radio" name="target" value={r.id} aria-label={t("prints.merge.keep")} />
+                    </td>
+                    <td className="whitespace-nowrap">{f.date(r.at)}</td>
+                    <td className="[overflow-wrap:anywhere]">
+                      <Link href={`/prints/${r.id}`} className={r.unnamed ? "italic text-faint" : "font-medium"}>
+                        {r.label}
+                      </Link>{" "}
+                      {r.failed && <span className="badge">{t("prints.failedBadge")}</span>}
+                    </td>
+                    <td className="text-right tabular-nums">{f.num(r.usedG, 1)}</td>
+                    <td className="text-right tabular-nums">{f.num(r.spoolCount)}</td>
+                    <td className="text-sm text-muted">{r.note ?? ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
+            <div className="mt-3 flex items-center justify-end gap-3">
+              <p className="mr-auto text-sm text-muted">{t("prints.merge.hint")}</p>
+              <button type="submit" className="btn">
+                {t("prints.merge.button")}
+              </button>
+            </div>
+          </form>
+          {pages > 1 && (
+            <nav className="mt-4 flex items-center justify-between text-sm" aria-label={t("prints.pages")}>
+              {page > 1 ? <Link href={href({ page: page - 1 })}>{t("prints.prev")}</Link> : <span />}
+              <span className="text-muted">{t("prints.page", { page: f.num(page), pages: f.num(pages) })}</span>
+              {page < pages ? <Link href={href({ page: page + 1 })}>{t("prints.next")}</Link> : <span />}
+            </nav>
+          )}
+        </>
+      )}
+    </>
+  );
+}

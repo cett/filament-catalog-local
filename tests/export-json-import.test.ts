@@ -32,7 +32,7 @@ describe("importJsonExport: an export read back in restores a profile with its c
       dryTempC: null,
       dryHours: null,
       newStatus: null,
-      note: null,
+      note: "Tartó",
       type: "print_use",
       at: "2026-03-02",
     } as never);
