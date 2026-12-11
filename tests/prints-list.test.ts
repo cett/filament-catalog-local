@@ -78,6 +78,17 @@ describe("the print list: one row per print, with its events summed", () => {
   });
 });
 
+describe("the print list: the date of a print is its latest event's date, without a time", () => {
+  it("an imported event with a time shows its date only, and the latest of the events wins", () => {
+    const a = spoolWith("PL-9");
+    const b = spoolWith("PL-10");
+    const pid = createPrint(db(), { name: "Idős", note: null, failed: false });
+    useOn(a, pid, 10, "2026-08-02T09:15:00.000Z");
+    useOn(b, pid, 10, "2026-08-05T18:40:00.000Z");
+    expect(listPrints(db())[0]).toMatchObject({ at: "2026-08-05" });
+  });
+});
+
 describe("the print list: the INNER JOIN keeps a print without events out of the list", () => {
   it("a print with no event is not listed, and it is not counted in the totals", () => {
     const a = spoolWith("PL-3");
