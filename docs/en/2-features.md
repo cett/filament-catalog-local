@@ -12,7 +12,7 @@ On a wide screen the menu is on the left. It has nine items; in the first column
 | --- | --- | --- |
 | Dashboard | A snapshot of your stock | [The Dashboard](#the-dashboard) |
 | Catalog | Your filaments, with search, filters and three views | [8. Catalog views and filters](#8-catalog-views-and-filters) |
-| Prints | Every print with the filament it deducted, with search, a failed filter and sorting | [The print list](#the-print-list) |
+| Prints | Every print with the filament you logged for it, with search, a failed filter and sorting | [The print list](#the-print-list) |
 | Purchases | Your recorded purchases, and the form for a new one | [3. Add a new purchase](#3-add-a-new-purchase) |
 | Compare | Up to six materials side by side | [7. Compare](#7-compare) |
 | Tuttirial | The built-in filament knowledge base | [6. Using the Tuttirial and searching](#6-using-the-tuttirial-and-searching) |
@@ -44,11 +44,11 @@ After `g`, the second key is read if you press it within 900 ms. A lowercase let
 
 ### The print list
 
-**Prints** lists every print you logged as a use of filament on a spool. One row is one print: its date, its name, the grams it deducted from the spools, how many spools it drew from, and its note. A print with no name shows as *Unnamed print*; its name is empty because the use was logged without one.
+**Prints** lists every print you logged as a use of filament on a spool. One row is one print: its date, its name, the grams you logged for it, how many spools it drew from, and its note. A print with no name shows as *Unnamed print*; its name is empty because the use was logged without one.
 
-The search box matches part of a print name, ignoring upper and lower case and accents. **Failed prints only** shows the prints marked as failed. The sort is by latest date first (the default), by name, or by the most grams deducted. The totals line counts the prints, the grams and the failed ones of the list you see, and the list shows 50 prints per page.
+The search box matches part of a print name, ignoring upper and lower case and accents. **Failed prints only** shows the prints marked as failed. The sort is by latest date first (the default), by name, or by the most grams logged. The totals line counts the prints, the grams and the failed ones of the list you see, and the list shows 50 prints per page.
 
-The grams are the amounts that were really deducted from the spools, which can differ from the amount you typed in: if you type more than the spool still holds, only what it holds is deducted.
+The grams are the amounts you logged, as you typed them. A print is not limited by what the spool still holds: the spool's remaining weight stops at zero, but the print keeps the grams you entered.
 
 ### The Dashboard
 

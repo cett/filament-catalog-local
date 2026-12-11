@@ -46,7 +46,7 @@ test.describe.serial("prints", () => {
     const failed = rows.filter({ hasText: "Próbakocka" });
     await expect(failed).toHaveCount(1);
     await expect(failed.locator(".badge")).toHaveText("failed");
-    await expect(page.getByText(/\d+ prints · [\d.,]+ g deducted · \d+ failed/)).toBeVisible();
+    await expect(page.getByText(/\d+ prints · [\d.,]+ g logged · \d+ failed/)).toBeVisible();
   });
 
   test("the search ignores accents, and the failed filter keeps the failed print only", async ({ page }) => {

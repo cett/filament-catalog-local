@@ -12,7 +12,7 @@ Széles képernyőn a menü balra kerül. Kilenc eleme van; az alábbi tábláza
 | --- | --- | --- |
 | Dashboard | A készleted pillanatképe | [A Dashboard](#a-dashboard) |
 | Katalógus | A filamentjeid, kereséssel, szűrőkkel és három nézettel | [8. A katalógus nézetei és szűrői](#8-a-katalógus-nézetei-és-szűrői) |
-| Nyomtatások | Minden nyomtatás a levont filamenttel, kereséssel, sikertelen-szűrővel és rendezéssel | [A nyomtatási lista](#a-nyomtatási-lista) |
+| Nyomtatások | Minden nyomtatás a naplózott filamenttel, kereséssel, sikertelen-szűrővel és rendezéssel | [A nyomtatási lista](#a-nyomtatási-lista) |
 | Vásárlások | A rögzített vásárlásaid, és az új vásárlás űrlapja | [3. Új vásárlás hozzáadása](#3-új-vásárlás-hozzáadása) |
 | Összehasonlítás | Legfeljebb hat anyag egymás mellett | [7. Összehasonlítás](#7-összehasonlítás) |
 | Tuttirial | A beépített filament-tudásbázis | [6. A Tuttirial használata és a keresés](#6-a-tuttirial-használata-és-a-keresés) |
@@ -44,11 +44,11 @@ A `g` után a második billentyűt akkor olvassa be az app, ha 900 ms-on belül 
 
 ### A nyomtatási lista
 
-A **Nyomtatások** azokat a nyomtatásokat sorolja fel, amelyeket filament-fogyásként rögzítettél egy tekercsen. Egy sor egy nyomtatás: a dátuma, a neve, a tekercsekről levont gramm, a tekercsek száma és a megjegyzése. A név nélküli nyomtatás a *Nevtelen nyomtatás* néven látszik; a neve azért üres, mert a fogyást névvel nem rögzítettük.
+A **Nyomtatások** azokat a nyomtatásokat sorolja fel, amelyeket filament-fogyásként rögzítettél egy tekercsen. Egy sor egy nyomtatás: a dátuma, a neve, a naplózott gramm, a tekercsek száma és a megjegyzése. A név nélküli nyomtatás a *Nevtelen nyomtatás* néven látszik; a neve azért üres, mert a fogyást névvel nem rögzítettük.
 
-A keresőmező a nyomtatás nevének egy részére keres, kis- és nagybetű, valamint ékezetek nélkül. A **Csak a sikertelen nyomtatások** a sikertelennek jelölteket mutatja. A rendezés alapból a legutóbbi elöl, de lehet név szerint vagy a legtöbb levont gramm szerint is. Az összesítő sor a látott lista nyomtatásainak, grammjainak és sikertelen darabszámát mutatja, egy oldalon 50 nyomtatás van.
+A keresőmező a nyomtatás nevének egy részére keres, kis- és nagybetű, valamint ékezetek nélkül. A **Csak a sikertelen nyomtatások** a sikertelennek jelölteket mutatja. A rendezés alapból a legutóbbi elöl, de lehet név szerint vagy a legtöbb naplózott gramm szerint is. Az összesítő sor a látott lista nyomtatásainak, grammjainak és sikertelen darabszámát mutatja, egy oldalon 50 nyomtatás van.
 
-A grammok azok, amelyek ténylegesen levonódtak a tekercsekről, és eltérhetnek a beírt mennyiségtől: ha a tekercsben kevesebb van, mint amennyit beírtál, csak az van levonva.
+A grammok a naplózott (beírt) mennyiségek. Egy nyomtatást nem korlátoz, mennyi van még a tekercsen: a tekercs maradéka nem megy nulla alá, a nyomtatás viszont a beírt grammot tartja.
 
 ### A Dashboard
 

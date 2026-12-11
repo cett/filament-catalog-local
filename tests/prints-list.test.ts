@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "@/db/client";
 import { storedT } from "@/server/settings";
@@ -97,6 +98,16 @@ describe("the print list: the INNER JOIN keeps a print without events out of the
     const rows = listPrints(db());
     expect(rows.map((r) => r.name)).toEqual(["Élő"]);
     expect(summarizePrints(rows)).toMatchObject({ count: 1, usedG: 10 });
+  });
+});
+
+describe("the print list: the grams are the logged amount, not capped by what the spool still holds", () => {
+  it("a 150 g print on a spool with 100 g left keeps 150 g logged, and the spool stops at zero", () => {
+    const pid = createProfile(profile({ sku: "PL-11" }));
+    const sp = addSpool(pid, { ...noSpool, initialWeightG: 100 }).id;
+    namedPrint(sp, "Nagy", 150);
+    expect(listPrints(db())[0]).toMatchObject({ name: "Nagy", usedG: 150 });
+    expect(db().select().from(schema.spools).where(eq(schema.spools.id, sp)).get()?.remainingG).toBe(0);
   });
 });
 
