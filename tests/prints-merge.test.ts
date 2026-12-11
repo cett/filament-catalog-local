@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "@/db/client";
 import { createProfile } from "@/server/profiles";
 import { addSpool, addSpoolEvent } from "@/server/stock";
-import { createPrint, mergePrints } from "@/server/stock/prints";
+import { createPrint, mergePrints, updatePrintFacts } from "@/server/stock/prints";
 import { listPrints, summarizePrints } from "@/server/prints";
 import { profile } from "./helpers";
 
@@ -105,5 +105,15 @@ describe("the merge: the events move to the target, the sources are removed", ()
     mergePrints(db(), target, [src]);
     expect(printsAll()).toEqual([expect.objectContaining({ id: target, name: "" })]);
     expect(eventsOfPrint(target)).toHaveLength(1);
+  });
+});
+
+describe("the print's own facts: its name, note and failed flag can be edited", () => {
+  it("writes the three facts, an empty name included, and refuses an unknown print", () => {
+    const a = spoolWith("MG-7");
+    const id = usePrint(a, "Régi", 10, "2026-08-01");
+    updatePrintFacts(db(), id, { name: "", note: "új megjegyzés", failed: true });
+    expect(printsAll()).toEqual([expect.objectContaining({ id, name: "", note: "új megjegyzés", failed: true })]);
+    expect(() => updatePrintFacts(db(), 999999, { name: "x", note: null, failed: false })).toThrow();
   });
 });
