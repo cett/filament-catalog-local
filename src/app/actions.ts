@@ -31,7 +31,7 @@ import {
   type SpecInput,
 } from "@/server/profiles";
 import { formPositiveInt, formString } from "@/server/form-data";
-import { mergeListedPrints, updateListedPrintFacts } from "@/server/stock/prints";
+import { updateListedPrintFacts } from "@/server/stock/prints";
 import { addPrintEntry } from "@/server/stock/print-entry";
 import { changeText, eventReviewUrl, parseChange, readChangeForm, readEventInput } from "@/server/spool-event-form";
 import {
@@ -44,6 +44,7 @@ import {
   deleteSpool,
   eventGoesLast,
   loadPurchaseEdit,
+  mergeListedPrints,
   planPurchaseUpdate,
   planSpoolEventChange,
   updateSpool,
