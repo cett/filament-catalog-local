@@ -6,7 +6,7 @@ import { SystemCurrencyForm } from "@/components/system-currency-form";
 import { PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { getLowStockG } from "@/server/app-settings";
-import { hasFinancialData, hasMixedPurchaseCurrencies, resolveSystemCurrency } from "@/server/system-currency";
+import { countPurchasesOutside, hasFinancialData, resolveSystemCurrency } from "@/server/system-currency";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -33,7 +33,7 @@ export default async function SettingsPage() {
           currency={system.currency}
           source={system.source}
           locked={hasFinancialData()}
-          mixed={hasMixedPurchaseCurrencies()}
+          outside={countPurchasesOutside(system.currency)}
         />
         <LowStockForm stored={getLowStockG()} />
       </div>

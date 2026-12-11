@@ -53,7 +53,7 @@ On the first start, the “Choose your language” window appears. This becomes 
 The **Settings** page has three parts:
 
 - **Language**: the language of the interface. Saving it reloads the page.
-- **System currency**: one currency for the whole database (HUF, USD or EUR). Prices are stored in it without conversion. The currency can be changed only while there are no purchases; once a purchase exists, the field is locked. If your purchases are in more than one currency, the system currency stays HUF, and each purchase shows its own currency.
+- **System currency**: one currency for the whole database (HUF, USD or EUR). Prices are stored in it without conversion. The currency can be changed only while there are no purchases; once a purchase exists, the field is locked. If a purchase is in another currency than the system currency, the Settings page says how many there are, and those purchases show in their own currency.
 - **Low-stock limit**: in grams. An open spool with this much filament or less counts as running low on the Dashboard and in the catalog filter (default: 200 g).
 
 ## 2. Set up your equipment

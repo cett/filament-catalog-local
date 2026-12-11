@@ -5,7 +5,7 @@ import { DEFAULT_SYSTEM_CURRENCY, SYSTEM_CURRENCY_KEY, parseSystemCurrency } fro
 import {
   getSystemCurrency,
   hasFinancialData,
-  hasMixedPurchaseCurrencies,
+  countPurchasesOutside,
   resolveSystemCurrency,
   setSystemCurrency,
 } from "@/server/system-currency";
@@ -141,7 +141,7 @@ describe("the starting value from the purchases", () => {
     addPurchaseIn("EUR");
     expect(resolveSystemCurrency()).toEqual({ currency: "EUR", source: "purchases" });
     expect(getSystemCurrency()).toBe("EUR");
-    expect(hasMixedPurchaseCurrencies()).toBe(false);
+    expect(countPurchasesOutside("EUR")).toBe(0);
     expect(getSetting(SYSTEM_CURRENCY_KEY)).toBeNull();
   });
 
@@ -164,7 +164,7 @@ describe("the starting value from the purchases", () => {
     addPurchaseIn("USD");
     expect(resolveSystemCurrency()).toEqual({ currency: "HUF", source: "mixed" });
     expect(getSystemCurrency()).toBe("HUF");
-    expect(hasMixedPurchaseCurrencies()).toBe(true);
+    expect(countPurchasesOutside("HUF")).toBe(2);
     expect(getSetting(SYSTEM_CURRENCY_KEY)).toBeNull();
   });
 
@@ -175,13 +175,13 @@ describe("the starting value from the purchases", () => {
     expect(keyOf(() => setSystemCurrency("HUF"))).toBe("");
     expect(getSetting(SYSTEM_CURRENCY_KEY)).toBe("HUF");
     expect(resolveSystemCurrency()).toEqual({ currency: "HUF", source: "stored" });
-    expect(hasMixedPurchaseCurrencies()).toBe(true);
+    expect(countPurchasesOutside("HUF")).toBe(2);
   });
 
   it("is HUF with the default source when the only purchase is in an unsupported currency", () => {
     addPurchaseIn("GBP");
     expect(resolveSystemCurrency()).toEqual({ currency: "HUF", source: "default" });
-    expect(hasMixedPurchaseCurrencies()).toBe(false);
+    expect(countPurchasesOutside("HUF")).toBe(1);
   });
 
   it("a stored key wins over the purchases", () => {

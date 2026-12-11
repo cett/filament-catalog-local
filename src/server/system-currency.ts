@@ -1,3 +1,4 @@
+import { ne, sql } from "drizzle-orm";
 import { getDb, schema, type DBX } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 import { log } from "@/lib/log";
@@ -53,9 +54,10 @@ export function getSystemCurrency(db: DBX = getDb()): SystemCurrency {
   return resolveSystemCurrency(db).currency;
 }
 
-/** The money scope of a request: the system currency, and whether the purchases are mixed (see makeFormat). */
+/** The money scope of a request: the system currency, and whether every purchase is in it (see makeFormat). */
 export function getMoneyScope(db: DBX = getDb()): MoneyScope {
-  return { currency: getSystemCurrency(db), mixed: hasMixedPurchaseCurrencies(db) };
+  const currency = getSystemCurrency(db);
+  return { currency, uniform: countPurchasesOutside(currency, db) === 0 };
 }
 
 /** True once any purchase exists. Every stored price is in the system currency without conversion, so a change after
@@ -65,9 +67,15 @@ export function hasFinancialData(db: DBX = getDb()): boolean {
   return db.select({ id: schema.purchases.id }).from(schema.purchases).limit(1).get() !== undefined;
 }
 
-/** True when the purchases hold more than one currency: the settings page warns, whatever the key holds. */
-export function hasMixedPurchaseCurrencies(db: DBX = getDb()): boolean {
-  return purchaseCurrencies(db).length > 1;
+/** How many purchases are in a currency other than the given one. Zero means every purchase is in it (an empty table too): the
+ * formatter then shows the system currency, and the settings page warns with the count otherwise. */
+export function countPurchasesOutside(currency: string, db: DBX = getDb()): number {
+  const row = db
+    .select({ n: sql<number>`count(*)` })
+    .from(schema.purchases)
+    .where(ne(schema.purchases.currency, currency))
+    .get();
+  return Number(row?.n ?? 0);
 }
 
 /**

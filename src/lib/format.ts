@@ -50,17 +50,18 @@ export function fmtRange(min: number | null | undefined, max: number | null | un
 }
 
 /**
- * What the money formatter takes as the currency of an amount (cett/filament-catalog-local#58, slice 1a). With uniform purchases (one
- * currency, or none) every amount is shown in the system currency, the one its stored value means. With mixed purchases each amount
- * keeps the currency of its own row. Nothing is converted, so nothing is relabelled.
+ * What the money formatter takes as the currency of an amount (cett/filament-catalog-local#58, slice 1a). `uniform` is the predicate
+ * "every purchase is in the system currency" (an empty table counts). When it holds, every amount is shown in the system currency,
+ * the one its stored value means. When it does not, each amount keeps the currency of its own row. Nothing is converted, so nothing
+ * is relabelled.
  */
-export type MoneyScope = { currency: string; mixed: boolean };
+export type MoneyScope = { currency: string; uniform: boolean };
 
 /** No system currency known: every amount shows the currency of its own row. */
-export const ROW_CURRENCY_SCOPE: MoneyScope = { currency: "HUF", mixed: true };
+export const ROW_CURRENCY_SCOPE: MoneyScope = { currency: "HUF", uniform: false };
 
 export function moneyCurrency(rowCurrency: string, scope: MoneyScope): string {
-  return scope.mixed ? rowCurrency : scope.currency;
+  return scope.uniform ? scope.currency : rowCurrency;
 }
 
 /** A nyelvhez kötött formázók (kényelmi csomag). A pénznem-hatókör nélkül minden összeg a saját sora pénznemén látszik. */

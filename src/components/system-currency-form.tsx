@@ -19,12 +19,13 @@ export function SystemCurrencyForm({
   currency,
   source,
   locked,
-  mixed,
+  outside,
 }: {
   currency: SystemCurrency;
   source: SystemCurrencySource;
   locked: boolean;
-  mixed: boolean;
+  /** The purchases in another currency than the system currency; the notice shows their count. */
+  outside: number;
 }) {
   const t = useT();
   const [state, action, pending] = useActionState(saveSystemCurrencyAction, INITIAL);
@@ -40,9 +41,9 @@ export function SystemCurrencyForm({
           {t("settings.saved")}
         </p>
       )}
-      {mixed && (
+      {outside > 0 && (
         <p role="note" className="rounded-xl border border-warn/35 bg-warn/10 px-4 py-3 text-sm text-warn">
-          {t("settings.currency.mixed")}
+          {t("settings.currency.outside", { count: outside })}
         </p>
       )}
       {source === "purchases" && <p className="text-sm text-muted">{t("settings.currency.fromPurchases", { currency })}</p>}
