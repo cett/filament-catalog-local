@@ -45,6 +45,7 @@ The app sends nothing on its own and works without internet. The one exception i
 - **Switching it off.** On the **Settings** page, untick **Search the catalogue** and save: the **Fill from the catalogue** section does not appear, nothing is downloaded and nothing is written to the cache folder. The rest of the app is not affected. The address you saved is kept, so ticking the box again brings the search back as it was.
   - The setting is stored in the database, so it works the same in the Windows package and in a run from source, and it takes effect at once: no restart is needed. The address is checked when you save it: `https` (`http` only on this computer), no user name or password, and not a cloud metadata or link-local address.
   - **Upgrading from an earlier version:** the environment variable `FILAMENT_CATALOG_SPOOLMANDB_URL` is no longer read. If it is still set, the app writes one line to the log that names it and ignores it; set the address and the switch on the **Settings** page instead, and you can remove the variable.
+- **Who can change the address.** The app has no sign-in. Anyone who can reach the Settings page can change the catalogue address, so run the app behind a network boundary you trust (this computer, or a network only you use). The address must be `https`, or plain `http` only on this computer.
 
 ## Backup
 
