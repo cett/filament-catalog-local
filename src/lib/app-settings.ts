@@ -3,6 +3,7 @@
 
 import { checkCatalogAddress, DEFAULT_SPOOLMANDB_URL } from "@/lib/catalog-address";
 import { LOW_STOCK_G } from "@/lib/fields";
+import { DEFAULT_FIT_TUNING } from "@/lib/fit";
 
 export const LOW_STOCK_KEY = "low_stock_g";
 
@@ -43,4 +44,43 @@ export function parseCatalogAddress(value: string | null | undefined): string {
 /** The stored switch: "0" is off; a missing or any other value is on (the search is on by default). */
 export function parseCatalogEnabled(value: string | null | undefined): boolean {
   return value !== "0";
+}
+
+// ── Haladó blokk (slice 3): four whole-number settings, collapsed on the settings page ──────────────────────────────────
+// Each one is read on every call (no process-level cache), so the change is in effect at the next request. The build-time body size
+// limit of the server actions (12 MB, next.config.ts) is above the top of the upload range, so the upload limit can be changed here.
+
+/**
+ * The advanced fields: the settings key (also the form field name), the error key of a refused value, the default and the range.
+ * Every value is a whole number; the range is inclusive. The defaults are the values the app had before the block existed.
+ */
+export const ADVANCED_FIELDS = [
+  { key: "cache_ttl_hours", errorKey: "settings.advanced.cacheTtl.invalid", def: 24, min: 1, max: 168 },
+  { key: "fit_reserve_c", errorKey: "settings.advanced.fitReserve.invalid", def: DEFAULT_FIT_TUNING.reserveC, min: 0, max: 50 },
+  { key: "fit_hard_ease", errorKey: "settings.advanced.fitHardEase.invalid", def: DEFAULT_FIT_TUNING.hardEase, min: 0, max: 5 },
+  { key: "upload_max_mib", errorKey: "settings.advanced.uploadMax.invalid", def: 10, min: 1, max: 11 },
+] as const;
+
+export type AdvancedField = (typeof ADVANCED_FIELDS)[number];
+export type AdvancedKey = AdvancedField["key"];
+export type AdvancedValues = Record<AdvancedKey, number>;
+
+export function advancedField(key: string): AdvancedField {
+  const f = ADVANCED_FIELDS.find((x) => x.key === key);
+  if (!f) throw new Error(`unknown advanced setting: ${key}`);
+  return f;
+}
+
+/** The form text as a whole number from the range, or null (invalid). Surrounding spaces are allowed. */
+export function parseWholeInRange(text: string, min: number, max: number): number | null {
+  const t = text.trim();
+  if (!/^\d+$/.test(t)) return null;
+  const n = Number(t);
+  return n >= min && n <= max ? n : null;
+}
+
+/** The stored text of one advanced field: the whole number when it is one in range, the default for anything else. */
+export function parseAdvancedValue(field: AdvancedField, value: string | null | undefined): number {
+  if (value == null) return field.def;
+  return parseWholeInRange(value, field.min, field.max) ?? field.def;
 }
