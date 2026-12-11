@@ -17,6 +17,7 @@
    "notes": 0,
    "print_profiles": 0,
    "printer_profiles": 0,
+   "prints": 0,
    "purchase_items": 1,
    "purchases": 1,
    "search_index": 1,
@@ -139,6 +140,7 @@
    "notes": [],
    "print_profiles": [],
    "printer_profiles": [],
+   "prints": [],
    "purchase_items": [
     {
      "id": 1,
@@ -191,7 +193,8 @@
      "dry_temp_c": 0,
      "dry_hours": 0,
      "note": null,
-     "created_at": "<sql-now>"
+     "created_at": "<sql-now>",
+     "print_id": null
     }
    ],
    "spools": [

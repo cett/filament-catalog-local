@@ -263,23 +263,27 @@ describe("stock: the scripted sequence", () => {
       event(s1.id, { type: "measure", at: "2026-02-12T12:00:00Z", remainingG: 838, isEstimate: true }),
     );
     step("event measure: remaining 0", () => event(s1.id, { type: "measure", at: "2026-02-13", remainingG: 0, isEstimate: "true" }));
-    step("event print_use: used 0 keeps the remaining", () => event(s1.id, { type: "print_use", at: "2026-02-14", usedG: 0 }));
+    step("event print_use: used 0 keeps the remaining", () =>
+      event(s1.id, { type: "print_use", at: "2026-02-14", usedG: 0, note: "Tartó" }),
+    );
     step("event measure after a remaining of 0: the delta is against 0", () =>
       event(s1.id, { type: "measure", at: "2026-02-14T12:00:00Z", remainingG: 30 }),
     );
     step("event print_use: base is the remaining; sealed would open", () =>
-      event(s1.id, { type: "print_use", at: "2026-02-15", usedG: 25.5 }),
+      event(s1.id, { type: "print_use", at: "2026-02-15", usedG: 25.5, note: "Tartó" }),
     );
     const s2 = newSpool(pA, { initialWeightG: 1000 });
     step("addSpool: a sealed spool for print_use", () => s2);
     step("event print_use on a sealed spool: base is the initial weight, the spool opens", () =>
-      event(s2.id, { type: "print_use", at: "2026-02-16T08:30:00Z", usedG: 100 }),
+      event(s2.id, { type: "print_use", at: "2026-02-16T08:30:00Z", usedG: 100, note: "Tartó" }),
     );
-    step("event print_use: more than is left clamps to 0", () => event(s2.id, { type: "print_use", at: "2026-02-17", usedG: 5000 }));
+    step("event print_use: more than is left clamps to 0", () =>
+      event(s2.id, { type: "print_use", at: "2026-02-17", usedG: 5000, note: "Tartó" }),
+    );
     const sOpen = newSpool(pA, { status: "open", initialWeightG: 500 });
     step("addSpool: an open spool with no remaining and no openedAt", () => sOpen);
     step("event print_use on an open spool with no remaining: base is the initial weight, openedAt stays empty", () =>
-      event(sOpen.id, { type: "print_use", at: "2026-02-17T07:00:00Z", usedG: 50 }),
+      event(sOpen.id, { type: "print_use", at: "2026-02-17T07:00:00Z", usedG: 50, note: "Tartó" }),
     );
     const s4 = newSpool(pB, { initialWeightG: 750 });
     step("addSpool: a sealed spool for a status event", () => s4);
@@ -289,7 +293,7 @@ describe("stock: the scripted sequence", () => {
     const sDated = newSpool(pA, { initialWeightG: 200, openedAt: "2025-11-01" });
     step("addSpool: a sealed spool that already has an openedAt", () => sDated);
     step("event print_use: a sealed spool keeps the openedAt it has", () =>
-      event(sDated.id, { type: "print_use", at: "2026-02-17T06:00:00Z", usedG: 10, isEstimate: true }),
+      event(sDated.id, { type: "print_use", at: "2026-02-17T06:00:00Z", usedG: 10, isEstimate: true, note: "Tartó" }),
     );
     const s3 = newSpool(pC, { remainingG: null });
     step("addSpool: no weight at all", () => s3);
@@ -323,7 +327,7 @@ describe("stock: the scripted sequence", () => {
       .get();
     step("a spool with an origin but no remaining was written straight into the database", () => odd);
     step("event print_use: open spool with an origin and no remaining has no base, the remaining stays empty", () =>
-      event(odd.id, { type: "print_use", at: "2026-03-05", usedG: 5 }),
+      event(odd.id, { type: "print_use", at: "2026-03-05", usedG: 5, note: "Tartó" }),
     );
 
     // inside a transaction of the caller (an import): the functions run in it and do not open their own
@@ -385,10 +389,10 @@ describe("stock: input failures, translated", () => {
       "spool location too long": failure(sp({ location: "x".repeat(201) })),
       "event remaining below 0": failure(ev({ type: "measure", at: "2026-02-10", remainingG: -1 })),
       "event remaining text": failure(ev({ type: "measure", at: "2026-02-10", remainingG: "x" })),
-      "event used above 20000": failure(ev({ type: "print_use", at: "2026-02-10", usedG: 20001 })),
-      "event used below 0": failure(ev({ type: "print_use", at: "2026-02-10", usedG: -0.5 })),
+      "event used above 20000": failure(ev({ type: "print_use", at: "2026-02-10", usedG: 20001, note: "Tartó" })),
+      "event used below 0": failure(ev({ type: "print_use", at: "2026-02-10", usedG: -0.5, note: "Tartó" })),
       "event measure without remaining": failure(ev({ type: "measure", at: "2026-02-10" })),
-      "event print_use without used": failure(ev({ type: "print_use", at: "2026-02-10" })),
+      "event print_use without used": failure(ev({ type: "print_use", at: "2026-02-10", note: "Tartó" })),
       "event status without newStatus": failure(ev({ type: "status", at: "2026-02-10" })),
       "event dry temperature below 20": failure(ev({ type: "dry", at: "2026-02-10", dryTempC: 19 })),
       "event dry hours above 96": failure(ev({ type: "dry", at: "2026-02-10", dryHours: 97 })),

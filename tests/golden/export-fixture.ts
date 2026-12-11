@@ -131,7 +131,7 @@ export function buildExportFixture(): { rich: number; alt: number; minimal: numb
   );
   const [s1, s2] = p1.spoolIds;
   addSpoolEvent(s1, event({ type: "measure", at: "2026-03-10", remainingG: 900 }));
-  addSpoolEvent(s1, event({ type: "print_use", at: "2026-03-11", usedG: 0 }));
+  addSpoolEvent(s1, event({ type: "print_use", at: "2026-03-11", usedG: 0, note: "Tartó" }));
   addSpoolEvent(s1, event({ type: "dry", at: "2026-03-12", dryTempC: 55, dryHours: 0, note: 'dried, "twice"' }));
   addSpoolEvent(s1, event({ type: "status", at: "2026-03-13", newStatus: "open", note: "opened" }));
   addSpoolEvent(s2, event({ type: "note", at: "2026-03-14", note: "only a note" }));
