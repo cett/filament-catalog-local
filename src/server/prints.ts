@@ -96,10 +96,28 @@ export function listPrintFilterChoices(db: DBX = getDb()): PrintFilterChoices {
     d.makers.forEach((m) => makers.add(m));
     d.spools.forEach((s) => spoolIds.add(s));
   }
+  // not listSpoolChoices: that one leaves out the empty and discarded spools, and a print can sit on those too
+  const spools =
+    spoolIds.size === 0
+      ? []
+      : db
+          .select({
+            id: schema.spools.id,
+            code: schema.spools.code,
+            manufacturer: schema.materialProfiles.manufacturer,
+            productName: schema.materialProfiles.productName,
+            colorName: schema.materialProfiles.colorName,
+          })
+          .from(schema.spools)
+          .innerJoin(schema.materialProfiles, eq(schema.spools.profileId, schema.materialProfiles.id))
+          .where(inArray(schema.spools.id, [...spoolIds]))
+          .orderBy(schema.materialProfiles.manufacturer, schema.materialProfiles.productName, schema.spools.code)
+          .all()
+          .map((r) => ({ id: r.id, label: spoolLabel(r) }));
   return {
     materials: [...materials].sort((a, b) => a.localeCompare(b)),
     makers: [...makers].sort((a, b) => a.localeCompare(b)),
-    spools: listSpoolChoices(db).filter((c) => spoolIds.has(c.id)),
+    spools,
   };
 }
 
@@ -165,6 +183,11 @@ export function summarizePrints(rows: PrintListRow[]) {
 }
 
 /** A spool a print can be logged on (the multi-spool entry): every spool that is not empty or discarded, labelled with its profile. */
+/** The label of a spool in a choice list: maker, product, colour and code. */
+function spoolLabel(r: { manufacturer: string; productName: string; colorName: string | null; code: string }): string {
+  return `${r.manufacturer} ${r.productName}${r.colorName ? ` · ${r.colorName}` : ""} (${r.code})`;
+}
+
 export function listSpoolChoices(db: DBX = getDb()): { id: number; label: string }[] {
   return db
     .select({
@@ -179,10 +202,7 @@ export function listSpoolChoices(db: DBX = getDb()): { id: number; label: string
     .where(not(inArray(schema.spools.status, ["empty", "discarded"])))
     .orderBy(schema.materialProfiles.manufacturer, schema.materialProfiles.productName, schema.spools.code)
     .all()
-    .map((r) => ({
-      id: r.id,
-      label: `${r.manufacturer} ${r.productName}${r.colorName ? ` · ${r.colorName}` : ""} (${r.code})`,
-    }));
+    .map((r) => ({ id: r.id, label: spoolLabel(r) }));
 }
 
 /** One print's own facts, for its edit page (Q4); null when there is no such print. */

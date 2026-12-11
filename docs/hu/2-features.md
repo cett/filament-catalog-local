@@ -54,7 +54,7 @@ Egy nyomtatás nevét, megjegyzését vagy sikertelen-jelölését a listában a
 
 Egy nyomtatást, amelyhez több tekercset használtál, az **Új nyomtatás** gombbal vihetsz fel. Add meg a tárgyat, a dátumot és a megjegyzést, majd tekercsenként egy sort a felhasznált grammmal; a **+ sor** új sort ad. Minden sor együtt mentődik: ha a rendszer elutasít egy sort, például mert a dátuma korábbi, mint a tekercs egy későbbi eseménye, semmi nem mentődik.
 
-A grammok a naplózott (beírt) mennyiségek. Egy nyomtatást nem korlátoz, mennyi van még a tekercsen: a tekercs maradéka nem megy nulla alá, a nyomtatás viszont a beírt grammot tartja.
+A grammok a naplózott (beírt) mennyiségek. A **Tekercs** szűrő beállításakor a grammoszlop is a nyomtatás teljes mennyiségét mutatja, az összes tekercsét, nem csak a szűrtét. Egy nyomtatást nem korlátoz, mennyi van még a tekercsen: a tekercs maradéka nem megy nulla alá, a nyomtatás viszont a beírt grammot tartja.
 
 ### A Dashboard
 

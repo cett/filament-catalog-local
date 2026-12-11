@@ -261,11 +261,19 @@ describe("the print list filters: date range, material, maker and spool", () => 
     const withPrint = spoolOf("FILT-CH-WITH", "FilterChoiceMaker", "ASA");
     spoolOf("FILT-CH-EMPTY", "FilterChoiceEmptyMaker", "TPU");
     namedPrint(withPrint, "Valasztek", 5);
+    // a used-up and a discarded spool that still carry prints: the choices must still offer them
+    const emptied = spoolOf("FILT-CH-EMPTIED", "FilterChoiceEmptied", "ASA");
+    namedPrint(emptied, "Ures-tekercs", 5, { at: "2026-08-02" });
+    db().update(schema.spools).set({ status: "empty" }).where(eq(schema.spools.id, emptied)).run();
+    const discarded = spoolOf("FILT-CH-DISCARDED", "FilterChoiceDiscarded", "ASA");
+    namedPrint(discarded, "Selejt-tekercs", 5, { at: "2026-08-03" });
+    db().update(schema.spools).set({ status: "discarded" }).where(eq(schema.spools.id, discarded)).run();
     const choices = listPrintFilterChoices(db());
     expect(choices.materials).toContain("ASA");
     expect(choices.materials).not.toContain("TPU");
     expect(choices.makers).toContain("FilterChoiceMaker");
     expect(choices.makers).not.toContain("FilterChoiceEmptyMaker");
-    expect(choices.spools.map((s) => s.id)).toEqual([withPrint]);
+    expect(choices.spools.map((s) => s.id).sort((a, b) => a - b)).toEqual([withPrint, emptied, discarded].sort((a, b) => a - b));
+    expect(choices.spools.find((s) => s.id === emptied)?.label).toContain("FilterChoiceEmptied");
   });
 });
