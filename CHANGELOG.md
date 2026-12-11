@@ -15,6 +15,38 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ## [Unreleased]
 
+### Added
+
+- The Settings page has a collapsed Advanced settings section with four whole numbers, each with a Default button: the lifetime of the catalogue cache (hours, 1 to 168, default 24), the headroom of the printer fit (degrees, 0 to 50, default 10), the difficulty threshold of the fit (0 to 5, default 2; 0 turns the cap off) and the upload size limit (MB, 1 to 11, default 10). Saving checks all four and stores none of them if one is out of range. The defaults are the values the app had before. (https://github.com/cett/filament-catalog-local/pull/71)
+  HU: A Beállítások oldalon összecsukott Haladó beállítások rész van négy számmal, mindegyikhez Alapérték gombbal: a katalógus gyorsítótárának élettartama (óra, 1 és 168 között, alapérték 24), az illeszkedési tartalék (fok, 0 és 50 között, alapérték 10), a nehézségi küszöb (0 és 5 között, alapérték 2; a 0 kikapcsolja a korlátot) és a feltöltés-méretkorlát (MB, 1 és 11 között, alapérték 10). A mentés mind a négyet ellenőrzi, és ha egy érték kívül esik a határon, egyik sem mentődik. Az alapértékek a korábbi viselkedést adják.
+- The Settings page (menu item Settings) holds the interface language, the system currency and the low-stock threshold. The system currency (HUF, USD or EUR) is stored without conversion and can be changed while there are no purchases. The low-stock threshold is a whole number of grams, from 1 to 100000, and defaults to 200 g. (https://github.com/cett/filament-catalog-local/pull/69)
+  HU: A Beállítások oldal (menüpont) tartalmazza a felület nyelvét, a rendszer-pénznemet és az alacsony készlet küszöbét. A rendszer-pénznem (HUF, USD vagy EUR) átváltás nélkül tárolódik, és amíg nincs vásárlás, módosítható. Az alacsony készlet küszöbe egész gramm, 1 és 100000 között, alapértéke 200 g.
+
+### Changed
+
+- A purchase is recorded in the system currency only. Creating a purchase or importing one in another currency is refused, and editing a purchase in another currency asks for a confirmation before saving, which sets the system currency without converting the amounts. The demo purchases follow the system currency. (https://github.com/cett/filament-catalog-local/pull/70)
+  HU: A vásárlás csak a rendszer-pénznemben rögzíthető. Más pénznemű vásárlás létrehozása és importálása nem engedélyezett; más pénznemű vásárlás szerkesztése megerősítést kér mentés előtt, a mentés a rendszer-pénznemre állítja, az összegek átváltása nélkül. A demo vásárlások a rendszer-pénznemet követik.
+- The language switcher moved from the top bar to the Settings page. (https://github.com/cett/filament-catalog-local/pull/69)
+  HU: A nyelvváltó a felső sávból a Beállítások oldalra került.
+- Amounts show in the system currency when every purchase is in it, and in the currency of their own purchase otherwise. Nothing is converted. (https://github.com/cett/filament-catalog-local/pull/69)
+  HU: Az összegek a rendszer-pénznemben látszanak, ha minden vásárlás abban van; egyébként a saját vásárlásuk pénznemében. Semmi nincs átváltva.
+- The catalogue search has its address and its on/off switch on the Settings page, instead of the environment variable `FILAMENT_CATALOG_SPOOLMANDB_URL`. The address is checked when it is saved (https, or http on this computer only, no user name or password), and it is kept when the search is switched off. (https://github.com/cett/filament-catalog-local/pull/70)
+  HU: A katalógus-keresés címe és be/ki kapcsolója a Beállítások oldalon van a korábbi `FILAMENT_CATALOG_SPOOLMANDB_URL` környezeti változó helyett. A cím mentéskor ellenőrzött (https, vagy http csak ezen a gépen; felhasználónév és jelszó nélkül), kikapcsolásnál megmarad.
+
+### Removed
+
+- The environment variable `FILAMENT_CATALOG_SPOOLMANDB_URL` is no longer read. If it is still set, the log names it once and the app ignores it. The Windows workaround of setting it to `off` is gone: switch the search off on the Settings page. (https://github.com/cett/filament-catalog-local/pull/70)
+  HU: A `FILAMENT_CATALOG_SPOOLMANDB_URL` környezeti változót már nem olvassa az app; ha még be van állítva, a napló egyszer megnevezi, és figyelmen kívül hagyja. A Windows-os `off` megkerülő megoldás megszűnt: a keresést a Beállítások oldalon kapcsold ki.
+
+### Fixed
+
+- An upload at the top of the upload limit (11 MB) is accepted. The request body limit of the proxy was 10 MB, so a larger upload was cut off and answered with a server error; the proxy limit is now 12 MB, like the server actions. (https://github.com/cett/filament-catalog-local/pull/71)
+  HU: A feltöltés-méretkorlát felső értékénél (11 MB) a feltöltés sikerül. A proxy kérés-törzs korlátja 10 MB volt, így a nagyobb feltöltést megvágta, és szerverhibát adott; a proxy korlátja most 12 MB, mint a szerver-akcióké. (https://github.com/cett/filament-catalog-local/pull/71)
+
+### Security
+
+- Known limit: the app has no sign-in, so anyone who can reach the Settings page can change the catalogue address. Run the app behind a network boundary you trust. The address must be https, or plain http only on this computer (the check refuses the metadata and link-local addresses in their IPv4 and IPv6 spellings; a name that resolves to such an address is not checked). (https://github.com/cett/filament-catalog-local/pull/70)
+  HU: Ismert korlát: az app nem hitelesít, ezért bárki, aki eléri a Beállítások oldalt, átállíthatja a katalógus címét. Hálózati határ mögött futtasd, amelyben megbízol. A cím https, vagy sima http csak ezen a gépen (a metaadat- és link-local címeket az ellenőrzés IPv4 és IPv6 alakban is elutasítja; a nevet, amely ilyen címre oldódik fel, nem nézi).
 ## [0.3.0] - 2026-12-11
 
 ### Added
@@ -39,16 +71,6 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
   HU: Az app futtatható Dockerben: a tárolóban van `Dockerfile` (Linux-kép a Windows-csomaggal azonos önálló builddel, jogosultság nélküli felhasználóval, az adatokkal egyetlen `/data` kötetben, állapotellenőrzéssel), egy `docker-compose.example.yml`, amely a portot csak a helyi gépen teszi közzé, és a `scripts/docker-update.sh` a kézi frissítéshez (az új képet a régi konténer futása közben építi, pillanatképet készít az adatbázis fájljairól, elindítja az újat, és megvárja, hogy egészséges legyen; magától soha nem lép vissza). Egy CI-munkafolyamat felépíti a képet és füstpróbát futtat rajta. Kész kép nincs közzétéve, és semmi nincs ütemezve; a dokumentációban új "Futtatás Dockerben" szakasz van. (https://github.com/cett/filament-catalog-local/pull/60)
 - The Docker image can be reached on the address of the machine and behind a reverse proxy: the new optional setting `FILAMENT_CATALOG_ALLOWED_HOSTS` lists host names (exact match, no port, no wildcard; for example `filament.home,192.168.1.20`) that the host check accepts besides `127.0.0.1`, `localhost` and `[::1]`. Without the setting, a request on any other name gets `403`. Unset, nothing changes; the list is not a sign-in. The compose example and the docs say how to use it, and the Docker smoke test checks a foreign name is still refused and a listed one is answered. (https://github.com/cett/filament-catalog-local/pull/61)
   HU: A Docker-kép elérhető a gép címén és fordított proxy mögött: az új, opcionális `FILAMENT_CATALOG_ALLOWED_HOSTS` beállítás gépneveket sorol fel (pontos egyezés, port és helyettesítő karakter nélkül, például `filament.home,192.168.1.20`), amelyeket a Host-ellenőrzés a `127.0.0.1`, a `localhost` és a `[::1]` mellett elfogad. A beállítás nélkül minden más néven érkező kérés `403`-at kap. Beállítás nélkül semmi nem változik; a lista nem bejelentkezés. A compose-példa és a dokumentáció leírja a használatát, a Docker füstpróba pedig ellenőrzi, hogy az idegen név továbbra is elutasított, a felvett név pedig kap választ. (https://github.com/cett/filament-catalog-local/pull/61)
-
-### Fixed
-
-- An upload at the top of the upload limit (11 MB) is accepted. The request body limit of the proxy was 10 MB, so a larger upload was cut off and answered with a server error; the proxy limit is now 12 MB, like the server actions. (#58)
-  HU: A feltöltés-méretkorlát felső értékénél (11 MB) a feltöltés sikerül. A proxy kérés-törzs korlátja 10 MB volt, így a nagyobb feltöltést megvágta, és szerverhibát adott; a proxy korlátja most 12 MB, mint a szerver-akcióké. (#58)
-
-### Security
-
-- Known limit: the app has no sign-in, so anyone who can reach the Settings page can change the catalogue address. Run the app behind a network boundary you trust. The address must be https, or plain http only on this computer (the check refuses the metadata and link-local addresses in their IPv4 and IPv6 spellings; a name that resolves to such an address is not checked). (#58)
-  HU: Ismert korlát: az app nem hitelesít, ezért bárki, aki eléri a Beállítások oldalt, átállíthatja a katalógus címét. Hálózati határ mögött futtasd, amelyben megbízol. A cím https, vagy sima http csak ezen a gépen (a metaadat- és link-local címeket az ellenőrzés IPv4 és IPv6 alakban is elutasítja; a nevet, amely ilyen címre oldódik fel, nem nézi).
 
 ## [0.2.2] - 2026-12-08
 
