@@ -18,6 +18,12 @@ export interface PrintFacts {
 /** The longest name or note a print keeps (the merge joins notes up to this length, the edit refuses longer text). */
 export const PRINT_TEXT_MAX = 2000;
 
+/** The printer of a print made without one named: the only printer profile there is, and none when there are zero or several. */
+function onlyPrinterId(db: DBX): number | null {
+  const rows = db.select({ id: schema.printerProfiles.id }).from(schema.printerProfiles).limit(2).all();
+  return rows.length === 1 ? (rows[0]?.id ?? null) : null;
+}
+
 /** A printer profile id must name a profile that exists: an unknown one is refused (null or undefined means no printer). */
 function assertPrinter(db: DBX, printerProfileId: number | null | undefined) {
   if (printerProfileId == null) return;
@@ -31,10 +37,12 @@ function assertPrinter(db: DBX, printerProfileId: number | null | undefined) {
 
 /** Writes a new print and returns its id. */
 export function createPrint(db: DBX, p: PrintFacts): number {
-  assertPrinter(db, p.printerProfileId);
+  // a caller that names no printer gets the only printer there is (exactly one profile); an explicit null stays none
+  const printerProfileId = p.printerProfileId === undefined ? onlyPrinterId(db) : p.printerProfileId;
+  assertPrinter(db, printerProfileId);
   return db
     .insert(schema.prints)
-    .values({ name: p.name, note: p.note, failed: p.failed, printerProfileId: p.printerProfileId ?? null })
+    .values({ name: p.name, note: p.note, failed: p.failed, printerProfileId })
     .returning({ id: schema.prints.id })
     .get().id;
 }

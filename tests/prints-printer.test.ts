@@ -164,3 +164,22 @@ describe("migration 0006: the data step gives the old prints the printer only wi
     expect(loadPrint(a, db())?.printerProfileId).toBeNull();
   });
 });
+
+describe("a print made without a named printer gets the only printer, and none with two", () => {
+  it("one printer profile: a print logged from a spool (its own new print) gets that printer", () => {
+    db().delete(schema.printerProfiles).run();
+    const only = printer("Egyedul-gep");
+    const s = spoolWith("ONLY-SPOOL");
+    const id = namedPrint(s, "Tekercs-oldali", 4, "2026-08-10");
+    expect(loadPrint(id, db())?.printerProfileId).toBe(only);
+  });
+
+  it("two printer profiles: the same print from a spool gets none, since the choice is not made here", () => {
+    db().delete(schema.printerProfiles).run();
+    printer("Gep-egy");
+    printer("Gep-ketto");
+    const s = spoolWith("TWO-SPOOL");
+    const id = namedPrint(s, "Ket-gep-tekercs", 4, "2026-08-11");
+    expect(loadPrint(id, db())?.printerProfileId).toBeNull();
+  });
+});

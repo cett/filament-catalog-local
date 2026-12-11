@@ -287,7 +287,8 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
           name: def.name ?? "",
           note: def.note ?? null,
           failed: def.failed,
-          printerProfileId: printerRow?.id ?? null,
+          // a file that names no printer key gets the default (the only printer); a file that says null keeps none
+          printerProfileId: def.printer === undefined ? undefined : (printerRow?.id ?? null),
         });
         printIdOf.set(ref, id);
         return id;
