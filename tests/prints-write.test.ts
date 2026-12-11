@@ -6,6 +6,7 @@ import { deleteSpool } from "@/server/stock/spools";
 import { addSpool, addSpoolEvent, applySpoolEventChange, planSpoolEventChange } from "@/server/stock";
 import { pruneEmptyPrints, withPrintNames } from "@/server/stock/prints";
 import type { SpoolEventChange } from "@/server/stock/spool-event-update";
+import { readEventInput } from "@/server/spool-event-form";
 import { profile } from "./helpers";
 
 // A print_use event is one spool's share of a print. These cells pin the write paths: the print is created with the
@@ -72,6 +73,26 @@ describe("a new print_use event creates its print", () => {
     addSpoolEvent(sp, { ...noEv, type: "note", at: "2026-08-02", note: "tiszta", printNote: "nem kell", printFailed: true } as never);
     expect(printsAll()).toEqual([]);
     expect(eventsOf(sp)[0].note).toBe("tiszta");
+  });
+});
+
+describe("the used form: its name field is the print's name, its note and failed box are the print's own", () => {
+  const usedForm = (fields: Record<string, string>) => {
+    const fd = new FormData();
+    for (const [k, v] of Object.entries({ type: "print_use", at: "2026-08-03", usedG: "12", newStatus: "", ...fields })) fd.append(k, v);
+    return readEventInput(fd, "2026-08-03");
+  };
+
+  it("a checked box and a note make a failed print with that note", () => {
+    const sp = spoolWith("PW-11");
+    addSpoolEvent(sp, usedForm({ note: "Csavarkulcs", printNote: "három", printFailed: "on" }) as never);
+    expect(printsAll()).toEqual([expect.objectContaining({ name: "Csavarkulcs", note: "három", failed: true })]);
+  });
+
+  it("an empty box and no note make a print that did not fail, with no note", () => {
+    const sp = spoolWith("PW-12");
+    addSpoolEvent(sp, usedForm({ note: "Csavarkulcs" }) as never);
+    expect(printsAll()).toEqual([expect.objectContaining({ name: "Csavarkulcs", note: null, failed: false })]);
   });
 });
 
