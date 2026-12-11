@@ -32,7 +32,7 @@ describe("parseLowStockText", () => {
     expect(parseLowStockText(text)).toBe(grams);
   });
 
-  it.each(["", " ", "0", "100001", "-5", "3.5", "1e3", "abc", "350g", "1 000"])("refuses %j", (text) => {
+  it.each(["", " ", "0", "100001", "-5", "+5", "3.5", "1e3", "abc", "350g", "1 000"])("refuses %j", (text) => {
     expect(parseLowStockText(text)).toBeNull();
   });
 });

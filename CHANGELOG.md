@@ -42,6 +42,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ### Changed
 
+- A purchase is recorded in the system currency only. Creating a purchase or importing one in another currency is refused, and editing a purchase in another currency asks for a confirmation before saving, which sets the system currency without converting the amounts. The demo purchases follow the system currency. (#69)
+  HU: A vásárlás csak a rendszer-pénznemben rögzíthető. Más pénznemű vásárlás létrehozása és importálása nem engedélyezett; más pénznemű vásárlás szerkesztése megerősítést kér mentés előtt, a mentés a rendszer-pénznemre állítja, az összegek átváltása nélkül. A demo vásárlások a rendszer-pénznemet követik.
 - The language switcher moved from the top bar to the Settings page. (#69)
   HU: A nyelvváltó a felső sávból a Beállítások oldalra került.
 - Amounts show in the system currency when every purchase is in it, and in the currency of their own purchase otherwise. Nothing is converted. (#69)
