@@ -639,6 +639,7 @@
   "prints.edit.title": "Nyomtatás szerkesztése",
   "prints.empty": "Még nincs nyomtatás. A tekercsen rögzített fogyás itt jelenik meg.",
   "prints.error.mergeFew": "Jelölj ki legalább egy másik nyomtatást az összevonáshoz",
+  "prints.error.mergeTooLong": "Az összefűzött megjegyzés 2000 karakternél hosszabb lenne. Rövidítsd meg valamelyik megjegyzést, aztán próbáld újra.",
   "prints.error.notFound": "A nyomtatás nem található",
   "prints.error.tooLong": "A név és a megjegyzés legfeljebb 2000 karakter lehet",
   "prints.eyebrow": "Nyomtatás",

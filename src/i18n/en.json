@@ -639,6 +639,7 @@
   "prints.edit.title": "Edit print",
   "prints.empty": "No prints yet. A filament use logged on a spool shows up here.",
   "prints.error.mergeFew": "Pick at least one other print to merge into the target",
+  "prints.error.mergeTooLong": "The joined note would be longer than 2000 characters. Shorten one of the notes, then merge again.",
   "prints.error.notFound": "Print not found",
   "prints.error.tooLong": "The name and the note can be at most 2000 characters",
   "prints.eyebrow": "Printing",
