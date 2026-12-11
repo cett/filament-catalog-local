@@ -78,6 +78,10 @@ On the **Equipment** page you can enter the details of your printer and your dry
 
 You can find the values on the machine's box, on its rating plate, or on the manufacturer's spec sheet. Save them with the **Save** button. If you leave every field empty and save, the data is deleted (the **Clear details** button does the same).
 
+**Drying thresholds:**
+
+Next to the printer and dryer cards there is the **Drying thresholds** card. It has four fields, one per moisture sensitivity level (low, medium, high and very high), in days: after this many days the app advises drying an open spool. The defaults are 30, 7, 3 and 3 days. An empty field means the default; a value counts only as a whole number from 1 to 365. If a value is wrong, nothing is saved and the error message says which level's field is wrong. The **Reset to defaults** button empties all four fields. Days are calendar days: counted from the last drying, or from opening when the spool was never dried.
+
 Based on your settings, the Tuttirial gives every material one of four labels:
 
 - **Ideal for your printer**: fits comfortably within your machine's data.
@@ -165,6 +169,12 @@ The remaining amount then goes down as an **estimate (≈)**. If the spool was s
 3. The result is the spool's **measured remaining amount**. On the data sheet, in the **Record event** section for the spool, choose the “Measurement” type, enter the value in the **Measured remaining (g)** field, and click **Record**.
 
 From then on, the remaining amount is shown as a measured value, not as an estimate.
+
+**Last drying.** Among the details of a spool, the **Last drying** line shows the date, the temperature and the time of its latest drying: in the spool list of the filament page, and under the status in the spool table of the catalog. Only what is recorded is shown: if no temperature or time is entered, the line shows just the date. A spool with no recorded drying gets no line. The app always takes the latest drying event by date: if you correct or delete an older drying afterwards, the line follows.
+
+**Drying advised.** When an open spool has been around a while, a "Drying advised (N days)" badge appears next to its status in the spool list of the filament page, and under its status in the spool table of the catalog. N counts calendar days from the last drying or, if the spool was never dried, from its opening. The badge's tooltip gives the material's moisture sensitivity level, the threshold in days and the date the count starts from. The threshold depends on the level of the material: 30 days for low, 7 days for medium, 3 days for high and very high. You can change these thresholds on the Equipment page, in the **Drying thresholds** card (see section 2). Sealed, empty and discarded spools never get the badge, and neither does a spool whose material level is unknown (PP, for example). The "Used" form shows a quiet note when the app advises drying; the note never blocks recording, and the form saves as before.
+
+The **Drying °C / hours** fields start from the drying temperature and time of the profile, if the profile has them. You can change or clear them before you record the event. They are stored only on a drying event: on any other type (measurement, print use, status, note) they stay empty when saved.
 
 Here you can also record “Drying” and “Status change” events, and correct or delete an event later (see [Correcting or deleting an event afterwards](#correcting-or-deleting-an-event-afterwards)). The **Change log** of the filament page is a separate section: it shows what has happened to the profile itself, not the events of its spools (see [14. The change log and deleting a filament](#14-the-change-log-and-deleting-a-filament)).
 
@@ -266,6 +276,10 @@ The sections of the page, in order:
 The first five sections are in the left column, the other five in the right one.
 
 On the **Full data sheet**, the structured fields (section 4) are shown readably: the colour swatches as a row of colour squares, the country of origin as its name and code in the language of the app (for example “Hungary (HU)”), and the finish, pattern and direction markers by their translated labels.
+
+**Moisture sensitivity.** Under the header, next to the material name, a line shows the material's moisture sensitivity level and after how many days the app advises drying, for example: "Moisture sensitivity: Medium (drying advised after 7 days)". The same line appears on the catalog card. The days are the thresholds set on the Equipment page. A material with no level (PP and PPS, for example) gets no line.
+
+The levels come from the app's own knowledge base, the moisture rating of the Tuttirial: 2 low, 3 medium, 4 high, 5 very high. The exceptions: PET is medium, although the Tuttirial's only PET entry is a composite; PA/Nylon is very high, following PA6; PP and PPS have no level. For a composite (carbon-fibre, glass-fibre and similar) the matrix in the raw name decides: "PA CF" is very high, "PLA Wood" is low.
 
 ## 12. Print profiles
 

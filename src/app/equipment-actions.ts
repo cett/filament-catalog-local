@@ -3,11 +3,13 @@
 // Reference slice: see docs/reference-slice.md
 
 import { revalidatePath } from "next/cache";
+import { HYGROSCOPIC_LEVELS } from "@/lib/drying";
 import { DRYER_FIELDS, PRINTER_FIELDS, type EquipFieldDef, type Equipment } from "@/lib/equipment";
 import type { FormState } from "@/lib/form-state";
 import { runForm } from "@/server/action";
 import { formString } from "@/server/form-data";
 import { clearDryer, clearPrinter, getEquipment, saveDryer, savePrinter } from "@/server/equipment";
+import { clearDryingThresholds, saveDryingThresholds } from "@/server/drying-settings";
 
 // Felszerelés-profil Server Action-ök. Az űrlap mezőnevei = a PRINTER_FIELDS / DRYER_FIELDS kulcsai;
 // a tristate mező értéke "yes" | "no" | "" (ismeretlen). useActionState-tel:
@@ -44,5 +46,19 @@ export async function clearPrinterAction(): Promise<void> {
 }
 export async function clearDryerAction(): Promise<void> {
   clearDryer();
+  revalidatePath("/", "layout");
+}
+
+// The drying thresholds (the Drying thresholds card): four text fields, one per level. Each field is checked on the server;
+// an invalid one fails the whole save with its error, and the submitted text comes back so the form does not empty itself.
+export async function saveDryingThresholdsAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const values = Object.fromEntries(HYGROSCOPIC_LEVELS.map((level) => [level, formString(fd, level)]));
+  const r = await runForm(() => saveDryingThresholds(values), values);
+  if (r.failed) return { ok: false, ...r.failed };
+  revalidatePath("/", "layout");
+  return { ok: true, errors: [] };
+}
+export async function resetDryingThresholdsAction(): Promise<void> {
+  clearDryingThresholds();
   revalidatePath("/", "layout");
 }

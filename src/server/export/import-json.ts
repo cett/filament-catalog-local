@@ -17,7 +17,7 @@ import {
 } from "../profiles";
 import { reindexProfile } from "../search";
 import { storedT } from "../settings";
-import { nextSpoolCode } from "../stock";
+import { nextSpoolCode, syncSpoolDrying } from "../stock";
 import { skipUncertain, type BulkImportReport } from "./import-csv";
 import { exportFileSchema } from "./import-schema";
 
@@ -300,6 +300,8 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
             note: e.note ?? null,
           })
           .run();
+      // the drying cache is derived from the events just written (an old export has no such columns: it is not read)
+      syncSpoolDrying(sr.id, tx);
       report.spools++;
     }
     for (const id of profileMap.values()) reindexProfile(id, tx);

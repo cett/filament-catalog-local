@@ -111,6 +111,8 @@ npm run e2e
 
 A referencia-szelet egy ültő helyben végigolvasható: egy action-fájl, egy oldal, egy űrlap, egy szervermodul a zod bemenetével, és tesztek minden rétegre. Akkor nyisd meg, ha oldalt, űrlapot, táblát vagy oszlopot adsz hozzá. Megmondja, mikor melyik sablont használd: az űrlap a `Field`, a `Select` és a `FormErrors` sablonból épül, az actionben `runForm`-mal, a tábla a `DataTable`-ből, az összecsukható szakasz a `Disclosure`-ből, a párbeszédablak a `Dialog`-ból, az üzenetes átirányítás a `guard` és a `back` függvényből. Felsorolja a buildet elbuktató védőkorlátokat is, és egy végigvezetett példával zárul (új szöveges mező egy tekercsen). Ha a `src/db/schema.ts` fájlt módosítod, futtasd az `npm run db:generate` parancsot, és told be a `drizzle/` alatti új fájlokat; a migráció az app első kérésénél magától lefut.
 
+Tekercs szárítása: a tekercs utolsó szárítása (`last_dried_at`, `last_dry_temp_c`, `last_dry_hours`) a legutolsó szárítási esemény gyorsítótára. A `src/server/stock/spool-state.ts` eseményvisszajátszása tartja karban. Az eseménylista az igazság: eseményt csak a visszajátszáson keresztül írj (`addSpoolEvent`, az esemény szerkesztése és törlése, a JSON-import a `syncSpoolDrying`-gel). A `spool_events` közvetlen beszúrása, módosítása vagy törlése bármely más fájlban tilos; egy teszt felsorolja, mely fájlok írhatják. A JSON-export nem tartalmazza a gyorsítótárat.
+
 ## Pull request nyitása
 
 - Dolgozz saját, beszédes nevű ágon: `feature/<rövid-név>`.

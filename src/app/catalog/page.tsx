@@ -8,7 +8,9 @@ import { Empty, Flash, PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { rich } from "@/i18n/rich";
 import { makeFormat } from "@/lib/format";
+import { dryingAdviceMap, type DryingAdvice } from "@/lib/drying-advice";
 import { catalogFacets, filterCatalog, loadCatalog, type CatalogFilters } from "@/server/catalog";
+import { getDryingThresholds } from "@/server/drying-settings";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -63,6 +65,11 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       .filter((s) => !f.status || !["sealed", "open", "empty", "discarded"].includes(f.status) || s.status === f.status)
       .map((s) => ({ s, p: r.profile })),
   );
+  // One thresholds read and one clock per render: every spool of the page is judged against the same "now".
+  const thresholds = getDryingThresholds();
+  const now = new Date();
+  const advice = new Map<number, DryingAdvice>();
+  for (const r of rows) for (const [id, a] of dryingAdviceMap(r.profile, r.spools, thresholds, now)) advice.set(id, a);
 
   return (
     <>
@@ -112,7 +119,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       ) : view === "cards" ? (
         <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {rows.map((r) => (
-            <ProfileCard key={r.profile.id} r={r} t={t} fm={fm} />
+            <ProfileCard key={r.profile.id} r={r} t={t} fm={fm} thresholds={thresholds} />
           ))}
         </div>
       ) : view === "table" ? (
@@ -120,7 +127,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       ) : spoolRows.length === 0 ? (
         <Empty title={t("catalog.spools.empty")} />
       ) : (
-        <SpoolsTable spoolRows={spoolRows} returnTo={qs({})} t={t} fm={fm} />
+        <SpoolsTable spoolRows={spoolRows} returnTo={qs({})} advice={advice} t={t} fm={fm} />
       )}
     </>
   );
