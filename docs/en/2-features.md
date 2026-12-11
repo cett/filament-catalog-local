@@ -17,6 +17,7 @@ On a wide screen the menu is on the left. It has seven items; in the first colum
 | Tuttirial | The built-in filament knowledge base | [6. Using the Tuttirial and searching](#6-using-the-tuttirial-and-searching) |
 | Equipment | Your printer and dryer details | [2. Set up your equipment](#2-set-up-your-equipment) |
 | Data | Export, import, backup and the change log | [9. Data management: export, import, backup](#9-data-management-export-import-backup) |
+| Settings | The interface language, the system currency and the low-stock limit | [1. First start and language](#1-first-start-and-language) |
 
 Above the menu there is a search box: type a word and press Enter, and the **Catalog** opens with the results. At the bottom of the menu, the **+ New filament** and **+ New purchase** buttons start a new filament or a new purchase. On a narrow screen the menu is at the top of the page, as a row of small buttons.
 
@@ -35,6 +36,7 @@ The shortcuts are for a physical keyboard. They work with lowercase letters, wit
 | `g`, then `t` | Opens the Tuttirial |
 | `g`, then `e` | Opens the Equipment page |
 | `g`, then `a` | Opens the Data page |
+| `g`, then `s` | Opens the Settings page |
 
 After `g`, the second key is read if you press it within 900 ms. A lowercase letter that is not in the table cancels the sequence and does nothing, so `g` then `n` does not open a new filament.
 
@@ -46,7 +48,13 @@ The browser tab shows the icon of the app: the colored ring with the dot, the sa
 
 ## 1. First start and language
 
-On the first start, the “Choose your language” window appears. This becomes the default language every time you start the app. You can change it later at any time with the language switcher in the top-right corner.
+On the first start, the “Choose your language” window appears. This becomes the default language every time you start the app. You can change it later at any time on the **Settings** page (in the left-hand menu, or `g`, then `s`).
+
+The **Settings** page has three parts:
+
+- **Language**: the language of the interface. Saving it reloads the page.
+- **System currency**: one currency for the whole database (HUF, USD or EUR). Prices are stored in it without conversion. The currency can be changed only while there are no purchases; once a purchase exists, the field is locked. If your purchases are in more than one currency, the system currency stays HUF, and each purchase shows its own currency.
+- **Low-stock limit**: in grams. An open spool with this much filament or less counts as running low on the Dashboard and in the catalog filter (default: 200 g).
 
 ## 2. Set up your equipment
 

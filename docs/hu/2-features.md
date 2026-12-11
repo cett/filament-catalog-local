@@ -17,6 +17,7 @@ Széles képernyőn a menü balra kerül. Hét eleme van; az alábbi táblázat 
 | Tuttirial | A beépített filament-tudásbázis | [6. A Tuttirial használata és a keresés](#6-a-tuttirial-használata-és-a-keresés) |
 | Felszerelés | A nyomtatód és a szárítód adatai | [2. Állítsd be a felszerelésedet](#2-állítsd-be-a-felszerelésedet) |
 | Adatkezelés | Export, import, mentés és a változásnapló | [9. Adatkezelés: export, import, mentés](#9-adatkezelés-export-import-mentés) |
+| Beállítások | A felület nyelve, a rendszer-pénznem és az alacsony készlet küszöb | [1. Első indítás és nyelv](#1-első-indítás-és-nyelv) |
 
 A menü fölött keresőmező van: írj be egy szót, nyomj Entert, és a **Katalógus** megnyílik a találatokkal. A menü alján a **+ Új filament** és a **+ Új vásárlás** gomb új filamentet, illetve új vásárlást indít. Keskeny képernyőn a menü az oldal tetején van, kis gombok soraként.
 
@@ -35,6 +36,7 @@ A parancsok fizikai billentyűzethez valók. Kisbetűvel működnek, Ctrl, Alt v
 | `g`, majd `t` | Megnyílik a Tuttirial |
 | `g`, majd `e` | Megnyílik a Felszerelés oldal |
 | `g`, majd `a` | Megnyílik az Adatkezelés oldal |
+| `g`, majd `s` | Megnyílik a Beállítások oldal |
 
 A `g` után a második billentyűt akkor olvassa be az app, ha 900 ms-on belül megnyomod. Ha a táblázatban nem szereplő kisbetű jön, a sorozat megszakad és nem történik semmi, tehát a `g`, majd `n` nem nyit új filamentet.
 
@@ -46,7 +48,13 @@ A böngészőfül az app ikonját mutatja: a színes gyűrűt a ponttal, ugyanaz
 
 ## 1. Első indítás és nyelv
 
-Az első indításkor a „Válassz nyelvet” ablak jelenik meg. Ez lesz az alapértelmezett nyelv minden induláskor. Később a jobb felső sarokban lévő nyelvváltóval bármikor átállíthatod.
+Az első indításkor a „Válassz nyelvet” ablak jelenik meg. Ez lesz az alapértelmezett nyelv minden induláskor. Később a **Beállítások** oldalon bármikor átállíthatod (a bal oldali menüben, vagy `g`, majd `s`).
+
+A **Beállítások** oldalon három dolog van:
+
+- **Nyelv**: a felület nyelve. A mentés után az oldal újratöltődik.
+- **Rendszer-pénznem**: egy pénznem van az egész adatbázisban (HUF, USD vagy EUR). Az árak átváltás nélkül ebben a pénznemben tárolódnak. A pénznem addig állítható, amíg nincs vásárlás; ha már van vásárlás, a mező zárva van. Ha a vásárlásaid több pénznemben vannak, a rendszer-pénznem HUF marad, és minden vásárlás a saját pénznemében látszik.
+- **Alacsony készlet küszöb**: grammban. Az a nyitott tekercs, amelyben ennyi vagy ennél kevesebb filament van, elfogyóban lévőnek számít a Dashboardon és a katalógus szűrőjében (alapértelmezés: 200 g).
 
 ## 2. Állítsd be a felszerelésedet
 
