@@ -2,6 +2,7 @@ import { eq, inArray, isNotNull, not, sql } from "drizzle-orm";
 import { getDb, schema, type DBX } from "@/db/client";
 import { norm } from "@/lib/normalize";
 import { storedT } from "./settings";
+import { spoolCost } from "./stock/cost";
 
 // The print list (issue #40): one row per print, with what its spool events add up to. Read-only: the writes are in stock/prints.ts.
 
@@ -28,6 +29,13 @@ export interface PrintListRow {
   /** the printer profile it was made on, and that profile's name (null when the profile has none) */
   printerProfileId: number | null;
   printerName: string | null;
+  /** the material cost of the print (see printCosts); null when any part of it is unknown */
+  cost: PrintCost | null;
+}
+
+export interface PrintCost {
+  amount: number;
+  currency: string;
 }
 
 /** A printer a print can be made on: the choice list of the entry and edit forms. */
@@ -106,6 +114,109 @@ function printDetail(db: DBX): Map<number, PrintDetail> {
     d.materials.add(r.material);
   }
   return map;
+}
+
+/**
+ * The material cost of every print, computed and never stored: each spool the print used, its used grams over the spool's initial
+ * weight, times the spool's effective price per spool (spoolCost, the same number the purchases page shows). A print is unknown
+ * (null) when any part of it is unknown: a spool not bought in the system, a spool without its initial weight, an unknown unit
+ * price, or spools in different currencies. There is no partial sum.
+ */
+function printCosts(db: DBX): Map<number, PrintCost | null> {
+  const used = new Map<number, Map<number, number>>();
+  const events = db
+    .select({ printId: schema.spoolEvents.printId, spoolId: schema.spoolEvents.spoolId, deltaG: schema.spoolEvents.deltaG })
+    .from(schema.spoolEvents)
+    .where(isNotNull(schema.spoolEvents.printId))
+    .all();
+  for (const e of events) {
+    if (e.printId == null) continue;
+    const perSpool = used.get(e.printId) ?? new Map<number, number>();
+    perSpool.set(e.spoolId, (perSpool.get(e.spoolId) ?? 0) - (e.deltaG ?? 0));
+    used.set(e.printId, perSpool);
+  }
+  const spoolIds = [...new Set([...used.values()].flatMap((m) => [...m.keys()]))];
+  const spools = new Map(
+    spoolIds.length === 0
+      ? []
+      : db
+          .select({
+            id: schema.spools.id,
+            initialWeightG: schema.spools.initialWeightG,
+            purchaseItemId: schema.spools.purchaseItemId,
+          })
+          .from(schema.spools)
+          .where(inArray(schema.spools.id, spoolIds))
+          .all()
+          .map((s) => [s.id, s]),
+  );
+  const itemIds = [...new Set([...spools.values()].flatMap((s) => (s.purchaseItemId == null ? [] : [s.purchaseItemId])))];
+  const items = new Map(
+    itemIds.length === 0
+      ? []
+      : db
+          .select()
+          .from(schema.purchaseItems)
+          .where(inArray(schema.purchaseItems.id, itemIds))
+          .all()
+          .map((i) => [i.id, i]),
+  );
+  const purchaseIds = [...new Set([...items.values()].map((i) => i.purchaseId))];
+  const purchases = new Map(
+    purchaseIds.length === 0
+      ? []
+      : db
+          .select()
+          .from(schema.purchases)
+          .where(inArray(schema.purchases.id, purchaseIds))
+          .all()
+          .map((p) => [p.id, p]),
+  );
+  // every line of those purchases: a spool's share of the shipping and the discount depends on the whole purchase
+  const siblings = new Map<number, { quantity: number; unitPrice: number | null }[]>();
+  if (purchaseIds.length > 0) {
+    for (const i of db
+      .select({
+        purchaseId: schema.purchaseItems.purchaseId,
+        quantity: schema.purchaseItems.quantity,
+        unitPrice: schema.purchaseItems.unitPrice,
+      })
+      .from(schema.purchaseItems)
+      .where(inArray(schema.purchaseItems.purchaseId, purchaseIds))
+      .all()) {
+      siblings.set(i.purchaseId, [...(siblings.get(i.purchaseId) ?? []), i]);
+    }
+  }
+
+  const out = new Map<number, PrintCost | null>();
+  for (const [printId, perSpool] of used) {
+    let amount = 0;
+    let currency: string | null = null;
+    let known = true;
+    for (const [spoolId, grams] of perSpool) {
+      const s = spools.get(spoolId);
+      const item = s?.purchaseItemId == null ? undefined : items.get(s.purchaseItemId);
+      const purchase = item ? purchases.get(item.purchaseId) : undefined;
+      if (!s || !item || !purchase || s.initialWeightG == null || s.initialWeightG <= 0) {
+        known = false;
+        break;
+      }
+      const c = spoolCost(item, purchase, siblings.get(item.purchaseId) ?? [item]);
+      if (c.effective === null || (currency !== null && c.currency !== currency)) {
+        known = false;
+        break;
+      }
+      currency = c.currency;
+      amount += c.effective * (grams / s.initialWeightG);
+    }
+    out.set(printId, known && currency !== null ? { amount, currency } : null);
+  }
+  return out;
+}
+
+/** One print's material cost, for its edit page; null when it is unknown or the print has no spool event. */
+export function printCost(printId: number, db: DBX = getDb()): PrintCost | null {
+  return printCosts(db).get(printId) ?? null;
 }
 
 /** The spools one print's events are on, by code (its edit page lists them). */
@@ -187,12 +298,19 @@ export function listPrints(db: DBX = getDb(), opts: PrintListOptions = {}): Prin
   const from = opts.from && ISO_DAY.test(opts.from) ? opts.from : null;
   const to = opts.to && ISO_DAY.test(opts.to) ? opts.to : null;
   const detail = printDetail(db);
+  const costs = printCosts(db);
   const needle = norm(opts.q);
   const literal = (opts.q ?? "").trim().toLowerCase();
   const listed: PrintListRow[] = rows
     .map((r) => {
       const unnamed = r.name.trim() === "";
-      return { ...r, unnamed, label: unnamed ? t("prints.unnamed") : r.name, spools: spoolsOf(detail.get(r.id)) };
+      return {
+        ...r,
+        unnamed,
+        label: unnamed ? t("prints.unnamed") : r.name,
+        spools: spoolsOf(detail.get(r.id)),
+        cost: costs.get(r.id) ?? null,
+      };
     })
     .filter((r) => !literal || (!r.unnamed && ((needle !== "" && norm(r.name).includes(needle)) || r.name.toLowerCase().includes(literal))))
     .filter((r) => !from || r.at >= from)

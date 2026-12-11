@@ -24,6 +24,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 - A print can name the printer it was made on: the list has a Printer column, and the new-print and print pages offer a choice when there are two or more printers. (#73)
   HU: Egy nyomtatáshoz meg lehet adni, melyik nyomtatón készült: a listának Nyomtató oszlopa van, és két vagy több nyomtató esetén az új nyomtatás és a nyomtatás oldala választót kínál.
+- A print shows its material cost on the Prints list and on its page: the grams it used, at what its spools cost. It is calculated, never stored, and it is unknown (with no partial sum) when any part of it is unknown: a spool not bought in the system, no initial weight, no unit price, or spools in different currencies. (#73)
+  HU: A nyomtatás anyagköltsége megjelenik a Nyomtatások listán és a nyomtatás oldalán: a felhasznált grammok a tekercsek árából. Számított, nem tárolt; ha valamelyik rész ismeretlen (nincs vásárlás, ár vagy kezdősúly, vagy eltérő pénznem), ismeretlenként látszik, részösszeg nélkül. (#73)
 
 ### Changed
 
