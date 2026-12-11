@@ -132,8 +132,8 @@ describe("the event apply: a rename keeps the print, a deletion removes the prin
   });
 });
 
-// Rick C1 (report/verdict-filament-40-q1): a print stored without a name (an event from before the prints, or an emptied name) must
-// stay editable, so an edit of its date goes through with the name still empty. An ADD of an unnamed print is still refused.
+// A print stored without a name (an event from before the prints, or an emptied name) must stay editable, so an edit of its date
+// goes through with the name still empty. An ADD of an unnamed print is still refused.
 describe("an unnamed print: its event can be edited, a new one cannot be added without a name", () => {
   it("editing the date of a print_use event whose print has no name keeps the print unnamed", () => {
     const sp = spoolWith("PW-20");
