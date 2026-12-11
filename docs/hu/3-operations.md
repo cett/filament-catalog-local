@@ -35,6 +35,16 @@ Az adatbázis mappáját az app létrehozza, ha nincs meg. A fájl az első kér
 
 A Windows-csomag és a forrásból futtatott app **nem** osztozik az adatokon: a csomag a `%LOCALAPPDATA%\FilamentCatalog` mappát használja (az indító saját `DATABASE_URL` és `UPLOAD_DIR` értéket állít be, és nem olvas `.env` fájlt). Adatot mentéssel vihetsz át a kettő között. Forrásból futtatva az `npm run db:backup` mentését a csomag adatmappájába másolva `filament-catalog.db` néven a csomag használja (lásd [Visszaállítás](#visszaállítás)), a csomag Gyors mentését pedig az `npm run db:restore` állítja vissza forrásból futtatott appba (lásd [Mentés és visszaállítás parancssorból](#mentés-és-visszaállítás-parancssorból)).
 
+## A katalógus-keresés és az internet
+
+Az app magától semmit nem küld el, és internet nélkül is működik. Az egyetlen kivétel az Új filament oldal **Kitöltés katalógusból** keresése (lásd [Kitöltés katalógusból](2-features.md#kitöltés-katalógusból)).
+
+- **Mikor megy az internetre.** Csak ha valaki keres (nem az oldal megnyitásakor, és nem indításkor). Ilyenkor az app letölti a SpoolmanDB nyilvános filamentlistáját (kb. 6 MB, egyetlen fájl) a `FILAMENT_CATALOG_SPOOLMANDB_URL` címéről. A kérés csak ezt a fájlt kéri: a keresett szöveg, a profiljaid és a többi adatod nem megy el, a keresés maga a te gépeden fut. Mint minden webes kérésnél, a kiszolgáló látja, hogy a gépeden valaki lekérte a fájlt.
+- **Milyen gyakran.** A másolat 24 óráig érvényes; ezen belül a keresés a másolatot használja. Ha a letöltés nem sikerül, a régebbi másolat szolgál, és az oldal kiírja a dátumát; ha másolat sincs, az oldal azt mondja, hogy a katalógus nem érhető el, az app többi része pedig a szokásos módon működik. Hiba után az app egy percig nem próbálkozik magától újra; a **Frissítés most** gomb azonnal újra próbálja.
+- **Hol van a másolat.** Az adatbázisfájl melletti `cache/spoolmandb` mappában (két fájl: `filaments.json` és `meta.json`): a Windows-csomagban `%LOCALAPPDATA%\FilamentCatalog\cache\spoolmandb`, forrásból futtatva `data/cache/spoolmandb`. Ez gyorsítótár, nem a te adatod: nem része a mentésnek, és a mappát bármikor törölheted. Az app legközelebb, amikor szüksége van a listára, újra letölti (legkésőbb az app újraindítása után).
+- **Kikapcsolás.** Állítsd a `FILAMENT_CATALOG_SPOOLMANDB_URL` változót üres értékre vagy az `off` szóra (kis- és nagybetű mindegy, a szóközök nem számítanak; lásd [Környezeti változók](#környezeti-változók-opcionális)): a **Kitöltés katalógusból** szakasz nem jelenik meg, semmi nem töltődik le, és a gyorsítótár-mappába sem kerül semmi. Az app többi része nem érintett. Az `off` ott kell, ahol üres változó nem állítható: Windowson a `set NÉV=` törli a változót, nem üresre állítja.
+  - **Windows-csomag:** az indító a saját környezetét adja tovább az appnak, ezért a változó itt is működik, de léteznie kell, amikor az indító elindul. Egyszeri induláshoz nyiss egy Parancssort a csomag mappájában, futtasd a `set FILAMENT_CATALOG_SPOOLMANDB_URL=off` parancsot, majd a `start.bat` fájlt. Tartós beállításhoz vegyél fel ilyen nevű felhasználói környezeti változót `off` értékkel (Windows-keresés: „Fiókom környezeti változóinak szerkesztése”), és indítsd újra az appot. Ha az app már fut, előbb futtasd a `stop.bat` fájlt (vagy kattints a **Kilépés** gombra): a beállítást az app csak induláskor olvassa.
+
 ## Mentés
 
 ### Gyors mentés
@@ -93,6 +103,8 @@ A parancsok üzenetei magyarul íródnak ki.
 
 ## Frissítés
 
+A strukturált megjelenés-, kód- és címkemezőket ([a filament paraméterei](2-features.md#4-a-filament-paramétereinek-kézi-kitöltése)) bevezető verzió migrálja az adatbázist: tizenkét üres oszlopot ad az anyagprofilokhoz, a meglévő adatok megmaradnak. A frissítés előtt készíts [mentést](#mentés). A migráció után nem garantált, hogy a régebbi verzió megnyitja az adatbázist, ezért a mentést tartsd meg, ha vissza akarsz térni.
+
 ### Windows-csomag
 
 1. Készíts mentést: [Gyors mentés](#gyors-mentés).
@@ -131,6 +143,7 @@ Az app egyetlen környezeti változó nélkül is elindul: mindegyiknek van műk
 | --- | --- | --- | --- |
 | `DATABASE_URL` | `file:./data/filament-catalog.db` | te (a Windows-indító saját értéket állít be) | Az SQLite adatbázis: `file:<útvonal>`, sima útvonal vagy `:memory:`. A relatív útvonal a munkakönyvtárhoz képest értendő. |
 | `UPLOAD_DIR` | `./data/uploads` | te (a Windows-indító saját értéket állít be) | Ide kerülnek a feltöltött dokumentumok. A relatív útvonal a munkakönyvtárhoz képest értendő. |
+| `FILAMENT_CATALOG_SPOOLMANDB_URL` | `https://donkie.github.io/SpoolmanDB/filaments.json` | te | Az új filament keresője által letöltött SpoolmanDB filamentlista címe. Csak `https` (`http` csak ezen a gépen, tesztekhez); üresen vagy az `off` szóval a keresés ki van kapcsolva. Címet csak akkor állíts be, ha saját másolatot üzemeltetsz. |
 | `FILAMENT_CATALOG_ALLOW_QUIT` | nincs | a Windows-indító | Csak az `1` érték engedélyezi a `POST /api/quit` végpontot. A Windows-indító állítja be, máshol hagyd beállítatlanul. |
 | `NODE_ENV` | nincs | a Next.js és az indító | A Next.js és az indító állítja be. A `development` bekapcsolja a hiányzó fordítások figyelmeztetéseit. |
 | `FILAMENT_CATALOG_DATA_DIR` | nincs | te (az indító olvassa) | Windows-indító: az adatok mappája (alapérték: `%LOCALAPPDATA%\FilamentCatalog`). |
@@ -152,7 +165,7 @@ Az `.env.local` minden sora ki van kommentezve (alapérték vagy üres érték):
 
 A változók listájának egyetlen forrása a `src/config/env.ts` (név, alapérték, leírás); az `.env.example` ennek tükre, és a `tests/config-env.test.ts` teszt tartja szinkronban a kettőt (a teszt azt is ellenőrzi, hogy a forráskód nem használ a listán kívüli változót, az indító pedig a listán kívüli `FILAMENT_CATALOG_*` nevet). Új változót mindkét helyen fel kell venni.
 
-A Windows-csomag indítója nem olvas `.env` fájlt, és a csomagba ilyen nem is kerül. A saját változóit maga állítja be (`NODE_ENV`, `HOSTNAME`, `PORT`, `DATABASE_URL`, `UPLOAD_DIR`, `NEXT_TELEMETRY_DISABLED`), ezeket kívülről nem lehet felülírni; háttérben futva a `FILAMENT_CATALOG_ALLOW_QUIT` értékét is beállítja. Az adatmappát a `FILAMENT_CATALOG_DATA_DIR` adja meg. Az app-specifikus változók közül az indító csak hármat olvas a környezetből: `FILAMENT_CATALOG_DATA_DIR` (az adatmappa), `FILAMENT_CATALOG_PORT` (fix port, 1024 és 65535 között) és `FILAMENT_CATALOG_NO_BROWSER` (`1` esetén nem nyit böngészőt). Az operációs rendszer saját változóit (`LOCALAPPDATA`, `SystemRoot`, `ComSpec`) az alapértelmezett adatmappa meghatározásához és a böngésző megnyitásához használja.
+A Windows-csomag indítója nem olvas `.env` fájlt, és a csomagba ilyen nem is kerül. A saját változóit maga állítja be (`NODE_ENV`, `HOSTNAME`, `PORT`, `DATABASE_URL`, `UPLOAD_DIR`, `NEXT_TELEMETRY_DISABLED`), ezeket kívülről nem lehet felülírni; háttérben futva a `FILAMENT_CATALOG_ALLOW_QUIT` értékét is beállítja. Az adatmappát a `FILAMENT_CATALOG_DATA_DIR` adja meg. Az app-specifikus változók közül az indító csak hármat olvas a környezetből: `FILAMENT_CATALOG_DATA_DIR` (az adatmappa), `FILAMENT_CATALOG_PORT` (fix port, 1024 és 65535 között) és `FILAMENT_CATALOG_NO_BROWSER` (`1` esetén nem nyit böngészőt). Minden más változót, amely az indító indulásakor létezik a környezetben, változatlanul továbbad az appnak, kivéve azokat, amelyeket az indító maga állít (fent felsorolva). Így jut el az apphoz a `FILAMENT_CATALOG_SPOOLMANDB_URL` (lásd [A katalógus-keresés és az internet](#a-katalógus-keresés-és-az-internet)). Az operációs rendszer saját változóit (`LOCALAPPDATA`, `SystemRoot`, `ComSpec`) az alapértelmezett adatmappa meghatározásához és a böngésző megnyitásához használja.
 
 ## Port és állapotellenőrzés
 

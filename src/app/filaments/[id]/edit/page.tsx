@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { ProfileForm } from "@/components/profile-form";
 import { PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
+import { countryOptions } from "@/lib/field-display";
 import { FIELDS } from "@/lib/fields";
 import { getProfileFull } from "@/server/profiles";
 
@@ -12,7 +13,7 @@ export async function generateMetadata() {
 
 export default async function EditFilamentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { t } = await getT();
+  const { t, locale } = await getT();
   const full = /^\d+$/.test(id) ? getProfileFull(Number(id)) : null;
   if (!full) notFound();
   const initial: Record<string, string> = {};
@@ -33,6 +34,7 @@ export default async function EditFilamentPage({ params }: { params: Promise<{ i
         id={full.profile.id}
         initial={initial}
         origins={origins}
+        countries={countryOptions(locale)}
         specs={full.specs.map((s) => ({
           key: s.key,
           label: s.label,

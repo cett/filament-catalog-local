@@ -3,7 +3,7 @@
 //
 // A csomag szerkezete:
 //   FilamentCatalog-<verzió>-win-x64/
-//     start.bat, stop.bat, README.txt, LICENSE.txt, LICENSES-third-party.txt
+//     start.bat, stop.bat, README.txt, LICENSE.txt, LICENSES-third-party.txt, THIRD_PARTY_NOTICES.txt
 //     runtime/node.exe (+ LICENSE-node.txt)
 //     app/  ← .next/standalone + .next/static + public + drizzle + launcher.cjs
 import { execFileSync, spawnSync } from "node:child_process";
@@ -144,6 +144,8 @@ function addLauncherFiles() {
   // Licencek: a sajátunk (MIT) és a csomagba kerülő függőségeké (a legtöbb licenc megköveteli a szöveg mellékelését).
   fs.writeFileSync(path.join(outDir, "LICENSE.txt"), crlf(fs.readFileSync(path.join(root, "LICENSE"), "utf8")));
   fs.writeFileSync(path.join(outDir, "LICENSES-third-party.txt"), crlf(thirdPartyLicenses(path.join(outDir, "app"))));
+  // A katalógus-keresés SpoolmanDB listája (MIT): a lista futásidőben töltődik le, a licenc- és forrásmegjelölés a csomag része.
+  fs.writeFileSync(path.join(outDir, "THIRD_PARTY_NOTICES.txt"), crlf(fs.readFileSync(path.join(root, "THIRD_PARTY_NOTICES.md"), "utf8")));
 }
 
 /** A csomagba került npm-függőségek licencszövegei (a forrás node_modules-ból is, mert a standalone a LICENSE fájlokat kihagyhatja). */

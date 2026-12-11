@@ -8,10 +8,13 @@ import { defineConfig, devices } from "@playwright/test";
 // directory) is fixed once in the environment of the runner, and the workers inherit it.
 process.env.E2E_PORT ??= String(3100 + Math.floor(Math.random() * 800));
 process.env.E2E_DATA_DIR ??= fs.mkdtempSync(path.join(os.tmpdir(), "filament-e2e-"));
+// the stand-in for the catalogue address (e2e/catalog-stub.mjs): its own port, above the range of the app
+process.env.E2E_STUB_PORT ??= String(3900 + Math.floor(Math.random() * 800));
 
 const port = Number(process.env.E2E_PORT);
 const dataDir = process.env.E2E_DATA_DIR;
 const baseURL = `http://127.0.0.1:${port}`;
+const stubPort = Number(process.env.E2E_STUB_PORT);
 
 export default defineConfig({
   testDir: "./e2e",
@@ -30,15 +33,26 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    // a build first, then the production server on the loopback address only
-    command: `npm run build && npx next start -H 127.0.0.1 -p ${port}`,
-    url: `${baseURL}/api/health`,
-    reuseExistingServer: false,
-    timeout: 240_000,
-    env: {
-      DATABASE_URL: `file:${path.join(dataDir, "e2e.db")}`,
-      UPLOAD_DIR: path.join(dataDir, "uploads"),
+  webServer: [
+    {
+      // the stand-in for the public catalogue: the journeys never reach the real internet
+      command: "node e2e/catalog-stub.mjs",
+      url: `http://127.0.0.1:${stubPort}/__health`,
+      reuseExistingServer: false,
+      timeout: 30_000,
+      env: { E2E_STUB_PORT: String(stubPort) },
     },
-  },
+    {
+      // a build first, then the production server on the loopback address only
+      command: `npm run build && npx next start -H 127.0.0.1 -p ${port}`,
+      url: `${baseURL}/api/health`,
+      reuseExistingServer: false,
+      timeout: 240_000,
+      env: {
+        DATABASE_URL: `file:${path.join(dataDir, "e2e.db")}`,
+        UPLOAD_DIR: path.join(dataDir, "uploads"),
+        FILAMENT_CATALOG_SPOOLMANDB_URL: `http://127.0.0.1:${stubPort}/filaments.json`,
+      },
+    },
+  ],
 });
