@@ -7,6 +7,7 @@ import { reindexProfile } from "../search";
 import { storedT } from "../settings";
 import { assertSystemCurrency } from "../system-currency";
 import { optDate, optNum, optText } from "./input";
+import { pruneEmptyPrints } from "./prints";
 import { nextSpoolCode } from "./spools";
 
 // ---- vásárlás ---------------------------------------------------------------------------
@@ -169,6 +170,8 @@ export function deletePurchase(id: number, db: DBX = getDb()) {
         )
         .run();
     tx.delete(S.purchases).where(eq(S.purchases.id, id)).run();
+    // the spools above took their events with them; a print left without events goes too
+    pruneEmptyPrints(tx);
     for (const pid of new Set(items.map((i) => i.profileId))) reindexProfile(pid, tx);
     audit("purchase", id, "delete", storedT(tx)("audit.purchase.delete"), tx);
   };

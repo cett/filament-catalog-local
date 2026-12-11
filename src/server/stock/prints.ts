@@ -1,0 +1,47 @@
+import { eq, inArray, sql } from "drizzle-orm";
+import { schema, type DBX } from "@/db/client";
+
+// The prints (one print = a name, a note and a failed flag; each of its spool events is one spool's share of it).
+// Every write of a print_use event goes through these helpers, and every path that deletes events calls
+// pruneEmptyPrints in the same transaction, so a print without events never stays behind (the rule the migration 0005 starts).
+
+export interface PrintFacts {
+  name: string;
+  note: string | null;
+  failed: boolean;
+}
+
+/** Writes a new print and returns its id. */
+export function createPrint(db: DBX, p: PrintFacts): number {
+  return db.insert(schema.prints).values({ name: p.name, note: p.note, failed: p.failed }).returning({ id: schema.prints.id }).get().id;
+}
+
+/** Renames a print. Only the name: the note and the failed flag are edited on the print list (Q3), not on the event form. */
+export function renamePrint(db: DBX, printId: number, name: string) {
+  db.update(schema.prints).set({ name }).where(eq(schema.prints.id, printId)).run();
+}
+
+/** Deletes the prints no spool event refers to any more. Idempotent: a call where nothing is orphaned is a no-op. */
+export function pruneEmptyPrints(db: DBX) {
+  db.delete(schema.prints)
+    .where(sql`NOT EXISTS (SELECT 1 FROM ${schema.spoolEvents} WHERE ${schema.spoolEvents.printId} = ${schema.prints.id})`)
+    .run();
+}
+
+/**
+ * The read view of a spool event list: a print_use event shows its print's name as its note, which is where the form and the
+ * event list read the name from. Other events are returned as they are. The rows are copies; the stored rows are not touched.
+ */
+export function withPrintNames<T extends { type: string; printId: number | null; note: string | null }>(db: DBX, rows: T[]): T[] {
+  const ids = [...new Set(rows.flatMap((r) => (r.printId === null ? [] : [r.printId])))];
+  if (!ids.length) return rows;
+  const names = new Map(
+    db
+      .select({ id: schema.prints.id, name: schema.prints.name })
+      .from(schema.prints)
+      .where(inArray(schema.prints.id, ids))
+      .all()
+      .map((p) => [p.id, p.name] as const),
+  );
+  return rows.map((r) => (r.printId !== null && names.has(r.printId) ? { ...r, note: names.get(r.printId) ?? null } : r));
+}

@@ -207,7 +207,7 @@ describe("tekercs ↔ profil ↔ vásárlás kapcsolatok", () => {
 
   it("maradék: mérés = mért; nyomtatás = becslés; nem mért nyitott tekercsnél nincs kitalált érték", () => {
     const [a] = spoolIds;
-    addSpoolEvent(a, { ...noEv, type: "print_use", at: "2026-10-12", usedG: 250 });
+    addSpoolEvent(a, { ...noEv, type: "print_use", at: "2026-10-12", usedG: 250, note: "Tartó" });
     let s = getProfileFull(pla)!.spools.find((x) => x.id === a)!;
     expect(s).toMatchObject({ status: "open", remainingG: 750, remainingOrigin: "estimate", openedAt: "2026-10-12" });
     addSpoolEvent(a, { ...noEv, type: "measure", at: "2026-10-20", remainingG: 702 });
@@ -226,7 +226,7 @@ describe("tekercs ↔ profil ↔ vásárlás kapcsolatok", () => {
       moistureState: null,
       notes: null,
     });
-    addSpoolEvent(loose.id, { ...noEv, type: "print_use", at: "2026-10-21", usedG: 100 });
+    addSpoolEvent(loose.id, { ...noEv, type: "print_use", at: "2026-10-21", usedG: 100, note: "Tartó" });
     const ls = getProfileFull(nylon)!.spools[0];
     expect(ls.remainingG).toBeNull();
     expect(ls.remainingOrigin).toBeNull();

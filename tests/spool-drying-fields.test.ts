@@ -67,7 +67,7 @@ describe("the drying fields are stored on dry events only", () => {
 
   it("a print use, a status and a note with prefilled drying values store them empty", () => {
     const sp = spoolWith([
-      ev({ type: "print_use", at: "2026-07-05", usedG: "20", dryTempC: "60", dryHours: "6" }),
+      ev({ type: "print_use", at: "2026-07-05", usedG: "20", note: "Tartó", dryTempC: "60", dryHours: "6" }),
       ev({ type: "status", at: "2026-07-06", newStatus: "open", dryTempC: "60", dryHours: "6" }),
       ev({ type: "note", at: "2026-07-07", note: "x", dryTempC: "60", dryHours: "6" }),
     ]);
