@@ -2,9 +2,11 @@
 
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { LowStockForm } from "@/components/low-stock-form";
+import { SystemCurrencyForm } from "@/components/system-currency-form";
 import { PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { getLowStockG } from "@/server/app-settings";
+import { hasFinancialData, hasMixedPurchaseCurrencies, resolveSystemCurrency } from "@/server/system-currency";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -13,6 +15,7 @@ export async function generateMetadata() {
 
 export default async function SettingsPage() {
   const { t } = await getT();
+  const system = resolveSystemCurrency();
   return (
     <>
       <PageHeader eyebrow={t("settings.eyebrow")} title={t("settings.title")} sub={t("settings.sub")} />
@@ -26,6 +29,12 @@ export default async function SettingsPage() {
             <LanguageSwitcher />
           </div>
         </section>
+        <SystemCurrencyForm
+          currency={system.currency}
+          source={system.source}
+          locked={hasFinancialData()}
+          mixed={hasMixedPurchaseCurrencies()}
+        />
         <LowStockForm stored={getLowStockG()} />
       </div>
     </>
