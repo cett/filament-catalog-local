@@ -27,6 +27,11 @@ const ITEMS = [
     labelKey: "nav.data",
     icon: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6",
   },
+  {
+    href: "/settings",
+    labelKey: "nav.settings",
+    icon: "M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1",
+  },
 ] as const;
 
 export function Nav() {
@@ -61,6 +66,7 @@ export function Nav() {
           t: "/tuttirial",
           e: "/equipment",
           a: "/data",
+          s: "/settings",
         };
         if (map[e.key]) {
           e.preventDefault();
