@@ -84,7 +84,7 @@ describe("„Használtam” – print_use esemény", () => {
   it("a bontatlan tekercs bontottra vált, a maradék becslés", () => {
     const p = createProfile(profile({ sku: "USE-1" }));
     const id = addSpool(p, spoolIn({ status: "sealed", initialWeightG: 1000, remainingG: null, remainingOrigin: null })).id;
-    addSpoolEvent(id, { ...noEv, type: "print_use", usedG: "42,5" });
+    addSpoolEvent(id, { ...noEv, type: "print_use", usedG: "42,5", note: "Tartó" });
     const s = loadCatalog()
       .flatMap((r) => r.spools)
       .find((x) => x.id === id)!;
@@ -99,7 +99,7 @@ describe("„Használtam” – print_use esemény", () => {
     const id = addSpool(p, spoolIn({ status: "open", initialWeightG: 1000, remainingG: 800, remainingOrigin: "measured" })).id;
     const errs = (usedG: string, lang: "hu" | "en") => {
       try {
-        addSpoolEvent(id, { ...noEv, type: "print_use", usedG });
+        addSpoolEvent(id, { ...noEv, type: "print_use", usedG, note: "Tartó" });
       } catch (e) {
         return translateError(e, tFor(lang)).join(" ");
       }

@@ -8,6 +8,7 @@ import { spoolEventKey } from "@/lib/fields";
 import { audit } from "../audit";
 import { reindexProfile } from "../search";
 import { storedT } from "../settings";
+import { createPrint, pruneEmptyPrints, renamePrint, withPrintNames } from "./prints";
 import { spoolEventInput, spoolStepContext, storedEventNote, writeDerivedSpool } from "./spools";
 import {
   BASE_EVENT_STATE,
@@ -131,7 +132,11 @@ function computeChange(spoolId: number, change: SpoolEventChange, db: DBX): Comp
   const S = schema;
   const spool = db.select().from(S.spools).where(eq(S.spools.id, spoolId)).get();
   if (!spool) throw new AppError("stock.error.spoolNotFound");
-  const rows = db.select().from(S.spoolEvents).where(eq(S.spoolEvents.spoolId, spoolId)).orderBy(asc(S.spoolEvents.id)).all();
+  // the rows read the name of a print_use event from its print (its note), the same way the event list does
+  const rows = withPrintNames(
+    db,
+    db.select().from(S.spoolEvents).where(eq(S.spoolEvents.spoolId, spoolId)).orderBy(asc(S.spoolEvents.id)).all(),
+  );
   const target = change.kind === "add" ? null : (rows.find((r) => r.id === change.eventId) ?? null);
   if (change.kind !== "add" && !target) throw new AppError("stock.error.eventNotFound");
 
@@ -261,12 +266,28 @@ export function applySpoolEventChange(
     const eventId = change.kind === "add" ? null : change.eventId;
     if (edited) {
       const snap = derived.events.find((e) => e.id === eventId)?.snapshot as EventSnapshot;
+      const target = eventId === null ? null : (rows.find((r) => r.id === eventId) ?? null);
+      // A print_use event belongs to a print. An edit renames the print it already has (its note and failed flag are not on
+      // this form); a new print_use event, or one that just became print_use, creates its print with the form's note and flag.
+      const printed = edited.type === "print_use";
+      let printId: number | null = null;
+      if (printed) {
+        if (target?.printId != null && target.type === "print_use") {
+          renamePrint(tx, target.printId, edited.note ?? "");
+          printId = target.printId;
+        } else {
+          // an edit or an add carries the form; the flag and the note of a new print are read from it here
+          const print = spoolEventInput.parse("input" in change ? change.input : {});
+          printId = createPrint(tx, { name: edited.note ?? "", note: print.printNote ?? null, failed: print.printFailed });
+        }
+      }
       const values = {
         type: edited.type,
         at: edited.at,
         dryTempC: edited.dryTempC,
         dryHours: edited.dryHours,
-        note: storedEventNote(edited.type, edited.newStatus, edited.note, st),
+        note: printed ? null : storedEventNote(edited.type, edited.newStatus, edited.note, st),
+        printId,
         deltaG: snap.deltaG,
         remainingG: snap.remainingG,
         isEstimate: snap.isEstimate,
@@ -281,6 +302,8 @@ export function applySpoolEventChange(
         .where(eq(S.spoolEvents.id, eventId as number))
         .run();
     }
+    // a print left without events (its only event was deleted, or changed to another type) is removed in this transaction
+    pruneEmptyPrints(tx);
     const remaining = rows.filter((r) => r.id !== eventId || edited);
     writeDerivedSpool(spoolId, derived, remaining, tx);
 

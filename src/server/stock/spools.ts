@@ -8,6 +8,7 @@ import { emptyToNull } from "@/lib/parse";
 import { audit } from "../audit";
 import { reindexProfile } from "../search";
 import { storedT } from "../settings";
+import { createPrint, pruneEmptyPrints } from "./prints";
 import { optDate, optNum, optText } from "./input";
 import {
   BASE_EVENT_STATE,
@@ -99,6 +100,7 @@ export function deleteSpool(spoolId: number, db: DBX = getDb()) {
   const s = db.select().from(schema.spools).where(eq(schema.spools.id, spoolId)).get();
   if (!s) return;
   db.delete(schema.spools).where(eq(schema.spools.id, spoolId)).run();
+  pruneEmptyPrints(db);
   audit("spool", spoolId, "delete", storedT(db)("audit.spool.delete", { code: s.code }), db);
   reindexProfile(s.profileId, db);
 }
@@ -120,18 +122,28 @@ export const spoolEventInput = z
     dryTempC: optNum(20, 200),
     dryHours: optNum(0, 96),
     newStatus: z.preprocess(emptyToNull, z.enum(SPOOL_STATUSES).nullable()),
+    /** print_use: the print's name (the item). Required for a new print; for the other types it is the event's note. */
     note: optText(2000),
+    /** print_use, a new print only: its own note and its failed flag (the edit form does not send them). */
+    printNote: optText(2000).optional(),
+    printFailed: z.preprocess((v) => v === true || v === "on" || v === "true", z.boolean()).default(false),
   })
   .superRefine((v, ctx) => {
     if (v.type === "measure" && v.remainingG === null)
       ctx.addIssue({ code: "custom", message: appMsg("validation.needRemaining"), path: ["remainingG"] });
     if (v.type === "print_use" && v.usedG === null)
       ctx.addIssue({ code: "custom", message: appMsg("validation.needUsed"), path: ["usedG"] });
+    if (v.type === "print_use" && v.note === null)
+      ctx.addIssue({ code: "custom", message: appMsg("validation.needPrintName"), path: ["note"] });
     if (v.type === "status" && v.newStatus === null)
       ctx.addIssue({ code: "custom", message: appMsg("validation.needStatus"), path: ["newStatus"] });
   })
-  // The drying fields belong to dry events only: any other type stores them as empty, whether it is added or edited.
-  .transform((v) => (v.type === "dry" ? v : { ...v, dryTempC: null, dryHours: null }));
+  // The drying fields belong to dry events only, and the print fields to print_use events only: any other type stores them as
+  // empty, whether it is added or edited.
+  .transform((v) => {
+    const out = v.type === "dry" ? v : { ...v, dryTempC: null, dryHours: null };
+    return out.type === "print_use" ? out : { ...out, printNote: null, printFailed: false };
+  });
 
 /** The calculation context of one spool: its full weight and the moisture text in the language the app is set to. */
 export function spoolStepContext(initialWeightG: number | null, st: TFn): StepContext {
@@ -195,35 +207,45 @@ export function addSpoolEvent(spoolId: number, input: z.input<typeof spoolEventI
     dryHours: v.dryHours,
   };
   const stored = db.select().from(schema.spoolEvents).where(eq(schema.spoolEvents.spoolId, spoolId)).all();
-  const row = {
-    spoolId,
-    type: v.type,
-    at: v.at,
-    dryTempC: v.dryTempC,
-    dryHours: v.dryHours,
-    note: storedEventNote(v.type, v.newStatus, v.note, st),
-  };
-
   // a back-dated event recalculates the later events and the spool: it never goes in silently, it needs the summary
   // (planSpoolEventChange with kind "add"), where the user sees what changes and confirms
   if (stored.some((e) => compareEvents(e, facts) > 0)) throw new AppError("stock.error.eventBackdated");
   const step = stepSpoolState(eventStateOf(s), facts, ctx);
-  db.insert(schema.spoolEvents)
-    .values({ ...row, deltaG: step.snapshot.deltaG, remainingG: step.snapshot.remainingG, isEstimate: step.snapshot.isEstimate })
-    .run();
-  db.update(schema.spools)
-    .set({ ...step.state, updatedAt: new Date().toISOString() })
-    .where(eq(schema.spools.id, spoolId))
-    .run();
-  if (v.type === "status" && v.newStatus)
-    audit(
-      "spool",
-      spoolId,
-      "status",
-      st("audit.spool.status", { code: s.code, from: st(spoolStatusKey(s.status)), to: st(spoolStatusKey(v.newStatus)) }),
-      db,
-    );
-  reindexProfile(s.profileId, db);
+
+  // a print_use event is one spool's share of a print: the print is written in the same transaction, and the event
+  // carries no note of its own (the name is the print's)
+  const write = (tx: DBX) => {
+    const printId =
+      v.type === "print_use" ? createPrint(tx, { name: v.note ?? "", note: v.printNote ?? null, failed: v.printFailed }) : null;
+    tx.insert(schema.spoolEvents)
+      .values({
+        spoolId,
+        type: v.type,
+        at: v.at,
+        dryTempC: v.dryTempC,
+        dryHours: v.dryHours,
+        note: v.type === "print_use" ? null : storedEventNote(v.type, v.newStatus, v.note, st),
+        printId,
+        deltaG: step.snapshot.deltaG,
+        remainingG: step.snapshot.remainingG,
+        isEstimate: step.snapshot.isEstimate,
+      })
+      .run();
+    tx.update(schema.spools)
+      .set({ ...step.state, updatedAt: new Date().toISOString() })
+      .where(eq(schema.spools.id, spoolId))
+      .run();
+    if (v.type === "status" && v.newStatus)
+      audit(
+        "spool",
+        spoolId,
+        "status",
+        st("audit.spool.status", { code: s.code, from: st(spoolStatusKey(s.status)), to: st(spoolStatusKey(v.newStatus)) }),
+        tx,
+      );
+    reindexProfile(s.profileId, tx);
+  };
+  return "rollback" in db ? write(db) : db.transaction((tx) => write(tx));
 }
 
 /**

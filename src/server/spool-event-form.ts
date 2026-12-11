@@ -18,6 +18,9 @@ const rawEventInput = z.object({
   dryHours: z.string(),
   newStatus: z.string(),
   note: z.string(),
+  // a new print only (the used form); optional, so a change link made before these fields still reads
+  printNote: z.string().optional(),
+  printFailed: z.string().optional(),
 });
 /** The `type` is checked later, by the same schema that checks a new event (`spoolEventInput`), so a bad value reports the usual error. */
 export type RawEventInput = Omit<z.infer<typeof rawEventInput>, "type"> & { type: "measure" };
@@ -35,6 +38,8 @@ export function readEventInput(fd: FormData, fallbackAt: string): RawEventInput 
     dryHours: s("dryHours"),
     newStatus: s("newStatus"),
     note: s("note"),
+    printNote: s("printNote"),
+    printFailed: s("printFailed"),
   };
 }
 
