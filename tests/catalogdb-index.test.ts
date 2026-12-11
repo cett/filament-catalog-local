@@ -9,6 +9,7 @@ import { CATALOG_ADDRESS_DEFAULT } from "@/lib/app-settings";
 import { getCatalog, resetCatalog } from "@/server/catalogdb";
 import { catalogUrl } from "@/server/catalogdb/index";
 import { saveCatalogAddress, saveCatalogEnabled } from "@/server/app-settings";
+import { setSetting } from "@/server/settings";
 import { jsonResponse } from "./catalogdb-helpers";
 
 const LIST = JSON.stringify([
@@ -167,6 +168,36 @@ describe("what it is built from", () => {
     const s = await getCatalog().load();
     expect(s.fetchedAt).toBeGreaterThanOrEqual(before);
     expect(s.fetchedAt).toBeLessThanOrEqual(Date.now());
+  });
+});
+
+describe("the retired variable and an address written by hand", () => {
+  it("the retired variable is named once in the log, and its value is never logged", async () => {
+    const secret = "https://mirror.example.test/list.json?token=VALUE-THAT-MUST-NOT-APPEAR";
+    vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", secret);
+    // a fresh copy of the module, so the once-per-process flag starts unset
+    vi.resetModules();
+    const { log } = await import("@/lib/log");
+    const warn = vi.spyOn(log, "warn");
+    const { catalogUrl } = await import("@/server/catalogdb/index");
+    catalogUrl();
+    catalogUrl();
+    const retired = warn.mock.calls.filter((c) => c[0] === "config.retired_env_ignored");
+    expect(retired).toHaveLength(1);
+    const logged = JSON.stringify(warn.mock.calls);
+    expect(logged).toContain("FILAMENT_CATALOG_SPOOLMANDB_URL");
+    expect(logged).not.toContain("VALUE-THAT-MUST-NOT-APPEAR");
+    expect(logged).not.toContain("mirror.example.test");
+  });
+
+  it("an address written into the database by hand, past the check, is never requested", async () => {
+    const bad = "http://mirror.example.test/list.json";
+    setSetting("catalog_address", bad);
+    const calls = stubFetch();
+    const s = await getCatalog().load();
+    expect(calls).not.toContain(bad);
+    expect(calls).toEqual([CATALOG_ADDRESS_DEFAULT]);
+    expect(s.status).toBe("ok");
   });
 });
 
