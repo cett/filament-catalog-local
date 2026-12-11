@@ -35,8 +35,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ### Removed
 
-- The environment variable `FILAMENT_CATALOG_SPOOLMANDB_URL` is no longer read. If it is still set, the log names it once and the app ignores it. The Windows workaround of setting it to `off` is gone: switch the search off on the Settings page. (https://github.com/cett/filament-catalog-local/pull/70)
-  HU: A `FILAMENT_CATALOG_SPOOLMANDB_URL` környezeti változót már nem olvassa az app; ha még be van állítva, a napló egyszer megnevezi, és figyelmen kívül hagyja. A Windows-os `off` megkerülő megoldás megszűnt: a keresést a Beállítások oldalon kapcsold ki.
+- MIGRATION WARNING: the environment variable `FILAMENT_CATALOG_SPOOLMANDB_URL` is no longer read, and the catalogue search is on by default again, downloading from the public list. If you had switched the download off with the variable (for example with the Windows `off` value), switch **Search the catalogue** off again on the Settings page after the update. If you had pointed it at your own mirror, enter that address again on the Settings page. If the variable is still set, the log names it once and the app ignores it. (https://github.com/cett/filament-catalog-local/pull/70)
+  HU: FRISSÍTÉSI FIGYELMEZTETÉS: a `FILAMENT_CATALOG_SPOOLMANDB_URL` környezeti változót már nem olvassa az app, és a katalógus-keresés újra alapból be van kapcsolva, a nyilvános listáról tölt. Ha a változóval kapcsoltad ki a letöltést (például a Windows-os `off` értékkel), frissítés után a Beállítások oldalon ismét vedd ki a **Katalógus keresése** jelölőnégyzetet. Ha saját tükör-címet adtál meg, azt a Beállítások oldalon add meg újra. Ha a változó még be van állítva, a napló egyszer megnevezi, és figyelmen kívül hagyja.
 
 ### Fixed
 
