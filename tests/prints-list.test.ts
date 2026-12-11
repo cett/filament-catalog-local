@@ -1,0 +1,145 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { getDb, schema } from "@/db/client";
+import { storedT } from "@/server/settings";
+import { createProfile } from "@/server/profiles";
+import { addSpool, addSpoolEvent } from "@/server/stock";
+import { createPrint } from "@/server/stock/prints";
+import { listPrints, summarizePrints } from "@/server/prints";
+import { profile } from "./helpers";
+
+// The print list reader (issue #40, Q2): one row per print with its events summed, the fallback label of an unnamed print, the
+// search, the failed filter, the sort, and the totals over the rows it returns.
+
+const noEv = { remainingG: null, usedG: null, isEstimate: false, dryTempC: null, dryHours: null, newStatus: null, note: null };
+const noSpool = {
+  status: "sealed",
+  initialWeightG: 1000,
+  remainingG: null,
+  remainingOrigin: null,
+  receivedAt: null,
+  openedAt: null,
+  location: null,
+  storageMethod: null,
+  code: null,
+  notes: null,
+  moistureState: null,
+} as const;
+
+const db = () => getDb();
+
+beforeEach(() => {
+  db().delete(schema.spoolEvents).run();
+  db().delete(schema.spools).run();
+  db().delete(schema.prints).run();
+});
+
+function spoolWith(sku: string) {
+  const pid = createProfile(profile({ sku }));
+  return addSpool(pid, { ...noSpool }).id;
+}
+
+/** One event of a print on a spool: the grams are negative in the stored delta, as the event writes them. */
+function useOn(spoolId: number, printId: number, usedG: number, at: string) {
+  db().insert(schema.spoolEvents).values({ spoolId, type: "print_use", at, deltaG: -usedG, printId }).run();
+}
+
+/** A print with its own name and one event on the given spool (the add path writes the print and the event together). */
+function namedPrint(spoolId: number, name: string, usedG: number, extra: { failed?: boolean; at?: string } = {}) {
+  addSpoolEvent(spoolId, {
+    ...noEv,
+    type: "print_use",
+    at: extra.at ?? "2026-08-01",
+    usedG: String(usedG),
+    note: name,
+    printFailed: extra.failed ?? false,
+  } as never);
+}
+
+describe("the print list: one row per print, with its events summed", () => {
+  it("sums the grams and counts the events and the spools of a print", () => {
+    const a = spoolWith("PL-1");
+    const b = spoolWith("PL-2");
+    const pid = createPrint(db(), { name: "Tartó", note: null, failed: false });
+    useOn(a, pid, 30, "2026-08-02");
+    useOn(b, pid, 25, "2026-08-05");
+    const rows = listPrints(db());
+    expect(rows).toEqual([
+      expect.objectContaining({
+        id: pid,
+        name: "Tartó",
+        label: "Tartó",
+        unnamed: false,
+        usedG: 55,
+        eventCount: 2,
+        spoolCount: 2,
+        at: "2026-08-05",
+      }),
+    ]);
+  });
+});
+
+describe("the print list: the INNER JOIN keeps a print without events out of the list", () => {
+  it("a print with no event is not listed, and it is not counted in the totals", () => {
+    const a = spoolWith("PL-3");
+    createPrint(db(), { name: "Árva", note: null, failed: false });
+    namedPrint(a, "Élő", 10);
+    const rows = listPrints(db());
+    expect(rows.map((r) => r.name)).toEqual(["Élő"]);
+    expect(summarizePrints(rows)).toMatchObject({ count: 1, usedG: 10 });
+  });
+});
+
+describe("the print list: an unnamed print shows the fallback label and is flagged", () => {
+  it("the label is the translated fallback, and an unnamed print is not matched by a search", () => {
+    const a = spoolWith("PL-4");
+    const pid = createPrint(db(), { name: "", note: null, failed: false });
+    useOn(a, pid, 12, "2026-08-03");
+    const [row] = listPrints(db());
+    expect(row).toMatchObject({ id: pid, name: "", unnamed: true });
+    expect(row.label).toBe(storedT(db())("prints.unnamed"));
+    expect(row.label).not.toBe("");
+    expect(listPrints(db(), { q: "nevtelen" })).toEqual([]);
+    expect(listPrints(db(), { q: "unnamed" })).toEqual([]);
+  });
+});
+
+describe("the print list: the search, the failed filter and the sort", () => {
+  it("the search ignores case and accents and matches a part of a name", () => {
+    const a = spoolWith("PL-5");
+    namedPrint(a, "Tartókonzol", 5);
+    namedPrint(a, "Próbakocka", 7);
+    expect(listPrints(db(), { q: "TARTO" }).map((r) => r.name)).toEqual(["Tartókonzol"]);
+    expect(listPrints(db(), { q: "kocka" }).map((r) => r.name)).toEqual(["Próbakocka"]);
+    expect(listPrints(db(), { q: "   " })).toHaveLength(2);
+  });
+
+  it("the failed filter keeps the failed prints only", () => {
+    const a = spoolWith("PL-6");
+    namedPrint(a, "Jó", 5);
+    namedPrint(a, "Rossz", 6, { failed: true });
+    expect(listPrints(db(), { failedOnly: true }).map((r) => r.name)).toEqual(["Rossz"]);
+    expect(listPrints(db(), { failedOnly: false })).toHaveLength(2);
+  });
+
+  it("recent first by default, then by name, then by grams used (most first)", () => {
+    const a = spoolWith("PL-7");
+    // added in date order: an event dated before the stored ones is refused by the add
+    namedPrint(a, "Bé", 50, { at: "2026-08-01" });
+    namedPrint(a, "Cica", 30, { at: "2026-08-05" });
+    namedPrint(a, "Ádám", 10, { at: "2026-08-09" });
+    expect(listPrints(db()).map((r) => r.name)).toEqual(["Ádám", "Cica", "Bé"]);
+    expect(listPrints(db(), { sort: "name" }).map((r) => r.name)).toEqual(["Ádám", "Bé", "Cica"]);
+    expect(listPrints(db(), { sort: "used" }).map((r) => r.name)).toEqual(["Bé", "Cica", "Ádám"]);
+  });
+});
+
+describe("the print list: the totals are over the rows it returns", () => {
+  it("the summary counts and sums the filtered rows, not the whole table", () => {
+    const a = spoolWith("PL-8");
+    namedPrint(a, "Tartó", 40);
+    namedPrint(a, "Hibás", 15, { failed: true });
+    const failed = listPrints(db(), { failedOnly: true });
+    expect(summarizePrints(failed)).toEqual({ count: 1, usedG: 15, failed: 1 });
+    expect(summarizePrints(listPrints(db()))).toEqual({ count: 2, usedG: 55, failed: 1 });
+  });
+});
