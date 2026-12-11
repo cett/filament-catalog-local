@@ -95,5 +95,10 @@ export function saveAdvancedValues(values: Record<AdvancedKey, string>, db: DBX 
     if (n === null) throw new AppError(f.errorKey, { min: f.min, max: f.max });
     return { key: f.key, n };
   });
-  for (const { key, n } of checked) setSetting(key, String(n), db);
+  // one transaction for the four rows, as the other multi-key savers do (a caller's own transaction is reused)
+  const run = (tx: DBX) => {
+    for (const { key, n } of checked) setSetting(key, String(n), tx);
+  };
+  if ("rollback" in db) run(db);
+  else db.transaction((tx) => run(tx));
 }
