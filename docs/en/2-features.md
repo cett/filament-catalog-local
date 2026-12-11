@@ -50,12 +50,18 @@ The browser tab shows the icon of the app: the colored ring with the dot, the sa
 
 On the first start, the “Choose your language” window appears. This becomes the default language every time you start the app. You can change it later at any time on the **Settings** page (in the left-hand menu, or `g`, then `s`).
 
-The **Settings** page has three parts:
+The **Settings** page has four parts, and at the bottom a collapsed **Advanced settings** section:
 
 - **Language**: the language of the interface. Saving it reloads the page.
 - **System currency**: one currency for the whole database (HUF, USD or EUR). Prices are stored in it without conversion. The currency can be changed only while there are no purchases; once a purchase exists, the field is locked. If a purchase is in another currency than the system currency, the Settings page says how many there are, and those purchases show in their own currency.
 - **Low-stock limit**: in grams. An open spool with this much filament or less counts as running low on the Dashboard and in the catalog filter (default: 200 g).
 - **Catalogue search**: the address of the public SpoolmanDB filament list, and its on/off switch. With the switch off, the **Fill from the catalogue** section does not appear and nothing is downloaded. See [The catalogue search and the internet](3-operations.md#the-catalogue-search-and-the-internet).
+- **Advanced settings** (collapsed by default): four numbers, each with a **Default** button that puts the default back into its box. **Save** stores all four at once: if one of them is outside its range, nothing is stored, and the error names the field that is wrong.
+  - **Catalogue cache lifetime**: a whole number of hours, from 1 to 168, default 24. A downloaded catalogue stays valid this long; after that the next search downloads it again.
+  - **Fit headroom**: a whole number of degrees, from 0 to 50, default 10. This much headroom is needed between the printer's maximum temperature and the top of the suggested range for the “Ideal for this printer” label.
+  - **Difficulty threshold**: a whole number, from 0 to 5, default 2. A material with this printability (1-5) or lower gets at most the “Prints well” label; 0 turns the limit off.
+  - **Upload size limit**: a whole number of megabytes, from 1 to 11, default 10. The app refuses a larger file on upload. The server's upper limit is 12 MB, a larger value cannot be set.
+  The Tuttirial labels take the new values the next time the page opens, and the uploads and the catalogue use them from the next action. The examples in the documentation refer to the default values.
 
 ## 2. Set up your equipment
 
@@ -139,7 +145,7 @@ You can open a filament's data sheet with the **Edit** button. The fields are gr
 - For every field you can record the **origin of the data**: manufacturer data, shop, secondary web source, your own measurement, or an estimate. This helps you decide later how much you can trust the value.
 - **“≈ estimate”**: the app marks estimated values separately everywhere. For example, a spool's remaining amount is an estimate if you calculate it from usage instead of weighing it.
 - **Appearance, codes and tags.** Besides the free-text fields, the data sheet has structured fields that the catalog can filter on: **Colour swatches (hex list)** (2 to 8 colours as `#RRGGBB`; the form shows a preview row of the colours while you type), **Multicolour direction** (coaxial or longitudinal), **Finish (marker)** (matte or glossy), **Pattern (marker)** (marble or sparkle), **Translucent (marker)** and **Glow in the dark (marker)** (yes, no or unknown), **Transmission distance (TD)** (the HueForge value in mm, above 0 and at most 100), **Country of origin** (chosen from a list of two-letter ISO 3166-1 codes and shown as the country name), **EAN codes** and **EAN codes (refill)** (8, 12, 13 or 14 digits, separated by commas or spaces), **Refill pack (no spool)** and **Tags** (free labels, comma separated, saved in lower case and sorted, at most 20 tags of 40 characters). A wrong EAN check digit only gives a warning in the form (and a mark on the filament page): you can still save it. Every other value outside these rules is rejected with a message when you save. All of them are optional, and the free-text finish, transparency and effect fields stay for the description.
-- On the data sheet, you can describe what you experienced in the **Your own notes and experience** section (e.g. “best at 215 °C”). In the **Photos and documents** section you can upload an image or a PDF (JPEG, PNG, WebP or PDF, up to 10 MB).
+- On the data sheet, you can describe what you experienced in the **Your own notes and experience** section (e.g. “best at 215 °C”). In the **Photos and documents** section you can upload an image or a PDF (JPEG, PNG, WebP or PDF, up to 10 MB; the Advanced settings can change this limit).
 
 ### Fill from the catalogue
 
@@ -308,7 +314,7 @@ Click **Save profile**. To change a saved profile, click **Edit** on its card: t
 
 **Your own notes and experience**. Write the text, check the date (it is today by default) and click **Add**. The newest note is at the top. The **✕** next to a note deletes it.
 
-**Photos and documents**. Choose a file, choose its type (**Photo**, **TDS**, **SDS** or **Other**) and click **Upload**. The file can be JPEG, PNG, WebP or PDF, up to 10 MB, and the app checks the type from the content of the file. Images appear as small pictures, PDFs as a “PDF” tile; a click opens the file in a new tab, and the **✕** on it deletes the file. Under the files, the **Product page**, **TDS** and **SDS** rows show the links of the filament, if you have entered them on its data sheet.
+**Photos and documents**. Choose a file, choose its type (**Photo**, **TDS**, **SDS** or **Other**) and click **Upload**. The file can be JPEG, PNG, WebP or PDF, up to 10 MB (the limit can be changed in the Advanced settings), and the app checks the type from the content of the file. Images appear as small pictures, PDFs as a “PDF” tile; a click opens the file in a new tab, and the **✕** on it deletes the file. Under the files, the **Product page**, **TDS** and **SDS** rows show the links of the filament, if you have entered them on its data sheet.
 
 **Sources**. The section lists where the data of the filament comes from: the title, the link, the type, the date of retrieval, the short quote and the fields it applies to. To add one, click **Add source**. The title is required. The other fields are the URL, the type (**Manufacturer**, **Seller**, **Secondary** or **Own**), the date of retrieval (today by default), the affected fields separated by commas, and a short excerpt of at most 600 characters. Click **Save**. The **✕** on a source deletes it.
 

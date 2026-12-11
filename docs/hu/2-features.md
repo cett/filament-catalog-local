@@ -50,12 +50,18 @@ A böngészőfül az app ikonját mutatja: a színes gyűrűt a ponttal, ugyanaz
 
 Az első indításkor a „Válassz nyelvet” ablak jelenik meg. Ez lesz az alapértelmezett nyelv minden induláskor. Később a **Beállítások** oldalon bármikor átállíthatod (a bal oldali menüben, vagy `g`, majd `s`).
 
-A **Beállítások** oldalon négy dolog van:
+A **Beállítások** oldalon négy dolog van, és a lista alján egy összecsukott **Haladó beállítások** rész:
 
 - **Nyelv**: a felület nyelve. A mentés után az oldal újratöltődik.
 - **Rendszer-pénznem**: egy pénznem van az egész adatbázisban (HUF, USD vagy EUR). Az árak átváltás nélkül ebben a pénznemben tárolódnak. A pénznem addig állítható, amíg nincs vásárlás; ha már van vásárlás, a mező zárva van. Ha valamelyik vásárlás más pénznemben van, mint a rendszer-pénznem, a Beállítások oldal megmondja, hány ilyen van, és az ilyen vásárlások a saját pénznemükben látszanak. Az összes vásárlás egy pénznemben van, ha mindegyik a rendszer-pénznemben van.
 - **Alacsony készlet küszöb**: grammban. Az a nyitott tekercs, amelyben ennyi vagy ennél kevesebb filament van, elfogyóban lévőnek számít a Dashboardon és a katalógus szűrőjében (alapértelmezés: 200 g).
 - **Katalógus-keresés**: a nyilvános SpoolmanDB filamentlista címe és be/ki kapcsolója. Kikapcsolva a „Kitöltés katalógusból” szakasz nem jelenik meg, és semmi nem töltődik le. Részletek: [A katalógus-keresés és az internet](3-operations.md#a-katalógus-keresés-és-az-internet).
+- **Haladó beállítások** (alapból összecsukva): négy szám, mindegyiknél **Alapérték** gomb, amely visszateszi az alapértéket a mezőbe. A **Mentés** mind a négyet egyszerre menti: ha valamelyik kívül esik a határon, semmi nem mentődik, és a hibaüzenet a rossz mezőhöz tartozik.
+  - **Gyorsítótár-élettartam**: egész óra, 1 és 168 között, alapérték 24. Ennyi ideig marad érvényes a letöltött katalógus, utána a következő keresésnél újra letöltődik.
+  - **Illeszkedési tartalék**: egész fok, 0 és 50 között, alapérték 10. Ennyi tartalék kell a gép legnagyobb hőfoka és a javasolt tartomány teteje között az „Ideális a géphez” címkéhez.
+  - **Nehézségi küszöb**: egész szám, 0 és 5 között, alapérték 2. Az ennyi vagy ennél kisebb nyomtathatóságú (1–5) anyag legfeljebb „Jól megy” címkét kap; a 0 kikapcsolja a korlátot.
+  - **Feltöltés-méretkorlát**: egész megabájt, 1 és 11 között, alapérték 10. A fájlfeltöltésnél ennél nagyobb fájlt az app nem fogad el. A szerver felső határa 12 MB, ennél nagyobbat nem lehet megadni.
+  A Tuttirial címkéi a következő megnyitásnál, a feltöltés és a katalógus a következő művelettől már az új értéket használja. A dokumentáció példái az alapértékekre vonatkoznak.
 
 ## 2. Állítsd be a felszerelésedet
 
@@ -139,7 +145,7 @@ A filament adatlapját a **Szerkesztés** gombbal nyithatod meg. A mezők csopor
 - Minden mező mellett megadhatod az **adat eredetét**: gyártói adat, bolt, másodlagos webes forrás, saját mérés vagy becslés. Ez segít később eldönteni, mennyire bízhatsz az értékben.
 - **„≈ becslés”**: a becsült értékeket az app minden helyen külön jelöli. Például a tekercs maradéka akkor lesz becslés, ha nem lemérted, hanem a használatból számolod.
 - **Megjelenés, kódok és címkék.** A szabad szöveges mezők mellett az adatlapon strukturált mezők is vannak, amelyekre a katalógus szűrni tud: **Színminták (hex lista)** (2-8 szín `#RRGGBB` alakban; az űrlap gépelés közben a színek előnézeti sorát mutatja), **Többszínű irány** (koaxiális vagy hosszanti), **Felület (jelölés)** (matt vagy fényes), **Mintázat (jelölés)** (márvány vagy csillogó), **Áttetsző (jelölés)** és **Sötétben világít (jelölés)** (igen, nem vagy ismeretlen), **Áteresztési távolság (TD)** (a HueForge-érték mm-ben, nagyobb 0-nál és legfeljebb 100), **Származási ország** (a kétbetűs ISO 3166-1 kódok listájából választod, országnévként jelenik meg), **EAN kódok** és **EAN kódok (utántöltő)** (8, 12, 13 vagy 14 számjegy, vesszővel vagy szóközzel elválasztva), **Utántöltő (tekercs nélkül)** és **Címkék** (szabad címkék, vesszővel elválasztva, kisbetűsen és rendezve mentődnek, legfeljebb 20 címke, egyenként legfeljebb 40 karakter). A rossz EAN-ellenőrzőszám csak figyelmeztetést ad az űrlapon (és jelölést a filament-oldalon): menteni így is lehet. Minden más, a szabályokon kívül eső értéket mentéskor üzenettel visszautasít az app. Mindegyik mező elhagyható, és a szabad szöveges felület-, átlátszóság- és effektmezők megmaradnak a leírásra.
-- Az adatlapon a **Saját megjegyzések és tapasztalatok** részbe leírhatod, mit tapasztaltál (pl. „215 °C-on a legszebb”), a **Fotók és dokumentumok** résznél képet vagy PDF-et tölthetsz fel (JPEG, PNG, WebP vagy PDF, legfeljebb 10 MB).
+- Az adatlapon a **Saját megjegyzések és tapasztalatok** részbe leírhatod, mit tapasztaltál (pl. „215 °C-on a legszebb”), a **Fotók és dokumentumok** résznél képet vagy PDF-et tölthetsz fel (JPEG, PNG, WebP vagy PDF, legfeljebb 10 MB, ezt a limitet a Haladó beállítások módosíthatják).
 
 ### Kitöltés katalógusból
 
@@ -308,7 +314,7 @@ Kattints a **Profil mentése** gombra. Mentett profilt a kártyáján a **Szerke
 
 **Saját megjegyzések és tapasztalatok**. Írd be a szöveget, nézd meg a dátumot (alapból a mai), és kattints a **Hozzáadás** gombra. A legújabb megjegyzés van legfelül. A megjegyzés melletti **✕** törli.
 
-**Fotók és dokumentumok**. Válassz egy fájlt, válaszd ki a típusát (**Fotó**, **TDS**, **SDS** vagy **Egyéb**), és kattints a **Feltöltés** gombra. A fájl JPEG, PNG, WebP vagy PDF lehet, legfeljebb 10 MB, és az app a fájl tartalma alapján ellenőrzi a típust. A képek kis képként jelennek meg, a PDF-ek „PDF” csempeként; a kattintás új lapon nyitja meg a fájlt, a rajta lévő **✕** pedig törli. A fájlok alatt a **Termékoldal**, a **TDS** és az **SDS** sor mutatja a filament linkjeit, ha megadtad őket az adatlapján.
+**Fotók és dokumentumok**. Válassz egy fájlt, válaszd ki a típusát (**Fotó**, **TDS**, **SDS** vagy **Egyéb**), és kattints a **Feltöltés** gombra. A fájl JPEG, PNG, WebP vagy PDF lehet, legfeljebb 10 MB (a limit a Haladó beállításokban változtatható), és az app a fájl tartalma alapján ellenőrzi a típust. A képek kis képként jelennek meg, a PDF-ek „PDF” csempeként; a kattintás új lapon nyitja meg a fájlt, a rajta lévő **✕** pedig törli. A fájlok alatt a **Termékoldal**, a **TDS** és az **SDS** sor mutatja a filament linkjeit, ha megadtad őket az adatlapján.
 
 **Források**. A szakasz felsorolja, honnan származnak a filament adatai: a címet, a linket, a típust, a lekérés dátumát, a rövid idézetet és az érintett mezőket. Újat a **Forrás hozzáadása** gombbal veszel fel. A cím kötelező. A többi mező: az URL, a típus (**Gyártó**, **Bolt**, **Másodlagos** vagy **Saját**), a lekérés dátuma (alapból a mai), az érintett mezők vesszővel elválasztva, és legfeljebb 600 karakteres rövid kivonat. Kattints a **Mentés** gombra. A forráson lévő **✕** törli.
 
