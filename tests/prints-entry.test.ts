@@ -34,6 +34,7 @@ beforeEach(() => {
 
 const printsAll = () => db().select().from(schema.prints).orderBy(schema.prints.id).all();
 const eventsAll = () => db().select().from(schema.spoolEvents).orderBy(schema.spoolEvents.id).all();
+const eventsOfPrint = (printId: number) => eventsAll().filter((e) => e.printId === printId);
 
 function spoolWith(sku: string) {
   const pid = createProfile(profile({ sku }));
@@ -91,6 +92,35 @@ describe("the multi-spool entry: one print, one event per line, all or nothing",
     expect(printsAll().map((p) => p.id)).toEqual(before);
     expect(eventsAll().filter((e) => e.spoolId === a)).toHaveLength(0);
     expect(eventsAll().filter((e) => e.spoolId === b)).toHaveLength(1);
+  });
+
+  it("the same spool on two lines of one print: two events, one print, the spool's remaining is reduced by both", () => {
+    const a = spoolWith("EN-9");
+    const id = addPrintEntry(
+      {
+        name: "Kétszer",
+        at: "2026-08-01",
+        lines: [
+          { spoolId: a, usedG: "100" },
+          { spoolId: a, usedG: "50" },
+        ],
+      },
+      db(),
+    );
+    expect(printsAll().map((p) => p.id)).toEqual([id]);
+    expect(eventsOfPrint(id)).toHaveLength(2);
+    expect(db().select().from(schema.spools).where(eq(schema.spools.id, a)).get()?.remainingG).toBe(850);
+  });
+
+  it("the sheet takes at most 20 lines: 20 are written, 21 are refused and nothing is written", () => {
+    const a = spoolWith("EN-10");
+    const line = { spoolId: a, usedG: "1" };
+    expect(() => addPrintEntry({ name: "Sok", at: "2026-08-01", lines: Array.from({ length: 21 }, () => line) }, db())).toThrow();
+    expect(printsAll()).toHaveLength(0);
+    expect(eventsAll()).toHaveLength(0);
+
+    const id = addPrintEntry({ name: "Húsz", at: "2026-08-01", lines: Array.from({ length: 20 }, () => line) }, db());
+    expect(eventsOfPrint(id)).toHaveLength(20);
   });
 
   it("an unknown spool refuses the whole entry", () => {
