@@ -9,7 +9,7 @@ import { audit } from "../audit";
 import { reindexProfile } from "../search";
 import { storedT } from "../settings";
 import { createPrint, pruneEmptyPrints, renamePrint, withPrintNames } from "./prints";
-import { spoolEventInput, spoolStepContext, storedEventNote, writeDerivedSpool } from "./spools";
+import { spoolEventEditInput, spoolEventInput, spoolStepContext, storedEventNote, writeDerivedSpool } from "./spools";
 import {
   BASE_EVENT_STATE,
   EVENT_STATE_FIELDS,
@@ -97,8 +97,9 @@ const sameSnapshot = (a: EventSnapshot, b: EventSnapshot) =>
   a.deltaG === b.deltaG && a.remainingG === b.remainingG && a.isEstimate === b.isEstimate;
 
 /** The input of the edited event, read from the form values: the same fields a new event has, under the id of the stored one. */
-function editedInput(eventId: number | null, raw: z.input<typeof spoolEventInput>): EventInput {
-  const v = spoolEventInput.parse(raw);
+function editedInput(eventId: number | null, raw: z.input<typeof spoolEventInput>, adding: boolean): EventInput {
+  // an add needs the print's name; an edit may leave it empty (a print stored without a name stays editable)
+  const v = (adding ? spoolEventInput : spoolEventEditInput).parse(raw);
   return {
     id: eventId,
     type: v.type,
@@ -144,7 +145,7 @@ function computeChange(spoolId: number, change: SpoolEventChange, db: DBX): Comp
   const stored = rows.map((row) => ({ row, input: eventInputFromRow(row) }));
   const unknownOthers = stored.filter((x) => x.input === null && x.row.id !== target?.id).map((x) => x.row.id);
 
-  const typed = change.kind === "delete" ? null : editedInput(target?.id ?? null, change.input);
+  const typed = change.kind === "delete" ? null : editedInput(target?.id ?? null, change.input, change.kind === "add");
   // The edit form holds the DATE of the stored event (YYYY-MM-DD). A stored date that carries a time (an import) is kept as it
   // is when the date is the same, so an untouched event is not rewritten and shows no false date row.
   const edited = typed && target && typed.at === target.at.slice(0, 10) ? { ...typed, at: target.at } : typed;
@@ -277,7 +278,7 @@ export function applySpoolEventChange(
           printId = target.printId;
         } else {
           // an edit or an add carries the form; the flag and the note of a new print are read from it here
-          const print = spoolEventInput.parse("input" in change ? change.input : {});
+          const print = spoolEventEditInput.parse("input" in change ? change.input : {});
           printId = createPrint(tx, { name: edited.note ?? "", note: print.printNote ?? null, failed: print.printFailed });
         }
       }

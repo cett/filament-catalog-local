@@ -105,45 +105,56 @@ export function deleteSpool(spoolId: number, db: DBX = getDb()) {
   reindexProfile(s.profileId, db);
 }
 
-export const spoolEventInput = z
-  .object({
-    type: z.enum(SPOOL_EVENT_TYPES),
-    at: z
-      .string()
-      .trim()
-      .min(8)
-      .max(40)
-      .refine((v) => !Number.isNaN(Date.parse(v)), appMsg("validation.invalidDate")),
-    /** mérésnél: a mért maradék (g) */
-    remainingG: optNum(0, 20000, "spool.event.remaining"),
-    /** nyomtatásnál: felhasznált mennyiség (g) */
-    usedG: optNum(0, 20000, "spool.event.used"),
-    isEstimate: z.preprocess((v) => v === true || v === "on" || v === "true", z.boolean()).default(false),
-    dryTempC: optNum(20, 200),
-    dryHours: optNum(0, 96),
-    newStatus: z.preprocess(emptyToNull, z.enum(SPOOL_STATUSES).nullable()),
-    /** print_use: the print's name (the item). Required for a new print; for the other types it is the event's note. */
-    note: optText(2000),
-    /** print_use, a new print only: its own note and its failed flag (the edit form does not send them). */
-    printNote: optText(2000).optional(),
-    printFailed: z.preprocess((v) => v === true || v === "on" || v === "true", z.boolean()).default(false),
-  })
-  .superRefine((v, ctx) => {
-    if (v.type === "measure" && v.remainingG === null)
-      ctx.addIssue({ code: "custom", message: appMsg("validation.needRemaining"), path: ["remainingG"] });
-    if (v.type === "print_use" && v.usedG === null)
-      ctx.addIssue({ code: "custom", message: appMsg("validation.needUsed"), path: ["usedG"] });
-    if (v.type === "print_use" && v.note === null)
-      ctx.addIssue({ code: "custom", message: appMsg("validation.needPrintName"), path: ["note"] });
-    if (v.type === "status" && v.newStatus === null)
-      ctx.addIssue({ code: "custom", message: appMsg("validation.needStatus"), path: ["newStatus"] });
-  })
-  // The drying fields belong to dry events only, and the print fields to print_use events only: any other type stores them as
-  // empty, whether it is added or edited.
-  .transform((v) => {
-    const out = v.type === "dry" ? v : { ...v, dryTempC: null, dryHours: null };
-    return out.type === "print_use" ? out : { ...out, printNote: null, printFailed: false };
-  });
+const spoolEventShape = z.object({
+  type: z.enum(SPOOL_EVENT_TYPES),
+  at: z
+    .string()
+    .trim()
+    .min(8)
+    .max(40)
+    .refine((v) => !Number.isNaN(Date.parse(v)), appMsg("validation.invalidDate")),
+  /** mérésnél: a mért maradék (g) */
+  remainingG: optNum(0, 20000, "spool.event.remaining"),
+  /** nyomtatásnál: felhasznált mennyiség (g) */
+  usedG: optNum(0, 20000, "spool.event.used"),
+  isEstimate: z.preprocess((v) => v === true || v === "on" || v === "true", z.boolean()).default(false),
+  dryTempC: optNum(20, 200),
+  dryHours: optNum(0, 96),
+  newStatus: z.preprocess(emptyToNull, z.enum(SPOOL_STATUSES).nullable()),
+  /** print_use: the print's name (the item). Required for a new print; for the other types it is the event's note. */
+  note: optText(2000),
+  /** print_use, a new print only: its own note and its failed flag (the edit form does not send them). */
+  printNote: optText(2000).optional(),
+  printFailed: z.preprocess((v) => v === true || v === "on" || v === "true", z.boolean()).default(false),
+});
+
+/**
+ * The rules of one event. `namedPrint`: a new print_use event needs its name (the add form). An edit does not: a print stored
+ * without a name (an event from before the prints, or a rename to an empty name) must still be editable, e.g. its date.
+ */
+const eventRules = (namedPrint: boolean) =>
+  spoolEventShape
+    .superRefine((v, ctx) => {
+      if (v.type === "measure" && v.remainingG === null)
+        ctx.addIssue({ code: "custom", message: appMsg("validation.needRemaining"), path: ["remainingG"] });
+      if (v.type === "print_use" && v.usedG === null)
+        ctx.addIssue({ code: "custom", message: appMsg("validation.needUsed"), path: ["usedG"] });
+      if (namedPrint && v.type === "print_use" && v.note === null)
+        ctx.addIssue({ code: "custom", message: appMsg("validation.needPrintName"), path: ["note"] });
+      if (v.type === "status" && v.newStatus === null)
+        ctx.addIssue({ code: "custom", message: appMsg("validation.needStatus"), path: ["newStatus"] });
+    })
+    // The drying fields belong to dry events only, and the print fields to print_use events only: any other type stores them as
+    // empty, whether it is added or edited.
+    .transform((v) => {
+      const out = v.type === "dry" ? v : { ...v, dryTempC: null, dryHours: null };
+      return out.type === "print_use" ? out : { ...out, printNote: null, printFailed: false };
+    });
+
+/** A new event: the add form (its print needs a name). */
+export const spoolEventInput = eventRules(true);
+/** An edit: the edit form and the print an edit creates (its name may stay empty, see eventRules). */
+export const spoolEventEditInput = eventRules(false);
 
 /** The calculation context of one spool: its full weight and the moisture text in the language the app is set to. */
 export function spoolStepContext(initialWeightG: number | null, st: TFn): StepContext {

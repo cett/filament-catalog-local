@@ -4,7 +4,7 @@ import { getDb, schema } from "@/db/client";
 import { createProfile } from "@/server/profiles";
 import { deleteSpool } from "@/server/stock/spools";
 import { addSpool, addSpoolEvent, applySpoolEventChange, planSpoolEventChange } from "@/server/stock";
-import { pruneEmptyPrints, withPrintNames } from "@/server/stock/prints";
+import { pruneEmptyPrints, renamePrint, withPrintNames } from "@/server/stock/prints";
 import type { SpoolEventChange } from "@/server/stock/spool-event-update";
 import { readEventInput } from "@/server/spool-event-form";
 import { profile } from "./helpers";
@@ -129,6 +129,30 @@ describe("the event apply: a rename keeps the print, a deletion removes the prin
     run(sp, edit(e.id, printUse({ note: "Lett nyomtatás", usedG: "20" })));
     expect(printsAll()).toEqual([expect.objectContaining({ name: "Lett nyomtatás" })]);
     expect(eventsOf(sp)[0]).toMatchObject({ type: "print_use", printId: printsAll()[0].id, note: null });
+  });
+});
+
+// Rick C1 (report/verdict-filament-40-q1): a print stored without a name (an event from before the prints, or an emptied name) must
+// stay editable, so an edit of its date goes through with the name still empty. An ADD of an unnamed print is still refused.
+describe("an unnamed print: its event can be edited, a new one cannot be added without a name", () => {
+  it("editing the date of a print_use event whose print has no name keeps the print unnamed", () => {
+    const sp = spoolWith("PW-20");
+    addSpoolEvent(sp, printUse({ note: "Eredeti" }) as never);
+    const [e] = eventsOf(sp);
+    renamePrint(db(), printsAll()[0].id, "");
+    run(sp, edit(e.id, printUse({ note: "", at: "2026-08-03" })));
+    expect(printsAll()).toEqual([expect.objectContaining({ name: "" })]);
+    const [after] = eventsOf(sp);
+    expect(after.at.slice(0, 10)).toBe("2026-08-03");
+    expect(after).toMatchObject({ type: "print_use", printId: printsAll()[0].id });
+  });
+
+  it("the plan of an ADD with no print name is refused, and the plan of an edit with none is not", () => {
+    const sp = spoolWith("PW-21");
+    expect(() => planSpoolEventChange(sp, { kind: "add", input: printUse({ note: "" }) } as never)).toThrow();
+    addSpoolEvent(sp, printUse({ note: "Van" }) as never);
+    const [e] = eventsOf(sp);
+    expect(() => planSpoolEventChange(sp, edit(e.id, printUse({ note: "" })))).not.toThrow();
   });
 });
 
