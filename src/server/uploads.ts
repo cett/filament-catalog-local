@@ -4,9 +4,11 @@ import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import { getDb, resolveUploadDir, schema } from "@/db/client";
 import { AppError } from "@/i18n/errors";
+import { getUploadMaxBytes } from "@/server/app-settings";
 import { audit } from "./audit";
 import { storedT } from "./settings";
 
+/** The default upload limit (10 MiB); the limit in effect is the advanced setting, see getUploadMaxBytes. */
 export const UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
 export const DOC_KINDS = ["photo", "tds", "sds", "other"] as const;
 export type DocKind = (typeof DOC_KINDS)[number];
@@ -34,7 +36,9 @@ export async function saveUpload(
 ): Promise<{ ok: true; id: number } | { ok: false; error: AppError }> {
   if (!DOC_KINDS.includes(kind)) return { ok: false, error: new AppError("upload.error.invalidKind") };
   if (file.size === 0) return { ok: false, error: new AppError("upload.error.empty") };
-  if (file.size > UPLOAD_MAX_BYTES) return { ok: false, error: new AppError("upload.error.tooLarge") };
+  // the limit in effect (the advanced settings; UPLOAD_MAX_BYTES is its default), read at the time of the upload
+  const maxBytes = getUploadMaxBytes();
+  if (file.size > maxBytes) return { ok: false, error: new AppError("upload.error.tooLarge", { max: maxBytes / (1024 * 1024) }) };
   const buf = Buffer.from(await file.arrayBuffer());
   const type = sniffType(buf);
   if (!type) return { ok: false, error: new AppError("upload.error.badType") };

@@ -2,16 +2,23 @@ import { getDb, type DBX } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 import { checkCatalogAddress } from "@/lib/catalog-address";
 import {
+  ADVANCED_FIELDS,
   CATALOG_ADDRESS_KEY,
   CATALOG_ENABLED_KEY,
   LOW_STOCK_KEY,
   LOW_STOCK_MAX_G,
   LOW_STOCK_MIN_G,
+  advancedField,
+  parseAdvancedValue,
   parseCatalogAddress,
   parseCatalogEnabled,
   parseLowStockG,
   parseLowStockText,
+  parseWholeInRange,
+  type AdvancedKey,
+  type AdvancedValues,
 } from "@/lib/app-settings";
+import type { FitTuning } from "@/lib/fit";
 import { getSetting, setSetting } from "@/server/settings";
 
 /** The low-stock limit in effect. Read on every call, no process-level cache (see getSystemCurrency). */
@@ -49,4 +56,49 @@ export function getCatalogEnabled(db: DBX = getDb()): boolean {
 /** Turns the catalogue search on or off. Stored as "1" or "0". */
 export function saveCatalogEnabled(on: boolean, db: DBX = getDb()): void {
   setSetting(CATALOG_ENABLED_KEY, on ? "1" : "0", db);
+}
+
+// ── Haladó blokk: four whole-number settings, read on every call (no process-level cache) ─────────────────────────────
+
+/** Every advanced value in effect now. */
+export function getAdvancedValues(db: DBX = getDb()): AdvancedValues {
+  return Object.fromEntries(ADVANCED_FIELDS.map((f) => [f.key, parseAdvancedValue(f, getSetting(f.key, db))])) as AdvancedValues;
+}
+
+/** One advanced value, read now: the stored whole number, or the default for a missing or invalid one. */
+function advancedValue(key: AdvancedKey, db: DBX): number {
+  return parseAdvancedValue(advancedField(key), getSetting(key, db));
+}
+
+/** The catalogue cache lifetime in milliseconds (the default is 24 hours). */
+export function getCacheTtlMs(db: DBX = getDb()): number {
+  return advancedValue("cache_ttl_hours", db) * 60 * 60 * 1000;
+}
+
+/** The fit thresholds in effect: the headroom above a temperature range and the ease threshold of the capped verdict. */
+export function getFitTuning(db: DBX = getDb()): FitTuning {
+  return { reserveC: advancedValue("fit_reserve_c", db), hardEase: advancedValue("fit_hard_ease", db) };
+}
+
+/** The upload size limit in bytes (the default is 10 MiB). */
+export function getUploadMaxBytes(db: DBX = getDb()): number {
+  return advancedValue("upload_max_mib", db) * 1024 * 1024;
+}
+
+/**
+ * Saves the four values together. Every one is checked before anything is written: a refused value fails the save with its own
+ * error (AppError, the key of that field) and stores nothing. The writer never stores a value outside the range.
+ */
+export function saveAdvancedValues(values: Record<AdvancedKey, string>, db: DBX = getDb()): void {
+  const checked = ADVANCED_FIELDS.map((f) => {
+    const n = parseWholeInRange(values[f.key], f.min, f.max);
+    if (n === null) throw new AppError(f.errorKey, { min: f.min, max: f.max });
+    return { key: f.key, n };
+  });
+  // one transaction for the four rows, as the other multi-key savers do (a caller's own transaction is reused)
+  const run = (tx: DBX) => {
+    for (const { key, n } of checked) setSetting(key, String(n), tx);
+  };
+  if ("rollback" in db) run(db);
+  else db.transaction((tx) => run(tx));
 }

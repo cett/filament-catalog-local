@@ -17,6 +17,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ### Added
 
+- The Settings page has a collapsed Advanced settings section with four whole numbers, each with a Default button: the lifetime of the catalogue cache (hours, 1 to 168, default 24), the headroom of the printer fit (degrees, 0 to 50, default 10), the difficulty threshold of the fit (0 to 5, default 2; 0 turns the cap off) and the upload size limit (MB, 1 to 11, default 10). Saving checks all four and stores none of them if one is out of range. The defaults are the values the app had before. (#58)
+  HU: A Beállítások oldalon összecsukott Haladó beállítások rész van négy számmal, mindegyikhez Alapérték gombbal: a katalógus gyorsítótárának élettartama (óra, 1 és 168 között, alapérték 24), az illeszkedési tartalék (fok, 0 és 50 között, alapérték 10), a nehézségi küszöb (0 és 5 között, alapérték 2; a 0 kikapcsolja a korlátot) és a feltöltés-méretkorlát (MB, 1 és 11 között, alapérték 10). A mentés mind a négyet ellenőrzi, és ha egy érték kívül esik a határon, egyik sem mentődik. Az alapértékek a korábbi viselkedést adják.
 - The Settings page (menu item Settings) holds the interface language, the system currency and the low-stock threshold. The system currency (HUF, USD or EUR) is stored without conversion and can be changed while there are no purchases. The low-stock threshold is a whole number of grams, from 1 to 100000, and defaults to 200 g. (#69)
   HU: A Beállítások oldal (menüpont) tartalmazza a felület nyelvét, a rendszer-pénznemet és az alacsony készlet küszöbét. A rendszer-pénznem (HUF, USD vagy EUR) átváltás nélkül tárolódik, és amíg nincs vásárlás, módosítható. Az alacsony készlet küszöbe egész gramm, 1 és 100000 között, alapértéke 200 g.
 - The Equipment page has a Drying thresholds card: the number of days after which an open spool is advised to be dried, one field per moisture sensitivity level, with the defaults 30, 7, 3 and 3 days and a reset button. A filament with a level shows its sensitivity and the days in effect in one line on its page and on its catalog card. (#68)
@@ -55,6 +57,11 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 - The environment variable `FILAMENT_CATALOG_SPOOLMANDB_URL` is no longer read. If it is still set, the log names it once and the app ignores it. The Windows workaround of setting it to `off` is gone: switch the search off on the Settings page. (#58)
   HU: A `FILAMENT_CATALOG_SPOOLMANDB_URL` környezeti változót már nem olvassa az app; ha még be van állítva, a napló egyszer megnevezi, és figyelmen kívül hagyja. A Windows-os `off` megkerülő megoldás megszűnt: a keresést a Beállítások oldalon kapcsold ki.
+
+### Fixed
+
+- An upload at the top of the upload limit (11 MB) is accepted. The request body limit of the proxy was 10 MB, so a larger upload was cut off and answered with a server error; the proxy limit is now 12 MB, like the server actions. (#58)
+  HU: A feltöltés-méretkorlát felső értékénél (11 MB) a feltöltés sikerül. A proxy kérés-törzs korlátja 10 MB volt, így a nagyobb feltöltést megvágta, és szerverhibát adott; a proxy korlátja most 12 MB, mint a szerver-akcióké. (#58)
 
 ### Security
 
