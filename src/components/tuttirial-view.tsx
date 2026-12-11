@@ -12,18 +12,29 @@ import { DEFAULTS, SORT_KEYS, buildHay, filterEntries, sortEntries, type Filters
 import { useLocale, useT } from "@/i18n/client";
 import { rich } from "@/i18n/rich";
 import type { Equipment } from "@/lib/equipment";
-import { computeFit } from "@/lib/fit";
+import { DEFAULT_FIT_TUNING, computeFit, type FitTuning } from "@/lib/fit";
 
 const ALL_TAGS = [...new Set(TUTTIRIAL.flatMap((e) => e.tags))];
 
-export function TuttirialView({ initialQ, stock, equipment }: { initialQ: string; stock: Record<string, number>; equipment: Equipment }) {
+// `tuning` comes from the settings page's advanced block (read on the server, passed in); the default is the built-in one.
+export function TuttirialView({
+  initialQ,
+  stock,
+  equipment,
+  tuning = DEFAULT_FIT_TUNING,
+}: {
+  initialQ: string;
+  stock: Record<string, number>;
+  equipment: Equipment;
+  tuning?: FitTuning;
+}) {
   const t = useT();
   const locale = useLocale();
   // a szöveg a választott nyelven (angol overlay + magyar tartalék); `sub` és `tags` a magyar azonosító marad
   const L = useMemo(() => localizeTuttirial(locale), [locale]);
   const hay = useMemo(() => buildHay(L), [L]);
   // az illeszkedés SZÁMÍTOTT: a bejegyzés követelményei × a felhasználó felszerelése
-  const fits = useMemo(() => new Map(TUTTIRIAL.map((e) => [e.id, computeFit(requirementsOf(e), equipment)])), [equipment]);
+  const fits = useMemo(() => new Map(TUTTIRIAL.map((e) => [e.id, computeFit(requirementsOf(e), equipment, tuning)])), [equipment, tuning]);
   const hasFit = equipment.printer !== null;
   const tags = useMemo(() => [...ALL_TAGS].sort((a, b) => L.tag(a).localeCompare(L.tag(b), locale)), [L, locale]);
   const [f, setF] = useState<Filters>({ ...DEFAULTS, q: initialQ });

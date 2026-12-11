@@ -5,7 +5,7 @@ import { DEFAULT_FIT_TUNING } from "@/lib/fit";
 import { getAdvancedValues, getCacheTtlMs, getFitTuning, getUploadMaxBytes, saveAdvancedValues } from "@/server/app-settings";
 import { MESSAGES } from "@/i18n/core";
 import { AppError } from "@/i18n/errors";
-import { UPLOAD_MAX_BYTES } from "@/server/uploads";
+import { UPLOAD_MAX_BYTES, saveUpload } from "@/server/uploads";
 
 // The advanced block (four whole-number settings). A stored value that is not a whole number in its range falls back to the
 // default of that field; the writer refuses the whole save when any one value is out of range, and stores nothing then.
@@ -157,5 +157,22 @@ describe("the advanced texts", () => {
         expect(MESSAGES[lang][`${stem}.hint`], `${lang} ${stem}.hint`).toMatch(/\{min\}/);
       }
     }
+  });
+});
+
+describe("the upload limit in effect", () => {
+  const MIB = 1024 * 1024;
+
+  it("refuses a file over the stored limit and names that limit; a file at the limit is not refused for its size", async () => {
+    saveAdvancedValues(valid({ upload_max_mib: "1" }));
+    const over = await saveUpload(1, new File([new Uint8Array(MIB + 1)], "big.pdf"), "tds");
+    expect(over.ok).toBe(false);
+    if (!over.ok) {
+      expect(over.error.key).toBe("upload.error.tooLarge");
+      expect(over.error.params).toEqual({ max: 1 });
+    }
+    // exactly 1 MiB passes the size check; zero bytes are not a PDF, so it is refused for its type, not its size
+    const atLimit = await saveUpload(1, new File([new Uint8Array(MIB)], "edge.pdf"), "tds");
+    expect(!atLimit.ok && atLimit.error.key).toBe("upload.error.badType");
   });
 });

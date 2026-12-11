@@ -207,3 +207,38 @@ describe("the tests never reach the network", () => {
     expect(s).toMatchObject({ status: "unavailable", reason: "network" });
   });
 });
+
+// The cache lifetime (the advanced settings) is read on each call: the same catalogue while it is unchanged, a new one once it
+// is changed, so the new lifetime is in effect at the next load.
+describe("the cache lifetime is part of the holder comparison", () => {
+  it("keeps the catalogue while the lifetime is unchanged and builds a new one once it changes", () => {
+    const first = getCatalog();
+    expect(getCatalog()).toBe(first);
+    setSetting("cache_ttl_hours", "48");
+    const second = getCatalog();
+    expect(second).not.toBe(first);
+    expect(getCatalog()).toBe(second);
+    setSetting("cache_ttl_hours", "24");
+    expect(getCatalog()).not.toBe(second);
+  });
+});
+
+describe("the stored lifetime decides when a copy is stale", () => {
+  it("within the lifetime the copy is kept; past it the list is downloaded again", async () => {
+    setSetting("cache_ttl_hours", "1");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-06-01T10:00:00Z"));
+      const calls = stubFetch();
+      await getCatalog().load();
+      vi.setSystemTime(new Date("2026-06-01T10:30:00Z"));
+      await getCatalog().load();
+      expect(calls).toHaveLength(1);
+      vi.setSystemTime(new Date("2026-06-01T11:30:00Z"));
+      await getCatalog().load();
+      expect(calls).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
