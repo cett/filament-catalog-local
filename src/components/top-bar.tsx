@@ -1,9 +1,8 @@
 import { KOFI_URL, PRO_FORM_URL } from "@/config/site";
 import { getT } from "@/i18n/server";
-import { LanguageSwitcher } from "./language-switcher";
 import { ProButton } from "./pro-button";
 
-/** Felső sáv a tartalom fölött: középen a Ko-fi gomb, jobbra a PRO gomb és a nyelvváltó. Telefonon a Ko-fi gomb külön sorba kerül. */
+/** Felső sáv a tartalom fölött: középen a Ko-fi gomb, jobbra a PRO gomb. A nyelvváltó a Beállítások oldalra költözött. Telefonon a Ko-fi gomb külön sorba kerül. */
 export async function TopBar() {
   const { t } = await getT();
   return (
@@ -20,7 +19,6 @@ export async function TopBar() {
       </a>
       <div className="flex items-center gap-2 md:justify-self-end">
         <ProButton formUrl={PRO_FORM_URL} />
-        <LanguageSwitcher />
       </div>
     </div>
   );
