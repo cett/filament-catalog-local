@@ -46,7 +46,8 @@ export function listPrints(db: DBX = getDb(), opts: PrintListOptions = {}): Prin
       name: schema.prints.name,
       note: schema.prints.note,
       failed: schema.prints.failed,
-      at: sql<string>`MAX(${schema.spoolEvents.at})`,
+      // the latest date; an imported event may carry a time, the list shows the date only (the first 10 characters)
+      at: sql<string>`substr(MAX(${schema.spoolEvents.at}), 1, 10)`,
       usedG: sql<number>`-COALESCE(SUM(${schema.spoolEvents.deltaG}), 0)`,
       eventCount: sql<number>`COUNT(${schema.spoolEvents.id})`,
       spoolCount: sql<number>`COUNT(DISTINCT ${schema.spoolEvents.spoolId})`,
