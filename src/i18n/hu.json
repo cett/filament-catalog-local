@@ -631,6 +631,7 @@
   "prints.col.spools": "Tekercs",
   "prints.col.used": "Naplózott (g)",
   "prints.empty": "Még nincs nyomtatás. A tekercsen rögzített fogyás itt jelenik meg.",
+  "prints.error.notFound": "A nyomtatás nem található",
   "prints.eyebrow": "Nyomtatás",
   "prints.failedBadge": "sikertelen",
   "prints.failedOnly": "Csak a sikertelen nyomtatások",

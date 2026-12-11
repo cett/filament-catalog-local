@@ -631,6 +631,7 @@
   "prints.col.spools": "Spools",
   "prints.col.used": "Logged (g)",
   "prints.empty": "No prints yet. A filament use logged on a spool shows up here.",
+  "prints.error.notFound": "Print not found",
   "prints.eyebrow": "Printing",
   "prints.failedBadge": "failed",
   "prints.failedOnly": "Failed prints only",
