@@ -30,6 +30,7 @@ test.describe.serial("spool and use", () => {
     await page.goto(`/filaments/${profileId}`);
     await page.getByLabel(/Log filament used/).click();
     const form = usedForm(page);
+    await form.getByLabel("Name (the item)").fill("Test print");
     await form.getByLabel("Used (g)").fill("150");
     await form.getByRole("button", { name: "Log it" }).click();
 
@@ -44,6 +45,7 @@ test.describe.serial("spool and use", () => {
     await page.goto(`/filaments/${profileId}`);
     await page.getByLabel(/Log filament used/).click();
     const form = usedForm(page);
+    await form.getByLabel("Name (the item)").fill("Test print");
     await form.getByLabel("Used (g)").fill("lots");
     await form.getByRole("button", { name: "Log it" }).click();
 
@@ -55,6 +57,7 @@ test.describe.serial("spool and use", () => {
     await page.goto(`/filaments/${profileId}`);
     await page.getByLabel(/Log filament used/).click();
     const form = usedForm(page);
+    await form.getByLabel("Name (the item)").fill("Test print");
     await form.getByLabel("Used (g)").fill("2000");
     await form.getByRole("button", { name: "Log it" }).click();
 

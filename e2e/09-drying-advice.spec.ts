@@ -63,6 +63,7 @@ test.describe.serial("drying advice", () => {
     await page.goto(`/filaments/${profileId}`);
     await page.getByLabel(/Log filament used/).click();
     const form = usedForm(page);
+    await form.getByLabel("Name (the item)").fill("Test print");
     await form.getByLabel("Used (g)").fill("100");
     await form.getByRole("button", { name: "Log it" }).click();
 
