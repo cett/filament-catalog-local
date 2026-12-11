@@ -1,4 +1,4 @@
-import { eq, inArray, not, sql } from "drizzle-orm";
+import { eq, inArray, isNotNull, not, sql } from "drizzle-orm";
 import { getDb, schema, type DBX } from "@/db/client";
 import { norm } from "@/lib/normalize";
 import { storedT } from "./settings";
@@ -32,6 +32,75 @@ export interface PrintListOptions {
   failedOnly?: boolean;
   /** recent (the default: latest date first), name (A to Z) or used (most grams first) */
   sort?: PrintSort;
+  /** the date range, on the print's date (its latest event), both ends inclusive, YYYY-MM-DD; a value not in that form is ignored */
+  from?: string;
+  to?: string;
+  /** a material family, a maker, or a spool: the print has at least one event on a spool of it */
+  material?: string;
+  maker?: string;
+  spoolId?: number;
+}
+
+export interface PrintFilterChoices {
+  materials: string[];
+  makers: string[];
+  /** the spools that have a print on them */
+  spools: { id: number; label: string }[];
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+interface PrintDetail {
+  spools: Set<number>;
+  makers: Set<string>;
+  materials: Set<string>;
+}
+
+/** Per print: the spools its events are on, and their makers and material families. The filters read this. */
+function printDetail(db: DBX): Map<number, PrintDetail> {
+  const map = new Map<number, PrintDetail>();
+  const rows = db
+    .select({
+      printId: schema.spoolEvents.printId,
+      spoolId: schema.spoolEvents.spoolId,
+      maker: schema.materialProfiles.manufacturer,
+      material: schema.materialProfiles.materialFamily,
+    })
+    .from(schema.spoolEvents)
+    .innerJoin(schema.spools, eq(schema.spools.id, schema.spoolEvents.spoolId))
+    .innerJoin(schema.materialProfiles, eq(schema.materialProfiles.id, schema.spools.profileId))
+    .where(isNotNull(schema.spoolEvents.printId))
+    .all();
+  for (const r of rows) {
+    if (r.printId == null) continue;
+    let d = map.get(r.printId);
+    if (!d) {
+      d = { spools: new Set(), makers: new Set(), materials: new Set() };
+      map.set(r.printId, d);
+    }
+    d.spools.add(r.spoolId);
+    d.makers.add(r.maker);
+    d.materials.add(r.material);
+  }
+  return map;
+}
+
+/** The values the list filters offer: only the materials, makers and spools that some print is on. */
+export function listPrintFilterChoices(db: DBX = getDb()): PrintFilterChoices {
+  const detail = printDetail(db);
+  const materials = new Set<string>();
+  const makers = new Set<string>();
+  const spoolIds = new Set<number>();
+  for (const d of detail.values()) {
+    d.materials.forEach((m) => materials.add(m));
+    d.makers.forEach((m) => makers.add(m));
+    d.spools.forEach((s) => spoolIds.add(s));
+  }
+  return {
+    materials: [...materials].sort((a, b) => a.localeCompare(b)),
+    makers: [...makers].sort((a, b) => a.localeCompare(b)),
+    spools: listSpoolChoices(db).filter((c) => spoolIds.has(c.id)),
+  };
 }
 
 /**
@@ -59,6 +128,9 @@ export function listPrints(db: DBX = getDb(), opts: PrintListOptions = {}): Prin
 
   // The search reads the name two ways: normalised (accent and case blind, a part of the name is enough), and literally, for the
   // characters the normalisation drops (a query of only "%" or "_" must find the name that holds it, not every print).
+  const from = opts.from && ISO_DAY.test(opts.from) ? opts.from : null;
+  const to = opts.to && ISO_DAY.test(opts.to) ? opts.to : null;
+  const detail = printDetail(db);
   const needle = norm(opts.q);
   const literal = (opts.q ?? "").trim().toLowerCase();
   const listed: PrintListRow[] = rows
@@ -67,6 +139,11 @@ export function listPrints(db: DBX = getDb(), opts: PrintListOptions = {}): Prin
       return { ...r, unnamed, label: unnamed ? t("prints.unnamed") : r.name };
     })
     .filter((r) => !literal || (!r.unnamed && ((needle !== "" && norm(r.name).includes(needle)) || r.name.toLowerCase().includes(literal))))
+    .filter((r) => !from || r.at >= from)
+    .filter((r) => !to || r.at <= to)
+    .filter((r) => !opts.material || detail.get(r.id)?.materials.has(opts.material) === true)
+    .filter((r) => !opts.maker || detail.get(r.id)?.makers.has(opts.maker) === true)
+    .filter((r) => opts.spoolId == null || detail.get(r.id)?.spools.has(opts.spoolId) === true)
     .filter((r) => !opts.failedOnly || r.failed);
 
   const sort = opts.sort ?? "recent";

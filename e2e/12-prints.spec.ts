@@ -61,6 +61,17 @@ test.describe.serial("prints", () => {
     await expect(page.locator("table tbody tr")).toContainText("Próbakocka");
   });
 
+  test("the list filters by material and maker, and a date range with no print shows no row", async ({ page }) => {
+    await page.goto("/prints?material=PLA&maker=Acme%20Testfil");
+    const rows = page.locator("table tbody tr");
+    await expect(rows.filter({ hasText: "Tartókonzol" })).toHaveCount(1);
+    await expect(rows.filter({ hasText: "Próbakocka" })).toHaveCount(1);
+
+    await page.goto("/prints?material=PLA&from=2099-01-01");
+    await expect(page.locator("table tbody tr")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Clear filters" })).toBeVisible();
+  });
+
   test("two prints are merged from the list: the ticked ones move into the picked one", async ({ page }) => {
     await page.goto("/prints");
     const rows = page.locator("table tbody tr");

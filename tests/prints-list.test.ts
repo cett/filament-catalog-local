@@ -5,7 +5,7 @@ import { storedT } from "@/server/settings";
 import { createProfile } from "@/server/profiles";
 import { addSpool, addSpoolEvent } from "@/server/stock";
 import { createPrint } from "@/server/stock/prints";
-import { listPrints, summarizePrints } from "@/server/prints";
+import { listPrintFilterChoices, listPrints, summarizePrints } from "@/server/prints";
 import { profile } from "./helpers";
 
 // The print list reader (issue #40, Q2): one row per print with its events summed, the fallback label of an unnamed print, the
@@ -186,5 +186,86 @@ describe("the print list search: % and _ are literal characters, not wildcards",
     namedPrint(s, "Árvíz", 10);
     expect(listPrints(db(), { q: "arviz" }).map((r) => r.label)).toEqual(["Árvíz"]);
     expect(listPrints(db(), { q: "ÁRV" }).map((r) => r.label)).toEqual(["Árvíz"]);
+  });
+});
+
+/** A spool of a given maker and material family, for the filter cells. */
+function spoolOf(sku: string, manufacturer: string, materialFamily: string) {
+  const pid = createProfile(profile({ sku, manufacturer, materialFamily }));
+  return addSpool(pid, { ...noSpool }).id;
+}
+
+describe("the print list filters: date range, material, maker and spool", () => {
+  it("the date range is inclusive at both ends and compares the print's date", () => {
+    const s = spoolWith("FILT-DATE");
+    namedPrint(s, "Elso", 5, { at: "2026-08-01" });
+    namedPrint(s, "Kozep", 5, { at: "2026-08-10" });
+    namedPrint(s, "Utolso", 5, { at: "2026-08-20" });
+    const names = (q: Parameters<typeof listPrints>[1]) => listPrints(db(), q).map((r) => r.label);
+    expect(names({ from: "2026-08-05", to: "2026-08-15" })).toEqual(["Kozep"]);
+    expect(names({ from: "2026-08-10" }).sort()).toEqual(["Kozep", "Utolso"]);
+    expect(names({ to: "2026-08-10" }).sort()).toEqual(["Elso", "Kozep"]);
+    expect(names({ from: "2026-08-01", to: "2026-08-20" })).toHaveLength(3);
+  });
+
+  it("a date that is not YYYY-MM-DD is ignored, so the list is not emptied by a bad value", () => {
+    const s = spoolWith("FILT-BADDATE");
+    namedPrint(s, "Barmi", 5);
+    expect(listPrints(db(), { from: "tegnap", to: "2026/08/01" })).toHaveLength(listPrints(db()).length);
+  });
+
+  it("the material filter keeps the prints that have an event on a spool of that material", () => {
+    const pla = spoolOf("FILT-PLA", "FilterMakerA", "PLA");
+    const petg = spoolOf("FILT-PETG", "FilterMakerA", "PETG");
+    namedPrint(pla, "PLA-s", 5);
+    namedPrint(petg, "PETG-s", 5, { at: "2026-08-02" });
+    expect(listPrints(db(), { material: "PETG" }).map((r) => r.label)).toEqual(["PETG-s"]);
+    expect(listPrints(db(), { material: "PLA" }).map((r) => r.label)).toEqual(["PLA-s"]);
+  });
+
+  it("the maker filter keeps the prints that have an event on a spool of that maker", () => {
+    const a = spoolOf("FILT-MAKER-A", "FilterMakerOne", "PLA");
+    const b = spoolOf("FILT-MAKER-B", "FilterMakerTwo", "PLA");
+    namedPrint(a, "Egyik", 5);
+    namedPrint(b, "Masik", 5, { at: "2026-08-02" });
+    expect(listPrints(db(), { maker: "FilterMakerTwo" }).map((r) => r.label)).toEqual(["Masik"]);
+  });
+
+  it("the spool filter keeps the prints with an event on that spool, including a print spread over two spools", () => {
+    const a = spoolOf("FILT-SP-A", "FilterMakerSp", "PLA");
+    const b = spoolOf("FILT-SP-B", "FilterMakerSp", "PLA");
+    const pid = createPrint(db(), { name: "Ketto", note: null, failed: false });
+    useOn(a, pid, 4, "2026-08-03");
+    useOn(b, pid, 6, "2026-08-03");
+    namedPrint(a, "Csak-A", 5, { at: "2026-08-04" });
+    expect(
+      listPrints(db(), { spoolId: a })
+        .map((r) => r.label)
+        .sort(),
+    ).toEqual(["Csak-A", "Ketto"]);
+    expect(listPrints(db(), { spoolId: b }).map((r) => r.label)).toEqual(["Ketto"]);
+  });
+
+  it("the filters combine, and the totals of the filtered rows follow them", () => {
+    const pla = spoolOf("FILT-COMBO-PLA", "FilterMakerC", "PLA");
+    const petg = spoolOf("FILT-COMBO-PETG", "FilterMakerC", "PETG");
+    namedPrint(pla, "Regi-PLA", 10, { at: "2026-07-01" });
+    namedPrint(petg, "Uj-PETG", 20, { at: "2026-08-05" });
+    namedPrint(petg, "Uj-PETG-2", 30, { at: "2026-08-06" });
+    const rows = listPrints(db(), { material: "PETG", from: "2026-08-01" });
+    expect(rows.map((r) => r.label).sort()).toEqual(["Uj-PETG", "Uj-PETG-2"]);
+    expect(summarizePrints(rows).usedG).toBe(50);
+  });
+
+  it("the choices offer only the materials, makers and spools that some print is on", () => {
+    const withPrint = spoolOf("FILT-CH-WITH", "FilterChoiceMaker", "ASA");
+    spoolOf("FILT-CH-EMPTY", "FilterChoiceEmptyMaker", "TPU");
+    namedPrint(withPrint, "Valasztek", 5);
+    const choices = listPrintFilterChoices(db());
+    expect(choices.materials).toContain("ASA");
+    expect(choices.materials).not.toContain("TPU");
+    expect(choices.makers).toContain("FilterChoiceMaker");
+    expect(choices.makers).not.toContain("FilterChoiceEmptyMaker");
+    expect(choices.spools.map((s) => s.id)).toEqual([withPrint]);
   });
 });
