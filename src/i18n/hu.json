@@ -632,6 +632,8 @@
   "prints.col.used": "Filament fogyás",
   "prints.col.merge": "Összevonás",
   "prints.col.keep": "Megtartom",
+  "prints.spools.more": "+{count}",
+  "prints.spools.title": "Tekercsek",
   "prints.edit.back": "Vissza a listához",
   "prints.edit.failed": "Sikertelen nyomtatás",
   "prints.edit.name": "Név",

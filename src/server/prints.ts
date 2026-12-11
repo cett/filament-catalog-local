@@ -23,6 +23,8 @@ export interface PrintListRow {
   eventCount: number;
   /** how many spools its events are on */
   spoolCount: number;
+  /** the spools its events are on, by code: the code is linked to the spool on its profile's stock section */
+  spools: { id: number; code: string; profileId: number }[];
 }
 
 export interface PrintListOptions {
@@ -51,7 +53,7 @@ export interface PrintFilterChoices {
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 interface PrintDetail {
-  spools: Set<number>;
+  spools: Map<number, { code: string; profileId: number }>;
   makers: Set<string>;
   materials: Set<string>;
 }
@@ -63,6 +65,8 @@ function printDetail(db: DBX): Map<number, PrintDetail> {
     .select({
       printId: schema.spoolEvents.printId,
       spoolId: schema.spoolEvents.spoolId,
+      spoolCode: schema.spools.code,
+      profileId: schema.spools.profileId,
       maker: schema.materialProfiles.manufacturer,
       material: schema.materialProfiles.materialFamily,
     })
@@ -75,14 +79,22 @@ function printDetail(db: DBX): Map<number, PrintDetail> {
     if (r.printId == null) continue;
     let d = map.get(r.printId);
     if (!d) {
-      d = { spools: new Set(), makers: new Set(), materials: new Set() };
+      d = { spools: new Map(), makers: new Set(), materials: new Set() };
       map.set(r.printId, d);
     }
-    d.spools.add(r.spoolId);
+    d.spools.set(r.spoolId, { code: r.spoolCode, profileId: r.profileId });
     d.makers.add(r.maker);
     d.materials.add(r.material);
   }
   return map;
+}
+
+/** The spools one print's events are on, by code (its edit page lists them). */
+export function printSpools(printId: number, db: DBX = getDb()): { id: number; code: string; profileId: number }[] {
+  const d = printDetail(db).get(printId);
+  return [...(d?.spools.entries() ?? [])]
+    .map(([id, s]) => ({ id, code: s.code, profileId: s.profileId }))
+    .sort((a, b) => a.code.localeCompare(b.code) || a.id - b.id);
 }
 
 /** The values the list filters offer: only the materials, makers and spools that some print is on. */
@@ -94,7 +106,7 @@ export function listPrintFilterChoices(db: DBX = getDb()): PrintFilterChoices {
   for (const d of detail.values()) {
     d.materials.forEach((m) => materials.add(m));
     d.makers.forEach((m) => makers.add(m));
-    d.spools.forEach((s) => spoolIds.add(s));
+    d.spools.forEach((_spool, id) => spoolIds.add(id));
   }
   // not listSpoolChoices: that one leaves out the empty and discarded spools, and a print can sit on those too
   const spools =
@@ -154,7 +166,10 @@ export function listPrints(db: DBX = getDb(), opts: PrintListOptions = {}): Prin
   const listed: PrintListRow[] = rows
     .map((r) => {
       const unnamed = r.name.trim() === "";
-      return { ...r, unnamed, label: unnamed ? t("prints.unnamed") : r.name };
+      const spools = [...(detail.get(r.id)?.spools.entries() ?? [])]
+        .map(([id, s]) => ({ id, code: s.code, profileId: s.profileId }))
+        .sort((a, b) => a.code.localeCompare(b.code) || a.id - b.id);
+      return { ...r, unnamed, label: unnamed ? t("prints.unnamed") : r.name, spools };
     })
     .filter((r) => !literal || (!r.unnamed && ((needle !== "" && norm(r.name).includes(needle)) || r.name.toLowerCase().includes(literal))))
     .filter((r) => !from || r.at >= from)

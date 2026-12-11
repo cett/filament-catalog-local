@@ -4,7 +4,7 @@ import { updatePrintAction } from "@/app/actions";
 import { Field } from "@/components/field";
 import { Flash, PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
-import { loadPrint } from "@/server/prints";
+import { loadPrint, printSpools } from "@/server/prints";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -23,6 +23,7 @@ export default async function EditPrintPage({
   const { t } = await getT();
   const print = /^\d+$/.test(id) ? loadPrint(Number(id)) : null;
   if (!print) notFound();
+  const spools = printSpools(print.id);
   return (
     <>
       <PageHeader eyebrow={t("prints.eyebrow")} title={t("prints.edit.title")} sub={t("prints.edit.sub")} />
@@ -48,6 +49,20 @@ export default async function EditPrintPage({
           </button>
         </div>
       </form>
+      {spools.length > 0 ? (
+        <section className="card mt-4 max-w-xl">
+          <h2 className="mb-2 font-medium">{t("prints.spools.title")}</h2>
+          <ul className="space-y-1 text-sm">
+            {spools.map((s) => (
+              <li key={s.id}>
+                <Link href={`/filaments/${s.profileId}#keszlet-${s.id}`} className="mono hover:text-accent-soft">
+                  {s.code}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </>
   );
 }

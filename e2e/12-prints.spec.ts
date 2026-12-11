@@ -51,6 +51,8 @@ test.describe.serial("prints", () => {
     await expect(page.getByRole("columnheader", { name: "Merge", exact: true })).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Keep", exact: true })).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Filament used", exact: true })).toBeVisible();
+    // the spools column carries the codes, each linked to its spool in the stock section of its profile
+    await expect(rows.filter({ hasText: "Tartókonzol" }).locator('a[href*="#keszlet-"]')).not.toHaveCount(0);
   });
 
   test("the search ignores accents, and the failed filter keeps the failed print only", async ({ page }) => {

@@ -632,6 +632,8 @@
   "prints.col.used": "Filament used",
   "prints.col.merge": "Merge",
   "prints.col.keep": "Keep",
+  "prints.spools.more": "+{count}",
+  "prints.spools.title": "Spools",
   "prints.edit.back": "Back to the list",
   "prints.edit.failed": "Failed print",
   "prints.edit.name": "Name",
