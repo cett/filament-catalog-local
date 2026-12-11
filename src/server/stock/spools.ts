@@ -315,14 +315,24 @@ export function mergePrints(db: DBX, targetId: number, sourceIds: number[]) {
   const sources = [...new Set(sourceIds)].filter((id) => id !== targetId);
   const write = (tx: DBX) => {
     const target = tx
-      .select({ id: schema.prints.id, name: schema.prints.name, note: schema.prints.note })
+      .select({
+        id: schema.prints.id,
+        name: schema.prints.name,
+        note: schema.prints.note,
+        printerProfileId: schema.prints.printerProfileId,
+      })
       .from(schema.prints)
       .where(eq(schema.prints.id, targetId))
       .get();
     if (!target) throw new AppError("prints.error.notFound");
     if (sources.length === 0) return;
     const rows = tx
-      .select({ id: schema.prints.id, name: schema.prints.name, note: schema.prints.note })
+      .select({
+        id: schema.prints.id,
+        name: schema.prints.name,
+        note: schema.prints.note,
+        printerProfileId: schema.prints.printerProfileId,
+      })
       .from(schema.prints)
       .where(inArray(schema.prints.id, sources))
       .all();
@@ -331,7 +341,9 @@ export function mergePrints(db: DBX, targetId: number, sourceIds: number[]) {
     const name = target.name.trim() ? target.name : (ordered.find((s) => s.name.trim())?.name.trim() ?? target.name);
     const note = joinNotes([target.note, ...ordered.map((s) => s.note)]);
     if (note !== null && Array.from(note).length > PRINT_TEXT_MAX) throw new AppError("prints.error.mergeTooLong");
-    tx.update(schema.prints).set({ name, note }).where(eq(schema.prints.id, targetId)).run();
+    // the printer: an empty target takes the first printer a source names, like the name; a target that has one keeps it
+    const printerProfileId = target.printerProfileId ?? ordered.find((x) => x.printerProfileId != null)?.printerProfileId ?? null;
+    tx.update(schema.prints).set({ name, note, printerProfileId }).where(eq(schema.prints.id, targetId)).run();
     tx.update(schema.spoolEvents).set({ printId: targetId }).where(inArray(schema.spoolEvents.printId, sources)).run();
     pruneEmptyPrints(tx);
   };

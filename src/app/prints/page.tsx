@@ -176,6 +176,7 @@ export default async function PrintsPage({
                   <th>{t("prints.col.name")}</th>
                   <th className="text-right">{t("prints.col.used")}</th>
                   <th>{t("prints.col.spools")}</th>
+                  <th>{t("prints.col.printer")}</th>
                   <th>{t("prints.col.note")}</th>
                 </tr>
               </thead>
@@ -213,6 +214,13 @@ export default async function PrintsPage({
                           </Link>
                         </>
                       ) : null}
+                    </td>
+                    <td className="whitespace-nowrap text-sm">
+                      {r.printerProfileId == null
+                        ? ""
+                        : r.printerName?.trim()
+                          ? r.printerName
+                          : t("prints.printer.unnamed", { id: String(r.printerProfileId) })}
                     </td>
                     <td className="text-sm text-muted">{r.note ?? ""}</td>
                   </tr>

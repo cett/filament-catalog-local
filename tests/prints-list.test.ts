@@ -40,7 +40,7 @@ function spoolWith(sku: string) {
 }
 
 /** One event of a print on a spool: the grams are negative in the stored delta, as the event writes them. */
-function useOn(spoolId: number, printId: number, usedG: number, at: string) {
+function printUseOn(spoolId: number, printId: number, usedG: number, at: string) {
   db().insert(schema.spoolEvents).values({ spoolId, type: "print_use", at, deltaG: -usedG, printId }).run();
 }
 
@@ -61,8 +61,8 @@ describe("the print list: one row per print, with its events summed", () => {
     const a = spoolWith("PL-1");
     const b = spoolWith("PL-2");
     const pid = createPrint(db(), { name: "Tartó", note: null, failed: false });
-    useOn(a, pid, 30, "2026-08-02");
-    useOn(b, pid, 25, "2026-08-05");
+    printUseOn(a, pid, 30, "2026-08-02");
+    printUseOn(b, pid, 25, "2026-08-05");
     const rows = listPrints(db());
     expect(rows).toEqual([
       expect.objectContaining({
@@ -84,8 +84,8 @@ describe("the print list: the date of a print is its latest event's date, withou
     const a = spoolWith("PL-9");
     const b = spoolWith("PL-10");
     const pid = createPrint(db(), { name: "Idős", note: null, failed: false });
-    useOn(a, pid, 10, "2026-08-02T09:15:00.000Z");
-    useOn(b, pid, 10, "2026-08-05T18:40:00.000Z");
+    printUseOn(a, pid, 10, "2026-08-02T09:15:00.000Z");
+    printUseOn(b, pid, 10, "2026-08-05T18:40:00.000Z");
     expect(listPrints(db())[0]).toMatchObject({ at: "2026-08-05" });
   });
 });
@@ -115,7 +115,7 @@ describe("the print list: an unnamed print shows the fallback label and is flagg
   it("the label is the translated fallback, and an unnamed print is not matched by a search", () => {
     const a = spoolWith("PL-4");
     const pid = createPrint(db(), { name: "", note: null, failed: false });
-    useOn(a, pid, 12, "2026-08-03");
+    printUseOn(a, pid, 12, "2026-08-03");
     const [row] = listPrints(db());
     expect(row).toMatchObject({ id: pid, name: "", unnamed: true });
     expect(row.label).toBe(storedT(db())("prints.unnamed"));
@@ -235,8 +235,8 @@ describe("the print list filters: date range, material, maker and spool", () => 
     const a = spoolOf("FILT-SP-A", "FilterMakerSp", "PLA");
     const b = spoolOf("FILT-SP-B", "FilterMakerSp", "PLA");
     const pid = createPrint(db(), { name: "Ketto", note: null, failed: false });
-    useOn(a, pid, 4, "2026-08-03");
-    useOn(b, pid, 6, "2026-08-03");
+    printUseOn(a, pid, 4, "2026-08-03");
+    printUseOn(b, pid, 6, "2026-08-03");
     namedPrint(a, "Csak-A", 5, { at: "2026-08-04" });
     expect(
       listPrints(db(), { spoolId: a })
@@ -283,8 +283,8 @@ describe("the print list: the spools column carries the codes, each with its spo
     const a = spoolOf("CODES-A", "CodeMaker", "PLA");
     const b = spoolOf("CODES-B", "CodeMaker", "PLA");
     const pid = createPrint(db(), { name: "Ketto-kod", note: null, failed: false });
-    useOn(a, pid, 4, "2026-08-03");
-    useOn(b, pid, 6, "2026-08-03");
+    printUseOn(a, pid, 4, "2026-08-03");
+    printUseOn(b, pid, 6, "2026-08-03");
     const ref = (id: number) => {
       const s = db().select().from(schema.spools).where(eq(schema.spools.id, id)).get();
       return { id, code: s?.code ?? "", profileId: s?.profileId ?? 0 };
@@ -299,5 +299,20 @@ describe("the print list: the spools column carries the codes, each with its spo
     namedPrint(s, "Egy-kod", 3, { at: "2026-08-04" });
     const row = listPrints(db()).find((r) => r.label === "Egy-kod");
     expect(row?.spools).toHaveLength(1);
+  });
+
+  it("a print on four spools keeps all four in its row, a discarded one included (the list shows three and +1)", () => {
+    const ids = ["FOUR-1", "FOUR-2", "FOUR-3", "FOUR-4"].map((sku) => spoolOf(sku, "FourMaker", "PLA"));
+    const pid = createPrint(db(), { name: "Negy-tekercs", note: null, failed: false });
+    for (const s of ids) printUseOn(s, pid, 1, "2026-08-05");
+    db()
+      .update(schema.spools)
+      .set({ status: "discarded" })
+      .where(eq(schema.spools.id, ids[3] ?? 0))
+      .run();
+    const row = listPrints(db()).find((r) => r.id === pid);
+    expect(row?.spools).toHaveLength(4);
+    expect(row?.spools.map((s) => s.id)).toContain(ids[3]);
+    expect(printSpools(pid)).toHaveLength(4);
   });
 });

@@ -56,6 +56,8 @@ Egy nyomtatást, amelyhez több tekercset használtál, az **Új nyomtatás** go
 
 A grammok a naplózott (beírt) mennyiségek. A **Tekercs** szűrő beállításakor a grammoszlop is a nyomtatás teljes mennyiségét mutatja, az összes tekercsét, nem csak a szűrtét. Egy nyomtatást nem korlátoz, mennyi van még a tekercsen: a tekercs maradéka nem megy nulla alá, a nyomtatás viszont a beírt grammot tartja.
 
+Egy nyomtatáshoz meg lehet adni, melyik nyomtatón készült. A lista **Nyomtató** oszlopa mutatja. Ha a Felszerelésben egy nyomtató van, a nyomtatót az app magától beállítja; kettő vagy több esetén az **Új nyomtatás** űrlap és a nyomtatás oldala választót kínál. A korábban rögzített nyomtatások akkor kapják meg a nyomtatót, ha pontosan egy nyomtató van; nulla vagy több esetén üresek maradnak. Összevonásnál az üres cél megkapja az első összevont nyomtatás nyomtatóját.
+
 ### A Dashboard
 
 A **Dashboard** a kezdőoldal. Felül öt csempe mutatja az **Összes tekercs**, a **Készleten**, a **Bontatlan**, a **Nyitott tekercs** és az **Anyagprofil** adatait; mindegyik csempe a katalógus megfelelő nézetét nyitja meg. Alattuk találod a **Készlet anyagtípusonként** részt (a mért, a becsült és a névleges mennyiség külön jelölve), az **Elfogyóban**, a **Nyitott tekercsek** és a **Legutóbbi beszerzések** listát. A lista **mind →** linkje a teljes listát nyitja meg.

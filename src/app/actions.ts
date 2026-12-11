@@ -362,7 +362,10 @@ export async function updatePrintAction(fd: FormData) {
   const name = str(fd, "name").trim();
   const note = str(fd, "note").trim() || null;
   const failed = fd.get("failed") === "1";
-  await guard(`/prints/${id}`, "", "prints.saved", () => updateListedPrintFacts(id, { name, note, failed }));
+  // the printer field is sent only when the form shows a choice (two or more printers): without it the printer stays as it is
+  const pr = str(fd, "printer");
+  const printerProfileId = fd.has("printer") ? (pr === "" ? null : Number(pr)) : undefined;
+  await guard(`/prints/${id}`, "", "prints.saved", () => updateListedPrintFacts(id, { name, note, failed, printerProfileId }));
 }
 
 /** The multi-spool entry (Q4b): one print on the spools of its lines, all or nothing. The lines come as JSON from the form. */
@@ -373,6 +376,7 @@ export async function addPrintEntryAction(fd: FormData) {
       at: str(fd, "at"),
       note: str(fd, "note"),
       failed: str(fd, "failed") === "1",
+      printerProfileId: str(fd, "printer"),
       lines: JSON.parse(str(fd, "lines") || "[]"),
     });
   });

@@ -20,7 +20,8 @@
     "ref": 1,
     "name": "Tartó",
     "note": null,
-    "failed": false
+    "failed": false,
+    "printer": null
    }
   ],
   "units": {

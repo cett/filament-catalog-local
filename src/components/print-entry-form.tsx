@@ -18,13 +18,19 @@ type Line = { spoolId: string; usedG: string };
 export function PrintEntryForm({
   action,
   spools,
+  printers,
   today,
 }: {
   action: (fd: FormData) => void | Promise<void>;
   spools: { id: number; label: string }[];
+  /** the printer profiles: one is set silently, two or more are a choice (the active one is the default) */
+  printers: { id: number; name: string | null; active: boolean }[];
   today: string;
 }) {
   const t = useT();
+  const printerLabel = (p: { id: number; name: string | null }) =>
+    p.name?.trim() ? p.name : t("prints.printer.unnamed", { id: String(p.id) });
+  const defaultPrinter = printers.find((p) => p.active) ?? printers[0];
   const [lines, setLines] = useState<Line[]>([{ spoolId: "", usedG: "" }]);
   const set = (i: number, patch: Partial<Line>) => setLines((xs) => xs.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 
@@ -42,6 +48,17 @@ export function PrintEntryForm({
       <Field label={t("prints.new.note")}>
         <textarea name="note" className="input" rows={2} maxLength={2000} />
       </Field>
+      {printers.length === 1 ? <input type="hidden" name="printer" value={String(printers[0].id)} /> : null}
+      {printers.length >= 2 ? (
+        <Field label={t("prints.printer.label")}>
+          <Select
+            name="printer"
+            defaultValue={defaultPrinter ? String(defaultPrinter.id) : ""}
+            placeholder={t("prints.printer.none")}
+            options={printers.map((p) => ({ value: String(p.id), label: printerLabel(p) }))}
+          />
+        </Field>
+      ) : null}
       <label className="flex items-center gap-2">
         <input type="checkbox" name="failed" value="1" />
         <span>{t("prints.new.failed")}</span>
