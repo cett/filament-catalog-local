@@ -18,6 +18,7 @@ import { FilamentPurchases } from "@/components/filament-page/purchases";
 import { FilamentSources } from "@/components/filament-page/sources";
 import { FilamentSpecs } from "@/components/filament-page/specs";
 import { FilamentSpools } from "@/components/filament-page/spools";
+import { getUploadMaxBytes } from "@/server/app-settings";
 import { getDryingThresholds } from "@/server/drying-settings";
 import { getProfileFull } from "@/server/profiles";
 
@@ -111,6 +112,7 @@ export default async function FilamentPage({ params, searchParams }: { params: P
             tdsUrl={p.tdsUrl}
             sdsUrl={p.sdsUrl}
             hidden={hidden}
+            maxMb={getUploadMaxBytes() / (1024 * 1024)}
             t={t}
           />
 

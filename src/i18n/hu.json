@@ -433,7 +433,7 @@
   "filament.danger.title": "Veszélyzóna",
   "filament.docs.deleteAria": "{name} törlése",
   "filament.docs.fileAria": "Feltöltendő fájl",
-  "filament.docs.hint": "JPEG, PNG, WebP vagy PDF, max. 10 MB. A típust a fájl tartalma alapján ellenőrizzük.",
+  "filament.docs.hint": "JPEG, PNG, WebP vagy PDF, max. {max} MB. A típust a fájl tartalma alapján ellenőrizzük.",
   "filament.docs.kindAria": "Dokumentum típusa",
   "filament.docs.other": "Egyéb",
   "filament.docs.photo": "Fotó",

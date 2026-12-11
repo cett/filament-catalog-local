@@ -433,7 +433,7 @@
   "filament.danger.title": "Danger zone",
   "filament.docs.deleteAria": "Delete {name}",
   "filament.docs.fileAria": "File to upload",
-  "filament.docs.hint": "JPEG, PNG, WebP or PDF, max. 10 MB. The type is checked from the file content.",
+  "filament.docs.hint": "JPEG, PNG, WebP or PDF, max. {max} MB. The type is checked from the file content.",
   "filament.docs.kindAria": "Document type",
   "filament.docs.other": "Other",
   "filament.docs.photo": "Photo",
