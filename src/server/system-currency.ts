@@ -3,6 +3,7 @@ import { AppError } from "@/i18n/errors";
 import { log } from "@/lib/log";
 import { DEFAULT_SYSTEM_CURRENCY, SYSTEM_CURRENCIES, SYSTEM_CURRENCY_KEY, type SystemCurrency } from "@/lib/system-currency";
 import { getSetting, setSetting } from "@/server/settings";
+import type { MoneyScope } from "@/lib/format";
 
 /**
  * Where the system currency comes from:
@@ -50,6 +51,11 @@ export function resolveSystemCurrency(db: DBX = getDb()): SystemCurrencyResoluti
 
 export function getSystemCurrency(db: DBX = getDb()): SystemCurrency {
   return resolveSystemCurrency(db).currency;
+}
+
+/** The money scope of a request: the system currency, and whether the purchases are mixed (see makeFormat). */
+export function getMoneyScope(db: DBX = getDb()): MoneyScope {
+  return { currency: getSystemCurrency(db), mixed: hasMixedPurchaseCurrencies(db) };
 }
 
 /** True once any purchase exists. Every stored price is in the system currency without conversion, so a change after

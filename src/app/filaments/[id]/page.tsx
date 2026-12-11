@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Flash, OriginBadge } from "@/components/ui";
 import { getT } from "@/i18n/server";
+import { getMoneyScope } from "@/server/system-currency";
 import { makeFormat } from "@/lib/format";
 import { dryingAdviceMap } from "@/lib/drying-advice";
 import { moistureOf } from "@/lib/drying";
@@ -37,7 +38,7 @@ export default async function FilamentPage({ params, searchParams }: { params: P
   const { id } = await params;
   const { ok, err } = await searchParams;
   const { t, locale } = await getT();
-  const fm = makeFormat(locale);
+  const fm = makeFormat(locale, getMoneyScope());
   const full = /^\d+$/.test(id) ? getProfileFull(Number(id)) : null;
   if (!full) notFound();
   const {

@@ -7,6 +7,7 @@ import type { ProfileOption, PurchaseEditItem } from "@/components/purchase-form
 import { DataTable } from "@/components/data-table";
 import { FormErrors } from "@/components/form-errors";
 import { useLocale, useT } from "@/i18n/client";
+import { useMoneyScope } from "@/components/money-scope";
 import { makeFormat } from "@/lib/format";
 import type { PurchaseReview, PurchaseReviewState } from "@/lib/purchase-review";
 import type { CostSnap, ItemSnap } from "@/server/stock";
@@ -54,7 +55,7 @@ interface Props {
  */
 export function PurchaseUpdateReview({ purchaseId, review, profiles, stored, currencyBefore, onBack }: Props) {
   const t = useT();
-  const f = makeFormat(useLocale());
+  const f = makeFormat(useLocale(), useMoneyScope());
   const [state, action, pending] = useActionState<PurchaseReviewState, FormData>(applyPurchaseUpdateAction, { errors: [] });
   // a refused confirmation brings a fresh summary of the current state next to its message
   const live = state.review ?? review;

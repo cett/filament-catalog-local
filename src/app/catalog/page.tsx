@@ -7,6 +7,7 @@ import { EmptyStart } from "@/components/empty-start";
 import { Empty, Flash, PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { rich } from "@/i18n/rich";
+import { getMoneyScope } from "@/server/system-currency";
 import { makeFormat } from "@/lib/format";
 import { dryingAdviceMap, type DryingAdvice } from "@/lib/drying-advice";
 import { catalogFacets, filterCatalog, loadCatalog, type CatalogFilters } from "@/server/catalog";
@@ -24,7 +25,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) 
 export default async function CatalogPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const { t, locale } = await getT();
-  const fm = makeFormat(locale);
+  const fm = makeFormat(locale, getMoneyScope());
   const f: CatalogFilters = Object.fromEntries(
     [
       "q",
