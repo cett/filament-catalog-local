@@ -51,7 +51,6 @@ export default defineConfig({
       env: {
         DATABASE_URL: `file:${path.join(dataDir, "e2e.db")}`,
         UPLOAD_DIR: path.join(dataDir, "uploads"),
-        FILAMENT_CATALOG_SPOOLMANDB_URL: `http://127.0.0.1:${stubPort}/filaments.json`,
       },
     },
   ],

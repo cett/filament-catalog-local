@@ -106,6 +106,7 @@ const EXPECTED: Record<string, number> = {
   "src/components/tuttirial-view.tsx|catch": 2,
   "src/db/client.ts|catch": 1,
   "src/i18n/errors.ts|catch": 1,
+  "src/lib/catalog-address.ts|catch": 2,
   "src/lib/format.ts|catch": 1,
   "src/lib/normalize.ts|catch": 1,
   "src/server/catalogdb/cache.ts|catch": 3,

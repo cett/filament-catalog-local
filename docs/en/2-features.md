@@ -17,7 +17,7 @@ On a wide screen the menu is on the left. It has seven items; in the first colum
 | Tuttirial | The built-in filament knowledge base | [6. Using the Tuttirial and searching](#6-using-the-tuttirial-and-searching) |
 | Equipment | Your printer and dryer details | [2. Set up your equipment](#2-set-up-your-equipment) |
 | Data | Export, import, backup and the change log | [9. Data management: export, import, backup](#9-data-management-export-import-backup) |
-| Settings | The interface language, the system currency and the low-stock limit | [1. First start and language](#1-first-start-and-language) |
+| Settings | The interface language, the system currency, the low-stock limit and the catalogue search | [1. First start and language](#1-first-start-and-language) |
 
 Above the menu there is a search box: type a word and press Enter, and the **Catalog** opens with the results. At the bottom of the menu, the **+ New filament** and **+ New purchase** buttons start a new filament or a new purchase. On a narrow screen the menu is at the top of the page, as a row of small buttons.
 
@@ -55,6 +55,7 @@ The **Settings** page has three parts:
 - **Language**: the language of the interface. Saving it reloads the page.
 - **System currency**: one currency for the whole database (HUF, USD or EUR). Prices are stored in it without conversion. The currency can be changed only while there are no purchases; once a purchase exists, the field is locked. If a purchase is in another currency than the system currency, the Settings page says how many there are, and those purchases show in their own currency.
 - **Low-stock limit**: in grams. An open spool with this much filament or less counts as running low on the Dashboard and in the catalog filter (default: 200 g).
+- **Catalogue search**: the address of the public SpoolmanDB filament list, and its on/off switch. With the switch off, the **Fill from the catalogue** section does not appear and nothing is downloaded. See [The catalogue search and the internet](3-operations.md#the-catalogue-search-and-the-internet).
 
 ## 2. Set up your equipment
 
@@ -155,7 +156,7 @@ At the top of the **New filament** page, the **Fill from the catalogue** section
 - **Origin.** Every filled value is marked as a **secondary web source**. If you correct a value, change its origin selector yourself (for example to your own measurement); the app does not do it for you. When you save, the profile also gets a **source** (“SpoolmanDB: manufacturer, product”, with the date of the list and the fields it stands behind) in the Sources section of its page.
 - **Already in the app.** A result that matches a profile you already have is marked **Already in the app** with a link to that profile, and it cannot be picked. A result that only resembles one shows “A similar profile exists” with the link, and you can still pick it. The check runs again when you save, so a product that was added meanwhile (in another tab, for example) is not saved twice; the message names the existing profile. A profile you type in by hand is not blocked by this rule.
 - **Without internet.** If the list cannot be downloaded, the section says the catalogue is not available right now, and the form below works as always. If an older copy is held, the search uses it and shows its date. **Refresh now** tries the download again at once.
-- **Switching it off.** With `FILAMENT_CATALOG_SPOOLMANDB_URL` set to empty or to `off` the section does not appear (see [The catalogue search and the internet](3-operations.md#the-catalogue-search-and-the-internet)).
+- **Switching it off.** With **Search the catalogue** unticked on the Settings page the section does not appear (see [The catalogue search and the internet](3-operations.md#the-catalogue-search-and-the-internet)).
 - **Source and licence.** The section names its source (SpoolmanDB, MIT licence) with a link. The licence text is in `THIRD_PARTY_NOTICES.md`.
 
 ## 5. Reduce the stock after use (“I used some”)

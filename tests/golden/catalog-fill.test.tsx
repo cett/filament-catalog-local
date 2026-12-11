@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, it, vi } from "vitest";
 import { CatalogFill } from "@/components/catalog-fill";
+import { saveCatalogAddress, saveCatalogEnabled } from "@/server/app-settings";
 import { resetCatalog } from "@/server/catalogdb";
 import { catalogCacheDir } from "@/server/catalogdb/cache";
 import { loadCatalogSection, type CatalogQuery } from "@/server/catalogdb/section";
@@ -118,7 +119,8 @@ describe("golden pins of the catalogue fill section", () => {
     vi.useRealTimers();
   });
   beforeEach(() => {
-    vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", URL_ON);
+    saveCatalogAddress(URL_ON);
+    saveCatalogEnabled(true);
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const dir = catalogCacheDir();
     if (dir) fs.rmSync(dir, { recursive: true, force: true });

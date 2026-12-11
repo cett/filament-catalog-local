@@ -360,11 +360,17 @@ describe("downloadCatalog: redirects", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("the host rule is about the host, not the path or the port: https on the same host, any path, any port, is followed", async () => {
-    for (const to of ["https://catalog.example/other/path.json", "https://catalog.example:8443/b.json", "https://CATALOG.example/b.json"]) {
+  it("the origin rule: the same scheme, host and port, any path, is followed (the host name is case-insensitive)", async () => {
+    for (const to of ["https://catalog.example/other/path.json", "https://CATALOG.example/b.json"]) {
       const { fetchLike } = tableFetch({ [A]: redirect(to), [new URL(to).href]: () => jsonResponse(BODY) });
       expect((await downloadCatalog(A, { fetch: fetchLike })).kind, to).toBe("ok");
     }
+  });
+
+  it("the origin rule: another port on the same host is refused, before the request is made", async () => {
+    const { fetchLike, calls } = tableFetch({ [A]: redirect("https://catalog.example:8443/b.json") });
+    expect(await downloadCatalog(A, { fetch: fetchLike })).toEqual({ kind: "error", reason: "redirect-rejected" });
+    expect(calls).toHaveLength(1);
   });
 
   it("each hop is compared with the host it came from: a chain across hosts is refused at the first crossing", async () => {
@@ -388,11 +394,18 @@ describe("downloadCatalog: redirects", () => {
     });
   });
 
-  it("an http loopback address (the local test stub) may redirect to https on the same host", async () => {
+  it("an http loopback address (the local test stub) may redirect to another http address on the same loopback host and port", async () => {
     const local = "http://127.0.0.1:4010/f.json";
-    const target = "https://127.0.0.1:4443/f.json";
-    const { fetchLike } = tableFetch({ [local]: redirect(target), [target]: () => jsonResponse(BODY) });
+    const same = "http://127.0.0.1:4010/g.json";
+    const { fetchLike } = tableFetch({ [local]: redirect(same), [same]: () => jsonResponse(BODY) });
     expect((await downloadCatalog(local, { fetch: fetchLike })).kind).toBe("ok");
+  });
+
+  it("an http loopback address is not redirected to https: the scheme is part of the origin", async () => {
+    const local = "http://127.0.0.1:4010/f.json";
+    const { fetchLike, calls } = tableFetch({ [local]: redirect("https://127.0.0.1:4010/f.json") });
+    expect(await downloadCatalog(local, { fetch: fetchLike })).toEqual({ kind: "error", reason: "redirect-rejected" });
+    expect(calls).toHaveLength(1);
   });
 
   it("the validators go with every request of the chain", async () => {

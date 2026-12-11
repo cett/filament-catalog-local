@@ -42,10 +42,24 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ### Changed
 
+- A purchase is recorded in the system currency only. Creating a purchase or importing one in another currency is refused, and editing a purchase in another currency asks for a confirmation before saving, which sets the system currency without converting the amounts. The demo purchases follow the system currency. (#69)
+  HU: A vásárlás csak a rendszer-pénznemben rögzíthető. Más pénznemű vásárlás létrehozása és importálása nem engedélyezett; más pénznemű vásárlás szerkesztése megerősítést kér mentés előtt, a mentés a rendszer-pénznemre állítja, az összegek átváltása nélkül. A demo vásárlások a rendszer-pénznemet követik.
 - The language switcher moved from the top bar to the Settings page. (#69)
   HU: A nyelvváltó a felső sávból a Beállítások oldalra került.
 - Amounts show in the system currency when every purchase is in it, and in the currency of their own purchase otherwise. Nothing is converted. (#69)
   HU: Az összegek a rendszer-pénznemben látszanak, ha minden vásárlás abban van; egyébként a saját vásárlásuk pénznemében. Semmi nincs átváltva.
+- The catalogue search has its address and its on/off switch on the Settings page, instead of the environment variable `FILAMENT_CATALOG_SPOOLMANDB_URL`. The address is checked when it is saved (https, or http on this computer only, no user name or password), and it is kept when the search is switched off. (#58)
+  HU: A katalógus-keresés címe és be/ki kapcsolója a Beállítások oldalon van a korábbi `FILAMENT_CATALOG_SPOOLMANDB_URL` környezeti változó helyett. A cím mentéskor ellenőrzött (https, vagy http csak ezen a gépen; felhasználónév és jelszó nélkül), kikapcsolásnál megmarad.
+
+### Removed
+
+- The environment variable `FILAMENT_CATALOG_SPOOLMANDB_URL` is no longer read. If it is still set, the log names it once and the app ignores it. The Windows workaround of setting it to `off` is gone: switch the search off on the Settings page. (#58)
+  HU: A `FILAMENT_CATALOG_SPOOLMANDB_URL` környezeti változót már nem olvassa az app; ha még be van állítva, a napló egyszer megnevezi, és figyelmen kívül hagyja. A Windows-os `off` megkerülő megoldás megszűnt: a keresést a Beállítások oldalon kapcsold ki.
+
+### Security
+
+- Known limit: the app has no sign-in, so anyone who can reach the Settings page can change the catalogue address. Run the app behind a network boundary you trust. The address must be https, or plain http only on this computer (the check refuses the metadata and link-local addresses in their IPv4 and IPv6 spellings; a name that resolves to such an address is not checked). (#58)
+  HU: Ismert korlát: az app nem hitelesít, ezért bárki, aki eléri a Beállítások oldalt, átállíthatja a katalógus címét. Hálózati határ mögött futtasd, amelyben megbízol. A cím https, vagy sima http csak ezen a gépen (a metaadat- és link-local címeket az ellenőrzés IPv4 és IPv6 alakban is elutasítja; a nevet, amely ilyen címre oldódik fel, nem nézi).
 
 ## [0.2.2] - 2026-12-08
 
