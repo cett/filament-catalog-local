@@ -154,6 +154,15 @@ describe("an unnamed print: its event can be edited, a new one cannot be added w
     const [e] = eventsOf(sp);
     expect(() => planSpoolEventChange(sp, edit(e.id, printUse({ note: "" })))).not.toThrow();
   });
+
+  it("an edit that makes a NEW print (a measurement turned into print_use) refuses an empty name and writes nothing", () => {
+    const sp = spoolWith("PW-22");
+    addSpoolEvent(sp, { ...noEv, type: "measure", at: "2026-08-01", remainingG: 800 } as never);
+    const [e] = eventsOf(sp);
+    expect(() => planSpoolEventChange(sp, edit(e.id, printUse({ note: "" })))).toThrow();
+    expect(printsAll()).toEqual([]);
+    expect(eventsOf(sp)[0].type).toBe("measure");
+  });
 });
 
 describe("the prints left without events are removed by every deletion path", () => {
