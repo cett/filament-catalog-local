@@ -4,10 +4,11 @@ import { DataTable } from "@/components/data-table";
 import { EmptyStart } from "@/components/empty-start";
 import { Field } from "@/components/field";
 import { Select } from "@/components/select";
+import { FilterForm } from "@/components/filter-form";
 import { Flash, PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { makeFormat } from "@/lib/format";
-import { listPrints, summarizePrints, type PrintSort } from "@/server/prints";
+import { listPrintFilterChoices, listPrints, summarizePrints, type PrintSort } from "@/server/prints";
 
 // The print list (issue #40): every print with the filament logged for it, searched, filtered and sorted here. Read-only in Q3.
 
@@ -22,7 +23,19 @@ export async function generateMetadata() {
 export default async function PrintsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; failed?: string; sort?: string; page?: string; ok?: string; err?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    failed?: string;
+    sort?: string;
+    page?: string;
+    from?: string;
+    to?: string;
+    material?: string;
+    maker?: string;
+    spool?: string;
+    ok?: string;
+    err?: string;
+  }>;
 }) {
   const sp = await searchParams;
   const { t, locale } = await getT();
@@ -30,9 +43,26 @@ export default async function PrintsPage({
   const q = (sp.q ?? "").trim();
   const failedOnly = sp.failed === "1";
   const sort: PrintSort = (SORTS as readonly string[]).includes(sp.sort ?? "") ? (sp.sort as PrintSort) : "recent";
+  const from = (sp.from ?? "").trim();
+  const to = (sp.to ?? "").trim();
+  const material = (sp.material ?? "").trim();
+  const maker = (sp.maker ?? "").trim();
+  const spoolNum = Number.parseInt(sp.spool ?? "", 10);
+  const spoolId = Number.isInteger(spoolNum) && spoolNum > 0 ? spoolNum : undefined;
+  const filtered = Boolean(q || failedOnly || from || to || material || maker || spoolId);
+  const choices = listPrintFilterChoices();
 
   // the totals are over every row the filters leave, the table shows one page of them
-  const rows = listPrints(undefined, { q, failedOnly, sort });
+  const rows = listPrints(undefined, {
+    q,
+    failedOnly,
+    sort,
+    from,
+    to,
+    material: material || undefined,
+    maker: maker || undefined,
+    spoolId,
+  });
   const totals = summarizePrints(rows);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const page = Math.min(Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1), pages);
@@ -43,6 +73,11 @@ export default async function PrintsPage({
     if (q) p.set("q", q);
     if (failedOnly) p.set("failed", "1");
     if (sort !== "recent") p.set("sort", sort);
+    if (from) p.set("from", from);
+    if (to) p.set("to", to);
+    if (material) p.set("material", material);
+    if (maker) p.set("maker", maker);
+    if (spoolId) p.set("spool", String(spoolId));
     if (over.page && over.page > 1) p.set("page", String(over.page));
     const s = p.toString();
     return s ? `/prints?${s}` : "/prints";
@@ -57,32 +92,71 @@ export default async function PrintsPage({
           {t("prints.new.button")}
         </Link>
       </div>
-      <form action="/prints" className="mb-4 grid gap-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end" role="search">
-        <Field label={t("prints.search")}>
-          <input name="q" defaultValue={q} className="input" maxLength={200} />
-        </Field>
-        <Field label={t("prints.sort.label")}>
-          <Select
-            name="sort"
-            defaultValue={sort}
-            className="input !w-auto"
-            options={[
-              { value: "recent", label: t("prints.sort.recent") },
-              { value: "name", label: t("prints.sort.name") },
-              { value: "used", label: t("prints.sort.used") },
-            ]}
-          />
-        </Field>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="failed" value="1" defaultChecked={failedOnly} />
-          {t("prints.failedOnly")}
-        </label>
-        <button type="submit" className="btn">
-          {t("prints.apply")}
-        </button>
-      </form>
+      <div role="search" className="mb-4">
+        <FilterForm action="/prints" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end">
+          <Field label={t("prints.search")}>
+            <input name="q" defaultValue={q} className="input" maxLength={200} />
+          </Field>
+          <Field label={t("prints.sort.label")}>
+            <Select
+              name="sort"
+              defaultValue={sort}
+              className="input"
+              options={[
+                { value: "recent", label: t("prints.sort.recent") },
+                { value: "name", label: t("prints.sort.name") },
+                { value: "used", label: t("prints.sort.used") },
+              ]}
+            />
+          </Field>
+          <Field label={t("prints.filter.from")}>
+            <input type="date" name="from" defaultValue={from} className="input" />
+          </Field>
+          <Field label={t("prints.filter.to")}>
+            <input type="date" name="to" defaultValue={to} className="input" />
+          </Field>
+          <Field label={t("prints.filter.material")}>
+            <Select
+              name="material"
+              defaultValue={material}
+              placeholder={t("prints.filter.any")}
+              options={choices.materials.map((m) => ({ value: m, label: m }))}
+            />
+          </Field>
+          <Field label={t("prints.filter.maker")}>
+            <Select
+              name="maker"
+              defaultValue={maker}
+              placeholder={t("prints.filter.any")}
+              options={choices.makers.map((m) => ({ value: m, label: m }))}
+            />
+          </Field>
+          <Field label={t("prints.filter.spool")}>
+            <Select
+              name="spool"
+              defaultValue={spoolId ? String(spoolId) : ""}
+              placeholder={t("prints.filter.any")}
+              options={choices.spools.map((s) => ({ value: String(s.id), label: s.label }))}
+            />
+          </Field>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="failed" value="1" defaultChecked={failedOnly} />
+            {t("prints.failedOnly")}
+          </label>
+          <div className="flex items-center gap-3">
+            <button type="submit" className="btn">
+              {t("prints.apply")}
+            </button>
+            {filtered ? (
+              <Link href="/prints" className="text-sm">
+                {t("prints.filter.clear")}
+              </Link>
+            ) : null}
+          </div>
+        </FilterForm>
+      </div>
 
-      {rows.length === 0 && !q && !failedOnly ? (
+      {rows.length === 0 && !filtered ? (
         <EmptyStart title={t("prints.empty")} />
       ) : rows.length === 0 ? (
         <p className="text-sm text-muted">{t("prints.none")}</p>
