@@ -28,6 +28,11 @@ describe("todayIso is the local calendar day", () => {
     ["UTC", "2026-12-11T23:30:00Z", "2026-12-11"],
     // the local day is behind UTC
     ["America/Los_Angeles", "2026-12-12T02:00:00Z", "2026-12-11"],
+    // a one-digit month and day keep their zero padding
+    ["Europe/Budapest", "2026-03-04T23:30:00Z", "2026-03-05"],
+    // the year boundary: the local year is the next one, the UTC year is still the old one
+    ["Europe/Budapest", "2026-12-31T23:30:00Z", "2027-01-01"],
+    ["America/Los_Angeles", "2027-01-01T02:00:00Z", "2026-12-31"],
   ])("%s at %s is %s", (tz, instant, day) => {
     at(tz, instant);
     expect(todayIso()).toBe(day);
