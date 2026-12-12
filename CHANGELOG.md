@@ -22,10 +22,12 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 - The Settings page (menu item Settings) holds the interface language, the system currency and the low-stock threshold. The system currency (HUF, USD or EUR) is stored without conversion and can be changed while there are no purchases. The low-stock threshold is a whole number of grams, from 1 to 100000, and defaults to 200 g. (#20)
   HU: A Beállítások oldal (menüpont) tartalmazza a felület nyelvét, a rendszer-pénznemet és az alacsony készlet küszöbét. A rendszer-pénznem (HUF, USD vagy EUR) átváltás nélkül tárolódik, és amíg nincs vásárlás, módosítható. Az alacsony készlet küszöbe egész gramm, 1 és 100000 között, alapértéke 200 g.
 
-- A print can name the printer it was made on: the list has a Printer column, and the new-print and print pages offer a choice when there are two or more printers. (#73)
+- The Prints page (menu item Prints, shortcut `g` then `n`) lists every logged print with its spools and grams. It can be filtered and sorted, one print can be merged into another or edited (name, note and failed flag), and one print can be logged on several spools at once, all or nothing. The update migrates the database (migrations 0005 and 0006: a new prints table and a printer column): make a backup first. (#20)
+  HU: A Nyomtatások oldal (menüpont: Nyomtatások, gyorsbillentyű: g, majd n) listázza a rögzített nyomtatásokat a tekercseikkel és grammjaikkal. Szűrhető és rendezhető, egy nyomtatás összevonható egy másikkal vagy szerkeszthető (név, megjegyzés, sikertelen-jelző), és egy nyomtatás több tekercsről is felvihető egyszerre, mind-vagy-semmi. A frissítés migrálja az adatbázist (0005 és 0006 migráció: új nyomtatás-tábla és nyomtató-oszlop): előbb készíts biztonsági mentést. (#20)
+- A print can name the printer it was made on: the list has a Printer column, and the new-print and print pages offer a choice when there are two or more printers. (#20)
   HU: Egy nyomtatáshoz meg lehet adni, melyik nyomtatón készült: a listának Nyomtató oszlopa van, és két vagy több nyomtató esetén az új nyomtatás és a nyomtatás oldala választót kínál.
-- A print shows its material cost on the Prints list and on its page: the grams it used, at what its spools cost. It is calculated, never stored, and it is unknown (with no partial sum) when any part of it is unknown: a spool not bought in the system, no initial weight, no unit price, or spools in different currencies. (#73)
-  HU: A nyomtatás anyagköltsége megjelenik a Nyomtatások listán és a nyomtatás oldalán: a felhasznált grammok a tekercsek árából. Számított, nem tárolt; ha valamelyik rész ismeretlen (nincs vásárlás, ár vagy kezdősúly, vagy eltérő pénznem), ismeretlenként látszik, részösszeg nélkül. (#73)
+- A print shows its material cost on the Prints list and on its page: the grams it used, at what its spools cost. It is calculated, never stored, and it is unknown (with no partial sum) when any part of it is unknown: a spool not bought in the system, no initial weight, no unit price, or spools in different currencies. (#20)
+  HU: A nyomtatás anyagköltsége megjelenik a Nyomtatások listán és a nyomtatás oldalán: a felhasznált grammok a tekercsek árából. Számított, nem tárolt; ha valamelyik rész ismeretlen (nincs vásárlás, ár vagy kezdősúly, vagy eltérő pénznem), ismeretlenként látszik, részösszeg nélkül. (#20)
 
 ### Changed
 
@@ -38,12 +40,12 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 - The catalogue search has its address and its on/off switch on the Settings page, instead of the environment variable `FILAMENT_CATALOG_SPOOLMANDB_URL`. The address is checked when it is saved (https, or http on this computer only, no user name or password), and it is kept when the search is switched off. (#20)
   HU: A katalógus-keresés címe és be/ki kapcsolója a Beállítások oldalon van a korábbi `FILAMENT_CATALOG_SPOOLMANDB_URL` környezeti változó helyett. A cím mentéskor ellenőrzött (https, vagy http csak ezen a gépen; felhasználónév és jelszó nélkül), kikapcsolásnál megmarad.
 
-- The print list reads clearly: the Merge and Keep controls have their own column headers, and the grams column is headed Filament used, with the unit after the number. (#73)
+- The print list reads clearly: the Merge and Keep controls have their own column headers, and the grams column is headed Filament used, with the unit after the number. (#20)
   HU: A nyomtatási lista érthetőbb: az összevonás és a megtartás vezérlőinek külön fejléce van, a grammoszlop fejléce Filament fogyás, a szám után a mértékegységgel.
-- The print list's spools column shows the codes of the spools, each one linked to its spool in the stock section of its filament. (#73)
+- The print list's spools column shows the codes of the spools, each one linked to its spool in the stock section of its filament. (#20)
   HU: A nyomtatási lista tekercs-oszlopa a tekercsek kódjait mutatja, mindegyik a tekercsére visz a filament Készlet szakaszában.
-- The confirmation after a save reads the same on every form: "Saved." in English and "Mentve." in Hungarian. Before, the equipment, print and profile forms each had their own wording. (#77)
-  HU: A mentés utáni visszajelzés minden űrlapon ugyanaz: angolul „Saved.”, magyarul „Mentve.”. Korábban a felszerelés, a nyomtatás és a profil űrlapnak saját szövege volt. (#77)
+- The confirmation after a save reads the same on every form: "Saved." in English and "Mentve." in Hungarian. Before, the equipment, print and profile forms each had their own wording. (#20)
+  HU: A mentés utáni visszajelzés minden űrlapon ugyanaz: angolul „Saved.”, magyarul „Mentve.”. Korábban a felszerelés, a nyomtatás és a profil űrlapnak saját szövege volt. (#20)
 
 ### Removed
 
@@ -52,6 +54,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ### Fixed
 
+- "Today" is the server's local calendar day everywhere: the used form's default date, the event and note forms, the server fallbacks and the export file name. Before, the used form used the local day and the others the UTC day, so between midnight and 01:00 in Central Europe an event could be dated a day before the event stored just before it, and was sent to the approval page. Set `TZ` where the app runs. (#20)
+  HU: A „ma” mindenhol a szerver helyi naptári napja: a használat űrlapjának alapértelmezett dátuma, az esemény- és jegyzetűrlapok, a szerveroldali alapértékek és az export fájlnevének dátuma. Korábban a használat-űrlap a helyi, a többi az UTC napot használta, így közép-európai éjfél és 01:00 között egy esemény a közvetlenül előző eseménynél egy nappal korábbi dátumot kaphatott, és a jóváhagyó oldalra került. A `TZ`-t állítsd be ott, ahol az app fut. (#20)
 - An upload at the top of the upload limit (11 MB) is accepted. The request body limit of the proxy was 10 MB, so a larger upload was cut off and answered with a server error; the proxy limit is now 12 MB, like the server actions. (#20)
   HU: A feltöltés-méretkorlát felső értékénél (11 MB) a feltöltés sikerül. A proxy kérés-törzs korlátja 10 MB volt, így a nagyobb feltöltést megvágta, és szerverhibát adott; a proxy korlátja most 12 MB, mint a szerver-akcióké. (#20)
 
