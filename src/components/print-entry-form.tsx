@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Empty } from "@/components/empty";
 import { Field } from "@/components/field";
 import { Select } from "@/components/select";
 import { useT } from "@/i18n/client";
@@ -34,7 +35,7 @@ export function PrintEntryForm({
   const [lines, setLines] = useState<Line[]>([{ spoolId: "", usedG: "" }]);
   const set = (i: number, patch: Partial<Line>) => setLines((xs) => xs.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 
-  if (spools.length === 0) return <p className="text-muted">{t("prints.new.none")}</p>;
+  if (spools.length === 0) return <Empty title={t("prints.new.none")} />;
 
   return (
     <form action={action} className="card max-w-2xl space-y-4">
