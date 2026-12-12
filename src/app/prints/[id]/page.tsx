@@ -4,7 +4,7 @@ import { updatePrintAction } from "@/app/actions";
 import { Field } from "@/components/field";
 import { Select } from "@/components/select";
 import { StatusIcon } from "@/components/status-icon";
-import { Flash, PageHeader } from "@/components/ui";
+import { Flash, PageHeader, SpoolCodeLink } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { makeFormat } from "@/lib/format";
 import { listPrinterChoices, loadPrint, printCost, printSpools } from "@/server/prints";
@@ -83,9 +83,7 @@ export default async function EditPrintPage({
           <ul className="space-y-1 text-sm">
             {spools.map((s) => (
               <li key={s.id}>
-                <Link href={`/filaments/${s.profileId}#keszlet-${s.id}`} className="mono hover:text-accent-soft">
-                  {s.code}
-                </Link>
+                <SpoolCodeLink profileId={s.profileId} spoolId={s.id} code={s.code} />
               </li>
             ))}
           </ul>

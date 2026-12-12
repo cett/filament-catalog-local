@@ -6,7 +6,8 @@ import { MergeBar, SelectAll, type MergeRow } from "@/components/merge-bar";
 import { Select } from "@/components/select";
 import { StatusIcon } from "@/components/status-icon";
 import { FilterForm } from "@/components/filter-form";
-import { Empty, Flash, PageHeader } from "@/components/ui";
+import { Pagination } from "@/components/pagination";
+import { Empty, Flash, PageHeader, SpoolCodeLink } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { makeFormat } from "@/lib/format";
 import { listPrintFilterChoices, listPrints, summarizePrints, type PrintSort } from "@/server/prints";
@@ -220,9 +221,7 @@ export default async function PrintsPage({
                       {r.spools.slice(0, 3).map((s, i) => (
                         <span key={s.id}>
                           {i > 0 ? ", " : ""}
-                          <Link href={`/filaments/${s.profileId}#keszlet-${s.id}`} className="mono hover:text-accent-soft">
-                            {s.code}
-                          </Link>
+                          <SpoolCodeLink profileId={s.profileId} spoolId={s.id} code={s.code} />
                         </span>
                       ))}
                       {r.spools.length > 3 ? (
@@ -248,11 +247,17 @@ export default async function PrintsPage({
             </DataTable>
           </MergeBar>
           {pages > 1 && (
-            <nav className="mt-4 flex items-center justify-between text-sm" aria-label={t("prints.pages")}>
-              {page > 1 ? <Link href={href({ page: page - 1 })}>{t("prints.prev")}</Link> : <span />}
-              <span className="text-muted">{t("prints.page", { page: f.num(page), pages: f.num(pages) })}</span>
-              {page < pages ? <Link href={href({ page: page + 1 })}>{t("prints.next")}</Link> : <span />}
-            </nav>
+            <Pagination
+              page={page}
+              pages={pages}
+              href={(p) => href({ page: p })}
+              labels={{
+                nav: t("prints.pages"),
+                prev: t("prints.prev"),
+                next: t("prints.next"),
+                status: t("prints.page", { page: f.num(page), pages: f.num(pages) }),
+              }}
+            />
           )}
         </>
       )}
