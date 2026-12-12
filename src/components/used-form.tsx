@@ -1,12 +1,7 @@
 import { addSpoolEventAction } from "@/app/actions";
 import { Field } from "@/components/field";
 import { getT } from "@/i18n/server";
-
-/** A gép helyi dátuma (ÉÉÉÉ-HH-NN) – az alapértelmezett „ma”; az UTC-dátum éjfél körül másik napot adhatna. */
-export function localToday(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
+import { todayIso } from "@/lib/format";
 
 /**
  * „Használtam” gomb + kis űrlap egy tekercshez: felhasznált gramm (a szeletelő becslése), dátum, megjegyzés.
@@ -54,7 +49,7 @@ export async function UsedForm({
           <span className="mt-1 block text-[11px] leading-snug text-faint">{t("spool.use.gramsHint")}</span>
         </Field>
         <Field label={t("spool.use.date")}>
-          <input type="date" name="at" defaultValue={localToday()} className="input" />
+          <input type="date" name="at" defaultValue={todayIso()} className="input" />
         </Field>
         {/* the print's name is the `note` field the action reads (a print_use event's name); the note and the flag are the print's own */}
         <Field label={t("spool.use.name")}>

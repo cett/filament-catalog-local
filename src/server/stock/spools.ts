@@ -4,6 +4,7 @@ import { getDb, schema, type DBX } from "@/db/client";
 import type { TFn } from "@/i18n/core";
 import { AppError, appMsg } from "@/i18n/errors";
 import { SPOOL_EVENT_TYPES, SPOOL_STATUSES, spoolStatusKey, type SpoolStatus } from "@/lib/fields";
+import { todayIso } from "@/lib/format";
 import { emptyToNull } from "@/lib/parse";
 import { audit } from "../audit";
 import { reindexProfile } from "../search";
@@ -78,7 +79,7 @@ export function updateSpool(spoolId: number, input: z.input<typeof spoolInput>, 
   const v = spoolInput.parse(input);
   if (v.remainingG === null) v.remainingOrigin = null;
   else if (!v.remainingOrigin) v.remainingOrigin = "estimate";
-  if (v.status === "open" && !v.openedAt && before.status === "sealed") v.openedAt = new Date().toISOString().slice(0, 10);
+  if (v.status === "open" && !v.openedAt && before.status === "sealed") v.openedAt = todayIso();
   db.update(schema.spools)
     .set({ ...v, updatedAt: new Date().toISOString() })
     .where(eq(schema.spools.id, spoolId))

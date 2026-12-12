@@ -51,6 +51,7 @@ import {
 } from "@/server/stock";
 import { getSystemCurrency } from "@/server/system-currency";
 import { deleteDocument, saveUpload, type DocKind } from "@/server/uploads";
+import { todayIso } from "@/lib/format";
 
 // the readers of the form data live in server/form-data.ts; the short names keep the actions below readable
 const str = formString;
@@ -108,7 +109,7 @@ export async function deleteProfileAction(fd: FormData) {
 export async function addNoteAction(fd: FormData) {
   const id = int(fd, "profileId");
   await guard(`/filaments/${id}`, "#jegyzetek", "note.added", () =>
-    addNote(id, { body: str(fd, "body"), notedAt: str(fd, "notedAt") || new Date().toISOString().slice(0, 10) }),
+    addNote(id, { body: str(fd, "body"), notedAt: str(fd, "notedAt") || todayIso() }),
   );
 }
 export async function deleteNoteAction(fd: FormData) {
@@ -197,7 +198,7 @@ export async function addSpoolEventAction(fd: FormData) {
   const id = int(fd, "profileId");
   const ret = str(fd, "returnTo");
   const toCatalog = SAFE_RETURN.test(ret);
-  const input = readEventInput(fd, new Date().toISOString().slice(0, 10));
+  const input = readEventInput(fd, todayIso());
   // An event that goes last is written as always. One dated before a stored event recalculates the later events and the spool,
   // so it is NOT written here: it goes to the summary, and only the approval there writes it. A form that fails to read (bad
   // date, missing amount) falls through to the write below, which reports the same error as ever.
@@ -215,7 +216,7 @@ export async function addSpoolEventAction(fd: FormData) {
 export async function previewSpoolEventChangeAction(_prev: SpoolEventReviewState, fd: FormData): Promise<SpoolEventReviewState> {
   const raw = stringEntries(fd);
   const r = await runForm(() => {
-    const change = readChangeForm(fd, new Date().toISOString().slice(0, 10));
+    const change = readChangeForm(fd, todayIso());
     return { plan: planSpoolEventChange(int(fd, "spoolId"), change), change: changeText(change) };
   }, raw);
   if (r.failed) return r.failed;

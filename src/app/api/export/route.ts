@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getT } from "@/i18n/server";
+import { todayIso } from "@/lib/format";
 import { exportFormatSchema, parseInput } from "@/lib/parse-input";
 import { CACHE_NO_STORE, jsonError } from "@/server/api-response";
 import { exportJson, exportProfilesCsv, exportSpoolsCsv } from "@/server/export";
@@ -13,7 +14,7 @@ export async function GET(req: Request) {
   // an absent format is the JSON export (the schema's default); anything else that is not one of the three is the 400
   const parsed = parseInput(exportFormatSchema, new URL(req.url).searchParams.get("format") ?? undefined);
   if (!parsed.ok) return jsonError("bad_format", 400, "format: json | csv-profiles | csv-spools");
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = todayIso();
   const dl = (name: string, type: string, body: string) =>
     new NextResponse(body, {
       headers: { "Content-Type": type, "Content-Disposition": `attachment; filename="${name}"`, "Cache-Control": CACHE_NO_STORE },
