@@ -40,7 +40,7 @@ export function CatalogSettingsForm({ address, enabled }: { address: string; ena
           </span>
         </span>
       </label>
-      <Field label={t("settings.catalog.label")} htmlFor={`${id}-address`}>
+      <Field label={t("settings.catalog.label")} htmlFor={`${id}-address`} hint={t("settings.catalog.hint")} hintId={`${id}-hint`}>
         <input
           id={`${id}-address`}
           name="catalog_address"
@@ -51,9 +51,6 @@ export function CatalogSettingsForm({ address, enabled }: { address: string; ena
           aria-describedby={`${id}-hint`}
         />
       </Field>
-      <p id={`${id}-hint`} className="text-xs text-faint">
-        {t("settings.catalog.hint")}
-      </p>
       <div className="flex flex-wrap items-center gap-2">
         <button type="submit" className="btn btn-primary" disabled={pending}>
           {t("settings.save")}

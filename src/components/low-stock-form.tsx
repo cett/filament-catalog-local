@@ -25,7 +25,13 @@ export function LowStockForm({ stored }: { stored: number }) {
       <p className="text-sm leading-relaxed text-muted">{t("settings.lowStock.sub")}</p>
       <FormErrors errors={state.errors} title={t("settings.errors")} />
       {state.ok && <SavedNote>{t("settings.saved")}</SavedNote>}
-      <Field label={t("settings.lowStock.label")} htmlFor={id} unit={t("settings.lowStock.unit")}>
+      <Field
+        label={t("settings.lowStock.label")}
+        htmlFor={id}
+        unit={t("settings.lowStock.unit")}
+        hint={t("settings.lowStock.hint", { min: LOW_STOCK_MIN_G, max: LOW_STOCK_MAX_G })}
+        hintId={`${id}-hint`}
+      >
         <input
           id={id}
           name="low_stock_g"
@@ -37,9 +43,6 @@ export function LowStockForm({ stored }: { stored: number }) {
           aria-describedby={`${id}-hint`}
         />
       </Field>
-      <p id={`${id}-hint`} className="text-xs text-faint">
-        {t("settings.lowStock.hint", { min: LOW_STOCK_MIN_G, max: LOW_STOCK_MAX_G })}
-      </p>
       <div className="flex flex-wrap items-center gap-2">
         <button type="submit" className="btn btn-primary" disabled={pending}>
           {t("settings.save")}
