@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { updatePrintAction } from "@/app/actions";
 import { Field } from "@/components/field";
 import { Select } from "@/components/select";
+import { StatusIcon } from "@/components/status-icon";
 import { Flash, PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { makeFormat } from "@/lib/format";
@@ -31,7 +32,16 @@ export default async function EditPrintPage({
   const printers = listPrinterChoices();
   return (
     <>
-      <PageHeader eyebrow={t("prints.eyebrow")} title={t("prints.edit.title")} sub={t("prints.edit.sub")} />
+      <PageHeader
+        eyebrow={t("prints.eyebrow")}
+        title={
+          <>
+            {t("prints.edit.title")}{" "}
+            <StatusIcon ok={!print.failed} label={print.failed ? t("prints.status.failed") : t("prints.status.ok")} />
+          </>
+        }
+        sub={t("prints.edit.sub")}
+      />
       <Flash ok={sp.ok} err={sp.err} />
       <form action={updatePrintAction} className="card max-w-xl space-y-4">
         <input type="hidden" name="id" value={print.id} />
