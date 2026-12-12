@@ -81,4 +81,12 @@ export function safeHex(v: string | null | undefined): string | null {
   return v && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(v) ? v : null;
 }
 
-export const todayIso = () => new Date().toISOString().slice(0, 10);
+/**
+ * "Today" of the app: the server's local calendar day (YYYY-MM-DD). The forms, the server fallbacks and the export stamp all use
+ * this one source, so an event is never dated a day apart from the form that posts it. The timezone is the server's (TZ, for
+ * example Europe/Budapest in docker-compose), not the browser's, and never UTC.
+ */
+export function todayIso(now: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
