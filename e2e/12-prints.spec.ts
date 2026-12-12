@@ -51,9 +51,9 @@ test.describe.serial("prints", () => {
     await expect(rows.filter({ hasText: "Tartókonzol" }).getByRole("img", { name: "Successful" })).toHaveCount(1);
     await expect(rows.filter({ hasText: "Tartókonzol" }).getByRole("img", { name: "Successful" })).toHaveClass(/text-ok/);
     await expect(page.getByText(/\d+ prints · [\d.,]+ g used · \d+ failed/)).toBeVisible();
-    // the two controls have their own headers, and the grams column is headed with the unit's meaning
-    await expect(page.getByRole("columnheader", { name: "Merge", exact: true })).toBeVisible();
-    await expect(page.getByRole("columnheader", { name: "Keep", exact: true })).toBeVisible();
+    // the merge column's header ticks every print of the page; the grams column is headed with the unit's meaning
+    await expect(page.getByRole("columnheader").getByRole("checkbox", { name: "all on this page" })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Keep", exact: true })).toHaveCount(0);
     await expect(page.getByRole("columnheader", { name: "Filament used", exact: true })).toBeVisible();
     // the spools column carries the codes, each linked to its spool in the stock section of its profile
     await expect(rows.filter({ hasText: "Tartókonzol" }).locator('a[href*="#keszlet-"]')).not.toHaveCount(0);
@@ -82,13 +82,34 @@ test.describe.serial("prints", () => {
     await expect(page.getByRole("link", { name: "Clear filters" })).toBeVisible();
   });
 
+  test("the merge bar: one tick disables Merge, two open the dialog with a row per tick, Escape closes it", async ({ page }) => {
+    await page.goto("/prints");
+    const rows = page.locator("table tbody tr");
+    const open = page.getByRole("button", { name: "Merge...", exact: true });
+    await rows.filter({ hasText: "Tartókonzol" }).getByRole("checkbox").check();
+    await expect(open).toBeDisabled();
+    await rows.filter({ hasText: "Próbakocka" }).getByRole("checkbox").check();
+    await expect(open).toBeEnabled();
+    await open.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("radio")).toHaveCount(2);
+    await expect(dialog.getByText("Total grams")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(open).toBeFocused();
+    await expect(rows.filter({ hasText: "Próbakocka" }).getByRole("checkbox")).toBeChecked();
+  });
+
   test("two prints are merged from the list: the ticked ones move into the picked one", async ({ page }) => {
     await page.goto("/prints");
     const rows = page.locator("table tbody tr");
     const before = await rows.count();
-    await rows.filter({ hasText: "Tartókonzol" }).getByRole("radio").check();
+    await rows.filter({ hasText: "Tartókonzol" }).getByRole("checkbox").check();
     await rows.filter({ hasText: "Próbakocka" }).getByRole("checkbox").check();
-    await page.getByRole("button", { name: "Merge the ticked prints" }).click();
+    await page.getByRole("button", { name: "Merge...", exact: true }).click();
+    await page.getByRole("dialog").getByRole("radio", { name: "Tartókonzol" }).check();
+    await page.getByRole("dialog").getByRole("button", { name: "Merge", exact: true }).click();
 
     await expect(page.getByRole("status")).toContainText("Prints merged");
     await expect(rows).toHaveCount(before - 1);

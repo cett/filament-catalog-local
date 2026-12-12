@@ -2,6 +2,7 @@ import Link from "next/link";
 import { mergePrintsAction } from "@/app/actions";
 import { DataTable } from "@/components/data-table";
 import { Field } from "@/components/field";
+import { MergeBar, SelectAll, type MergeRow } from "@/components/merge-bar";
 import { Select } from "@/components/select";
 import { StatusIcon } from "@/components/status-icon";
 import { FilterForm } from "@/components/filter-form";
@@ -68,6 +69,18 @@ export default async function PrintsPage({
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const page = Math.min(Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1), pages);
   const shown = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  // the merge dialog's preview reads these plain values; the table reads the same rows
+  const mergeRows: MergeRow[] = shown.map((r) => ({
+    id: r.id,
+    label: r.label,
+    unnamed: r.unnamed,
+    at: r.at,
+    usedG: r.usedG,
+    cost: r.cost ? { amount: r.cost.amount, currency: r.cost.currency } : null,
+    printerProfileId: r.printerProfileId,
+    printerName: r.printerName,
+    spools: r.spools.map((s) => ({ id: s.id, code: s.code })),
+  }));
 
   const href = (over: { page?: number }) => {
     const p = new URLSearchParams();
@@ -165,13 +178,13 @@ export default async function PrintsPage({
           <p className="mb-3 text-sm text-muted tabular-nums">
             {t("prints.summary", { count: f.num(totals.count), grams: f.num(totals.usedG, 1), failed: f.num(totals.failed) })}
           </p>
-          <form action={mergePrintsAction}>
-            <p className="mb-2 text-sm text-muted">{t("prints.merge.pick")}</p>
+          <MergeBar action={mergePrintsAction} rows={mergeRows}>
             <DataTable className="card overflow-x-auto !p-0" tableClassName="min-w-[640px]">
               <thead>
                 <tr>
-                  <th>{t("prints.col.merge")}</th>
-                  <th>{t("prints.col.keep")}</th>
+                  <th>
+                    <SelectAll label={t("prints.merge.selectAll")} />
+                  </th>
                   <th>{t("prints.col.date")}</th>
                   <th>{t("prints.col.name")}</th>
                   <th className="text-right">{t("prints.col.used")}</th>
@@ -186,9 +199,6 @@ export default async function PrintsPage({
                   <tr key={r.id}>
                     <td className="whitespace-nowrap">
                       <input type="checkbox" name="ids" value={r.id} aria-label={r.label} />
-                    </td>
-                    <td className="whitespace-nowrap">
-                      <input type="radio" name="target" value={r.id} aria-label={t("prints.merge.keep")} />
                     </td>
                     <td className="whitespace-nowrap">{f.date(r.at)}</td>
                     <td className="[overflow-wrap:anywhere]">
@@ -236,15 +246,7 @@ export default async function PrintsPage({
                 ))}
               </tbody>
             </DataTable>
-            <div className="mt-3 flex items-center justify-end gap-3">
-              <p className="mr-auto text-sm text-muted">
-                {t("prints.merge.hint")} {t("prints.merge.printer")}
-              </p>
-              <button type="submit" className="btn">
-                {t("prints.merge.button")}
-              </button>
-            </div>
-          </form>
+          </MergeBar>
           {pages > 1 && (
             <nav className="mt-4 flex items-center justify-between text-sm" aria-label={t("prints.pages")}>
               {page > 1 ? <Link href={href({ page: page - 1 })}>{t("prints.prev")}</Link> : <span />}
