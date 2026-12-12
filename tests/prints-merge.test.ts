@@ -259,3 +259,30 @@ describe("the merge re-points printId only: the replayed spool state and the dry
 
 const eventsOfSpool = (spoolId: number) =>
   db().select().from(schema.spoolEvents).where(eq(schema.spoolEvents.spoolId, spoolId)).orderBy(schema.spoolEvents.id).all();
+
+describe("the merge of a print that is gone: refused, nothing written", () => {
+  it("a source that no longer exists refuses the merge with its own error, and the other sources do not move", () => {
+    const a = spoolWith("MG-GONE-1");
+    const target = usePrint(a, "Cél", 40, "2026-08-01");
+    const alive = usePrint(a, "Él", 30, "2026-08-02");
+    const gone = usePrint(a, "Eltűnt", 20, "2026-08-03");
+    // another tab removes the print while this one still ticks it
+    db().delete(schema.spoolEvents).where(eq(schema.spoolEvents.printId, gone)).run();
+    db().delete(schema.prints).where(eq(schema.prints.id, gone)).run();
+    const targetBefore = loadPrint(target, db());
+    expect(() => mergePrints(db(), target, [alive, gone])).toThrow("prints.error.mergeMissing");
+    // nothing moved: the live source still owns its events, and the target is as it was
+    expect(eventsOfPrint(alive).length).toBeGreaterThan(0);
+    expect(eventsOfPrint(target).length).toBeGreaterThan(0);
+    expect(loadPrint(target, db())).toEqual(targetBefore);
+    expect(printsAll().map((p) => p.id)).toContain(alive);
+  });
+
+  it("the same merge with every source present still succeeds", () => {
+    const a = spoolWith("MG-GONE-2");
+    const target = usePrint(a, "Cél", 40, "2026-08-01");
+    const src = usePrint(a, "Forrás", 30, "2026-08-02");
+    mergePrints(db(), target, [src]);
+    expect(printsAll().map((p) => p.id)).not.toContain(src);
+  });
+});

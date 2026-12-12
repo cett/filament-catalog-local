@@ -337,6 +337,9 @@ export function mergePrints(db: DBX, targetId: number, sourceIds: number[]) {
       .from(schema.prints)
       .where(inArray(schema.prints.id, sources))
       .all();
+    // a source that is no longer there (another tab removed it) refuses the whole merge: dropping it would report a merge that
+    // moved nothing for it, and the list would show the prints as they are now
+    if (rows.length !== sources.length) throw new AppError("prints.error.mergeMissing");
     const byId = new Map(rows.map((r) => [r.id, r] as const));
     const ordered = sources.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
     const name = target.name.trim() ? target.name : (ordered.find((s) => s.name.trim())?.name.trim() ?? target.name);
