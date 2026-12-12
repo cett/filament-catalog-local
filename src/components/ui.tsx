@@ -147,14 +147,7 @@ export function Section({
   );
 }
 
-export function Empty({ title, children }: { title: string; children?: ReactNode }) {
-  return (
-    <div className="rounded-xl border border-dashed border-line-strong px-6 py-10 text-center">
-      <p className="font-medium">{title}</p>
-      {children && <div className="mt-1.5 text-sm text-muted">{children}</div>}
-    </div>
-  );
-}
+export { Empty } from "@/components/empty";
 
 export function Flash({ ok, err }: { ok?: string; err?: string }) {
   // A message is the non-blank one: an empty or blank `err` (an `?err=` in the address, or a page that passes "" for an absent

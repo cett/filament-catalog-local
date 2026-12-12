@@ -7,6 +7,7 @@ import { Flash, PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { makeFormat } from "@/lib/format";
 import { listPrinterChoices, loadPrint, printCost, printSpools } from "@/server/prints";
+import { getMoneyScope } from "@/server/system-currency";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -81,7 +82,7 @@ export default async function EditPrintPage({
           <p className="mt-3 text-sm tabular-nums">
             <span className="text-muted">{t("prints.cost.label")}: </span>
             {cost ? (
-              makeFormat(locale).money(cost.amount, cost.currency)
+              makeFormat(locale, getMoneyScope()).money(cost.amount, cost.currency)
             ) : (
               <span className="italic text-faint">{t("prints.cost.unknown")}</span>
             )}
