@@ -1188,21 +1188,24 @@
     "name": "DEMO: szeletelő szerinti fogyás",
     "note": null,
     "failed": 0,
-    "created_at": "<sql-now>"
+    "created_at": "<sql-now>",
+    "printer_profile_id": null
    },
    {
     "id": 2,
     "name": "DEMO: Tartó v2",
     "note": null,
     "failed": 0,
-    "created_at": "<sql-now>"
+    "created_at": "<sql-now>",
+    "printer_profile_id": null
    },
    {
     "id": 3,
     "name": "DEMO: Próbakocka",
     "note": null,
     "failed": 0,
-    "created_at": "<sql-now>"
+    "created_at": "<sql-now>",
+    "printer_profile_id": null
    }
   ],
   "purchase_items": [

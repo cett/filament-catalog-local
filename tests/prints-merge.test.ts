@@ -219,7 +219,7 @@ describe("the print's own facts: its name, note and failed flag can be edited", 
     const a = spoolWith("MG-8");
     const id = usePrint(a, "Kulcstartó", 5, "2026-08-02");
     updatePrintFacts(db(), id, { name: "", note: null, failed: true });
-    expect(loadPrint(id, db())).toEqual({ id, name: "", note: null, failed: true });
+    expect(loadPrint(id, db())).toEqual({ id, name: "", note: null, failed: true, printerProfileId: null });
     expect(loadPrint(999999, db())).toBeNull();
   });
 });

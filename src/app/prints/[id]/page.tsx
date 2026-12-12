@@ -2,9 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { updatePrintAction } from "@/app/actions";
 import { Field } from "@/components/field";
+import { Select } from "@/components/select";
 import { Flash, PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
-import { loadPrint } from "@/server/prints";
+import { makeFormat } from "@/lib/format";
+import { listPrinterChoices, loadPrint, printCost, printSpools } from "@/server/prints";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -20,9 +22,12 @@ export default async function EditPrintPage({
 }) {
   const { id } = await params;
   const sp = await searchParams;
-  const { t } = await getT();
+  const { t, locale } = await getT();
   const print = /^\d+$/.test(id) ? loadPrint(Number(id)) : null;
   if (!print) notFound();
+  const spools = printSpools(print.id);
+  const cost = printCost(print.id);
+  const printers = listPrinterChoices();
   return (
     <>
       <PageHeader eyebrow={t("prints.eyebrow")} title={t("prints.edit.title")} sub={t("prints.edit.sub")} />
@@ -35,6 +40,19 @@ export default async function EditPrintPage({
         <Field label={t("prints.edit.note")}>
           <textarea name="note" defaultValue={print.note ?? ""} className="input" rows={3} maxLength={2000} />
         </Field>
+        {printers.length >= 2 ? (
+          <Field label={t("prints.printer.label")}>
+            <Select
+              name="printer"
+              defaultValue={print.printerProfileId ? String(print.printerProfileId) : ""}
+              placeholder={t("prints.printer.none")}
+              options={printers.map((p) => ({
+                value: String(p.id),
+                label: p.name?.trim() ? p.name : t("prints.printer.unnamed", { id: String(p.id) }),
+              }))}
+            />
+          </Field>
+        ) : null}
         <label className="flex items-center gap-2">
           <input type="checkbox" name="failed" value="1" defaultChecked={print.failed} />
           <span>{t("prints.edit.failed")}</span>
@@ -48,6 +66,29 @@ export default async function EditPrintPage({
           </button>
         </div>
       </form>
+      {spools.length > 0 ? (
+        <section className="card mt-4 max-w-xl">
+          <h2 className="mb-2 font-medium">{t("prints.spools.title")}</h2>
+          <ul className="space-y-1 text-sm">
+            {spools.map((s) => (
+              <li key={s.id}>
+                <Link href={`/filaments/${s.profileId}#keszlet-${s.id}`} className="mono hover:text-accent-soft">
+                  {s.code}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-sm tabular-nums">
+            <span className="text-muted">{t("prints.cost.label")}: </span>
+            {cost ? (
+              makeFormat(locale).money(cost.amount, cost.currency)
+            ) : (
+              <span className="italic text-faint">{t("prints.cost.unknown")}</span>
+            )}
+          </p>
+          <p className="mt-1 text-xs text-muted">{t("prints.cost.note")}</p>
+        </section>
+      ) : null}
     </>
   );
 }

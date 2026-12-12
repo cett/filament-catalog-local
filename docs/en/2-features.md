@@ -44,7 +44,7 @@ After `g`, the second key is read if you press it within 900 ms. A lowercase let
 
 ### The print list
 
-**Prints** lists every print you logged as a use of filament on a spool. One row is one print: its date, its name, the grams you logged for it, how many spools it drew from, and its note. A print with no name shows as *Unnamed print*; its name is empty because the use was logged without one.
+**Prints** lists every print you logged as a use of filament on a spool. One row is one print: its date, its name, the filament used (the grams you logged for it, with the unit), the codes of the spools it drew from (each code opens its spool in the stock section of its filament; three are shown, the rest as "+N", which opens the print), and its note. A print with no name shows as *Unnamed print*; its name is empty because the use was logged without one.
 
 The search box matches part of a print name, ignoring upper and lower case and accents. **Failed prints only** shows the prints marked as failed. The filters narrow the list further: **Printed from** and **Printed to** give a date range (both ends included, on the print's latest date), and **Material**, **Maker** and **Spool** keep the prints that have a logged use on a spool of that material, maker or spool. **Clear filters** removes them all. The sort is by latest date first (the default), by name, or by the most grams logged. The totals line counts the prints, the grams and the failed ones of the list you see, and the list shows 50 prints per page.
 
@@ -55,6 +55,10 @@ To change a print's name, note or failed flag, click its name in the list. Its p
 To log one print that used several spools, press **New print** on the list. Give its name, date and note, then one line per spool with the grams used on it; **+ line** adds a row. All the lines are saved together: if one of them is refused, for example because its date is earlier than a later event on that spool, nothing is saved.
 
 The grams are the amounts you logged, as you typed them. With the **Spool** filter set, the grams column still adds up the whole print, every spool it drew from, not only the filtered one. A print is not limited by what the spool still holds: the spool's remaining weight stops at zero, but the print keeps the grams you entered.
+
+A print can also name the printer it was made on. The **Printer** column of the list shows it. With one printer in Equipment the printer is set on its own; with two or more, **New print** and the print's page offer a choice. The prints you logged before this are given the printer when you have exactly one printer; with none or several they stay without one. Merging prints gives an empty target the first printer a merged print names. The export names the printer of a print, not its id: an import keeps the printer when this database has a printer of that name (the first one, if there are two of the same name), and otherwise the print comes back without one. The printers themselves come back with the printers in the file.
+
+A print's material cost is calculated, never stored. Each spool it drew from counts its used grams against the spool's initial weight, at the spool's price per spool (its unit price, with the shipping and the discount shared out over the purchase, as on the Purchases page). The cost is shown when every part is known: each spool was bought in the system, has an initial weight and a unit price, and the spools are in the same currency. Otherwise the list and the print's page show it as unknown; there is no partial sum.
 
 ### The Dashboard
 

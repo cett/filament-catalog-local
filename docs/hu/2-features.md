@@ -44,7 +44,7 @@ A `g` után a második billentyűt akkor olvassa be az app, ha 900 ms-on belül 
 
 ### A nyomtatási lista
 
-A **Nyomtatások** azokat a nyomtatásokat sorolja fel, amelyeket filament-fogyásként rögzítettél egy tekercsen. Egy sor egy nyomtatás: a dátuma, a neve, a naplózott gramm, a tekercsek száma és a megjegyzése. A név nélküli nyomtatás a *Nevtelen nyomtatás* néven látszik; a neve azért üres, mert a fogyást névvel nem rögzítettük.
+A **Nyomtatások** azokat a nyomtatásokat sorolja fel, amelyeket filament-fogyásként rögzítettél egy tekercsen. Egy sor egy nyomtatás: a dátuma, a neve, a filament fogyása (a naplózott gramm, a mértékegységgel), a tekercsek kódjai (mindegyik a tekercsére visz a filament Készlet szakaszában; három látszik, a többi „+N”, ami a nyomtatás oldalára visz), és a megjegyzése. A név nélküli nyomtatás a *Nevtelen nyomtatás* néven látszik; a neve azért üres, mert a fogyást névvel nem rögzítettük.
 
 A keresőmező a nyomtatás nevének egy részére keres, kis- és nagybetű, valamint ékezetek nélkül. A **Csak a sikertelen nyomtatások** a sikertelennek jelölteket mutatja. A szűrők tovább szűkítik a listát: a **Nyomtatva ettől** és a **Nyomtatva eddig** dátumtartományt ad (mindkét végpont benne van, a nyomtatás legutolsó dátumára), az **Anyag**, a **Gyártó** és a **Tekercs** pedig azokat a nyomtatásokat tartja meg, amelyekhez a megadott anyagú, gyártójú vagy tekercsen naplózott felhasználás tartozik. A **Szűrők törlése** mindet eltünteti. A rendezés alapból a legutóbbi elöl, de lehet név szerint vagy a legtöbb naplózott gramm szerint is. Az összesítő sor a látott lista nyomtatásainak, grammjainak és sikertelen darabszámát mutatja, egy oldalon 50 nyomtatás van.
 
@@ -55,6 +55,10 @@ Egy nyomtatás nevét, megjegyzését vagy sikertelen-jelölését a listában a
 Egy nyomtatást, amelyhez több tekercset használtál, az **Új nyomtatás** gombbal vihetsz fel. Add meg a tárgyat, a dátumot és a megjegyzést, majd tekercsenként egy sort a felhasznált grammmal; a **+ sor** új sort ad. Minden sor együtt mentődik: ha a rendszer elutasít egy sort, például mert a dátuma korábbi, mint a tekercs egy későbbi eseménye, semmi nem mentődik.
 
 A grammok a naplózott (beírt) mennyiségek. A **Tekercs** szűrő beállításakor a grammoszlop is a nyomtatás teljes mennyiségét mutatja, az összes tekercsét, nem csak a szűrtét. Egy nyomtatást nem korlátoz, mennyi van még a tekercsen: a tekercs maradéka nem megy nulla alá, a nyomtatás viszont a beírt grammot tartja.
+
+Egy nyomtatáshoz meg lehet adni, melyik nyomtatón készült. A lista **Nyomtató** oszlopa mutatja. Ha a Felszerelésben egy nyomtató van, a nyomtatót az app magától beállítja; kettő vagy több esetén az **Új nyomtatás** űrlap és a nyomtatás oldala választót kínál. A korábban rögzített nyomtatások akkor kapják meg a nyomtatót, ha pontosan egy nyomtató van; nulla vagy több esetén üresek maradnak. Összevonásnál az üres cél megkapja az első összevont nyomtatás nyomtatóját. Az export a nyomtatót névvel adja meg, nem azonosítóval: importnál a nyomtatás megtartja a nyomtatóját, ha ebben az adatbázisban van ilyen nevű nyomtató (két azonos nevűnél az első), egyébként nyomtató nélkül jön vissza. A nyomtatók maguk a fájlban lévő nyomtatókkal jönnek vissza.
+
+A nyomtatás anyagköltsége számított, nem tárolt. Minden tekercs, amelyről fogyott, a felhasznált grammjait a tekercs kezdősúlyához méri, és a tekercs darabárával számol (az egységár, a szállítás és a kedvezmény a vásárláson belül arányosan, ahogy a Vásárlások oldalon). Akkor látszik, ha minden rész ismert: minden tekercs vásárlásból származik, van kezdősúlya és egységára, és a tekercsek pénzneme egyezik. Egyébként a lista és a nyomtatás oldala ismeretlennek mutatja; részösszeg nincs.
 
 ### A Dashboard
 

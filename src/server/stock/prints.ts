@@ -11,14 +11,40 @@ export interface PrintFacts {
   name: string;
   note: string | null;
   failed: boolean;
+  /** the printer profile the print was made on; null for none, undefined leaves it as it is (update only) */
+  printerProfileId?: number | null;
 }
 
 /** The longest name or note a print keeps (the merge joins notes up to this length, the edit refuses longer text). */
 export const PRINT_TEXT_MAX = 2000;
 
+/** The printer of a print made without one named: the only printer profile there is, and none when there are zero or several. */
+function onlyPrinterId(db: DBX): number | null {
+  const rows = db.select({ id: schema.printerProfiles.id }).from(schema.printerProfiles).limit(2).all();
+  return rows.length === 1 ? (rows[0]?.id ?? null) : null;
+}
+
+/** A printer profile id must name a profile that exists: an unknown one is refused (null or undefined means no printer). */
+function assertPrinter(db: DBX, printerProfileId: number | null | undefined) {
+  if (printerProfileId == null) return;
+  const printer = db
+    .select({ id: schema.printerProfiles.id })
+    .from(schema.printerProfiles)
+    .where(eq(schema.printerProfiles.id, printerProfileId))
+    .get();
+  if (!printer) throw new AppError("prints.error.printerUnknown");
+}
+
 /** Writes a new print and returns its id. */
 export function createPrint(db: DBX, p: PrintFacts): number {
-  return db.insert(schema.prints).values({ name: p.name, note: p.note, failed: p.failed }).returning({ id: schema.prints.id }).get().id;
+  // a caller that names no printer gets the only printer there is (exactly one profile); an explicit null stays none
+  const printerProfileId = p.printerProfileId === undefined ? onlyPrinterId(db) : p.printerProfileId;
+  assertPrinter(db, printerProfileId);
+  return db
+    .insert(schema.prints)
+    .values({ name: p.name, note: p.note, failed: p.failed, printerProfileId })
+    .returning({ id: schema.prints.id })
+    .get().id;
 }
 
 /** Renames a print. Only the name: the note and the failed flag are edited on the print list (Q3), not on the event form. */
@@ -36,7 +62,12 @@ export function updatePrintFacts(db: DBX, printId: number, p: PrintFacts) {
   if (Array.from(p.name).length > PRINT_TEXT_MAX || Array.from(p.note ?? "").length > PRINT_TEXT_MAX) {
     throw new AppError("prints.error.tooLong");
   }
-  db.update(schema.prints).set({ name: p.name, note: p.note, failed: p.failed }).where(eq(schema.prints.id, printId)).run();
+  assertPrinter(db, p.printerProfileId);
+  const printer = p.printerProfileId === undefined ? {} : { printerProfileId: p.printerProfileId };
+  db.update(schema.prints)
+    .set({ name: p.name, note: p.note, failed: p.failed, ...printer })
+    .where(eq(schema.prints.id, printId))
+    .run();
 }
 
 /** Deletes the prints no spool event refers to any more. Idempotent: a call where nothing is orphaned is a no-op. */

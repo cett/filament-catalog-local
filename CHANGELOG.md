@@ -44,6 +44,11 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 - The Prints page (menu item Prints, shortcut `g` then `n`) lists every logged print with its spools and grams. It can be filtered and sorted, one print can be merged into another or edited (name, note and failed flag), and one print can be logged on several spools at once, all or nothing. (#72)
   HU: A Nyomtatások oldal (menüpont: Nyomtatások, gyorsbillentyű: g, majd n) listázza a rögzített nyomtatásokat a tekercseikkel és grammjaikkal. Szűrhető és rendezhető, egy nyomtatás összevonható egy másikkal vagy szerkeszthető (név, megjegyzés, sikertelen-jelző), és egy nyomtatás több tekercsről is felvihető egyszerre, mind-vagy-semmi. (#72)
 
+- A print can name the printer it was made on: the list has a Printer column, and the new-print and print pages offer a choice when there are two or more printers. (#73)
+  HU: Egy nyomtatáshoz meg lehet adni, melyik nyomtatón készült: a listának Nyomtató oszlopa van, és két vagy több nyomtató esetén az új nyomtatás és a nyomtatás oldala választót kínál.
+- A print shows its material cost on the Prints list and on its page: the grams it used, at what its spools cost. It is calculated, never stored, and it is unknown (with no partial sum) when any part of it is unknown: a spool not bought in the system, no initial weight, no unit price, or spools in different currencies. (#73)
+  HU: A nyomtatás anyagköltsége megjelenik a Nyomtatások listán és a nyomtatás oldalán: a felhasznált grammok a tekercsek árából. Számított, nem tárolt; ha valamelyik rész ismeretlen (nincs vásárlás, ár vagy kezdősúly, vagy eltérő pénznem), ismeretlenként látszik, részösszeg nélkül. (#73)
+
 ### Changed
 
 - A purchase is recorded in the system currency only. Creating a purchase or importing one in another currency is refused, and editing a purchase in another currency asks for a confirmation before saving, which sets the system currency without converting the amounts. The demo purchases follow the system currency. (#69)
@@ -54,6 +59,11 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
   HU: Az összegek a rendszer-pénznemben látszanak, ha minden vásárlás abban van; egyébként a saját vásárlásuk pénznemében. Semmi nincs átváltva.
 - The catalogue search has its address and its on/off switch on the Settings page, instead of the environment variable `FILAMENT_CATALOG_SPOOLMANDB_URL`. The address is checked when it is saved (https, or http on this computer only, no user name or password), and it is kept when the search is switched off. (#58)
   HU: A katalógus-keresés címe és be/ki kapcsolója a Beállítások oldalon van a korábbi `FILAMENT_CATALOG_SPOOLMANDB_URL` környezeti változó helyett. A cím mentéskor ellenőrzött (https, vagy http csak ezen a gépen; felhasználónév és jelszó nélkül), kikapcsolásnál megmarad.
+
+- The print list reads clearly: the Merge and Keep controls have their own column headers, and the grams column is headed Filament used, with the unit after the number. (#73)
+  HU: A nyomtatási lista érthetőbb: az összevonás és a megtartás vezérlőinek külön fejléce van, a grammoszlop fejléce Filament fogyás, a szám után a mértékegységgel.
+- The print list's spools column shows the codes of the spools, each one linked to its spool in the stock section of its filament. (#73)
+  HU: A nyomtatási lista tekercs-oszlopa a tekercsek kódjait mutatja, mindegyik a tekercsére visz a filament Készlet szakaszában.
 
 ### Removed
 

@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db/client";
 import { DEFAULT_LOCALE, tFor, type TFn } from "@/i18n/core";
 import { FIELD_BY_SNAKE, ORIGINS, type Origin } from "@/lib/fields";
@@ -274,7 +275,21 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
       if (ref !== null && def) {
         const known = printIdOf.get(ref);
         if (known !== undefined) return known;
-        const id = createPrint(tx, { name: def.name ?? "", note: def.note ?? null, failed: def.failed });
+        // the printer by its name: a name that no printer profile has here is none
+        const printerRow = def.printer
+          ? tx
+              .select({ id: schema.printerProfiles.id })
+              .from(schema.printerProfiles)
+              .where(eq(schema.printerProfiles.name, def.printer))
+              .get()
+          : undefined;
+        const id = createPrint(tx, {
+          name: def.name ?? "",
+          note: def.note ?? null,
+          failed: def.failed,
+          // a file that names no printer key gets the default (the only printer); a file that says null keeps none
+          printerProfileId: def.printer === undefined ? undefined : (printerRow?.id ?? null),
+        });
         printIdOf.set(ref, id);
         return id;
       }
