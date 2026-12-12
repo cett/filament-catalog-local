@@ -156,11 +156,7 @@ export default async function PrintsPage({
       </div>
 
       {rows.length === 0 && !filtered ? (
-        <Empty title={t("prints.empty")}>
-          <Link href="/prints/new" className="btn btn-primary">
-            {t("prints.new.button")}
-          </Link>
-        </Empty>
+        <Empty title={t("prints.empty")} />
       ) : rows.length === 0 ? (
         <Empty title={t("prints.none")} />
       ) : (
