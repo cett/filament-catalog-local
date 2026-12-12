@@ -655,6 +655,7 @@
   "prints.error.mergeFew": "Pick at least one other print to merge into the target",
   "prints.error.mergeNoTarget": "Pick the print to keep with its radio button",
   "prints.error.mergeTooLong": "The joined note would be longer than 2000 characters. Shorten one of the notes, then merge again.",
+  "prints.error.mergeMissing": "The print to merge no longer exists, so nothing was merged. The list shows the prints as they are now: tick them again.",
   "prints.error.noLines": "Add at least one spool line",
   "prints.error.notFound": "Print not found",
   "prints.error.pickSpool": "Pick a spool on every line",

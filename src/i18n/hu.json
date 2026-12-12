@@ -655,6 +655,7 @@
   "prints.error.mergeFew": "Jelölj ki legalább egy másik nyomtatást az összevonáshoz",
   "prints.error.mergeNoTarget": "Jelöld ki a megtartandó nyomtatást a rádiógombbal",
   "prints.error.mergeTooLong": "Az összefűzött megjegyzés 2000 karakternél hosszabb lenne. Rövidítsd meg valamelyik megjegyzést, aztán próbáld újra.",
+  "prints.error.mergeMissing": "Az összevonandó nyomtatás már nem létezik, ezért semmi nem lett összevonva. A lista a jelenlegi nyomtatásokat mutatja: jelöld ki őket újra.",
   "prints.error.noLines": "Adj meg legalább egy tekercs-sort",
   "prints.error.notFound": "A nyomtatás nem található",
   "prints.error.pickSpool": "Minden sorhoz válassz tekercset",
