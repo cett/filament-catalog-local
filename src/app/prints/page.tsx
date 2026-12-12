@@ -3,6 +3,7 @@ import { mergePrintsAction } from "@/app/actions";
 import { DataTable } from "@/components/data-table";
 import { Field } from "@/components/field";
 import { Select } from "@/components/select";
+import { StatusIcon } from "@/components/status-icon";
 import { FilterForm } from "@/components/filter-form";
 import { Empty, Flash, PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
@@ -194,6 +195,7 @@ export default async function PrintsPage({
                       <Link href={`/prints/${r.id}`} className={r.unnamed ? "italic text-faint" : "font-medium"}>
                         {r.label}
                       </Link>{" "}
+                      <StatusIcon ok={!r.failed} label={r.failed ? t("prints.status.failed") : t("prints.status.ok")} />{" "}
                       {r.failed && <span className="badge">{t("prints.failedBadge")}</span>}
                     </td>
                     <td className="text-right tabular-nums">{f.num(r.usedG, 1)} g</td>
