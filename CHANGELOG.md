@@ -50,6 +50,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
   HU: A nyomtatási lista és a nyomtatás oldala a költséget a rendszer-pénznemben mutatja, ha minden vásárlás abban van, ahogy a vásárlási lista is. Semmi nincs átváltva. Üres nyomtatási listán egy Új nyomtatás gomb van, a fejlécben, ahogy a többi listán is. (#20)
 - A print shows a tick when it was successful and a cross when it failed, next to its name in the list and in the page title, so the result does not depend on colour. (#20)
   HU: A nyomtatás sikeres állapotát pipa, a sikertelenségét kereszt jelzi a nevénél a listában és az oldal címében, így az eredmény nem a színen múlik. (#20)
+- The print list merges from one column of ticks: a header tick selects every print on the page, and Merge opens a dialog where one of the ticked prints is kept and the others are merged into it. The dialog shows the total grams, the spools, the cost and the printer before the merge. The ticks cover the current page only. (#20)
+  HU: A nyomtatási lista egy jelölőoszlopból vonja össze a nyomtatásokat: a fejlécbeli jelölő az oldal összes nyomtatását kijelöli, az Összevonás párbeszédablakot nyit, ahol a kijelölt nyomtatások közül egyet megtartasz, a többi ebbe olvad. A párbeszédablak az összes grammot, a tekercseket, a költséget és a nyomtatót mutatja az összevonás előtt. A kijelölés csak az aktuális oldalra szól. (#20)
 
 ### Removed
 
