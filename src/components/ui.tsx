@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { CardTitle, type CardTitleSize } from "@/components/card-title";
 import { getT } from "@/i18n/server";
 import { ORIGINS, originKey, originShortKey, spoolStatusKey, type Origin } from "@/lib/fields";
 import { fmtG, safeHex } from "@/lib/format";
@@ -120,17 +121,25 @@ export function Section({
   children,
   id,
   className = "",
+  size = "base",
+  titleId,
 }: {
   title: ReactNode;
   action?: ReactNode;
   children: ReactNode;
   id?: string;
   className?: string;
+  /** `base` is the default card title; `lg` is the larger one the settings page uses. */
+  size?: CardTitleSize;
+  /** Set when the card is labelled by its title (aria-labelledby). */
+  titleId?: string;
 }) {
   return (
-    <section id={id} className={`card scroll-mt-24 ${className}`}>
+    <section id={id} className={`card scroll-mt-24 ${className}`} aria-labelledby={titleId}>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+        <CardTitle id={titleId} size={size}>
+          {title}
+        </CardTitle>
         {action}
       </div>
       {children}
