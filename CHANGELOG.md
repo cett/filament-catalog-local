@@ -80,6 +80,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ### Fixed
 
+- A merge of prints no longer reports success when one of the ticked prints was removed in the meantime. Nothing is merged, and the list shows the prints as they are now. (#82)
+  HU: Nyomtatások összevonása nem jelent sikert, ha a kijelölt nyomtatások egyike közben eltűnt. Semmi nem vonódik össze, a lista a jelenlegi nyomtatásokat mutatja. (#82)
 - "Today" is the server's local calendar day everywhere: the used form's default date, the event and note forms, the server fallbacks and the export file name. Before, the used form used the local day and the others the UTC day, so between midnight and 01:00 in Central Europe an event could be dated a day before the event stored just before it, and was sent to the approval page. Set `TZ` where the app runs (the Docker example sets it). (#76)
   HU: A „ma” mindenhol a szerver helyi naptári napja: a használat űrlapjának alapértelmezett dátuma, az esemény- és jegyzetűrlapok, a szerveroldali alapértékek és az export fájlnevének dátuma. Korábban a használat-űrlap a helyi, a többi az UTC napot használta, így közép-európai éjfél és 01:00 között egy esemény a közvetlenül előző eseménynél egy nappal korábbi dátumot kaphatott, és a jóváhagyó oldalra került. A `TZ`-t állítsd be ott, ahol az app fut (a Docker-példa beállítja). (#76)
 
