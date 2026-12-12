@@ -47,13 +47,13 @@ export function createPrint(db: DBX, p: PrintFacts): number {
     .get().id;
 }
 
-/** Renames a print. Only the name: the note and the failed flag are edited on the print list (Q3), not on the event form. */
+/** Renames a print. Only the name: the note and the failed flag are edited on the print list, not on the event form. */
 export function renamePrint(db: DBX, printId: number, name: string) {
   db.update(schema.prints).set({ name }).where(eq(schema.prints.id, printId)).run();
 }
 
 /**
- * Edits a print's own facts (Q4, the print's page): its name, its note and its failed flag. An unknown print is refused. An empty
+ * Edits a print's own facts: its name, its note and its failed flag. An unknown print is refused. An empty
  * name is allowed: it is the unnamed print, the list shows its fallback label.
  */
 export function updatePrintFacts(db: DBX, printId: number, p: PrintFacts) {

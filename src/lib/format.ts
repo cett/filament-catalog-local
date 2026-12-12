@@ -50,7 +50,7 @@ export function fmtRange(min: number | null | undefined, max: number | null | un
 }
 
 /**
- * What the money formatter takes as the currency of an amount (cett/filament-catalog-local#58, slice 1a). `uniform` is the predicate
+ * What the money formatter takes as the currency of an amount. `uniform` is the predicate
  * "every purchase is in the system currency" (an empty table counts). When it holds, every amount is shown in the system currency,
  * the one its stored value means. When it does not, each amount keeps the currency of its own row. Nothing is converted, so nothing
  * is relabelled.

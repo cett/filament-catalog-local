@@ -10,7 +10,7 @@ import { getT } from "@/i18n/server";
 import { makeFormat } from "@/lib/format";
 import { listPrintFilterChoices, listPrints, summarizePrints, type PrintSort } from "@/server/prints";
 
-// The print list (issue #40): every print with the filament logged for it, searched, filtered and sorted here. Read-only in Q3.
+// The print list: every print with the filament logged for it, searched, filtered and sorted here. Read-only.
 
 const PAGE_SIZE = 50;
 const SORTS: readonly PrintSort[] = ["recent", "name", "used"];

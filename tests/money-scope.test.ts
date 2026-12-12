@@ -4,7 +4,7 @@ import { fmtMoney, makeFormat, moneyCurrency, ROW_CURRENCY_SCOPE } from "@/lib/f
 import { SYSTEM_CURRENCY_KEY } from "@/lib/system-currency";
 import { countPurchasesOutside, getMoneyScope, setSystemCurrency } from "@/server/system-currency";
 
-// The money scope (cett/filament-catalog-local#58, slice 1a). The predicate "uniform": every purchase is in the system currency (an
+// The money scope. The predicate "uniform": every purchase is in the system currency (an
 // empty table counts). Uniform: an amount shows in the system currency. Not uniform: it shows the currency of its own row.
 // Nothing is converted.
 

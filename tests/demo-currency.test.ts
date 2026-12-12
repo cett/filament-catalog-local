@@ -4,7 +4,7 @@ import { getDb, schema } from "@/db/client";
 import { loadDemo, removeDemo } from "@/server/demo";
 import { setSystemCurrency } from "@/server/system-currency";
 
-// The demo purchases follow the system currency (#58, slice 1b, second fix): each currency has its own amounts, and the EUR and
+// The demo purchases follow the system currency: each currency has its own amounts, and the EUR and
 // USD values are the same purchases at the prices of that currency. Nothing is converted.
 
 beforeEach(() => removeDemo());

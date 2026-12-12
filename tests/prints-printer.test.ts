@@ -11,7 +11,7 @@ import { mergePrints } from "@/server/stock/spools";
 import { listPrinterChoices, loadPrint } from "@/server/prints";
 import { profile } from "./helpers";
 
-// The printer of a print (issue #73, slice 3): an optional printer profile per print. Unknown printers are refused, an update
+// The printer of a print: an optional printer profile per print. Unknown printers are refused, an update
 // without the field keeps the printer, a deleted printer leaves its prints without one, a merge gives an empty target the first
 // printer a source names, and migration 0006 sets the printer of the old prints only when there is exactly one printer profile.
 

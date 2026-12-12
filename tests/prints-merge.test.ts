@@ -8,7 +8,7 @@ import { mergePrints } from "@/server/stock/spools";
 import { listPrints, loadPrint, summarizePrints } from "@/server/prints";
 import { profile } from "./helpers";
 
-// The merge of prints (issue #40, Q4): the events of the sources move to the target, the sources are removed, the target keeps
+// The merge of prints: the events of the sources move to the target, the sources are removed, the target keeps
 // its own name, note and failed flag, and the totals of the list do not change.
 
 const noEv = { remainingG: null, usedG: null, isEstimate: false, dryTempC: null, dryHours: null, newStatus: null, note: null };

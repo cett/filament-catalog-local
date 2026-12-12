@@ -6,7 +6,7 @@ import { addSpool, addSpoolEvent, createPurchase } from "@/server/stock";
 import { listPrints, printCost } from "@/server/prints";
 import { profile } from "./helpers";
 
-// The material cost of a print (issue #73, slice 4): computed from its spools' purchase prices, never stored. A print is unknown
+// The material cost of a print: computed from its spools' purchase prices, never stored. A print is unknown
 // when any part of it is unknown (a spool not bought in the system, no initial weight, no unit price, mixed currencies), and an
 // unknown print has no partial sum.
 

@@ -304,9 +304,9 @@ export function eventGoesLast(spoolId: number, input: z.input<typeof spoolEventI
     .some((e) => compareEvents(e, facts) > 0);
 }
 
-// The merge of prints (Q4): it re-points the events of the sources, so the event table is written here, with the other event writers.
+// The merge of prints: it re-points the events of the sources, so the event table is written here, with the other event writers.
 /**
- * Merges prints (Q4, the list's merge): every event of the sources moves to the target, then the prints left without events are
+ * Merges prints: every event of the sources moves to the target, then the prints left without events are
  * removed by the same prune every deletion uses. The target keeps its name and its failed flag. Its name is filled from the first
  * ticked print with a name when the target is unnamed; its note gets the notes of the sources below its own (see joinNotes).
  * One transaction; a target that does not exist is refused, and a source equal to the target is ignored. A joined note longer than

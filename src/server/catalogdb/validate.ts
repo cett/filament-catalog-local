@@ -2,8 +2,8 @@
 // every entry is checked on its own, an invalid entry is dropped (only the COUNT is reported, never the content),
 // and the whole file is rejected when it is not a list, is too large, is empty or mostly broken.
 //
-// Rules of the entry shape (the "translated" file https://donkie.github.io/SpoolmanDB/filaments.json, measured in the
-// zeroth slice: 22 keys in every entry, a missing value is `null`):
+// Rules of the entry shape (the "translated" file https://donkie.github.io/SpoolmanDB/filaments.json, measured on a sample of the file
+// 22 keys in every entry, a missing value is `null`):
 //  - `null` (or a missing key) is accepted for every field except `id`;
 //  - a WRONG TYPE or an over-long / control-character string drops the entry;
 //  - a NUMBER only has to be a finite number here: the range of OUR fields (diameter 1-3.5 ...) is applied by the

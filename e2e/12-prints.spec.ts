@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createProfile } from "./helpers";
 
-// Journey 12: the print list (issue #40). The journey makes its own profile and spool, logs two prints (one of them failed),
+// Journey 12: the print list. The journey makes its own profile and spool, logs two prints (one of them failed),
 // then checks the list: the rows, the totals, the search that ignores accents, the failed filter, the menu link and the g+n shortcut.
 
 let profileId = 0;

@@ -1,4 +1,4 @@
-// The settings page (cett/filament-catalog-local#58, slices 1a, 2 and 3): the language, the system currency, the low-stock limit,
+// The settings page: the language, the system currency, the low-stock limit,
 // the catalogue search (its address and its on/off switch) and, collapsed, the advanced block.
 
 import { AdvancedSettingsForm } from "@/components/advanced-settings-form";

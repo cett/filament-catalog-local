@@ -1,6 +1,6 @@
 "use client";
 
-// The low-stock limit card on the settings page (cett/filament-catalog-local#58, slice 1a). useActionState for the save; the
+// The low-stock limit card on the settings page. useActionState for the save; the
 // check is on the server, and a failed save hands the typed text back.
 
 import { useActionState } from "react";

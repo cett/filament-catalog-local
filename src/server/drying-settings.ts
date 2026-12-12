@@ -1,4 +1,4 @@
-// The drying thresholds the user may set (filament-catalog-local#3: slice S4 reads them, slice S5 writes them).
+// The drying thresholds the user may set.
 //
 // Four keys of the `settings` table, one per hygroscopicity level, each an integer number of days. A missing, non-integer,
 // below 1 or above 365 value falls back to the default of THAT key only (the reader). The writer never stores a bad value:

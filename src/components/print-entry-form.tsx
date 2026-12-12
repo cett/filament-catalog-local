@@ -12,7 +12,7 @@ const MAX_LINES = 20;
 type Line = { spoolId: string; usedG: string };
 
 /**
- * The multi-spool entry (Q4b): a print's name, date, note and failed flag, and one line per spool with the grams used on it.
+ * The multi-spool entry: a print's name, date, note and failed flag, and one line per spool with the grams used on it.
  * The lines travel as one JSON field; the action writes them all in one transaction, or none.
  */
 export function PrintEntryForm({

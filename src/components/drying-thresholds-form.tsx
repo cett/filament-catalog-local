@@ -1,6 +1,6 @@
 "use client";
 
-// The Drying thresholds card on the Equipment page (filament-catalog-local#3, slice S5). Built like the printer and dryer
+// The Drying thresholds card on the Equipment page. Built like the printer and dryer
 // cards: useActionState for the save, a plain action for the reset, the checks on the server.
 
 import { useActionState, useState } from "react";

@@ -4,7 +4,7 @@ import { norm } from "@/lib/normalize";
 import { storedT } from "./settings";
 import { spoolCost } from "./stock/cost";
 
-// The print list (issue #40): one row per print, with what its spool events add up to. Read-only: the writes are in stock/prints.ts.
+// The print list: one row per print, with what its spool events add up to. Read-only: the writes are in stock/prints.ts.
 
 export type PrintSort = "recent" | "name" | "used";
 
@@ -361,7 +361,7 @@ export function listSpoolChoices(db: DBX = getDb()): { id: number; label: string
     .map((r) => ({ id: r.id, label: spoolLabel(r) }));
 }
 
-/** One print's own facts, for its edit page (Q4); null when there is no such print. */
+/** One print's own facts, for its edit page; null when there is no such print. */
 export function loadPrint(
   id: number,
   db: DBX = getDb(),

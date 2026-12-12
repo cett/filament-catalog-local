@@ -1,4 +1,4 @@
-// The drying thresholds the user may set on the Equipment page (filament-catalog-local#3, slice S5).
+// The drying thresholds the user may set on the Equipment page.
 //
 // The field list and the form-text parse live here, next to the equipment lib, so the server (validation, storage) and the
 // client form share one definition. Storage: one key of the `settings` table per level, an integer number of days.

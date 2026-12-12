@@ -8,7 +8,7 @@ import { createPrint } from "@/server/stock/prints";
 import { listPrintFilterChoices, listPrints, printSpools, summarizePrints } from "@/server/prints";
 import { profile } from "./helpers";
 
-// The print list reader (issue #40, Q2): one row per print with its events summed, the fallback label of an unnamed print, the
+// The print list reader: one row per print with its events summed, the fallback label of an unnamed print, the
 // search, the failed filter, the sort, and the totals over the rows it returns.
 
 const noEv = { remainingG: null, usedG: null, isEstimate: false, dryTempC: null, dryHours: null, newStatus: null, note: null };

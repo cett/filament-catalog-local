@@ -1,6 +1,6 @@
 "use server";
 
-// The settings page's form actions (cett/filament-catalog-local#58, slice 1a). Each field is checked on the server; an invalid
+// The settings page's form actions. Each field is checked on the server; an invalid
 // one fails the save with its error, and the submitted text comes back so the form does not empty itself.
 
 import { revalidatePath } from "next/cache";

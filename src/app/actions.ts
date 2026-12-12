@@ -369,7 +369,7 @@ export async function updatePrintAction(fd: FormData) {
   await guard(`/prints/${id}`, "", "prints.saved", () => updateListedPrintFacts(id, { name, note, failed, printerProfileId }));
 }
 
-/** The multi-spool entry (Q4b): one print on the spools of its lines, all or nothing. The lines come as JSON from the form. */
+/** The multi-spool entry: one print on the spools of its lines, all or nothing. The lines come as JSON from the form. */
 export async function addPrintEntryAction(fd: FormData) {
   await guard("/prints/new", "", "prints.entry.saved", () => {
     addPrintEntry({

@@ -1,4 +1,4 @@
-// The system currency (cett/filament-catalog-local#58, slice 1a). One currency for the whole database: every price,
+// The system currency. One currency for the whole database: every price,
 // unit price and material cost is stored in it, without conversion. Stored under one key of the `settings` table;
 // `getSystemCurrency` (server/system-currency.ts) is the only reader.
 

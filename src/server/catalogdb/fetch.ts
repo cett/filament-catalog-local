@@ -2,7 +2,7 @@
 // a caller asks, and the caller is a user's search. It never throws: every failure is a result with a short reason, so
 // the layer above can turn it into a state of the page instead of an error page.
 //
-// The rules (the measured file is 6 MiB and downloads in under a second, see the zeroth slice):
+// The rules (the measured file is 6 MiB and downloads in under a second):
 //  - only https; http only on the loopback, for the tests and a local stub. The URL is the owner's setting (the settings page
 //    stores it), never anything a user of the page types, so there is no request-forgery surface from the UI. The address is
 //    checked again here, with the same check the settings page uses (src/lib/catalog-address.ts);

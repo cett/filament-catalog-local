@@ -11,7 +11,7 @@ import { getCatalogAddress, getCatalogEnabled, saveCatalogAddress, saveCatalogEn
 import { getSetting } from "@/server/settings";
 import { AppError } from "@/i18n/errors";
 
-// The catalogue settings (slice 2 of cett/filament-catalog-local#58): the address of the SpoolmanDB list and the on/off switch.
+// The catalogue settings: the address of the SpoolmanDB list and the on/off switch.
 // Both are keys of the settings table. The writer checks the address the same way the download does and stores nothing that
 // fails; the reader falls back to the default for a stored value that does not pass.
 
