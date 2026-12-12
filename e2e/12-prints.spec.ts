@@ -152,7 +152,8 @@ test.describe.serial("prints", () => {
       .selectOption(first ?? "");
     await page.locator("fieldset input").nth(0).fill("5");
     await page.getByRole("button", { name: "Save the print" }).click();
-    await expect(page.getByRole("alert")).toBeVisible();
+    // the route announcer is also role=alert (it takes the page title after a client navigation): match the refusal by its text
+    await expect(page.getByRole("alert").filter({ hasText: "A line is dated before a later event on its spool" })).toBeVisible();
     await page.goto("/prints");
     await expect(rows.filter({ hasText: "Visszadatált" })).toHaveCount(0);
   });
