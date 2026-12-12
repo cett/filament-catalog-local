@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { mergePrintsAction } from "@/app/actions";
 import { DataTable } from "@/components/data-table";
-import { EmptyStart } from "@/components/empty-start";
 import { Field } from "@/components/field";
 import { Select } from "@/components/select";
 import { FilterForm } from "@/components/filter-form";
-import { Flash, PageHeader } from "@/components/ui";
+import { Empty, Flash, PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { makeFormat } from "@/lib/format";
 import { listPrintFilterChoices, listPrints, summarizePrints, type PrintSort } from "@/server/prints";
+import { getMoneyScope } from "@/server/system-currency";
 
 // The print list (issue #40): every print with the filament logged for it, searched, filtered and sorted here. Read-only in Q3.
 
@@ -39,7 +39,7 @@ export default async function PrintsPage({
 }) {
   const sp = await searchParams;
   const { t, locale } = await getT();
-  const f = makeFormat(locale);
+  const f = makeFormat(locale, getMoneyScope());
   const q = (sp.q ?? "").trim();
   const failedOnly = sp.failed === "1";
   const sort: PrintSort = (SORTS as readonly string[]).includes(sp.sort ?? "") ? (sp.sort as PrintSort) : "recent";
@@ -85,17 +85,16 @@ export default async function PrintsPage({
 
   return (
     <>
-      <PageHeader eyebrow={t("prints.eyebrow")} title={t("nav.prints")} sub={t("prints.sub")} />
-      <Flash ok={sp.ok} err={sp.err} />
-      <div className="mb-4 flex justify-end">
+      <PageHeader eyebrow={t("prints.eyebrow")} title={t("nav.prints")} sub={t("prints.sub")}>
         <Link href="/prints/new" className="btn btn-primary">
           {t("prints.new.button")}
         </Link>
-      </div>
-      <div role="search" className="mb-4">
+      </PageHeader>
+      <Flash ok={sp.ok} err={sp.err} />
+      <div role="search" className="card mb-5 !p-4">
         <FilterForm action="/prints" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end">
           <Field label={t("prints.search")}>
-            <input name="q" defaultValue={q} className="input" maxLength={200} />
+            <input name="q" type="search" defaultValue={q} className="input" maxLength={200} />
           </Field>
           <Field label={t("prints.sort.label")}>
             <Select
@@ -148,7 +147,7 @@ export default async function PrintsPage({
               {t("prints.apply")}
             </button>
             {filtered ? (
-              <Link href="/prints" className="text-sm">
+              <Link href="/prints" className="link text-sm">
                 {t("prints.filter.clear")}
               </Link>
             ) : null}
@@ -157,9 +156,9 @@ export default async function PrintsPage({
       </div>
 
       {rows.length === 0 && !filtered ? (
-        <EmptyStart title={t("prints.empty")} />
+        <Empty title={t("prints.empty")} />
       ) : rows.length === 0 ? (
-        <p className="text-sm text-muted">{t("prints.none")}</p>
+        <Empty title={t("prints.none")} />
       ) : (
         <>
           <p className="mb-3 text-sm text-muted tabular-nums">
