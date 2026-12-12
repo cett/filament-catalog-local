@@ -66,8 +66,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
   HU: A nyomtatási lista tekercs-oszlopa a tekercsek kódjait mutatja, mindegyik a tekercsére visz a filament Készlet szakaszában.
 - The confirmation after a save reads the same on every form: "Saved." in English and "Mentve." in Hungarian. Before, the equipment, print and profile forms each had their own wording. (#77)
   HU: A mentés utáni visszajelzés minden űrlapon ugyanaz: angolul „Saved.”, magyarul „Mentve.”. Korábban a felszerelés, a nyomtatás és a profil űrlapnak saját szövege volt. (#77)
-- The print list and the print page show a cost in the system currency when every purchase is in it, as the purchase list does. Nothing is converted. An empty print list links to the new print form. (#78)
-  HU: A nyomtatási lista és a nyomtatás oldala a költséget a rendszer-pénznemben mutatja, ha minden vásárlás abban van, ahogy a vásárlási lista is. Semmi nincs átváltva. Üres nyomtatási lista az új nyomtatás űrlapjára visz. (#78)
+- The print list and the print page show a cost in the system currency when every purchase is in it, as the purchase list does. Nothing is converted. An empty print list has one New print button, in the header, as the other lists do. (#78)
+  HU: A nyomtatási lista és a nyomtatás oldala a költséget a rendszer-pénznemben mutatja, ha minden vásárlás abban van, ahogy a vásárlási lista is. Semmi nincs átváltva. Üres nyomtatási listán egy Új nyomtatás gomb van, a fejlécben, ahogy a többi listán is. (#78)
 
 ### Removed
 
