@@ -46,6 +46,8 @@ test.describe.serial("prints", () => {
     const failed = rows.filter({ hasText: "Próbakocka" });
     await expect(failed).toHaveCount(1);
     await expect(failed.locator(".badge")).toHaveText("failed");
+    await expect(failed.getByRole("img", { name: "Failed" })).toHaveCount(1);
+    await expect(rows.filter({ hasText: "Tartókonzol" }).getByRole("img", { name: "Successful" })).toHaveCount(1);
     await expect(page.getByText(/\d+ prints · [\d.,]+ g used · \d+ failed/)).toBeVisible();
     // the two controls have their own headers, and the grams column is headed with the unit's meaning
     await expect(page.getByRole("columnheader", { name: "Merge", exact: true })).toBeVisible();
@@ -96,6 +98,7 @@ test.describe.serial("prints", () => {
     await page.goto("/prints");
     await page.locator("table tbody tr").filter({ hasText: "Tartókonzol" }).getByRole("link", { name: "Tartókonzol" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Edit print" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 }).getByRole("img", { name: "Successful" })).toHaveCount(1);
 
     await page.getByLabel("Name").fill("Tartókonzol 2");
     await page.getByLabel("Failed print").check();
@@ -107,6 +110,7 @@ test.describe.serial("prints", () => {
     const row = page.locator("table tbody tr").filter({ hasText: "Tartókonzol 2" });
     await expect(row).toHaveCount(1);
     await expect(row.locator(".badge")).toHaveText("failed");
+    await expect(row.getByRole("img", { name: "Failed" })).toHaveCount(1);
   });
 
   test("a print on two spools is entered at once: both lines are logged; a refused line logs neither", async ({ page }) => {
