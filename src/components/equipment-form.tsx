@@ -7,6 +7,8 @@ import { type ReactNode, useActionState, useState } from "react";
 import { clearDryerAction, clearPrinterAction, saveDryerAction, savePrinterAction } from "@/app/equipment-actions";
 import { Field } from "@/components/field";
 import { FormErrors } from "@/components/form-errors";
+import { CardTitle } from "@/components/card-title";
+import { SavedNote } from "@/components/saved-note";
 import { Select } from "@/components/select";
 import { useT } from "@/i18n/client";
 import {
@@ -85,13 +87,9 @@ function KindForm({
 
   return (
     <form action={action} className="card space-y-4" aria-busy={pending}>
-      <h2 className="text-lg font-semibold tracking-tight">{t(`equipment.${kind}.title`)}</h2>
+      <CardTitle>{t(`equipment.${kind}.title`)}</CardTitle>
       <FormErrors errors={state.errors} title={t("equipment.errors")} />
-      {state.ok && (
-        <p role="status" className="rounded-xl border border-ok/35 bg-ok/10 px-4 py-3 text-sm text-ok">
-          {t("equipment.saved")}
-        </p>
-      )}
+      {state.ok && <SavedNote>{t("equipment.saved")}</SavedNote>}
       <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
         {fields.map((f) => (
           <Field

@@ -8,6 +8,8 @@ import { useActionState, useRef } from "react";
 import { saveAdvancedSettingsAction } from "@/app/settings-actions";
 import { Field } from "@/components/field";
 import { FormErrors } from "@/components/form-errors";
+import { CardTitle } from "@/components/card-title";
+import { SavedNote } from "@/components/saved-note";
 import { useT } from "@/i18n/client";
 import { ADVANCED_FIELDS, type AdvancedKey, type AdvancedValues } from "@/lib/app-settings";
 import type { FormState } from "@/lib/form-state";
@@ -41,19 +43,13 @@ export function AdvancedSettingsForm({ stored }: { stored: AdvancedValues }) {
   const id = "settings-advanced";
   return (
     <section className="card space-y-4 lg:col-span-2" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className="text-lg font-semibold tracking-tight">
-        {t("settings.advanced.title")}
-      </h2>
+      <CardTitle id={`${id}-title`}>{t("settings.advanced.title")}</CardTitle>
       <p className="text-sm leading-relaxed text-muted">{t("settings.advanced.sub")}</p>
       <details>
         <summary className="cursor-pointer text-sm font-medium">{t("settings.advanced.open")}</summary>
         <form action={action} className="mt-4 space-y-5" aria-busy={pending}>
           <FormErrors errors={state.errors} title={t("settings.errors")} />
-          {state.ok && (
-            <p role="status" className="rounded-xl border border-ok/35 bg-ok/10 px-4 py-3 text-sm text-ok">
-              {t("settings.saved")}
-            </p>
-          )}
+          {state.ok && <SavedNote>{t("settings.saved")}</SavedNote>}
           {ADVANCED_FIELDS.map((f) => {
             const text = TEXT[f.key];
             const fieldId = `${id}-${f.key}`;

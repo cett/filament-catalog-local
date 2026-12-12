@@ -7,6 +7,8 @@ import { useActionState } from "react";
 import { saveSystemCurrencyAction } from "@/app/settings-actions";
 import { Field } from "@/components/field";
 import { FormErrors } from "@/components/form-errors";
+import { CardTitle } from "@/components/card-title";
+import { SavedNote } from "@/components/saved-note";
 import { Select } from "@/components/select";
 import { useT } from "@/i18n/client";
 import type { FormState } from "@/lib/form-state";
@@ -33,14 +35,10 @@ export function SystemCurrencyForm({
   const options = SYSTEM_CURRENCIES.map((c) => ({ value: c, label: t(`settings.currency.option.${c}`) }));
   return (
     <form action={action} className="card space-y-4" aria-busy={pending}>
-      <h2 className="text-lg font-semibold tracking-tight">{t("settings.currency.title")}</h2>
+      <CardTitle>{t("settings.currency.title")}</CardTitle>
       <p className="text-sm leading-relaxed text-muted">{t("settings.currency.sub")}</p>
       <FormErrors errors={state.errors} title={t("settings.errors")} />
-      {state.ok && (
-        <p role="status" className="rounded-xl border border-ok/35 bg-ok/10 px-4 py-3 text-sm text-ok">
-          {t("settings.saved")}
-        </p>
-      )}
+      {state.ok && <SavedNote>{t("settings.saved")}</SavedNote>}
       {outside > 0 && (
         <p role="note" className="rounded-xl border border-warn/35 bg-warn/10 px-4 py-3 text-sm text-warn">
           {t("settings.currency.outside", { count: outside })}

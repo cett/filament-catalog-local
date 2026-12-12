@@ -7,6 +7,8 @@ import { useActionState } from "react";
 import { saveCatalogSettingsAction } from "@/app/settings-actions";
 import { Field } from "@/components/field";
 import { FormErrors } from "@/components/form-errors";
+import { CardTitle } from "@/components/card-title";
+import { SavedNote } from "@/components/saved-note";
 import { useT } from "@/i18n/client";
 import type { FormState } from "@/lib/form-state";
 
@@ -18,14 +20,10 @@ export function CatalogSettingsForm({ address, enabled }: { address: string; ena
   const id = "settings-catalog";
   return (
     <form action={action} className="card space-y-4" aria-busy={pending}>
-      <h2 className="text-lg font-semibold tracking-tight">{t("settings.catalog.title")}</h2>
+      <CardTitle>{t("settings.catalog.title")}</CardTitle>
       <p className="text-sm leading-relaxed text-muted">{t("settings.catalog.sub")}</p>
       <FormErrors errors={state.errors} title={t("settings.errors")} />
-      {state.ok && (
-        <p role="status" className="rounded-xl border border-ok/35 bg-ok/10 px-4 py-3 text-sm text-ok">
-          {t("settings.saved")}
-        </p>
-      )}
+      {state.ok && <SavedNote>{t("settings.saved")}</SavedNote>}
       <label className="flex items-start gap-3 text-sm">
         <input
           type="checkbox"
