@@ -663,6 +663,8 @@
   "prints.error.tooLong":"The name and the note can be at most 2000 characters",
   "prints.eyebrow": "Printing",
   "prints.failedBadge": "failed",
+  "prints.status.failed": "Failed",
+  "prints.status.ok": "Successful",
   "prints.failedOnly": "Failed prints only",
   "prints.filter.any": "Any",
   "prints.filter.clear": "Clear filters",

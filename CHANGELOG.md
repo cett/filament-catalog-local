@@ -68,6 +68,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
   HU: A mentés utáni visszajelzés minden űrlapon ugyanaz: angolul „Saved.”, magyarul „Mentve.”. Korábban a felszerelés, a nyomtatás és a profil űrlapnak saját szövege volt. (#77)
 - The print list and the print page show a cost in the system currency when every purchase is in it, as the purchase list does. Nothing is converted. An empty print list has one New print button, in the header, as the other lists do. (#78)
   HU: A nyomtatási lista és a nyomtatás oldala a költséget a rendszer-pénznemben mutatja, ha minden vásárlás abban van, ahogy a vásárlási lista is. Semmi nincs átváltva. Üres nyomtatási listán egy Új nyomtatás gomb van, a fejlécben, ahogy a többi listán is. (#78)
+- A print shows a tick when it was successful and a cross when it failed, next to its name in the list and in the page title, so the result does not depend on colour. (#79)
+  HU: A nyomtatás sikeres állapotát pipa, a sikertelenségét kereszt jelzi a nevénél a listában és az oldal címében, így az eredmény nem a színen múlik. (#79)
 
 ### Removed
 

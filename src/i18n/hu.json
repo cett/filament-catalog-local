@@ -663,6 +663,8 @@
   "prints.error.tooLong":"A név és a megjegyzés legfeljebb 2000 karakter lehet",
   "prints.eyebrow": "Nyomtatás",
   "prints.failedBadge": "sikertelen",
+  "prints.status.failed": "Sikertelen",
+  "prints.status.ok": "Sikeres",
   "prints.failedOnly": "Csak a sikertelen nyomtatások",
   "prints.filter.any": "Bármelyik",
   "prints.filter.clear": "Szűrők törlése",
