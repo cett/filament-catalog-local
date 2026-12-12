@@ -101,7 +101,7 @@ test.describe.serial("prints", () => {
     await page.getByLabel("Failed print").check();
     await page.getByRole("button", { name: "Save" }).click();
 
-    await expect(page.getByRole("status")).toContainText("Print saved");
+    await expect(page.getByRole("status")).toContainText("Saved.");
     await expect(page.getByLabel("Name")).toHaveValue("Tartókonzol 2");
     await page.getByRole("link", { name: "Back to the list" }).click();
     const row = page.locator("table tbody tr").filter({ hasText: "Tartókonzol 2" });
