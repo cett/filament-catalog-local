@@ -181,3 +181,12 @@ export function ProfileLink({ id, children, className = "" }: { id: number; chil
     </Link>
   );
 }
+
+/** A spool code, linked to its row in the stock section of its profile. */
+export function SpoolCodeLink({ profileId, spoolId, code }: { profileId: number; spoolId: number; code: string }) {
+  return (
+    <Link href={`/filaments/${profileId}#keszlet-${spoolId}`} className="mono hover:text-accent-soft">
+      {code}
+    </Link>
+  );
+}
