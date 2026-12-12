@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { MergeBar, type MergeRow } from "@/components/merge-bar";
+import { MergeBar, SelectAll, type MergeRow } from "@/components/merge-bar";
 import { I18nProvider } from "@/i18n/client";
 import { tFor } from "@/i18n/core";
 import { makeFormat } from "@/lib/format";
@@ -37,10 +37,11 @@ const beta: MergeRow = {
   ],
 };
 
-function mount(rows: MergeRow[]) {
-  return render(
+function tree(rows: MergeRow[], withSelectAll = false) {
+  return (
     <I18nProvider locale="en">
       <MergeBar action={async () => {}} rows={rows}>
+        {withSelectAll ? <SelectAll label="all on this page" /> : null}
         {rows.map((r) => (
           <label key={r.id}>
             <input type="checkbox" name="ids" value={r.id} aria-label={r.label} />
@@ -48,8 +49,11 @@ function mount(rows: MergeRow[]) {
           </label>
         ))}
       </MergeBar>
-    </I18nProvider>,
+    </I18nProvider>
   );
+}
+function mount(rows: MergeRow[], withSelectAll = false) {
+  return render(tree(rows, withSelectAll));
 }
 const tick = (label: string) => fireEvent.click(screen.getByRole("checkbox", { name: label }));
 const openButton = () => screen.getByRole("button", { name: t("prints.merge.open") }) as HTMLButtonElement;
@@ -98,5 +102,73 @@ describe("the dialog's default kept print and its preview", () => {
     tick("Beta");
     fireEvent.click(openButton());
     expect(screen.getByText(t("prints.merge.printer"))).toBeTruthy();
+  });
+});
+
+const gamma: MergeRow = { ...alpha, id: 3, label: "Gamma", at: "2026-02-01" };
+const delta: MergeRow = { ...beta, id: 4, label: "Delta", at: "2026-02-02" };
+
+describe("the count follows the rows on the page", () => {
+  it("F1: after the page changes, the ticks of the old page are not counted", () => {
+    const view = mount([alpha, beta]);
+    tick("Alpha");
+    tick("Beta");
+    expect(openButton().disabled).toBe(false);
+    // the next page: new rows, new boxes, none ticked
+    view.rerender(tree([gamma, delta]));
+    expect(openButton().disabled).toBe(true);
+    expect(screen.getByText(t("prints.merge.pickMore"), { exact: false })).toBeTruthy();
+  });
+
+  it("the header checkbox ticks every print on the page, the count follows, and unticking clears it", () => {
+    mount([alpha, beta], true);
+    const all = screen.getByRole("checkbox", { name: "all on this page" });
+    fireEvent.click(all);
+    expect(screen.getByText(t("prints.merge.count", { count: "2" }), { exact: false })).toBeTruthy();
+    expect(openButton().disabled).toBe(false);
+    fireEvent.click(all);
+    expect(screen.getByText(t("prints.merge.pickMore"), { exact: false })).toBeTruthy();
+    expect(openButton().disabled).toBe(true);
+  });
+});
+
+describe("the dialog's other rules", () => {
+  it("Cancel closes the dialog and keeps the ticks", () => {
+    mount([alpha, beta]);
+    tick("Alpha");
+    tick("Beta");
+    fireEvent.click(openButton());
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: t("prints.merge.cancel") }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText(t("prints.merge.count", { count: "2" }), { exact: false })).toBeTruthy();
+  });
+
+  it("prints in two currencies: the total is unknown, not a sum", () => {
+    mount([alpha, { ...beta, cost: { amount: 1, currency: "HUF" } }]);
+    tick("Alpha");
+    tick("Beta");
+    fireEvent.click(openButton());
+    expect(screen.getByText(t("prints.cost.unknown"))).toBeTruthy();
+  });
+
+  it("a print with no known cost: the total is unknown, not zero", () => {
+    mount([alpha, { ...beta, cost: null }]);
+    tick("Alpha");
+    tick("Beta");
+    fireEvent.click(openButton());
+    expect(screen.getByText(t("prints.cost.unknown"))).toBeTruthy();
+  });
+
+  it("a named print is the default kept one, even when an unnamed one is earlier", () => {
+    mount([
+      { ...alpha, unnamed: true, at: "2026-01-01" },
+      { ...beta, unnamed: false, at: "2026-01-03" },
+    ]);
+    tick("Alpha");
+    tick("Beta");
+    fireEvent.click(openButton());
+    expect((screen.getByRole("radio", { name: /Beta/ }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole("radio", { name: /Alpha/ }) as HTMLInputElement).checked).toBe(false);
   });
 });

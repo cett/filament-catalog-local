@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Dialog } from "@/components/dialog";
 import { useLocale, useT } from "@/i18n/client";
 import { makeFormat } from "@/lib/format";
@@ -61,6 +61,12 @@ export function MergeBar({
   const openButtonRef = useRef<HTMLButtonElement>(null);
 
   // A change on a checkbox reaches the form's change handler (React's onChange bubbles); the ticked ids are read from the DOM.
+  // The rows change when the page or the filter changes, and the table is then a new one: the count is read again on every
+  // new set of rows, and on mount (a restored page may still have ticked boxes).
+  useEffect(() => {
+    recount();
+  }, [rows]);
+
   function recount() {
     const boxes = formRef.current?.querySelectorAll<HTMLInputElement>('input[name="ids"]') ?? [];
     setTicked(
@@ -79,7 +85,8 @@ export function MergeBar({
 
   const grams = chosen.reduce((a, r) => a + r.usedG, 0);
   const codes = Array.from(new Map(chosen.flatMap((r) => r.spools).map((s) => [s.id, s.code])).values());
-  const currencies = new Set(chosen.map((r) => r.cost?.currency ?? ""));
+  // the currencies of the known costs only: an unknown cost is judged by its own rule (every cost known), not by a currency
+  const currencies = new Set(chosen.flatMap((r) => (r.cost ? [r.cost.currency] : [])));
   const costKnown = chosen.every((r) => r.cost) && currencies.size === 1;
   const cost = costKnown ? chosen.reduce((a, r) => a + (r.cost?.amount ?? 0), 0) : null;
   const printers = new Set(chosen.map((r) => r.printerProfileId));
