@@ -7,6 +7,8 @@ import { useActionState, useState } from "react";
 import { resetDryingThresholdsAction, saveDryingThresholdsAction } from "@/app/equipment-actions";
 import { Field } from "@/components/field";
 import { FormErrors } from "@/components/form-errors";
+import { CardTitle } from "@/components/card-title";
+import { SavedNote } from "@/components/saved-note";
 import { useT } from "@/i18n/client";
 import { DEFAULT_DRYING_THRESHOLDS, HYGROSCOPIC_LEVELS, type HygroscopicLevel } from "@/lib/drying";
 import { DRYING_FIELDS } from "@/lib/drying-thresholds";
@@ -40,14 +42,10 @@ function ThresholdsForm({ stored, onReset }: { stored: Record<HygroscopicLevel, 
 
   return (
     <form action={action} className="card space-y-4" aria-busy={pending}>
-      <h2 className="text-lg font-semibold tracking-tight">{t("equipment.drying.title")}</h2>
+      <CardTitle>{t("equipment.drying.title")}</CardTitle>
       <p className="text-sm leading-relaxed text-muted">{t("equipment.drying.sub")}</p>
       <FormErrors errors={state.errors} title={t("equipment.errors")} />
-      {state.ok && (
-        <p role="status" className="rounded-xl border border-ok/35 bg-ok/10 px-4 py-3 text-sm text-ok">
-          {t("equipment.saved")}
-        </p>
-      )}
+      {state.ok && <SavedNote>{t("equipment.saved")}</SavedNote>}
       <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
         {DRYING_FIELDS.map((f) => (
           <Field key={f.level} label={t(`drying.level.${f.level}`)} htmlFor={id(f.level)} unit={t("equipment.drying.unit")}>

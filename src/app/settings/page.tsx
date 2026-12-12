@@ -6,7 +6,7 @@ import { CatalogSettingsForm } from "@/components/catalog-settings-form";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { LowStockForm } from "@/components/low-stock-form";
 import { SystemCurrencyForm } from "@/components/system-currency-form";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, Section } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { getAdvancedValues, getCatalogAddress, getCatalogEnabled, getLowStockG } from "@/server/app-settings";
 import { countPurchasesOutside, hasFinancialData, resolveSystemCurrency } from "@/server/system-currency";
@@ -23,15 +23,14 @@ export default async function SettingsPage() {
     <>
       <PageHeader eyebrow={t("settings.eyebrow")} title={t("settings.title")} sub={t("settings.sub")} />
       <div className="grid gap-5 lg:grid-cols-2">
-        <section className="card space-y-4" aria-labelledby="settings-language">
-          <h2 id="settings-language" className="text-lg font-semibold tracking-tight">
-            {t("settings.language.title")}
-          </h2>
-          <p className="text-sm leading-relaxed text-muted">{t("settings.language.sub")}</p>
-          <div>
-            <LanguageSwitcher />
+        <Section size="lg" title={t("settings.language.title")} titleId="settings-language">
+          <div className="space-y-4">
+            <p className="text-sm leading-relaxed text-muted">{t("settings.language.sub")}</p>
+            <div>
+              <LanguageSwitcher />
+            </div>
           </div>
-        </section>
+        </Section>
         <SystemCurrencyForm
           currency={system.currency}
           source={system.source}
