@@ -8,25 +8,29 @@
 // lifetime (the advanced settings) is read the same way and is part of the same comparison.
 import { getDb, type DBX } from "@/db/client";
 import { retiredEnvSet } from "@/config/env";
+import { CATALOG_ADDRESS_KEY, CATALOG_ENABLED_KEY } from "@/lib/app-settings";
 import { log } from "@/lib/log";
 import { getCacheTtlMs, getCatalogAddress, getCatalogEnabled } from "@/server/app-settings";
+import { getSetting } from "@/server/settings";
 import { createCache, catalogCacheDir } from "./cache";
 import { createCatalog, type Catalog } from "./state";
 
 /** The address the catalogue uses now: "" while the search is switched off, the stored (or default) address otherwise. */
 export function catalogUrl(db: DBX = getDb()): string {
-  logRetiredEnvOnce();
+  logRetiredEnvOnce(db);
   return getCatalogEnabled(db) ? getCatalogAddress(db) : "";
 }
 
-// The old environment variable is not read any more. One line names the ones that are still set, so the owner sees they do nothing;
-// the values are never logged.
+// The old environment variable is only the starting value of the catalogue settings (src/server/app-settings.ts). One line names
+// it while it is set: "in use" until the Settings page saves the catalogue card, "ignored" after that. The value is never logged.
 let retiredLogged = false;
-function logRetiredEnvOnce(): void {
+function logRetiredEnvOnce(db: DBX): void {
   if (retiredLogged) return;
   retiredLogged = true;
   const set = retiredEnvSet();
-  if (set.length > 0) log.warn("config.retired_env_ignored", { names: set.join(",") });
+  if (set.length === 0) return;
+  const saved = getSetting(CATALOG_ENABLED_KEY, db) !== null || getSetting(CATALOG_ADDRESS_KEY, db) !== null;
+  log.warn(saved ? "config.retired_env_ignored" : "config.retired_env_in_use", { names: set.join(",") });
 }
 
 interface Holder {

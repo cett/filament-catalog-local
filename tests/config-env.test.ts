@@ -118,7 +118,8 @@ describe("the list of variables and .env.example stay in step", () => {
 });
 
 describe("no variable is used that the list does not know", () => {
-  const known = new Set(ENV_VARS.map((v) => v.name));
+  // a retired variable is still a known name: the catalogue one is read as a starting value (legacyCatalogSetting)
+  const known = new Set([...ENV_VARS.map((v) => v.name), ...RETIRED_ENV_VARS]);
 
   const walk = (dir: string): string[] =>
     fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {

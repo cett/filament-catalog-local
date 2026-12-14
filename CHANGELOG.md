@@ -75,8 +75,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ### Removed
 
-- The environment variable `FILAMENT_CATALOG_SPOOLMANDB_URL` is no longer read. If it is still set, the log names it once and the app ignores it. The Windows workaround of setting it to `off` is gone: switch the search off on the Settings page. (#58)
-  HU: A `FILAMENT_CATALOG_SPOOLMANDB_URL` környezeti változót már nem olvassa az app; ha még be van állítva, a napló egyszer megnevezi, és figyelmen kívül hagyja. A Windows-os `off` megkerülő megoldás megszűnt: a keresést a Beállítások oldalon kapcsold ki.
+- The environment variable `FILAMENT_CATALOG_SPOOLMANDB_URL` is retired: the Settings page holds the catalogue address and switch. An update keeps what the variable said until the catalogue card is first saved on the Settings page: an address stays in use (a mirror is kept), and `off`, an empty value or an address the check refuses keeps the search switched off. After that save the variable is ignored, and the log names it once (never its value); you can then remove it. (#84)
+  HU: A `FILAMENT_CATALOG_SPOOLMANDB_URL` környezeti változó kivezetve: a katalógus címe és kapcsolója a Beállítások oldalon van. Frissítéskor a változó értéke érvényben marad, amíg a Beállítások oldalon először el nem mented a katalógus-kártyát: a megadott cím (tükör) megmarad, az `off`, az üres érték vagy az ellenőrzésen fennakadó cím pedig kikapcsolva tartja a keresést. A mentés után a változót az app figyelmen kívül hagyja, a napló egyszer megnevezi (az értékét soha); ekkor törölheted. (#84)
 
 ### Fixed
 
