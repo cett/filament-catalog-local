@@ -102,11 +102,19 @@ export const databaseUrl = (): string => process.env.DATABASE_URL ?? DEFAULT_DAT
 export const uploadDirSetting = (): string => process.env.UPLOAD_DIR ?? DEFAULT_UPLOAD_DIR;
 
 /**
- * Variables that were removed from the list above. The app no longer reads them; it only names the ones that are set, once, so
- * that the owner knows they do nothing. The names come back, never the values.
+ * Variables that were removed from the list above. The app names the ones that are set, once, and never their values. The
+ * catalogue variable is still read as the STARTING value of the catalogue settings (see legacyCatalogSetting), so an upgrade keeps
+ * what it said; the first save on the Settings page overrides it for good.
  */
 export const RETIRED_ENV_VARS: readonly string[] = ["FILAMENT_CATALOG_SPOOLMANDB_URL"];
 export const retiredEnvSet = (): string[] => RETIRED_ENV_VARS.filter((name) => process.env[name] !== undefined);
+
+/**
+ * The 0.3.0 catalogue variable as given, or null when it is not set. Read only while the Settings page has never saved the
+ * catalogue card (src/server/app-settings.ts): an address keeps the search on that address, anything that is not a valid address
+ * (empty, "off", a refused address) keeps it switched off, as it was before the upgrade.
+ */
+export const legacyCatalogSetting = (): string | null => process.env.FILAMENT_CATALOG_SPOOLMANDB_URL ?? null;
 
 /**
  * The extra host names setting as given ("" when absent). The list is parsed, and its items checked, by `src/proxy.ts`, which is

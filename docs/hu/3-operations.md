@@ -44,10 +44,10 @@ Az app magától semmit nem küld el, és internet nélkül is működik. Az egy
 - **Hol van a másolat.** Az adatbázisfájl melletti `cache/spoolmandb` mappában (két fájl: `filaments.json` és `meta.json`): a Windows-csomagban `%LOCALAPPDATA%\FilamentCatalog\cache\spoolmandb`, forrásból futtatva `data/cache/spoolmandb`. Ez gyorsítótár, nem a te adatod: nem része a mentésnek, és a mappát bármikor törölheted. Az app legközelebb, amikor szüksége van a listára, újra letölti (legkésőbb az app újraindítása után).
 - **Kikapcsolás.** A Beállítások oldalon vedd ki a **Katalógus keresése** jelölőnégyzetet, és mentsd: a **Kitöltés katalógusból** szakasz nem jelenik meg, semmi nem töltődik le, és a gyorsítótár-mappába sem kerül semmi. Az app többi része nem érintett. A megadott cím megmarad, így a jelölőnégyzet újbóli bekapcsolásával a keresés visszajön.
   - A beállítás az adatbázisban tárolódik, ezért a Windows-csomagban és a forrásból futtatva is ugyanúgy működik, és azonnal érvényes: nem kell újraindítani. A címet mentéskor ellenőrzi az app: `https` (`http` csak ezen a gépen), felhasználónév és jelszó nélkül, és nem lehet felhőbeli metaadat- vagy link-local cím.
-  - **Frissítés korábbi verzióról (ezt olvasd el először):** a `FILAMENT_CATALOG_SPOOLMANDB_URL` környezeti változót már nem olvassa az app, és a katalógus-keresés újra **alapból be van kapcsolva**, tehát a nyilvános listáról tölt.
-    - Ha a változóval kapcsoltad ki a letöltést (például a Windows-os `off` értékkel), frissítés után ismét be van kapcsolva. A Beállítások oldalon vedd ki a **Katalógus keresése** jelölőnégyzetet.
-    - Ha saját tükör-címet adtál meg, az nem öröklődik. Ugyanazon az oldalon, a Beállítások részben add meg újra.
-    - Ha a változó még be van állítva, az app egy sort ír a naplóba, amely megnevezi, és figyelmen kívül hagyja. Ezután törölheted a változót.
+  - **Frissítés korábbi verzióról:** a régi `FILAMENT_CATALOG_SPOOLMANDB_URL` környezeti változó kivezetve, de frissítéskor az értéke érvényben marad, amíg a Beállítások oldalon először el nem mented a katalógus-kártyát.
+    - Ha a változóval kapcsoltad ki a letöltést (például a Windows-os `off` értékkel), a keresés frissítés után is kikapcsolva marad. Kikapcsolva marad akkor is, ha a változó üres, vagy olyan címet tartalmaz, amelyet az ellenőrzés elutasít.
+    - Ha saját tükör-címet adtál meg, az app továbbra is azt használja, és a Beállítások oldal is azt mutatja.
+    - Az első mentés után a Beállítások oldal dönt, és a változót az app figyelmen kívül hagyja. A napló egyszer megnevezi (az értékét soha), ezután törölheted.
 - **Ki változtathatja a címet.** Az app nem hitelesít: bárki, aki eléri a Beállítások oldalt, átállíthatja a katalógus címét, ezért az appot olyan hálózati határ mögött futtasd, amelyben megbízol (ez a gép, vagy egy hálózat, amelyet csak te használsz). A cím `https` legyen, vagy sima `http` csak ezen a gépen.
 
 ## Mentés

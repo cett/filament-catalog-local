@@ -55,8 +55,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ### Removed
 
-- MIGRATION WARNING: the environment variable `FILAMENT_CATALOG_SPOOLMANDB_URL` is no longer read, and the catalogue search is on by default again, downloading from the public list. If you had switched the download off with the variable (for example with the Windows `off` value), switch **Search the catalogue** off again on the Settings page after the update. If you had pointed it at your own mirror, enter that address again on the Settings page. If the variable is still set, the log names it once and the app ignores it. (#20)
-  HU: FRISSÍTÉSI FIGYELMEZTETÉS: a `FILAMENT_CATALOG_SPOOLMANDB_URL` környezeti változót már nem olvassa az app, és a katalógus-keresés újra alapból be van kapcsolva, a nyilvános listáról tölt. Ha a változóval kapcsoltad ki a letöltést (például a Windows-os `off` értékkel), frissítés után a Beállítások oldalon ismét vedd ki a **Katalógus keresése** jelölőnégyzetet. Ha saját tükör-címet adtál meg, azt a Beállítások oldalon add meg újra. Ha a változó még be van állítva, a napló egyszer megnevezi, és figyelmen kívül hagyja.
+- The environment variable `FILAMENT_CATALOG_SPOOLMANDB_URL` is retired: the Settings page holds the catalogue address and switch. An update keeps what the variable said until the catalogue card is first saved on the Settings page: an address stays in use (a mirror is kept), and `off`, an empty value or an address the check refuses keeps the search switched off. After that save the variable is ignored, and the log names it once (never its value); you can then remove it. (#20)
+  HU: A `FILAMENT_CATALOG_SPOOLMANDB_URL` környezeti változó kivezetve: a katalógus címe és kapcsolója a Beállítások oldalon van. Frissítéskor a változó értéke érvényben marad, amíg a Beállítások oldalon először el nem mented a katalógus-kártyát: a megadott cím (tükör) megmarad, az `off`, az üres érték vagy az ellenőrzésen fennakadó cím pedig kikapcsolva tartja a keresést. A mentés után a változót az app figyelmen kívül hagyja, a napló egyszer megnevezi (az értékét soha); ekkor törölheted. (#20)
 
 ### Fixed
 
