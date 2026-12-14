@@ -18,7 +18,8 @@ import {
 } from "../profiles";
 import { reindexProfile } from "../search";
 import { storedT } from "../settings";
-import { getSystemCurrency } from "../system-currency";
+import { hasFinancialData, resolveSystemCurrency, setSystemCurrency } from "../system-currency";
+import { SYSTEM_CURRENCIES } from "@/lib/system-currency";
 import { nextSpoolCode, syncSpoolDrying } from "../stock";
 import { createPrint } from "../stock/prints";
 import { skipUncertain, type BulkImportReport } from "./import-csv";
@@ -193,15 +194,20 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
     // purchase is whole-or-nothing, and a spool imported without its purchase would be imported a second time (now linked to
     // the purchase) when the same file is imported again after the uncertain profile has been resolved.
     const skippedItems = new Set<number>();
-    // a purchase in another currency than the system currency is refused, not converted (the same whole-or-nothing rule as above)
-    const system = getSystemCurrency(tx);
+    // The currency of the purchases. An import is a restore too, so it never drops a purchase for its currency and never converts:
+    //  - into a database without purchases whose system currency was never chosen, a file whose purchases are all in ONE supported
+    //    currency sets the system currency to it (an EUR backup restored on a fresh install stays EUR, not "HUF");
+    //  - any other purchase in another currency is written as it is, like the purchases of a 0.3.0 database, and counted: the
+    //    status line says so, and the Settings page shows the count as it does for an upgraded mixed database.
+    const resolved = resolveSystemCurrency(tx);
+    if (resolved.source === "default" && !hasFinancialData(tx)) {
+      const codes = [...new Set(data.purchases.filter((pu) => pu.items.length > 0).map((pu) => pu.currency))];
+      const only = codes.length === 1 ? SYSTEM_CURRENCIES.find((c) => c === codes[0]) : undefined;
+      if (only !== undefined && only !== resolved.currency) setSystemCurrency(only, tx);
+    }
+    const system = resolveSystemCurrency(tx).currency;
     for (const pu of data.purchases) {
       if (!pu.items.length) continue;
-      if (pu.currency !== system) {
-        for (const i of pu.items) skippedItems.add(i.ref);
-        report.errors.push(t("import.error.purchaseCurrency", { ref: pu.ref, currency: pu.currency, system }));
-        continue;
-      }
       if (pu.items.some((i) => resolveProfile(i.profile_ref) === undefined)) {
         for (const i of pu.items) skippedItems.add(i.ref);
         report.errors.push(t("import.error.purchaseSkipped", { ref: pu.ref }));
@@ -241,6 +247,10 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
         .returning({ id: schema.purchases.id })
         .get();
       report.purchases++;
+      if (pu.currency !== system) {
+        const other = (report.otherCurrency ??= { count: 0, system });
+        other.count++;
+      }
       for (const i of pu.items) {
         const ir = tx
           .insert(schema.purchaseItems)

@@ -1,3 +1,4 @@
+import { legacyCatalogSetting } from "@/config/env";
 import { getDb, type DBX } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 import { checkCatalogAddress } from "@/lib/catalog-address";
@@ -33,9 +34,16 @@ export function saveLowStockG(text: string, db: DBX = getDb()): void {
   setSetting(LOW_STOCK_KEY, String(g), db);
 }
 
-/** The catalogue address in effect (see parseCatalogAddress). Read on every call, no process-level cache. */
+/**
+ * The catalogue address in effect (see parseCatalogAddress). Read on every call, no process-level cache. While the key was never
+ * saved, a valid address in the 0.3.0 environment variable is the starting value (an upgrade keeps a mirror).
+ */
 export function getCatalogAddress(db: DBX = getDb()): string {
-  return parseCatalogAddress(getSetting(CATALOG_ADDRESS_KEY, db));
+  const stored = getSetting(CATALOG_ADDRESS_KEY, db);
+  if (stored !== null) return parseCatalogAddress(stored);
+  const legacy = legacyCatalogSetting();
+  const check = legacy === null ? null : checkCatalogAddress(legacy);
+  return check?.ok ? check.url : parseCatalogAddress(null);
 }
 
 /**
@@ -48,9 +56,16 @@ export function saveCatalogAddress(text: string, db: DBX = getDb()): void {
   setSetting(CATALOG_ADDRESS_KEY, check.url, db);
 }
 
-/** Whether the catalogue search is on. On by default (a missing key). Read on every call. */
+/**
+ * Whether the catalogue search is on. On by default (a missing key). Read on every call. While the key was never saved and the
+ * 0.3.0 environment variable is set, the variable decides: on only for a valid address, off for "off", an empty value or a refused
+ * address (the download refused those too), so an upgrade never switches a search on that was off.
+ */
 export function getCatalogEnabled(db: DBX = getDb()): boolean {
-  return parseCatalogEnabled(getSetting(CATALOG_ENABLED_KEY, db));
+  const stored = getSetting(CATALOG_ENABLED_KEY, db);
+  if (stored !== null) return parseCatalogEnabled(stored);
+  const legacy = legacyCatalogSetting();
+  return legacy === null ? true : checkCatalogAddress(legacy).ok;
 }
 
 /** Turns the catalogue search on or off. Stored as "1" or "0". */

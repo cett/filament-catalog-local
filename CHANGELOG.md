@@ -15,6 +15,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-14
+
 ### Added
 
 - The Settings page has a collapsed Advanced settings section with four whole numbers, each with a Default button: the lifetime of the catalogue cache (hours, 1 to 168, default 24), the headroom of the printer fit (degrees, 0 to 50, default 10), the difficulty threshold of the fit (0 to 5, default 2; 0 turns the cap off) and the upload size limit (MB, 1 to 11, default 10). Saving checks all four and stores none of them if one is out of range. The defaults are the values the app had before. (#58)
@@ -51,8 +53,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ### Changed
 
-- A purchase is recorded in the system currency only. Creating a purchase or importing one in another currency is refused, and editing a purchase in another currency asks for a confirmation before saving, which sets the system currency without converting the amounts. The demo purchases follow the system currency. (#69)
-  HU: A vásárlás csak a rendszer-pénznemben rögzíthető. Más pénznemű vásárlás létrehozása és importálása nem engedélyezett; más pénznemű vásárlás szerkesztése megerősítést kér mentés előtt, a mentés a rendszer-pénznemre állítja, az összegek átváltása nélkül. A demo vásárlások a rendszer-pénznemet követik.
+- A purchase is recorded in the system currency only. Creating a purchase in another currency is refused, and editing a purchase in another currency asks for a confirmation before saving, which sets the system currency without converting the amounts. The demo purchases follow the system currency. The JSON import, which is also the restore of a backup, never drops a purchase for its currency and converts nothing: into a database with no purchases and no chosen system currency, a backup whose purchases are all in one offered currency sets the system currency to it; any other purchase in another currency is written as it is, and the status line counts it. (#84)
+  HU: A vásárlás csak a rendszer-pénznemben rögzíthető. Más pénznemű vásárlás létrehozása nem engedélyezett; más pénznemű vásárlás szerkesztése megerősítést kér mentés előtt, a mentés a rendszer-pénznemre állítja, az összegek átváltása nélkül. A demo vásárlások a rendszer-pénznemet követik. A JSON-import, amely egyben a mentés visszaállítása is, pénznem miatt soha nem hagy ki vásárlást, és nem vált át semmit: vásárlás és választott rendszer-pénznem nélküli adatbázisba egy olyan mentés, amelynek minden vásárlása egy felkínált pénznemben van, a rendszer-pénznemet arra állítja; minden más, eltérő pénznemű vásárlás változatlanul kerül be, és az eredménysor megszámolja.
 - The language switcher moved from the top bar to the Settings page. (#69)
   HU: A nyelvváltó a felső sávból a Beállítások oldalra került.
 - Amounts show in the system currency when every purchase is in it, and in the currency of their own purchase otherwise. Nothing is converted. (#69)
@@ -75,8 +77,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ### Removed
 
-- The environment variable `FILAMENT_CATALOG_SPOOLMANDB_URL` is no longer read. If it is still set, the log names it once and the app ignores it. The Windows workaround of setting it to `off` is gone: switch the search off on the Settings page. (#58)
-  HU: A `FILAMENT_CATALOG_SPOOLMANDB_URL` környezeti változót már nem olvassa az app; ha még be van állítva, a napló egyszer megnevezi, és figyelmen kívül hagyja. A Windows-os `off` megkerülő megoldás megszűnt: a keresést a Beállítások oldalon kapcsold ki.
+- The environment variable `FILAMENT_CATALOG_SPOOLMANDB_URL` is retired: the Settings page holds the catalogue address and switch. An update keeps what the variable said until the catalogue card is first saved on the Settings page: an address stays in use (a mirror is kept), and `off`, an empty value or an address the check refuses keeps the search switched off. After that save the variable is ignored, and the log names it once (never its value); you can then remove it. (#84)
+  HU: A `FILAMENT_CATALOG_SPOOLMANDB_URL` környezeti változó kivezetve: a katalógus címe és kapcsolója a Beállítások oldalon van. Frissítéskor a változó értéke érvényben marad, amíg a Beállítások oldalon először el nem mented a katalógus-kártyát: a megadott cím (tükör) megmarad, az `off`, az üres érték vagy az ellenőrzésen fennakadó cím pedig kikapcsolva tartja a keresést. A mentés után a változót az app figyelmen kívül hagyja, a napló egyszer megnevezi (az értékét soha); ekkor törölheted. (#84)
 
 ### Fixed
 

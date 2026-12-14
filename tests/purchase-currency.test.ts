@@ -7,7 +7,7 @@ import { createPurchase } from "@/server/stock";
 import { setSystemCurrency } from "@/server/system-currency";
 import { profile } from "./helpers";
 
-// A purchase is written in the system currency only (slice 1b): the create, the update and the import refuse another one. Nothing
+// A purchase is written in the system currency only: the create and the update refuse another one (the import keeps it: import-json-currency.test.ts). Nothing
 // is converted, and a refused purchase leaves no row behind.
 
 let n = 0;

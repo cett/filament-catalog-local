@@ -5,6 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { closeDb } from "@/db/client";
 import { CATALOG_ADDRESS_DEFAULT } from "@/lib/app-settings";
 import { getCatalog, resetCatalog } from "@/server/catalogdb";
 import { catalogUrl } from "@/server/catalogdb/index";
@@ -27,6 +28,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   resetCatalog();
+  // the temporary database is closed before its folder is removed: Windows does not delete an open file
+  closeDb();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -130,11 +133,43 @@ describe("what it is built from", () => {
     expect(catalogUrl()).toBe("https://mirror.example.test/list.json");
   });
 
-  it("the environment variable of the old setting is not read: the saved address decides", async () => {
+  it("the 0.3.0 variable is the starting value: its address is used while the Settings page has saved nothing", async () => {
     vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", "https://old.example.test/list.json");
     const calls = stubFetch();
     await getCatalog().load();
-    expect(calls).toEqual([CATALOG_ADDRESS_DEFAULT]);
+    expect(calls).toEqual(["https://old.example.test/list.json"]);
+  });
+
+  it.each(["off", "OFF", " off ", "", "  ", "http://mirror.example.test/list.json", "not an address"])(
+    "the 0.3.0 variable %j (not a valid address) keeps the search switched off after the upgrade: nothing is requested",
+    async (value) => {
+      vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", value);
+      const calls = stubFetch();
+      expect(catalogUrl()).toBe("");
+      const s = await getCatalog().load();
+      expect(s.status).not.toBe("ok");
+      expect(calls).toEqual([]);
+    },
+  );
+
+  it("a save on the Settings page overrides the 0.3.0 variable for good, in both directions", async () => {
+    vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", "off");
+    saveCatalogEnabled(true);
+    expect(catalogUrl()).toBe(CATALOG_ADDRESS_DEFAULT);
+    vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", "https://old.example.test/list.json");
+    saveCatalogEnabled(false);
+    expect(catalogUrl()).toBe("");
+    saveCatalogEnabled(true);
+    saveCatalogAddress("https://new.example.test/list.json");
+    expect(catalogUrl()).toBe("https://new.example.test/list.json");
+  });
+
+  it("the address follows the 0.3.0 variable until an address is saved, then the saved one decides", () => {
+    vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", "https://old.example.test/list.json");
+    saveCatalogEnabled(true);
+    expect(catalogUrl()).toBe("https://old.example.test/list.json");
+    setSetting("catalog_address", CATALOG_ADDRESS_DEFAULT);
+    expect(catalogUrl()).toBe(CATALOG_ADDRESS_DEFAULT);
   });
 
   it("a second load is answered from memory, and the copy is on disk next to the database file", async () => {
@@ -182,12 +217,25 @@ describe("the retired variable and an address written by hand", () => {
     const { catalogUrl } = await import("@/server/catalogdb/index");
     catalogUrl();
     catalogUrl();
-    const retired = warn.mock.calls.filter((c) => c[0] === "config.retired_env_ignored");
+    const retired = warn.mock.calls.filter((c) => c[0] === "config.retired_env_in_use");
     expect(retired).toHaveLength(1);
     const logged = JSON.stringify(warn.mock.calls);
     expect(logged).toContain("FILAMENT_CATALOG_SPOOLMANDB_URL");
     expect(logged).not.toContain("VALUE-THAT-MUST-NOT-APPEAR");
     expect(logged).not.toContain("mirror.example.test");
+  });
+
+  it("after the Settings page saved the catalogue card, the variable is named as ignored", async () => {
+    vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", "off");
+    vi.resetModules();
+    const { log } = await import("@/lib/log");
+    const warn = vi.spyOn(log, "warn");
+    const settings = await import("@/server/app-settings");
+    settings.saveCatalogEnabled(true);
+    const { catalogUrl } = await import("@/server/catalogdb/index");
+    expect(catalogUrl()).toBe(CATALOG_ADDRESS_DEFAULT);
+    expect(warn.mock.calls.map((c) => c[0])).toContain("config.retired_env_ignored");
+    expect(warn.mock.calls.map((c) => c[0])).not.toContain("config.retired_env_in_use");
   });
 
   it("an address written into the database by hand, past the check, is never requested", async () => {
