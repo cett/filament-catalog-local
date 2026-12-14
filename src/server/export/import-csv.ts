@@ -21,6 +21,11 @@ export interface BulkImportReport {
    * Present only when at least one row was uncertain, so that a report of an import without any stays as it was.
    */
   uncertain?: { count: number; names: string[] };
+  /**
+   * The purchases the JSON import wrote in another currency than the system currency (as they are, nothing converted), with the
+   * system currency. Present only when there is at least one.
+   */
+  otherCurrency?: { count: number; system: string };
 }
 
 /** One rule for both import branches: an uncertain row is skipped, counted in `skipped` and in its own counter. */
