@@ -15,6 +15,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-14
+
 ### Added
 
 - The Settings page has a collapsed Advanced settings section with four whole numbers, each with a Default button: the lifetime of the catalogue cache (hours, 1 to 168, default 24), the headroom of the printer fit (degrees, 0 to 50, default 10), the difficulty threshold of the fit (0 to 5, default 2; 0 turns the cap off) and the upload size limit (MB, 1 to 11, default 10). Saving checks all four and stores none of them if one is out of range. The defaults are the values the app had before. (#58)
