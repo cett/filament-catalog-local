@@ -71,7 +71,7 @@ export function hasFinancialData(db: DBX = getDb()): boolean {
 }
 
 /**
- * A purchase is recorded in the system currency only: the create, the update and the import all call this. Another currency is
+ * A purchase is recorded in the system currency only: the create and the update call this (the JSON import, a restore, keeps a purchase of another currency as it is: see import-json.ts). Another currency is
  * refused; nothing is converted.
  */
 export function assertSystemCurrency(currency: string, db: DBX = getDb()): void {

@@ -12,5 +12,6 @@ export function importSummary(r: BulkImportReport & { spools: number; purchases:
     ? t("data.import.summaryWithErrors", { ...counts, count: r.errors.length, list: r.errors.slice(0, 3).join(" | ") })
     : t("data.import.summary", counts);
   if (uncertain) msg += ". " + t("data.import.uncertain", { count: uncertain.count, list: uncertain.names.join(" | ") });
+  if (r.otherCurrency) msg += ". " + t("data.import.otherCurrency", { ...r.otherCurrency });
   return msg;
 }
