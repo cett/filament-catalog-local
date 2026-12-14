@@ -705,7 +705,7 @@
   "prints.sort.used": "Legtöbb naplózott gramm",
   "prints.sub": "Minden nyomtatás a naplózott filamenttel. Keresés, csak a sikertelenek, rendezés.",
   "prints.summary": "{count} nyomtatás · {grams} g fogyás · {failed} sikertelen",
-  "prints.unnamed": "Nevtelen nyomtatás",
+  "prints.unnamed": "Névtelen nyomtatás",
   "pro.button": "PRO",
   "pro.button.aria": "Tudnivalók a készülő PRO verzióról",
   "pro.close": "Bezárás",
