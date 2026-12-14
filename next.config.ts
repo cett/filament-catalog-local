@@ -39,7 +39,9 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/**": ["./drizzle/**/*", "./node_modules/better-sqlite3/prebuilds/*.node"],
   },
-  experimental: { serverActions: { bodySizeLimit: "12mb" } },
+  // The request body limits, both 12 MB: the Next proxy buffers every request body (10 MB by default, so an upload above it was
+  // cut off and answered with 500), and the server actions read the form of an upload. The upload limit setting is 1 to 11 MB.
+  experimental: { serverActions: { bodySizeLimit: "12mb" }, proxyClientMaxBodySize: "12mb" },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

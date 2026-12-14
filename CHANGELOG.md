@@ -15,6 +15,62 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ## [Unreleased]
 
+### Added
+
+- The Settings page has a collapsed Advanced settings section with four whole numbers, each with a Default button: the lifetime of the catalogue cache (hours, 1 to 168, default 24), the headroom of the printer fit (degrees, 0 to 50, default 10), the difficulty threshold of the fit (0 to 5, default 2; 0 turns the cap off) and the upload size limit (MB, 1 to 11, default 10). Saving checks all four and stores none of them if one is out of range. The defaults are the values the app had before. (#20)
+  HU: A Beállítások oldalon összecsukott Haladó beállítások rész van négy számmal, mindegyikhez Alapérték gombbal: a katalógus gyorsítótárának élettartama (óra, 1 és 168 között, alapérték 24), az illeszkedési tartalék (fok, 0 és 50 között, alapérték 10), a nehézségi küszöb (0 és 5 között, alapérték 2; a 0 kikapcsolja a korlátot) és a feltöltés-méretkorlát (MB, 1 és 11 között, alapérték 10). A mentés mind a négyet ellenőrzi, és ha egy érték kívül esik a határon, egyik sem mentődik. Az alapértékek a korábbi viselkedést adják.
+- The Settings page (menu item Settings) holds the interface language, the system currency and the low-stock threshold. The system currency (HUF, USD or EUR) is stored without conversion and can be changed while there are no purchases. The low-stock threshold is a whole number of grams, from 1 to 100000, and defaults to 200 g. (#20)
+  HU: A Beállítások oldal (menüpont) tartalmazza a felület nyelvét, a rendszer-pénznemet és az alacsony készlet küszöbét. A rendszer-pénznem (HUF, USD vagy EUR) átváltás nélkül tárolódik, és amíg nincs vásárlás, módosítható. Az alacsony készlet küszöbe egész gramm, 1 és 100000 között, alapértéke 200 g.
+
+- The Prints page (menu item Prints, shortcut `g` then `n`) lists every logged print with its spools and grams. It can be filtered and sorted, one print can be merged into another or edited (name, note and failed flag), and one print can be logged on several spools at once, all or nothing. The update migrates the database (migrations 0005 and 0006: a new prints table and a printer column): make a backup first. (#20)
+  HU: A Nyomtatások oldal (menüpont: Nyomtatások, gyorsbillentyű: g, majd n) listázza a rögzített nyomtatásokat a tekercseikkel és grammjaikkal. Szűrhető és rendezhető, egy nyomtatás összevonható egy másikkal vagy szerkeszthető (név, megjegyzés, sikertelen-jelző), és egy nyomtatás több tekercsről is felvihető egyszerre, mind-vagy-semmi. A frissítés migrálja az adatbázist (0005 és 0006 migráció: új nyomtatás-tábla és nyomtató-oszlop): előbb készíts biztonsági mentést. (#20)
+- A print can name the printer it was made on: the list has a Printer column, and the new-print and print pages offer a choice when there are two or more printers. (#20)
+  HU: Egy nyomtatáshoz meg lehet adni, melyik nyomtatón készült: a listának Nyomtató oszlopa van, és két vagy több nyomtató esetén az új nyomtatás és a nyomtatás oldala választót kínál.
+- A print shows its material cost on the Prints list and on its page: the grams it used, at what its spools cost. It is calculated, never stored, and it is unknown (with no partial sum) when any part of it is unknown: a spool not bought in the system, no initial weight, no unit price, or spools in different currencies. (#20)
+  HU: A nyomtatás anyagköltsége megjelenik a Nyomtatások listán és a nyomtatás oldalán: a felhasznált grammok a tekercsek árából. Számított, nem tárolt; ha valamelyik rész ismeretlen (nincs vásárlás, ár vagy kezdősúly, vagy eltérő pénznem), ismeretlenként látszik, részösszeg nélkül. (#20)
+
+### Changed
+
+- A purchase is recorded in the system currency only. Creating a purchase in another currency is refused, and editing a purchase in another currency asks for a confirmation before saving, which sets the system currency without converting the amounts. The demo purchases follow the system currency. The JSON import, which is also the restore of a backup, never drops a purchase for its currency and converts nothing: into a database with no purchases and no chosen system currency, a backup whose purchases are all in one offered currency sets the system currency to it; any other purchase in another currency is written as it is, and the status line counts it. (#20)
+  HU: A vásárlás csak a rendszer-pénznemben rögzíthető. Más pénznemű vásárlás létrehozása nem engedélyezett; más pénznemű vásárlás szerkesztése megerősítést kér mentés előtt, a mentés a rendszer-pénznemre állítja, az összegek átváltása nélkül. A demo vásárlások a rendszer-pénznemet követik. A JSON-import, amely egyben a mentés visszaállítása is, pénznem miatt soha nem hagy ki vásárlást, és nem vált át semmit: vásárlás és választott rendszer-pénznem nélküli adatbázisba egy olyan mentés, amelynek minden vásárlása egy felkínált pénznemben van, a rendszer-pénznemet arra állítja; minden más, eltérő pénznemű vásárlás változatlanul kerül be, és az eredménysor megszámolja.
+- The language switcher moved from the top bar to the Settings page. (#20)
+  HU: A nyelvváltó a felső sávból a Beállítások oldalra került.
+- Amounts show in the system currency when every purchase is in it, and in the currency of their own purchase otherwise. Nothing is converted. (#20)
+  HU: Az összegek a rendszer-pénznemben látszanak, ha minden vásárlás abban van; egyébként a saját vásárlásuk pénznemében. Semmi nincs átváltva.
+- The catalogue search has its address and its on/off switch on the Settings page, instead of the environment variable `FILAMENT_CATALOG_SPOOLMANDB_URL`. The address is checked when it is saved (https, or http on this computer only, no user name or password), and it is kept when the search is switched off. (#20)
+  HU: A katalógus-keresés címe és be/ki kapcsolója a Beállítások oldalon van a korábbi `FILAMENT_CATALOG_SPOOLMANDB_URL` környezeti változó helyett. A cím mentéskor ellenőrzött (https, vagy http csak ezen a gépen; felhasználónév és jelszó nélkül), kikapcsolásnál megmarad.
+
+- The print list reads clearly: the Merge and Keep controls have their own column headers, and the grams column is headed Filament used, with the unit after the number. (#20)
+  HU: A nyomtatási lista érthetőbb: az összevonás és a megtartás vezérlőinek külön fejléce van, a grammoszlop fejléce Filament fogyás, a szám után a mértékegységgel.
+- The print list's spools column shows the codes of the spools, each one linked to its spool in the stock section of its filament. (#20)
+  HU: A nyomtatási lista tekercs-oszlopa a tekercsek kódjait mutatja, mindegyik a tekercsére visz a filament Készlet szakaszában.
+- The confirmation after a save reads the same on every form: "Saved." in English and "Mentve." in Hungarian. Before, the equipment, print and profile forms each had their own wording. (#20)
+  HU: A mentés utáni visszajelzés minden űrlapon ugyanaz: angolul „Saved.”, magyarul „Mentve.”. Korábban a felszerelés, a nyomtatás és a profil űrlapnak saját szövege volt. (#20)
+- The print list and the print page show a cost in the system currency when every purchase is in it, as the purchase list does. Nothing is converted. An empty print list has one New print button, in the header, as the other lists do. (#20)
+  HU: A nyomtatási lista és a nyomtatás oldala a költséget a rendszer-pénznemben mutatja, ha minden vásárlás abban van, ahogy a vásárlási lista is. Semmi nincs átváltva. Üres nyomtatási listán egy Új nyomtatás gomb van, a fejlécben, ahogy a többi listán is. (#20)
+- A print shows a tick when it was successful and a cross when it failed, next to its name in the list and in the page title, so the result does not depend on colour. (#20)
+  HU: A nyomtatás sikeres állapotát pipa, a sikertelenségét kereszt jelzi a nevénél a listában és az oldal címében, így az eredmény nem a színen múlik. (#20)
+- The print list merges from one column of ticks: a header tick selects every print on the page, and Merge opens a dialog where one of the ticked prints is kept and the others are merged into it. The dialog shows the total grams, the spools, the cost and the printer before the merge. The ticks cover the current page only. (#20)
+  HU: A nyomtatási lista egy jelölőoszlopból vonja össze a nyomtatásokat: a fejlécbeli jelölő az oldal összes nyomtatását kijelöli, az Összevonás párbeszédablakot nyit, ahol a kijelölt nyomtatások közül egyet megtartasz, a többi ebbe olvad. A párbeszédablak az összes grammot, a tekercseket, a költséget és a nyomtatót mutatja az összevonás előtt. A kijelölés csak az aktuális oldalra szól. (#20)
+
+### Removed
+
+- The environment variable `FILAMENT_CATALOG_SPOOLMANDB_URL` is retired: the Settings page holds the catalogue address and switch. An update keeps what the variable said until the catalogue card is first saved on the Settings page: an address stays in use (a mirror is kept), and `off`, an empty value or an address the check refuses keeps the search switched off. After that save the variable is ignored, and the log names it once (never its value); you can then remove it. (#20)
+  HU: A `FILAMENT_CATALOG_SPOOLMANDB_URL` környezeti változó kivezetve: a katalógus címe és kapcsolója a Beállítások oldalon van. Frissítéskor a változó értéke érvényben marad, amíg a Beállítások oldalon először el nem mented a katalógus-kártyát: a megadott cím (tükör) megmarad, az `off`, az üres érték vagy az ellenőrzésen fennakadó cím pedig kikapcsolva tartja a keresést. A mentés után a változót az app figyelmen kívül hagyja, a napló egyszer megnevezi (az értékét soha); ekkor törölheted. (#20)
+
+### Fixed
+
+- A merge of prints no longer reports success when one of the ticked prints was removed in the meantime. Nothing is merged, and the list shows the prints as they are now. (#20)
+  HU: Nyomtatások összevonása nem jelent sikert, ha a kijelölt nyomtatások egyike közben eltűnt. Semmi nem vonódik össze, a lista a jelenlegi nyomtatásokat mutatja. (#20)
+- "Today" is the server's local calendar day everywhere: the used form's default date, the event and note forms, the server fallbacks and the export file name. Before, the used form used the local day and the others the UTC day, so between midnight and 01:00 in Central Europe an event could be dated a day before the event stored just before it, and was sent to the approval page. Set `TZ` where the app runs. (#20)
+  HU: A „ma” mindenhol a szerver helyi naptári napja: a használat űrlapjának alapértelmezett dátuma, az esemény- és jegyzetűrlapok, a szerveroldali alapértékek és az export fájlnevének dátuma. Korábban a használat-űrlap a helyi, a többi az UTC napot használta, így közép-európai éjfél és 01:00 között egy esemény a közvetlenül előző eseménynél egy nappal korábbi dátumot kaphatott, és a jóváhagyó oldalra került. A `TZ`-t állítsd be ott, ahol az app fut. (#20)
+- An upload at the top of the upload limit (11 MB) is accepted. The request body limit of the proxy was 10 MB, so a larger upload was cut off and answered with a server error; the proxy limit is now 12 MB, like the server actions. (#20)
+  HU: A feltöltés-méretkorlát felső értékénél (11 MB) a feltöltés sikerül. A proxy kérés-törzs korlátja 10 MB volt, így a nagyobb feltöltést megvágta, és szerverhibát adott; a proxy korlátja most 12 MB, mint a szerver-akcióké. (#20)
+
+### Security
+
+- Known limit: the app has no sign-in, so anyone who can reach the Settings page can change the catalogue address. Run the app behind a network boundary you trust. The address must be https, or plain http only on this computer (the check refuses the metadata and link-local addresses in their IPv4 and IPv6 spellings; a name that resolves to such an address is not checked). (#20)
+  HU: Ismert korlát: az app nem hitelesít, ezért bárki, aki eléri a Beállítások oldalt, átállíthatja a katalógus címét. Hálózati határ mögött futtasd, amelyben megbízol. A cím https, vagy sima http csak ezen a gépen (a metaadat- és link-local címeket az ellenőrzés IPv4 és IPv6 alakban is elutasítja; a nevet, amely ilyen címre oldódik fel, nem nézi).
 ## [0.3.0] - 2026-12-11
 
 ### Added

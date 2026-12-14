@@ -1,3 +1,4 @@
+import { withPrintNames } from "@/server/stock/prints";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { previewSpoolEventChangeAction } from "@/app/actions";
@@ -48,7 +49,7 @@ const ev = (over: Record<string, unknown>) => ({
 const CASES: { name: string; event: Record<string, unknown> }[] = [
   { name: "a measurement, measured", event: ev({ type: "measure", at: "2026-07-02", remainingG: "800" }) },
   { name: "a measurement, only an estimate", event: ev({ type: "measure", at: "2026-07-02", remainingG: "800", isEstimate: true }) },
-  { name: "a print", event: ev({ type: "print_use", at: "2026-07-02", usedG: "120" }) },
+  { name: "a print", event: ev({ type: "print_use", at: "2026-07-02", usedG: "120", note: "Tartó" }) },
   { name: "a print with a note", event: ev({ type: "print_use", at: "2026-07-02", usedG: "35.5", note: "holder, 3 pcs" }) },
   { name: "a drying", event: ev({ type: "dry", at: "2026-07-02", dryTempC: "55", dryHours: "4", note: "dryer" }) },
   { name: "a status change", event: ev({ type: "status", at: "2026-07-02", newStatus: "open" }) },
@@ -61,11 +62,12 @@ let n = 0;
 function seed(event: Record<string, unknown>) {
   const pid = createProfile(profile({ sku: `UNT-${++n}` }));
   const sp = addSpool(pid, { ...noSpool, initialWeightG: 1000 });
-  addSpoolEvent(sp.id, ev({ type: "print_use", at: "2026-07-01", usedG: "50" }) as never);
+  addSpoolEvent(sp.id, ev({ type: "print_use", at: "2026-07-01", usedG: "50", note: "Tartó" }) as never);
   addSpoolEvent(sp.id, event as never);
-  addSpoolEvent(sp.id, ev({ type: "print_use", at: "2026-07-03", usedG: "20" }) as never);
+  addSpoolEvent(sp.id, ev({ type: "print_use", at: "2026-07-03", usedG: "20", note: "Tartó" }) as never);
   const rows = getDb().select().from(schema.spoolEvents).where(eq(schema.spoolEvents.spoolId, sp.id)).orderBy(schema.spoolEvents.id).all();
-  return { pid, spoolId: sp.id, rows };
+  // the rows the edit page reads: a print_use event carries its print's name as its note
+  return { pid, spoolId: sp.id, rows: withPrintNames(getDb(), rows) };
 }
 
 /** The form exactly as the edit form of that stored event posts it when nothing is touched. */
@@ -117,7 +119,7 @@ describe("an edit form opened and sent on without a change shows no difference, 
   });
 
   it("a stored date that carries a time (an imported event) is not shown as a changed date", async () => {
-    const { pid, spoolId } = seed(ev({ type: "print_use", at: "2026-07-02", usedG: "10" }));
+    const { pid, spoolId } = seed(ev({ type: "print_use", at: "2026-07-02", usedG: "10", note: "Tartó" }));
     const row = getDb()
       .insert(schema.spoolEvents)
       .values({ spoolId, type: "note", at: "2026-07-05T10:30:00", note: "imported" })
@@ -129,7 +131,7 @@ describe("an edit form opened and sent on without a change shows no difference, 
   });
 
   it("a real change is still a difference: the other side of the same comparison", async () => {
-    const { pid, spoolId, rows } = seed(ev({ type: "print_use", at: "2026-07-02", usedG: "120" }));
+    const { pid, spoolId, rows } = seed(ev({ type: "print_use", at: "2026-07-02", usedG: "120", note: "Tartó" }));
     const row = rows[1];
     const fd = untouchedForm(pid, spoolId, row);
     fd.set("usedG", "130");
@@ -145,7 +147,7 @@ describe("an edit form opened and sent on without a change shows no difference, 
     fdMeasure.set("usedG", "5");
     const a = await previewSpoolEventChangeAction({ errors: [] }, fdMeasure);
     expect(changesNothing(a.review!.plan)).toBe(true);
-    const p = seed(ev({ type: "print_use", at: "2026-07-02", usedG: "120" }));
+    const p = seed(ev({ type: "print_use", at: "2026-07-02", usedG: "120", note: "Tartó" }));
     const fdPrint = untouchedForm(p.pid, p.spoolId, p.rows[1]);
     fdPrint.set("remainingG", "999");
     const b = await previewSpoolEventChangeAction({ errors: [] }, fdPrint);
@@ -153,7 +155,7 @@ describe("an edit form opened and sent on without a change shows no difference, 
   });
 
   it("an estimate flag ticked on a print does not count: it is not an input of a print", async () => {
-    const { pid, spoolId, rows } = seed(ev({ type: "print_use", at: "2026-07-02", usedG: "120" }));
+    const { pid, spoolId, rows } = seed(ev({ type: "print_use", at: "2026-07-02", usedG: "120", note: "Tartó" }));
     const fd = untouchedForm(pid, spoolId, rows[1]);
     fd.set("isEstimate", "on");
     const r = await previewSpoolEventChangeAction({ errors: [] }, fd);

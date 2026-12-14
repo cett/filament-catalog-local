@@ -49,12 +49,27 @@ export function fmtRange(min: number | null | undefined, max: number | null | un
   return `${fmtNum((min ?? max) as number, 2, locale)}${u}`;
 }
 
-/** A nyelvhez kötött formázók (kényelmi csomag). */
-export function makeFormat(locale: Locale) {
+/**
+ * What the money formatter takes as the currency of an amount. `uniform` is the predicate
+ * "every purchase is in the system currency" (an empty table counts). When it holds, every amount is shown in the system currency,
+ * the one its stored value means. When it does not, each amount keeps the currency of its own row. Nothing is converted, so nothing
+ * is relabelled.
+ */
+export type MoneyScope = { currency: string; uniform: boolean };
+
+/** No system currency known: every amount shows the currency of its own row. */
+export const ROW_CURRENCY_SCOPE: MoneyScope = { currency: "HUF", uniform: false };
+
+export function moneyCurrency(rowCurrency: string, scope: MoneyScope): string {
+  return scope.uniform ? scope.currency : rowCurrency;
+}
+
+/** A nyelvhez kötött formázók (kényelmi csomag). A pénznem-hatókör nélkül minden összeg a saját sora pénznemén látszik. */
+export function makeFormat(locale: Locale, scope: MoneyScope = ROW_CURRENCY_SCOPE) {
   return {
     num: (v: number | null | undefined, digits = 0) => fmtNum(v, digits, locale),
     g: (v: number | null | undefined) => fmtG(v, locale),
-    money: (v: number | null | undefined, currency = "HUF") => fmtMoney(v, currency, locale),
+    money: (v: number | null | undefined, currency = "HUF") => fmtMoney(v, moneyCurrency(currency, scope), locale),
     date: (v: string | null | undefined) => fmtDate(v, locale),
     dateTime: (v: string | null | undefined) => fmtDateTime(v, locale),
     range: (min: number | null | undefined, max: number | null | undefined, unit = "") => fmtRange(min, max, unit, locale),
@@ -66,4 +81,12 @@ export function safeHex(v: string | null | undefined): string | null {
   return v && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(v) ? v : null;
 }
 
-export const todayIso = () => new Date().toISOString().slice(0, 10);
+/**
+ * "Today" of the app: the server's local calendar day (YYYY-MM-DD). The forms, the server fallbacks and the export stamp all use
+ * this one source, so an event is never dated a day apart from the form that posts it. The timezone is the server's (TZ, for
+ * example Europe/Budapest in docker-compose), not the browser's, and never UTC.
+ */
+export function todayIso(now: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}

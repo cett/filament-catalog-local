@@ -1,0 +1,53 @@
+"use client";
+
+// The low-stock limit card on the settings page. useActionState for the save; the
+// check is on the server, and a failed save hands the typed text back.
+
+import { useActionState } from "react";
+import { saveLowStockAction } from "@/app/settings-actions";
+import { Field } from "@/components/field";
+import { FormErrors } from "@/components/form-errors";
+import { CardTitle } from "@/components/card-title";
+import { SavedNote } from "@/components/saved-note";
+import { useT } from "@/i18n/client";
+import type { FormState } from "@/lib/form-state";
+import { LOW_STOCK_MAX_G, LOW_STOCK_MIN_G } from "@/lib/app-settings";
+
+const INITIAL: FormState = { ok: false, errors: [] };
+
+export function LowStockForm({ stored }: { stored: number }) {
+  const t = useT();
+  const [state, action, pending] = useActionState(saveLowStockAction, INITIAL);
+  const id = "settings-low-stock";
+  return (
+    <form action={action} className="card space-y-4" aria-busy={pending}>
+      <CardTitle>{t("settings.lowStock.title")}</CardTitle>
+      <p className="text-sm leading-relaxed text-muted">{t("settings.lowStock.sub")}</p>
+      <FormErrors errors={state.errors} title={t("settings.errors")} />
+      {state.ok && <SavedNote>{t("settings.saved")}</SavedNote>}
+      <Field
+        label={t("settings.lowStock.label")}
+        htmlFor={id}
+        unit={t("settings.lowStock.unit")}
+        hint={t("settings.lowStock.hint", { min: LOW_STOCK_MIN_G, max: LOW_STOCK_MAX_G })}
+        hintId={`${id}-hint`}
+      >
+        <input
+          id={id}
+          name="low_stock_g"
+          className="input"
+          defaultValue={state.values?.low_stock_g ?? String(stored)}
+          placeholder={String(stored)}
+          autoComplete="off"
+          inputMode="numeric"
+          aria-describedby={`${id}-hint`}
+        />
+      </Field>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="submit" className="btn btn-primary" disabled={pending}>
+          {t("settings.save")}
+        </button>
+      </div>
+    </form>
+  );
+}

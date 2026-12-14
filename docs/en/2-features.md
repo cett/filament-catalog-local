@@ -1,22 +1,24 @@
 # User guide
 
-A quick overview of the left-hand menu: **Dashboard**, **Catalog**, **Purchases**, **Compare**, **Tuttirial**, **Equipment**, **Data**. The language switcher and the **PRO** button are in the top-right corner.
+A quick overview of the left-hand menu: **Dashboard**, **Catalog**, **Prints**, **Purchases**, **Compare**, **Tuttirial**, **Equipment**, **Data**. The language switcher and the **PRO** button are in the top-right corner.
 
 ## The menu and the keyboard shortcuts
 
 ### The left-hand menu
 
-On a wide screen the menu is on the left. It has seven items; in the first column of the table below, the label is exactly as the app shows it.
+On a wide screen the menu is on the left. It has nine items; in the first column of the table below, the label is exactly as the app shows it.
 
 | Menu item | What it is for | Where it is described |
 | --- | --- | --- |
 | Dashboard | A snapshot of your stock | [The Dashboard](#the-dashboard) |
 | Catalog | Your filaments, with search, filters and three views | [8. Catalog views and filters](#8-catalog-views-and-filters) |
+| Prints | Every print with the filament you logged for it, with search, a failed filter and sorting | [The print list](#the-print-list) |
 | Purchases | Your recorded purchases, and the form for a new one | [3. Add a new purchase](#3-add-a-new-purchase) |
 | Compare | Up to six materials side by side | [7. Compare](#7-compare) |
 | Tuttirial | The built-in filament knowledge base | [6. Using the Tuttirial and searching](#6-using-the-tuttirial-and-searching) |
 | Equipment | Your printer and dryer details | [2. Set up your equipment](#2-set-up-your-equipment) |
 | Data | Export, import, backup and the change log | [9. Data management: export, import, backup](#9-data-management-export-import-backup) |
+| Settings | The interface language, the system currency, the low-stock limit and the catalogue search | [1. First start and language](#1-first-start-and-language) |
 
 Above the menu there is a search box: type a word and press Enter, and the **Catalog** opens with the results. At the bottom of the menu, the **+ New filament** and **+ New purchase** buttons start a new filament or a new purchase. On a narrow screen the menu is at the top of the page, as a row of small buttons.
 
@@ -30,13 +32,33 @@ The shortcuts are for a physical keyboard. They work with lowercase letters, wit
 | `n` | Opens the new filament form |
 | `g`, then `d` | Opens the Dashboard |
 | `g`, then `k` | Opens the Catalog |
+| `g`, then `n` | Opens the Prints page |
 | `g`, then `v` | Opens the Purchases page |
 | `g`, then `o` | Opens the Compare page |
 | `g`, then `t` | Opens the Tuttirial |
 | `g`, then `e` | Opens the Equipment page |
 | `g`, then `a` | Opens the Data page |
+| `g`, then `s` | Opens the Settings page |
 
-After `g`, the second key is read if you press it within 900 ms. A lowercase letter that is not in the table cancels the sequence and does nothing, so `g` then `n` does not open a new filament.
+After `g`, the second key is read if you press it within 900 ms. A lowercase letter that is not in the table cancels the sequence and does nothing. `n` on its own still opens the new filament form; only after `g` it opens the Prints page.
+
+### The print list
+
+**Prints** lists every print you logged as a use of filament on a spool. One row is one print: its date, its name, the filament used (the grams you logged for it, with the unit), the codes of the spools it drew from (each code opens its spool in the stock section of its filament; three are shown, the rest as "+N", which opens the print), and its note. A print with no name shows as *Unnamed print*; its name is empty because the use was logged without one.
+
+The search box matches part of a print name, ignoring upper and lower case and accents. **Failed prints only** shows the prints marked as failed. The filters narrow the list further: **Printed from** and **Printed to** give a date range (both ends included, on the print's latest date), and **Material**, **Maker** and **Spool** keep the prints that have a logged use on a spool of that material, maker or spool. **Clear filters** removes them all. The sort is by latest date first (the default), by name, or by the most grams logged. The totals line counts the prints, the grams and the failed ones of the list you see, and the list shows 50 prints per page.
+
+To merge prints, tick the ones to combine and pick the one to keep with its radio button, then press **Merge the ticked prints**. The events of the ticked prints move into the kept one, and the others disappear from the list; the totals do not change. The kept print keeps its failed flag. If it has no name, it takes the first ticked name, and the notes of the ticked prints are added below its note. If the joined note would be longer than 2000 characters, the merge is refused and nothing changes; shorten one of the notes first.
+
+To change a print's name, note or failed flag, click its name in the list. Its page has those three fields and a **Save** button. The grams and spools are not edited there: they come from the logged events.
+
+To log one print that used several spools, press **New print** on the list. Give its name, date and note, then one line per spool with the grams used on it; **+ line** adds a row. All the lines are saved together: if one of them is refused, for example because its date is earlier than a later event on that spool, nothing is saved.
+
+The grams are the amounts you logged, as you typed them. With the **Spool** filter set, the grams column still adds up the whole print, every spool it drew from, not only the filtered one. A print is not limited by what the spool still holds: the spool's remaining weight stops at zero, but the print keeps the grams you entered.
+
+A print can also name the printer it was made on. The **Printer** column of the list shows it. With one printer in Equipment the printer is set on its own; with two or more, **New print** and the print's page offer a choice. The prints you logged before this are given the printer when you have exactly one printer; with none or several they stay without one. Merging prints gives an empty target the first printer a merged print names. The export names the printer of a print, not its id: an import keeps the printer when this database has a printer of that name (the first one, if there are two of the same name), and otherwise the print comes back without one. The printers themselves come back with the printers in the file.
+
+A print's material cost is calculated, never stored. Each spool it drew from counts its used grams against the spool's initial weight, at the spool's price per spool (its unit price, with the shipping and the discount shared out over the purchase, as on the Purchases page). The cost is shown when every part is known: each spool was bought in the system, has an initial weight and a unit price, and the spools are in the same currency. Otherwise the list and the print's page show it as unknown; there is no partial sum.
 
 ### The Dashboard
 
@@ -46,7 +68,20 @@ The browser tab shows the icon of the app: the colored ring with the dot, the sa
 
 ## 1. First start and language
 
-On the first start, the “Choose your language” window appears. This becomes the default language every time you start the app. You can change it later at any time with the language switcher in the top-right corner.
+On the first start, the “Choose your language” window appears. This becomes the default language every time you start the app. You can change it later at any time on the **Settings** page (in the left-hand menu, or `g`, then `s`).
+
+The **Settings** page has four parts, and at the bottom a collapsed **Advanced settings** section:
+
+- **Language**: the language of the interface. Saving it reloads the page.
+- **System currency**: one currency for the whole database (HUF, USD or EUR). Prices are stored in it without conversion. The currency can be changed only while there are no purchases; once a purchase exists, the field is locked. If a purchase is in another currency than the system currency, the Settings page says how many there are, and those purchases show in their own currency.
+- **Low-stock limit**: in grams. An open spool with this much filament or less counts as running low on the Dashboard and in the catalog filter (default: 200 g).
+- **Catalogue search**: the address of the public SpoolmanDB filament list, and its on/off switch. With the switch off, the **Fill from the catalogue** section does not appear and nothing is downloaded. See [The catalogue search and the internet](3-operations.md#the-catalogue-search-and-the-internet).
+- **Advanced settings** (collapsed by default): four numbers, each with a **Default** button that puts the default back into its box. **Save** stores all four at once: if one of them is outside its range, nothing is stored, and the error names the field that is wrong.
+  - **Catalogue cache lifetime**: a whole number of hours, from 1 to 168, default 24. A downloaded catalogue stays valid this long; after that the next search downloads it again.
+  - **Fit headroom**: a whole number of degrees, from 0 to 50, default 10. This much headroom is needed between the printer's maximum temperature and the top of the suggested range for the “Ideal for your printer” label.
+  - **Difficulty threshold**: a whole number, from 0 to 5, default 2. A material with this printability (1-5) or lower gets at most the “Prints well” label; 0 turns the limit off.
+  - **Upload size limit**: a whole number of megabytes, from 1 to 11, default 10. The app refuses a larger file on upload. The server's upper limit is 12 MB, a larger value cannot be set.
+  The Tuttirial labels take the new values the next time the page opens, and the uploads and the catalogue use them from the next action. The examples in the documentation refer to the default values.
 
 ## 2. Set up your equipment
 
@@ -96,7 +131,7 @@ Next to the label, the **Why?** button shows the reasons. If your dryer's temper
 A purchase has two parts: first you need a **filament** (a material profile), then you record the **purchase** for it.
 
 1. **Add a filament:** click **+ New filament**. Fill in what you know (manufacturer, product name, material family, colour…), then click **Create filament**. If you have already added a similar filament, the **Copy** button on its data sheet starts a new version from the old data.
-2. **Record a purchase:** click **+ New purchase**. Enter the seller, the date and the currency. With **+ Item** you can add as many items as you bought. For each item, choose the filament, the quantity and the unit price.
+2. **Record a purchase:** click **+ New purchase**. Enter the seller and the date. The currency is the system currency; the form only shows it. With **+ Item** you can add as many items as you bought. For each item, choose the filament, the quantity and the unit price.
 3. Entering the price, shipping and discount is optional. What you don't know can stay empty.
 4. **Record purchase**: each piece becomes a separate spool in “Sealed” state, with its own ID.
 
@@ -106,13 +141,13 @@ On the **Purchases** page you can look back at your past purchases, and on the *
 
 ### Changing a purchase afterwards
 
-Every purchase on the **Purchases** page has an **Edit** button. The form opens filled in with the stored data, and everything can be corrected: the date, the seller, the order ID, the currency, the shipping, the discount, the total, the note, and for every item the filament, the variant, the quantity and the prices. You can also add an item.
+Every purchase on the **Purchases** page has an **Edit** button. The form opens filled in with the stored data, and everything can be corrected: the date, the seller, the order ID, the shipping, the discount, the total, the note, and for every item the filament, the variant, the quantity and the prices. You can also add an item. If the purchase is in another currency than the system currency, you must confirm before saving that you have checked the amounts: saving sets the system currency, and the amounts are not converted.
 
 The spools of the purchase change only as far as this is safe for your stock history. A spool counts as **untouched** while it is still sealed, has no remaining weight, was never opened or measured, has no event and has no note, storage method or moisture state of its own. Any other spool is **in use or carries your data** and is never deleted or moved by an edit.
 
 | What you change | When it is allowed | What happens to the spools |
 |---|---|---|
-| Date, seller, order ID, currency, shipping, discount, total, note, prices, variant | Always | Nothing. The costs are recalculated at once. |
+| Date, seller, order ID, shipping, discount, total, note, prices, variant | Always | Nothing. The costs are recalculated at once. |
 | Quantity up, or a new item | Always | New sealed spools with new IDs are created. The received date and the location of the form apply to them only. |
 | Quantity down | While enough untouched spools are left | The most recently created untouched spools are deleted. Their IDs are listed in the summary. |
 | Another filament for an item | Only if every spool of the item is untouched | The spools move to the new filament. A starting weight that was the old filament's net weight becomes the new one's. |
@@ -130,7 +165,7 @@ You can open a filament's data sheet with the **Edit** button. The fields are gr
 - For every field you can record the **origin of the data**: manufacturer data, shop, secondary web source, your own measurement, or an estimate. This helps you decide later how much you can trust the value.
 - **“≈ estimate”**: the app marks estimated values separately everywhere. For example, a spool's remaining amount is an estimate if you calculate it from usage instead of weighing it.
 - **Appearance, codes and tags.** Besides the free-text fields, the data sheet has structured fields that the catalog can filter on: **Colour swatches (hex list)** (2 to 8 colours as `#RRGGBB`; the form shows a preview row of the colours while you type), **Multicolour direction** (coaxial or longitudinal), **Finish (marker)** (matte or glossy), **Pattern (marker)** (marble or sparkle), **Translucent (marker)** and **Glow in the dark (marker)** (yes, no or unknown), **Transmission distance (TD)** (the HueForge value in mm, above 0 and at most 100), **Country of origin** (chosen from a list of two-letter ISO 3166-1 codes and shown as the country name), **EAN codes** and **EAN codes (refill)** (8, 12, 13 or 14 digits, separated by commas or spaces), **Refill pack (no spool)** and **Tags** (free labels, comma separated, saved in lower case and sorted, at most 20 tags of 40 characters). A wrong EAN check digit only gives a warning in the form (and a mark on the filament page): you can still save it. Every other value outside these rules is rejected with a message when you save. All of them are optional, and the free-text finish, transparency and effect fields stay for the description.
-- On the data sheet, you can describe what you experienced in the **Your own notes and experience** section (e.g. “best at 215 °C”). In the **Photos and documents** section you can upload an image or a PDF (JPEG, PNG, WebP or PDF, up to 10 MB).
+- On the data sheet, you can describe what you experienced in the **Your own notes and experience** section (e.g. “best at 215 °C”). In the **Photos and documents** section you can upload an image or a PDF (JPEG, PNG, WebP or PDF, up to 10 MB; the Advanced settings can change this limit).
 
 ### Fill from the catalogue
 
@@ -147,7 +182,7 @@ At the top of the **New filament** page, the **Fill from the catalogue** section
 - **Origin.** Every filled value is marked as a **secondary web source**. If you correct a value, change its origin selector yourself (for example to your own measurement); the app does not do it for you. When you save, the profile also gets a **source** (“SpoolmanDB: manufacturer, product”, with the date of the list and the fields it stands behind) in the Sources section of its page.
 - **Already in the app.** A result that matches a profile you already have is marked **Already in the app** with a link to that profile, and it cannot be picked. A result that only resembles one shows “A similar profile exists” with the link, and you can still pick it. The check runs again when you save, so a product that was added meanwhile (in another tab, for example) is not saved twice; the message names the existing profile. A profile you type in by hand is not blocked by this rule.
 - **Without internet.** If the list cannot be downloaded, the section says the catalogue is not available right now, and the form below works as always. If an older copy is held, the search uses it and shows its date. **Refresh now** tries the download again at once.
-- **Switching it off.** With `FILAMENT_CATALOG_SPOOLMANDB_URL` set to empty or to `off` the section does not appear (see [The catalogue search and the internet](3-operations.md#the-catalogue-search-and-the-internet)).
+- **Switching it off.** With **Search the catalogue** unticked on the Settings page the section does not appear (see [The catalogue search and the internet](3-operations.md#the-catalogue-search-and-the-internet)).
 - **Source and licence.** The section names its source (SpoolmanDB, MIT licence) with a link. The licence text is in `THIRD_PARTY_NOTICES.md`.
 
 ## 5. Reduce the stock after use (“I used some”)
@@ -242,7 +277,7 @@ On the **Data** page:
 
 - **Backup and restore:** here you find the **Download backup** button and the description of full backup and restore (see also the [Backup](3-operations.md#backup) section).
 - **Export:** “Material profiles – CSV”, “Spools / stock – CSV” and “Full export – JSON”. The CSV files can be opened directly in Excel.
-- **Import (JSON / CSV):** you can import the exports above back here with the **Import file** button. Exactly matching profiles are not duplicated, so it is safe to run the import again. A profile that may or may not be the same as a stored one is skipped too; the result line counts these separately and names the first three. A purchase is imported whole or not at all: if one of its items belongs to a skipped profile, the whole purchase is left out together with its spools and the result line says so. The same purchase (same seller, order reference, date, currency, total and the same items) is not imported again; two different purchases that only share the header stay two purchases. Purchases and spools attach to the profiles you already have, but a spool of an existing profile that belongs to no imported purchase is not imported.
+- **Import (JSON / CSV):** you can import the exports above back here with the **Import file** button. Exactly matching profiles are not duplicated, so it is safe to run the import again. A profile that may or may not be the same as a stored one is skipped too; the result line counts these separately and names the first three. A purchase is imported whole or not at all: if one of its items belongs to a skipped profile, the whole purchase is left out together with its spools and the result line says so. The same purchase (same seller, order reference, date, currency, total and the same items) is not imported again; two different purchases that only share the header stay two purchases. No purchase is left out for its currency, and nothing is converted: into a database with no purchases and no chosen system currency, a backup whose purchases are all in one offered currency (EUR, for example) sets the system currency to it; any other purchase in another currency is written as it is, the result line counts it and the Settings page shows it. Purchases and spools attach to the profiles you already have, but a spool of an existing profile that belongs to no imported purchase is not imported.
 - **The structured fields in the files:** the twelve fields of section 4 are in both exports: in the CSV as the columns `color_hexes`, `multi_color_direction`, `finish_kind`, `pattern`, `translucent`, `glow`, `transmission_distance_mm`, `country_of_origin`, `eans`, `eans_refill`, `is_refill` and `tags` (after the `sds_url` column), in the JSON under the same names in each profile. The file format version is unchanged: an export made by an older version, which has none of them, imports fine and leaves them empty, and a key this version does not know is skipped. A value that breaks the rules of the field (for example an unknown country code) is not imported: that profile or row is reported as a line of the result, and the other profiles are still imported. Values typed loosely are tidied on import (hex and country in upper case, tags in lower case and sorted).
 - **Change log:** the last 60 events.
 
@@ -299,7 +334,7 @@ Click **Save profile**. To change a saved profile, click **Edit** on its card: t
 
 **Your own notes and experience**. Write the text, check the date (it is today by default) and click **Add**. The newest note is at the top. The **✕** next to a note deletes it.
 
-**Photos and documents**. Choose a file, choose its type (**Photo**, **TDS**, **SDS** or **Other**) and click **Upload**. The file can be JPEG, PNG, WebP or PDF, up to 10 MB, and the app checks the type from the content of the file. Images appear as small pictures, PDFs as a “PDF” tile; a click opens the file in a new tab, and the **✕** on it deletes the file. Under the files, the **Product page**, **TDS** and **SDS** rows show the links of the filament, if you have entered them on its data sheet.
+**Photos and documents**. Choose a file, choose its type (**Photo**, **TDS**, **SDS** or **Other**) and click **Upload**. The file can be JPEG, PNG, WebP or PDF, up to 10 MB (the limit can be changed in the Advanced settings), and the app checks the type from the content of the file. Images appear as small pictures, PDFs as a “PDF” tile; a click opens the file in a new tab, and the **✕** on it deletes the file. Under the files, the **Product page**, **TDS** and **SDS** rows show the links of the filament, if you have entered them on its data sheet.
 
 **Sources**. The section lists where the data of the filament comes from: the title, the link, the type, the date of retrieval, the short quote and the fields it applies to. To add one, click **Add source**. The title is required. The other fields are the URL, the type (**Manufacturer**, **Seller**, **Secondary** or **Own**), the date of retrieval (today by default), the affected fields separated by commas, and a short excerpt of at most 600 characters. Click **Save**. The **✕** on a source deletes it.
 

@@ -543,16 +543,18 @@ describe("extractNavKeys", () => {
     expect(extractNavKeys("")).toEqual([]);
   });
 
-  it("reads the seven items of the real menu, in this order (a new menu item changes this cell and C7 together: intended)", () => {
+  it("reads the nine items of the real menu, in this order (a new menu item changes this cell and C7 together: intended)", () => {
     const real = fs.readFileSync(path.join(ROOT, "src/components/nav.tsx"), "utf8");
     expect(extractNavKeys(real)).toEqual([
       "nav.dashboard",
       "nav.catalog",
+      "nav.prints",
       "nav.purchases",
       "nav.compare",
       "nav.tuttirial",
       "nav.equipment",
       "nav.data",
+      "nav.settings",
     ]);
   });
 });
@@ -827,10 +829,10 @@ describe("the real repository", () => {
     }
   });
 
-  it("reads the seven menu items of nav.tsx and the two dictionaries as they are on the disk", () => {
+  it("reads the nine menu items of nav.tsx and the two dictionaries as they are on the disk", () => {
     const repo = fsRepo(ROOT);
     expect(repo.navKeys).toEqual(extractNavKeys(fs.readFileSync(path.join(ROOT, "src/components/nav.tsx"), "utf8")));
-    expect(repo.navKeys).toHaveLength(7);
+    expect(repo.navKeys).toHaveLength(9);
     for (const lang of ["hu", "en"]) {
       expect(repo.dictionaries[lang]).toEqual(JSON.parse(fs.readFileSync(path.join(ROOT, `src/i18n/${lang}.json`), "utf8")));
       for (const key of repo.navKeys) expect(typeof repo.dictionaries[lang][key]).toBe("string");

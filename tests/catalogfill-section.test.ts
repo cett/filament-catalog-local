@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb, schema } from "@/db/client";
+import { saveCatalogAddress, saveCatalogEnabled } from "@/server/app-settings";
 import { getCatalog, resetCatalog } from "@/server/catalogdb";
 import { catalogCacheDir } from "@/server/catalogdb/cache";
 import { identityOf } from "@/server/catalogdb/identity";
@@ -77,7 +78,8 @@ const q = (over: Partial<CatalogQuery> = {}): CatalogQuery => ({
 });
 
 beforeEach(() => {
-  vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", URL_ON);
+  saveCatalogAddress(URL_ON);
+  saveCatalogEnabled(true);
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
   const dir = catalogCacheDir();
   if (dir) fs.rmSync(dir, { recursive: true, force: true });
@@ -150,26 +152,23 @@ describe("opening the page asks nothing", () => {
     await expect(loadCatalogSection(q({ q: "ab" }))).resolves.toMatchObject({ tooShort: true });
   });
 
-  it("a switched-off catalogue (empty address) is off, known from the setting alone, with no download", async () => {
-    vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", "");
-    expect(catalogOn()).toBe(false);
-    expect(await loadCatalogSection(q({ q: "basic" }))).toEqual({ kind: "off" });
-    expect(await loadCatalogSection(q({ catalog: "x", refresh: true }))).toEqual({ kind: "off" });
-    expect(calls).toEqual([]);
-    vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", "   ");
-    expect(catalogOn()).toBe(false);
-  });
-
-  it.each(["off", "OFF", "  Off  "])("the word off (%j) switches it off in the same way: no section, no download", async (value) => {
-    vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", value);
+  it("a switched-off catalogue is off, known from the settings alone, with no download", async () => {
+    saveCatalogEnabled(false);
     expect(catalogOn()).toBe(false);
     expect(await loadCatalogSection(q({ q: "basic" }))).toEqual({ kind: "off" });
     expect(await loadCatalogSection(q({ catalog: "x", refresh: true }))).toEqual({ kind: "off" });
     expect(calls).toEqual([]);
   });
 
-  it("an address that only contains the letters off is an address, not the switch", () => {
-    vi.stubEnv("FILAMENT_CATALOG_SPOOLMANDB_URL", "https://off.example.test/f.json");
+  it("a saved address is still switched off by the switch, and on again when the switch is on", () => {
+    saveCatalogEnabled(false);
+    expect(catalogOn()).toBe(false);
+    saveCatalogEnabled(true);
+    expect(catalogOn()).toBe(true);
+  });
+
+  it("an address that only contains the letters off is an address, and it is on", () => {
+    saveCatalogAddress("https://off.example.test/f.json");
     expect(catalogOn()).toBe(true);
   });
 });

@@ -4,6 +4,7 @@ import { addNote, addSource, createProfile, savePrintProfile } from "../profiles
 import { reindexAll } from "../search";
 import { demos } from "./data";
 import { loadStock } from "./stock-steps";
+import { pruneEmptyPrints } from "../stock/prints";
 
 // DEMO adatok: kitalált gyártók és boltok, example.com hivatkozások. Semmilyen valós vagy személyes adat.
 // Minden rekord `isDemo` jelölést kap, így egy lépésben törölhető (removeDemo). A scripts/seed.ts és a felület is ezt hívja.
@@ -33,6 +34,8 @@ export function removeDemo(db: DBX = getDb()): void {
       tx.delete(S.purchaseItems).where(inArray(S.purchaseItems.profileId, ids)).run();
       tx.delete(S.materialProfiles).where(inArray(S.materialProfiles.id, ids)).run();
     }
+    // the spools above took their events (and the prints those events held) with them
+    pruneEmptyPrints(tx);
   };
   db.transaction((tx) => run(tx));
   reindexAll(db);

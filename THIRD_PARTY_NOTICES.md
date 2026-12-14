@@ -15,14 +15,14 @@ készül). Ez a fájl azt az adatot nevezi meg, amely nem kódcsomag.
 What we use and how:
 
 - The app does not contain the catalogue. When someone uses the "Fill from the catalogue" search, the app downloads the public
-  SpoolmanDB filament list (`filaments.json`) at run time, from the address in the setting `FILAMENT_CATALOG_SPOOLMANDB_URL`,
+  SpoolmanDB filament list (`filaments.json`) at run time, from the address set on the Settings page (by default the public list),
   and keeps a copy in a cache folder next to its database file (see `docs/en/3-operations.md`). A profile that is started from
   a catalogue entry carries a source row that names SpoolmanDB.
 - The automated tests contain a small sample of the list (`tests/fixtures/spoolmandb-filaments.sample.json`), so that the tests
   never need the internet. The sample is part of this repository, not of the Windows package.
 
 HU: Az app nem tartalmazza a katalógust. A "Kitöltés katalógusból" keresésnél a SpoolmanDB nyilvános filamentlistáját
-(`filaments.json`) futásidőben tölti le a `FILAMENT_CATALOG_SPOOLMANDB_URL` beállítás címéről, és másolatot tart az
+(`filaments.json`) futásidőben tölti le a Beállítások oldalon megadott címről, és másolatot tart az
 adatbázisfájl melletti gyorsítótár-mappában (lásd `docs/hu/3-operations.md`). A katalógus-bejegyzésből indított profil forrás-sora
 a SpoolmanDB-t nevezi meg. Az automata tesztek a lista egy kis mintáját tartalmazzák (`tests/fixtures/spoolmandb-filaments.sample.json`),
 hogy a tesztekhez ne kelljen internet; a minta a repository része, a Windows-csomagé nem.

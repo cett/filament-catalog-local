@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/ui";
 import { TUTTIRIAL } from "@/data/tuttirial";
 import { getT } from "@/i18n/server";
 import { loadCatalog } from "@/server/catalog";
+import { getFitTuning } from "@/server/app-settings";
 import { getEquipment } from "@/server/equipment";
 
 export async function generateMetadata() {
@@ -20,7 +21,7 @@ export default async function TuttirialPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader eyebrow={t("tut.eyebrow")} title={t("nav.tuttirial")} sub={t("tut.sub", { count: TUTTIRIAL.length })} />
-      <TuttirialView initialQ={(q ?? "").slice(0, 80)} stock={stock} equipment={getEquipment()} />
+      <TuttirialView initialQ={(q ?? "").slice(0, 80)} stock={stock} equipment={getEquipment()} tuning={getFitTuning()} />
     </>
   );
 }

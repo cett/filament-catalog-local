@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { CardTitle, type CardTitleSize } from "@/components/card-title";
 import { getT } from "@/i18n/server";
 import { ORIGINS, originKey, originShortKey, spoolStatusKey, type Origin } from "@/lib/fields";
 import { fmtG, safeHex } from "@/lib/format";
@@ -120,17 +121,25 @@ export function Section({
   children,
   id,
   className = "",
+  size = "base",
+  titleId,
 }: {
   title: ReactNode;
   action?: ReactNode;
   children: ReactNode;
   id?: string;
   className?: string;
+  /** `base` is the default card title; `lg` is the larger one the settings page uses. */
+  size?: CardTitleSize;
+  /** Set when the card is labelled by its title (aria-labelledby). */
+  titleId?: string;
 }) {
   return (
-    <section id={id} className={`card scroll-mt-24 ${className}`}>
+    <section id={id} className={`card scroll-mt-24 ${className}`} aria-labelledby={titleId}>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+        <CardTitle id={titleId} size={size}>
+          {title}
+        </CardTitle>
         {action}
       </div>
       {children}
@@ -138,14 +147,7 @@ export function Section({
   );
 }
 
-export function Empty({ title, children }: { title: string; children?: ReactNode }) {
-  return (
-    <div className="rounded-xl border border-dashed border-line-strong px-6 py-10 text-center">
-      <p className="font-medium">{title}</p>
-      {children && <div className="mt-1.5 text-sm text-muted">{children}</div>}
-    </div>
-  );
-}
+export { Empty } from "@/components/empty";
 
 export function Flash({ ok, err }: { ok?: string; err?: string }) {
   // A message is the non-blank one: an empty or blank `err` (an `?err=` in the address, or a page that passes "" for an absent
@@ -176,6 +178,15 @@ export function ProfileLink({ id, children, className = "" }: { id: number; chil
   return (
     <Link href={`/filaments/${id}`} className={`hover:text-accent-soft ${className}`}>
       {children}
+    </Link>
+  );
+}
+
+/** A spool code, linked to its row in the stock section of its profile. */
+export function SpoolCodeLink({ profileId, spoolId, code }: { profileId: number; spoolId: number; code: string }) {
+  return (
+    <Link href={`/filaments/${profileId}#keszlet-${spoolId}`} className="mono hover:text-accent-soft">
+      {code}
     </Link>
   );
 }

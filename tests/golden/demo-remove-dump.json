@@ -9,6 +9,7 @@
   "notes": 1,
   "print_profiles": 0,
   "printer_profiles": 0,
+  "prints": 0,
   "purchase_items": 1,
   "purchases": 2,
   "search_index": 1,
@@ -307,6 +308,7 @@
   ],
   "print_profiles": [],
   "printer_profiles": [],
+  "prints": [],
   "purchase_items": [
    {
     "id": 1,

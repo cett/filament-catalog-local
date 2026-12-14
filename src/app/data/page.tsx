@@ -5,6 +5,7 @@ import { getT } from "@/i18n/server";
 import { dataLocations, recentAuditEvents } from "@/server/data-overview";
 import { hasDemo } from "@/server/demo";
 import { rich } from "@/i18n/rich";
+import { getMoneyScope } from "@/server/system-currency";
 import { makeFormat } from "@/lib/format";
 
 export async function generateMetadata() {
@@ -15,7 +16,7 @@ export async function generateMetadata() {
 export default async function DataPage({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string }> }) {
   const { ok, err } = await searchParams;
   const { t, locale } = await getT();
-  const f = makeFormat(locale);
+  const f = makeFormat(locale, getMoneyScope());
   const strong = (c: React.ReactNode) => <strong className="text-fg">{c}</strong>;
   const mono = (c: React.ReactNode) => <span className="mono">{c}</span>;
   const { dataDir, uploadDir, uploadsOutside } = dataLocations();

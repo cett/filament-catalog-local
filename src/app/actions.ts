@@ -31,6 +31,8 @@ import {
   type SpecInput,
 } from "@/server/profiles";
 import { formPositiveInt, formString } from "@/server/form-data";
+import { updateListedPrintFacts } from "@/server/stock/prints";
+import { addPrintEntry } from "@/server/stock/print-entry";
 import { changeText, eventReviewUrl, parseChange, readChangeForm, readEventInput } from "@/server/spool-event-form";
 import {
   addSpool,
@@ -42,11 +44,14 @@ import {
   deleteSpool,
   eventGoesLast,
   loadPurchaseEdit,
+  mergeListedPrints,
   planPurchaseUpdate,
   planSpoolEventChange,
   updateSpool,
 } from "@/server/stock";
+import { getSystemCurrency } from "@/server/system-currency";
 import { deleteDocument, saveUpload, type DocKind } from "@/server/uploads";
+import { todayIso } from "@/lib/format";
 
 // the readers of the form data live in server/form-data.ts; the short names keep the actions below readable
 const str = formString;
@@ -104,7 +109,7 @@ export async function deleteProfileAction(fd: FormData) {
 export async function addNoteAction(fd: FormData) {
   const id = int(fd, "profileId");
   await guard(`/filaments/${id}`, "#jegyzetek", "note.added", () =>
-    addNote(id, { body: str(fd, "body"), notedAt: str(fd, "notedAt") || new Date().toISOString().slice(0, 10) }),
+    addNote(id, { body: str(fd, "body"), notedAt: str(fd, "notedAt") || todayIso() }),
   );
 }
 export async function deleteNoteAction(fd: FormData) {
@@ -193,7 +198,7 @@ export async function addSpoolEventAction(fd: FormData) {
   const id = int(fd, "profileId");
   const ret = str(fd, "returnTo");
   const toCatalog = SAFE_RETURN.test(ret);
-  const input = readEventInput(fd, new Date().toISOString().slice(0, 10));
+  const input = readEventInput(fd, todayIso());
   // An event that goes last is written as always. One dated before a stored event recalculates the later events and the spool,
   // so it is NOT written here: it goes to the summary, and only the approval there writes it. A form that fails to read (bad
   // date, missing amount) falls through to the write below, which reports the same error as ever.
@@ -211,7 +216,7 @@ export async function addSpoolEventAction(fd: FormData) {
 export async function previewSpoolEventChangeAction(_prev: SpoolEventReviewState, fd: FormData): Promise<SpoolEventReviewState> {
   const raw = stringEntries(fd);
   const r = await runForm(() => {
-    const change = readChangeForm(fd, new Date().toISOString().slice(0, 10));
+    const change = readChangeForm(fd, todayIso());
     return { plan: planSpoolEventChange(int(fd, "spoolId"), change), change: changeText(change) };
   }, raw);
   if (r.failed) return r.failed;
@@ -261,7 +266,8 @@ function readPurchaseForm(fd: FormData) {
     purchasedAt: str(fd, "purchasedAt"),
     seller: str(fd, "seller"),
     orderReference: str(fd, "orderReference"),
-    currency: str(fd, "currency") || "HUF",
+    // the purchase is written in the system currency: the form only shows it, a submitted value is not read
+    currency: getSystemCurrency(),
     shippingTotal: str(fd, "shippingTotal"),
     discountTotal: str(fd, "discountTotal"),
     orderTotal: str(fd, "orderTotal"),
@@ -313,7 +319,14 @@ export async function previewPurchaseUpdateAction(_prev: PurchaseReviewState, fd
 export async function applyPurchaseUpdateAction(_prev: PurchaseReviewState, fd: FormData): Promise<PurchaseReviewState> {
   const raw = stringEntries(fd);
   const r = await runForm(() => {
-    applyPurchaseUpdate(int(fd, "id"), JSON.parse(str(fd, "input")), str(fd, "fingerprint"));
+    // the currency confirmation is the checkbox of the review (shown only when the stored currency differs)
+    applyPurchaseUpdate(
+      int(fd, "id"),
+      JSON.parse(str(fd, "input")),
+      str(fd, "fingerprint"),
+      undefined,
+      str(fd, "confirm_currency") === "on",
+    );
   }, raw);
   if (r.failed) {
     const again = await runForm(() => planPurchaseUpdate(int(fd, "id"), JSON.parse(str(fd, "input"))), raw);
@@ -325,6 +338,49 @@ export async function applyPurchaseUpdateAction(_prev: PurchaseReviewState, fd: 
 
 export async function deletePurchaseAction(fd: FormData) {
   await guard("/purchases", "", "purchase.deleted", () => deletePurchase(int(fd, "id")));
+}
+
+// ---- nyomtatások ------------------------------------------------------------------------
+
+/** The list's merge: the ticked prints become one, the picked target keeps its own name, note and failed flag. */
+export async function mergePrintsAction(fd: FormData) {
+  const ids = fd
+    .getAll("ids")
+    .map((v) => Number(v))
+    .filter((n) => Number.isInteger(n) && n > 0);
+  // the target is read inside the guard: a form with no radio picked is a user error, shown as a flash, not a thrown page
+  await guard("/prints", "", "prints.merged", () => {
+    const target = Number(str(fd, "target"));
+    if (!Number.isInteger(target) || target <= 0) throw new AppError("prints.error.mergeNoTarget");
+    if (!ids.some((id) => id !== target)) throw new AppError("prints.error.mergeFew");
+    mergeListedPrints(target, ids);
+  });
+}
+
+/** The edit page's save: the name, the note and the failed flag of one print. An empty name is the unnamed print. */
+export async function updatePrintAction(fd: FormData) {
+  const id = int(fd, "id"); // a hidden field the page writes: a bad value is a broken form, not a user error
+  const name = str(fd, "name").trim();
+  const note = str(fd, "note").trim() || null;
+  const failed = fd.get("failed") === "1";
+  // the printer field is sent only when the form shows a choice (two or more printers): without it the printer stays as it is
+  const pr = str(fd, "printer");
+  const printerProfileId = fd.has("printer") ? (pr === "" ? null : Number(pr)) : undefined;
+  await guard(`/prints/${id}`, "", "prints.saved", () => updateListedPrintFacts(id, { name, note, failed, printerProfileId }));
+}
+
+/** The multi-spool entry: one print on the spools of its lines, all or nothing. The lines come as JSON from the form. */
+export async function addPrintEntryAction(fd: FormData) {
+  await guard("/prints/new", "", "prints.entry.saved", () => {
+    addPrintEntry({
+      name: str(fd, "name"),
+      at: str(fd, "at"),
+      note: str(fd, "note"),
+      failed: str(fd, "failed") === "1",
+      printerProfileId: str(fd, "printer"),
+      lines: JSON.parse(str(fd, "lines") || "[]"),
+    });
+  });
 }
 
 // ---- dokumentumok -----------------------------------------------------------------------

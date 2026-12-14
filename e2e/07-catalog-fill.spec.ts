@@ -32,6 +32,15 @@ test.describe.serial("fill from the catalogue", () => {
     await setMode(request, "ok");
   });
 
+  // the app under test starts with the public address; the journey points it at the stand-in, on the Settings page, as a person would
+  test("the catalogue address is set on the Settings page", async ({ page }) => {
+    await page.goto("/settings");
+    const card = page.locator("form", { has: page.getByRole("heading", { name: "Catalogue search" }) });
+    await card.getByLabel("Address of the list").fill(`${STUB}/filaments.json`);
+    await card.getByRole("button", { name: "Save" }).click();
+    await expect(card.getByRole("status")).toHaveText("Saved.");
+  });
+
   test("opening the page, and a query that is too short, ask the catalogue nothing", async ({ page, request }) => {
     // every journey before this one opened the New filament page (many times, and the catalogue was switched on and reachable
     // all along): not one of those page opens asked the catalogue anything

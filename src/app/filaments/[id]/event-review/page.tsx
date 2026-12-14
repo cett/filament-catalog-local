@@ -4,6 +4,7 @@ import { SpoolEventReviewPanel } from "@/components/filament-page/spool-event-re
 import { PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { spoolEventKey } from "@/lib/fields";
+import { getMoneyScope } from "@/server/system-currency";
 import { makeFormat } from "@/lib/format";
 import { runForm } from "@/server/action";
 import { getProfileFull } from "@/server/profiles";
@@ -29,7 +30,7 @@ export default async function EventReviewPage({ params, searchParams }: { params
   const { id } = await params;
   const { spool, change, returnTo } = await searchParams;
   const { t, locale } = await getT();
-  const fm = makeFormat(locale);
+  const fm = makeFormat(locale, getMoneyScope());
   const full = /^\d+$/.test(id) ? getProfileFull(Number(id)) : null;
   const spoolId = Number(spool);
   const row = full?.spools.find((s) => s.id === spoolId);

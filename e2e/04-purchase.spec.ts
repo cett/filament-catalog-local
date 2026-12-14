@@ -34,7 +34,7 @@ test.describe.serial("purchase", () => {
   test("the form calculates the total of items, shipping and discount", async ({ page }) => {
     await page.goto("/purchases/new");
     await fillOrder(page);
-    await expect(page.getByText("calculated total: 72 EUR")).toBeVisible();
+    await expect(page.getByText("calculated total: 72 HUF")).toBeVisible();
   });
 
   test("recording it creates one spool per piece and lists the purchase", async ({ page }) => {
@@ -127,6 +127,7 @@ test.describe.serial("purchase", () => {
       .locator("details")
       .filter({ has: page.getByLabel(/Log filament used/) })
       .first();
+    await form.getByLabel("Name (the item)").fill("Test print");
     await form.getByLabel("Used (g)").fill("50");
     await form.getByRole("button", { name: "Log it" }).click();
     await expect(page.getByRole("status")).toContainText("Event recorded");
@@ -162,6 +163,7 @@ test.describe.serial("purchase", () => {
       .locator("details")
       .filter({ has: other.getByLabel(/Log filament used/) })
       .first();
+    await used.getByLabel("Name (the item)").fill("Test print");
     await used.getByLabel("Used (g)").fill("10");
     await used.getByRole("button", { name: "Log it" }).click();
     await expect(other.getByRole("status")).toContainText("Event recorded");
@@ -198,10 +200,9 @@ async function editPla(page: Page): Promise<void> {
   await page.getByLabel("Unit price").first().fill("25");
 }
 
-/** Fills the order form: 2 x the PLA at 20, 1 x the PETG at 30, shipping 9, discount 7, in euro. */
+/** Fills the order form: 2 x the PLA at 20, 1 x the PETG at 30, shipping 9, discount 7, in the system currency (HUF here). */
 async function fillOrder(page: Page): Promise<void> {
   await page.getByLabel("Seller / shop").fill(SELLER);
-  await page.getByLabel("Currency").fill("EUR");
   await page.getByLabel("Total shipping").fill("9");
   await page.getByLabel("Discount").first().fill("7");
 

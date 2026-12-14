@@ -373,7 +373,7 @@ const toInput = (e: EventFacts) => ({
   dryTempC: "",
   dryHours: "",
   newStatus: e.newStatus ?? "",
-  note: "",
+  note: e.type === "print_use" ? "Print" : "",
 });
 
 const MANAGED = ["status", "remainingG", "remainingOrigin", "lastMeasuredAt", "openedAt", "moistureState"] as const;

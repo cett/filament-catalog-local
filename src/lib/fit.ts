@@ -107,6 +107,18 @@ export const RESERVE_C = 10;
 /** Legfeljebb ekkora (1–5) nyomtathatóságnál az anyag „kényes”: az ítélet legfeljebb `ok`. */
 export const HARD_EASE = 2;
 
+/**
+ * The two thresholds the verdict depends on, as a parameter so the settings page can change them (the advanced block).
+ * The defaults are the values the rules above were written with; `computeFit` without a tuning uses them.
+ * reserveC: the headroom above the top of a range that makes a temperature "ideal" (see RESERVE_C).
+ * hardEase: a difficulty at or below this caps the verdict at `ok`; 0 turns the cap off (the ease is 1 to 5).
+ */
+export interface FitTuning {
+  reserveC: number;
+  hardEase: number;
+}
+export const DEFAULT_FIT_TUNING: FitTuning = { reserveC: RESERVE_C, hardEase: HARD_EASE };
+
 export const FIT_ORDER: readonly Fit[] = ["ideal", "ok", "limit", "no"];
 const worst = (a: Fit, b: Fit): Fit => (FIT_ORDER.indexOf(a) >= FIT_ORDER.indexOf(b) ? a : b);
 const known = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
@@ -117,14 +129,14 @@ const reason = (key: string, fit: Fit, params: Record<string, number> = {}, unkn
   unknown,
 });
 
-function heat(part: "nozzle" | "bed", need: Range, max: number | null | undefined): FitReason {
+function heat(part: "nozzle" | "bed", need: Range, max: number | null | undefined, reserveC: number): FitReason {
   const [lo, hi] = need;
   if (!known(max)) return reason(`${part}.unknown`, "ok", { lo, hi }, true);
   const p = { lo, hi, max };
   if (max < lo) return reason(`${part}.tooLow`, "no", p);
   if (max < (lo + hi) / 2) return reason(`${part}.partial`, "limit", p);
   if (max < hi) return reason(`${part}.most`, "ok", p);
-  if (max < hi + RESERVE_C) return reason(`${part}.tight`, "ok", p);
+  if (max < hi + reserveC) return reason(`${part}.tight`, "ok", p);
   return reason(`${part}.ok`, "ideal", p);
 }
 
@@ -164,15 +176,19 @@ function dryer(req: FitRequirements, d: FitDryer | null | undefined): FitReason[
 }
 
 /** A követelmények és a felszerelés összevetése. A szabályok a fájl tetején. */
-export function computeFit(req: FitRequirements, equipment: FitEquipment | null | undefined): FitResult {
+export function computeFit(
+  req: FitRequirements,
+  equipment: FitEquipment | null | undefined,
+  tuning: FitTuning = DEFAULT_FIT_TUNING,
+): FitResult {
   const dryerWarnings = dryer(req, equipment?.dryer);
   const p = equipment?.printer;
   if (!p) return { fit: null, reasons: [], dryerWarnings };
   if (!known(p.maxNozzleC) && !known(p.maxBedC)) return { fit: null, reasons: [reason("insufficient", "ok", {}, true)], dryerWarnings };
 
   const reasons: FitReason[] = [];
-  if (req.nozzle) reasons.push(heat("nozzle", req.nozzle, p.maxNozzleC));
-  if (req.bed) reasons.push(heat("bed", req.bed, p.maxBedC));
+  if (req.nozzle) reasons.push(heat("nozzle", req.nozzle, p.maxNozzleC, tuning.reserveC));
+  if (req.bed) reasons.push(heat("bed", req.bed, p.maxBedC, tuning.reserveC));
   const ch = chamber(req, p);
   if (ch) reasons.push(ch);
   if (req.hardened) {
@@ -184,6 +200,6 @@ export function computeFit(req: FitRequirements, equipment: FitEquipment | null 
           : reason("hardened.unknown", "limit", {}, true),
     );
   }
-  if (known(req.ease) && req.ease <= HARD_EASE) reasons.push(reason("difficulty", "ok"));
+  if (known(req.ease) && req.ease <= tuning.hardEase) reasons.push(reason("difficulty", "ok"));
   return { fit: reasons.reduce<Fit>((acc, r) => worst(acc, r.fit), "ideal"), reasons, dryerWarnings };
 }

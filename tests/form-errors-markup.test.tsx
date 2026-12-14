@@ -51,7 +51,7 @@ describe("the error blocks of the three forms, byte for byte", () => {
 
   it("the purchase form: NO heading and NO mt-1 on the list", async () => {
     actions.createPurchaseAction.mockImplementation(async () => ({ errors: ERRORS }));
-    const { container } = renderLocalized(<PurchaseForm profiles={[]} today="2026-12-01" />, "en");
+    const { container } = renderLocalized(<PurchaseForm systemCurrency="HUF" profiles={[]} today="2026-12-01" />, "en");
     expect(await alertOf(container)).toBe(WITHOUT_HEADING);
   });
 
@@ -59,7 +59,7 @@ describe("the error blocks of the three forms, byte for byte", () => {
     const warn = vi.spyOn(console, "error").mockImplementation(() => undefined);
     try {
       actions.createPurchaseAction.mockImplementation(async () => ({ errors: ["Same", "Same"] }));
-      const { container } = renderLocalized(<PurchaseForm profiles={[]} today="2026-12-01" />, "en");
+      const { container } = renderLocalized(<PurchaseForm systemCurrency="HUF" profiles={[]} today="2026-12-01" />, "en");
       expect(await alertOf(container)).toBe(DUPLICATE);
     } finally {
       warn.mockRestore();

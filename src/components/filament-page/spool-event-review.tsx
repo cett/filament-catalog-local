@@ -7,6 +7,7 @@ import { DataTable } from "@/components/data-table";
 import { FormErrors } from "@/components/form-errors";
 import { useLocale, useT } from "@/i18n/client";
 import { spoolEventKey, spoolStatusKey } from "@/lib/fields";
+import { useMoneyScope } from "@/components/money-scope";
 import { makeFormat } from "@/lib/format";
 import { EVENT_ROWS, changesNothing, type SpoolEventReview, type SpoolEventReviewState } from "@/lib/spool-event-review";
 import type { EventSnapshot, EventView } from "@/server/stock";
@@ -71,7 +72,7 @@ interface Props {
  */
 export function SpoolEventReviewPanel({ profileId, spoolId, review, eventNames, returnTo, cancelHref, onCancel, onBack }: Props) {
   const t = useT();
-  const f = makeFormat(useLocale());
+  const f = makeFormat(useLocale(), useMoneyScope());
   const [state, action, pending] = useActionState<SpoolEventReviewState, FormData>(applySpoolEventChangeAction, { errors: [] });
   // a refused confirmation brings a fresh summary of the current state next to its message
   const live = state.review ?? review;

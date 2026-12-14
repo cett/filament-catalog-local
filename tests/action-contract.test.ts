@@ -200,7 +200,9 @@ const GUARD_ROWS: Row[] = [
   {
     name: "addSpoolEvent (back to the spool section)",
     run: (f) =>
-      addSpoolEventAction(form({ profileId: String(f.pid), spoolId: String(f.spoolId), type: "print_use", usedG: "50", at: "2026-05-01" })),
+      addSpoolEventAction(
+        form({ profileId: String(f.pid), spoolId: String(f.spoolId), type: "print_use", usedG: "50", note: "Tartó", at: "2026-05-01" }),
+      ),
     base: sect,
     hash: "#keszlet",
     okKey: "spool.eventAdded",
@@ -215,6 +217,7 @@ const GUARD_ROWS: Row[] = [
           spoolId: String(f.spoolId),
           type: "print_use",
           usedG: "50",
+          note: "Tartó",
           at: "2026-05-01",
           returnTo: "/catalog?q=pla",
         }),
@@ -233,6 +236,7 @@ const GUARD_ROWS: Row[] = [
           spoolId: String(f.spoolId),
           type: "print_use",
           usedG: "50",
+          note: "Tartó",
           at: "2026-05-01",
           returnTo: "/catalog",
         }),
@@ -334,7 +338,10 @@ describe("where an id is read decides between a thrown error and a flash: the OU
     ["addSpool", (bad, f) => addSpoolAction(form({ ...spoolBody(f.pid), profileId: bad }))],
     ["updateSpool", (bad, f) => updateSpoolAction(form({ ...spoolBody(f.pid), profileId: bad, spoolId: String(f.spoolId) }))],
     ["deleteSpool", (bad, f) => deleteSpoolAction(form({ profileId: bad, spoolId: String(f.spoolId) }))],
-    ["addSpoolEvent", (bad, f) => addSpoolEventAction(form({ profileId: bad, spoolId: String(f.spoolId), type: "print_use", usedG: "5" }))],
+    [
+      "addSpoolEvent",
+      (bad, f) => addSpoolEventAction(form({ profileId: bad, spoolId: String(f.spoolId), type: "print_use", usedG: "5", note: "Tartó" })),
+    ],
     ["deleteDocument", (bad) => deleteDocumentAction(form({ profileId: bad, documentId: "1" }))],
     ["upload", (bad) => uploadAction(form({ profileId: bad, kind: "tds" }))],
     ["deleteProfile (its own id field)", (bad) => deleteProfileAction(form({ id: bad }))],

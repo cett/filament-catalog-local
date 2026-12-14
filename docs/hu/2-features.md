@@ -1,22 +1,24 @@
 # Használati útmutató
 
-Egy gyors áttekintés a bal oldali menüről: **Dashboard**, **Katalógus**, **Vásárlások**, **Összehasonlítás**, **Tuttirial**, **Felszerelés**, **Adatkezelés**. A jobb felső sarokban van a nyelvváltó és a **PRO** gomb.
+Egy gyors áttekintés a bal oldali menüről: **Dashboard**, **Katalógus**, **Nyomtatások**, **Vásárlások**, **Összehasonlítás**, **Tuttirial**, **Felszerelés**, **Adatkezelés**. A jobb felső sarokban van a nyelvváltó és a **PRO** gomb.
 
 ## A menü és a billentyűparancsok
 
 ### A bal oldali menü
 
-Széles képernyőn a menü balra kerül. Hét eleme van; az alábbi táblázat első oszlopában a felirat pontosan olyan, ahogy az app mutatja.
+Széles képernyőn a menü balra kerül. Kilenc eleme van; az alábbi táblázat első oszlopában a felirat pontosan olyan, ahogy az app mutatja.
 
 | Menüpont | Mire való | Hol van leírva |
 | --- | --- | --- |
 | Dashboard | A készleted pillanatképe | [A Dashboard](#a-dashboard) |
 | Katalógus | A filamentjeid, kereséssel, szűrőkkel és három nézettel | [8. A katalógus nézetei és szűrői](#8-a-katalógus-nézetei-és-szűrői) |
+| Nyomtatások | Minden nyomtatás a naplózott filamenttel, kereséssel, sikertelen-szűrővel és rendezéssel | [A nyomtatási lista](#a-nyomtatási-lista) |
 | Vásárlások | A rögzített vásárlásaid, és az új vásárlás űrlapja | [3. Új vásárlás hozzáadása](#3-új-vásárlás-hozzáadása) |
 | Összehasonlítás | Legfeljebb hat anyag egymás mellett | [7. Összehasonlítás](#7-összehasonlítás) |
 | Tuttirial | A beépített filament-tudásbázis | [6. A Tuttirial használata és a keresés](#6-a-tuttirial-használata-és-a-keresés) |
 | Felszerelés | A nyomtatód és a szárítód adatai | [2. Állítsd be a felszerelésedet](#2-állítsd-be-a-felszerelésedet) |
 | Adatkezelés | Export, import, mentés és a változásnapló | [9. Adatkezelés: export, import, mentés](#9-adatkezelés-export-import-mentés) |
+| Beállítások | A felület nyelve, a rendszer-pénznem, az alacsony készlet küszöb és a katalógus-keresés | [1. Első indítás és nyelv](#1-első-indítás-és-nyelv) |
 
 A menü fölött keresőmező van: írj be egy szót, nyomj Entert, és a **Katalógus** megnyílik a találatokkal. A menü alján a **+ Új filament** és a **+ Új vásárlás** gomb új filamentet, illetve új vásárlást indít. Keskeny képernyőn a menü az oldal tetején van, kis gombok soraként.
 
@@ -30,13 +32,33 @@ A parancsok fizikai billentyűzethez valók. Kisbetűvel működnek, Ctrl, Alt v
 | `n` | Megnyílik az új filament űrlap |
 | `g`, majd `d` | Megnyílik a Dashboard |
 | `g`, majd `k` | Megnyílik a Katalógus |
+| `g`, majd `n` | Megnyílik a Nyomtatások oldal |
 | `g`, majd `v` | Megnyílik a Vásárlások oldal |
 | `g`, majd `o` | Megnyílik az Összehasonlítás oldal |
 | `g`, majd `t` | Megnyílik a Tuttirial |
 | `g`, majd `e` | Megnyílik a Felszerelés oldal |
 | `g`, majd `a` | Megnyílik az Adatkezelés oldal |
+| `g`, majd `s` | Megnyílik a Beállítások oldal |
 
-A `g` után a második billentyűt akkor olvassa be az app, ha 900 ms-on belül megnyomod. Ha a táblázatban nem szereplő kisbetű jön, a sorozat megszakad és nem történik semmi, tehát a `g`, majd `n` nem nyit új filamentet.
+A `g` után a második billentyűt akkor olvassa be az app, ha 900 ms-on belül megnyomod. Ha a táblázatban nem szereplő kisbetű jön, a sorozat megszakad és nem történik semmi. Az `n` önmagában továbbra is új filament űrlapot nyit; csak `g` után nyitja a Nyomtatások oldalt.
+
+### A nyomtatási lista
+
+A **Nyomtatások** azokat a nyomtatásokat sorolja fel, amelyeket filament-fogyásként rögzítettél egy tekercsen. Egy sor egy nyomtatás: a dátuma, a neve, a filament fogyása (a naplózott gramm, a mértékegységgel), a tekercsek kódjai (mindegyik a tekercsére visz a filament Készlet szakaszában; három látszik, a többi „+N”, ami a nyomtatás oldalára visz), és a megjegyzése. A név nélküli nyomtatás a *Névtelen nyomtatás* néven látszik; a neve azért üres, mert a fogyást névvel nem rögzítettük.
+
+A keresőmező a nyomtatás nevének egy részére keres, kis- és nagybetű, valamint ékezetek nélkül. A **Csak a sikertelen nyomtatások** a sikertelennek jelölteket mutatja. A szűrők tovább szűkítik a listát: a **Nyomtatva ettől** és a **Nyomtatva eddig** dátumtartományt ad (mindkét végpont benne van, a nyomtatás legutolsó dátumára), az **Anyag**, a **Gyártó** és a **Tekercs** pedig azokat a nyomtatásokat tartja meg, amelyekhez a megadott anyagú, gyártójú vagy tekercsen naplózott felhasználás tartozik. A **Szűrők törlése** mindet eltünteti. A rendezés alapból a legutóbbi elöl, de lehet név szerint vagy a legtöbb naplózott gramm szerint is. Az összesítő sor a látott lista nyomtatásainak, grammjainak és sikertelen darabszámát mutatja, egy oldalon 50 nyomtatás van.
+
+Összevonni nyomtatásokat úgy lehet, hogy bejelölöd azokat, amelyeket összevonsz, és a rádiógombbal kiválasztod, melyiket tartod meg, majd a **A kijelölt nyomtatások összevonása** gombot nyomod. A bejelölt nyomtatások eseményei a megtartott nyomtatásba kerülnek, a többi eltűnik a listából, az összesítés nem változik. A megtartott nyomtatás megtartja a sikertelen-jelzését. Ha nincs neve, átveszi az első bejelölt nevét, a bejelölt nyomtatások megjegyzései pedig a megtartott megjegyzése alá kerülnek. Ha az összefűzött megjegyzés 2000 karakternél hosszabb lenne, az összevonás nem történik meg, és semmi nem változik; előbb rövidítsd meg valamelyik megjegyzést.
+
+Egy nyomtatás nevét, megjegyzését vagy sikertelen-jelölését a listában a nevére kattintva szerkesztheted. A nyomtatás oldalán van ez a három mező és a **Mentés** gomb. A grammokat és a tekercseket itt nem lehet szerkeszteni, azok a naplózott eseményekből jönnek.
+
+Egy nyomtatást, amelyhez több tekercset használtál, az **Új nyomtatás** gombbal vihetsz fel. Add meg a tárgyat, a dátumot és a megjegyzést, majd tekercsenként egy sort a felhasznált grammmal; a **+ sor** új sort ad. Minden sor együtt mentődik: ha a rendszer elutasít egy sort, például mert a dátuma korábbi, mint a tekercs egy későbbi eseménye, semmi nem mentődik.
+
+A grammok a naplózott (beírt) mennyiségek. A **Tekercs** szűrő beállításakor a grammoszlop is a nyomtatás teljes mennyiségét mutatja, az összes tekercsét, nem csak a szűrtét. Egy nyomtatást nem korlátoz, mennyi van még a tekercsen: a tekercs maradéka nem megy nulla alá, a nyomtatás viszont a beírt grammot tartja.
+
+Egy nyomtatáshoz meg lehet adni, melyik nyomtatón készült. A lista **Nyomtató** oszlopa mutatja. Ha a Felszerelésben egy nyomtató van, a nyomtatót az app magától beállítja; kettő vagy több esetén az **Új nyomtatás** űrlap és a nyomtatás oldala választót kínál. A korábban rögzített nyomtatások akkor kapják meg a nyomtatót, ha pontosan egy nyomtató van; nulla vagy több esetén üresek maradnak. Összevonásnál az üres cél megkapja az első összevont nyomtatás nyomtatóját. Az export a nyomtatót névvel adja meg, nem azonosítóval: importnál a nyomtatás megtartja a nyomtatóját, ha ebben az adatbázisban van ilyen nevű nyomtató (két azonos nevűnél az első), egyébként nyomtató nélkül jön vissza. A nyomtatók maguk a fájlban lévő nyomtatókkal jönnek vissza.
+
+A nyomtatás anyagköltsége számított, nem tárolt. Minden tekercs, amelyről fogyott, a felhasznált grammjait a tekercs kezdősúlyához méri, és a tekercs darabárával számol (az egységár, a szállítás és a kedvezmény a vásárláson belül arányosan, ahogy a Vásárlások oldalon). Akkor látszik, ha minden rész ismert: minden tekercs vásárlásból származik, van kezdősúlya és egységára, és a tekercsek pénzneme egyezik. Egyébként a lista és a nyomtatás oldala ismeretlennek mutatja; részösszeg nincs.
 
 ### A Dashboard
 
@@ -46,7 +68,20 @@ A böngészőfül az app ikonját mutatja: a színes gyűrűt a ponttal, ugyanaz
 
 ## 1. Első indítás és nyelv
 
-Az első indításkor a „Válassz nyelvet” ablak jelenik meg. Ez lesz az alapértelmezett nyelv minden induláskor. Később a jobb felső sarokban lévő nyelvváltóval bármikor átállíthatod.
+Az első indításkor a „Válassz nyelvet” ablak jelenik meg. Ez lesz az alapértelmezett nyelv minden induláskor. Később a **Beállítások** oldalon bármikor átállíthatod (a bal oldali menüben, vagy `g`, majd `s`).
+
+A **Beállítások** oldalon négy dolog van, és a lista alján egy összecsukott **Haladó beállítások** rész:
+
+- **Nyelv**: a felület nyelve. A mentés után az oldal újratöltődik.
+- **Rendszer-pénznem**: egy pénznem van az egész adatbázisban (HUF, USD vagy EUR). Az árak átváltás nélkül ebben a pénznemben tárolódnak. A pénznem addig állítható, amíg nincs vásárlás; ha már van vásárlás, a mező zárva van. Ha valamelyik vásárlás más pénznemben van, mint a rendszer-pénznem, a Beállítások oldal megmondja, hány ilyen van, és az ilyen vásárlások a saját pénznemükben látszanak. Az összes vásárlás egy pénznemben van, ha mindegyik a rendszer-pénznemben van.
+- **Alacsony készlet küszöb**: grammban. Az a nyitott tekercs, amelyben ennyi vagy ennél kevesebb filament van, elfogyóban lévőnek számít a Dashboardon és a katalógus szűrőjében (alapértelmezés: 200 g).
+- **Katalógus-keresés**: a nyilvános SpoolmanDB filamentlista címe és be/ki kapcsolója. Kikapcsolva a „Kitöltés katalógusból” szakasz nem jelenik meg, és semmi nem töltődik le. Részletek: [A katalógus-keresés és az internet](3-operations.md#a-katalógus-keresés-és-az-internet).
+- **Haladó beállítások** (alapból összecsukva): négy szám, mindegyiknél **Alapérték** gomb, amely visszateszi az alapértéket a mezőbe. A **Mentés** mind a négyet egyszerre menti: ha valamelyik kívül esik a határon, semmi nem mentődik, és a hibaüzenet a rossz mezőhöz tartozik.
+  - **Gyorsítótár-élettartam**: egész óra, 1 és 168 között, alapérték 24. Ennyi ideig marad érvényes a letöltött katalógus, utána a következő keresésnél újra letöltődik.
+  - **Illeszkedési tartalék**: egész fok, 0 és 50 között, alapérték 10. Ennyi tartalék kell a gép legnagyobb hőfoka és a javasolt tartomány teteje között az „Ideális a géphez” címkéhez.
+  - **Nehézségi küszöb**: egész szám, 0 és 5 között, alapérték 2. Az ennyi vagy ennél kisebb nyomtathatóságú (1–5) anyag legfeljebb „Jól megy” címkét kap; a 0 kikapcsolja a korlátot.
+  - **Feltöltés-méretkorlát**: egész megabájt, 1 és 11 között, alapérték 10. A fájlfeltöltésnél ennél nagyobb fájlt az app nem fogad el. A szerver felső határa 12 MB, ennél nagyobbat nem lehet megadni.
+  A Tuttirial címkéi a következő megnyitásnál, a feltöltés és a katalógus a következő művelettől már az új értéket használja. A dokumentáció példái az alapértékekre vonatkoznak.
 
 ## 2. Állítsd be a felszerelésedet
 
@@ -96,7 +131,7 @@ A címke mellett a **Miért?** gombbal indoklást is látsz. Ha a szárítód h�
 A vásárlás két részből áll: előbb kell egy **filament** (anyagprofil), majd erre rögzíted a **vásárlást**.
 
 1. **Filament felvétele:** kattints a **+ Új filament** gombra. Töltsd ki, amit tudsz (gyártó, terméknév, anyagcsalád, szín…), majd **Filament létrehozása**. Ha hasonló filamentet már felvettél, az adatlapján a **Másolás** gomb egy új változatot indít a régi adataiból.
-2. **Vásárlás rögzítése:** kattints a **+ Új vásárlás** gombra. Add meg az eladót, a dátumot és a pénznemet. A **+ Tétel** gombbal annyi tételt vehetsz fel, ahány terméket vettél. Minden tételnél válaszd ki a filamentet, a darabszámot és az egységárat.
+2. **Vásárlás rögzítése:** kattints a **+ Új vásárlás** gombra. Add meg az eladót és a dátumot. A pénznem a rendszer-pénznem, ezt az űrlap csak mutatja. A **+ Tétel** gombbal annyi tételt vehetsz fel, ahány terméket vettél. Minden tételnél válaszd ki a filamentet, a darabszámot és az egységárat.
 3. Az ár, a szállítás és a kedvezmény megadása nem kötelező. Ami nem ismert, maradjon üresen.
 4. **Vásárlás rögzítése**: minden darabból külön tekercs jön létre „Bontatlan” állapotban, saját azonosítóval.
 
@@ -106,13 +141,13 @@ A **Vásárlások** oldalon visszanézheted az eddigi vásárlásaidat, a **Kata
 
 ### Vásárlás utólagos módosítása
 
-A **Vásárlások** oldalon minden vásárlásnál van **Szerkesztés** gomb. Az űrlap a mentett adatokkal töltve nyílik meg, és minden javítható: a dátum, az eladó, a rendelésazonosító, a pénznem, a szállítás, a kedvezmény, a végösszeg, a megjegyzés, tételenként pedig a filament, a változat, a darabszám és az árak. Új tételt is felvehetsz.
+A **Vásárlások** oldalon minden vásárlásnál van **Szerkesztés** gomb. Az űrlap a mentett adatokkal töltve nyílik meg, és minden javítható: a dátum, az eladó, a rendelésazonosító, a szállítás, a kedvezmény, a végösszeg, a megjegyzés, tételenként pedig a filament, a változat, a darabszám és az árak. Új tételt is felvehetsz. Ha a vásárlás más pénznemben van, mint a rendszer-pénznem, a mentés előtt meg kell erősíteni, hogy ellenőrizted az összegeket: a mentés a rendszer-pénznemre állítja a vásárlást, az összegek nincsenek átváltva.
 
 A vásárlás tekercsei csak addig változnak, amíg ez nem veszélyezteti a készlet előzményeit. Egy tekercs **érintetlen**, amíg bontatlan, nincs maradék-súlya, soha nem bontottad meg és nem mérted, nincs eseménye, és nincs saját megjegyzése, tárolási módja vagy nedvesség-állapota. Minden más tekercs **használatban van, vagy saját adatod van rajta**, ezt a szerkesztés soha nem törli és nem viszi át másik termékhez.
 
 | Mit módosítasz | Mikor szabad | Mi történik a tekercsekkel |
 |---|---|---|
-| Dátum, eladó, rendelésazonosító, pénznem, szállítás, kedvezmény, végösszeg, megjegyzés, árak, változat | Mindig | Semmi. A költségek azonnal újraszámolódnak. |
+| Dátum, eladó, rendelésazonosító, szállítás, kedvezmény, végösszeg, megjegyzés, árak, változat | Mindig | Semmi. A költségek azonnal újraszámolódnak. |
 | Darabszám növelése, vagy új tétel | Mindig | Új, bontatlan tekercsek jönnek létre új azonosítóval. Az űrlap beérkezési dátuma és helye csak rájuk vonatkozik. |
 | Darabszám csökkentése | Amíg marad elég érintetlen tekercs | A legutóbb létrehozott érintetlen tekercsek törlődnek. Az azonosítóik az összegzőn látszanak. |
 | Másik filament egy tételhez | Csak ha a tétel minden tekercse érintetlen | A tekercsek átkerülnek az új filamenthez. Ha a kezdősúly a régi filament nettó súlya volt, az új filament nettó súlya lesz. |
@@ -130,7 +165,7 @@ A filament adatlapját a **Szerkesztés** gombbal nyithatod meg. A mezők csopor
 - Minden mező mellett megadhatod az **adat eredetét**: gyártói adat, bolt, másodlagos webes forrás, saját mérés vagy becslés. Ez segít később eldönteni, mennyire bízhatsz az értékben.
 - **„≈ becslés”**: a becsült értékeket az app minden helyen külön jelöli. Például a tekercs maradéka akkor lesz becslés, ha nem lemérted, hanem a használatból számolod.
 - **Megjelenés, kódok és címkék.** A szabad szöveges mezők mellett az adatlapon strukturált mezők is vannak, amelyekre a katalógus szűrni tud: **Színminták (hex lista)** (2-8 szín `#RRGGBB` alakban; az űrlap gépelés közben a színek előnézeti sorát mutatja), **Többszínű irány** (koaxiális vagy hosszanti), **Felület (jelölés)** (matt vagy fényes), **Mintázat (jelölés)** (márvány vagy csillogó), **Áttetsző (jelölés)** és **Sötétben világít (jelölés)** (igen, nem vagy ismeretlen), **Áteresztési távolság (TD)** (a HueForge-érték mm-ben, nagyobb 0-nál és legfeljebb 100), **Származási ország** (a kétbetűs ISO 3166-1 kódok listájából választod, országnévként jelenik meg), **EAN kódok** és **EAN kódok (utántöltő)** (8, 12, 13 vagy 14 számjegy, vesszővel vagy szóközzel elválasztva), **Utántöltő (tekercs nélkül)** és **Címkék** (szabad címkék, vesszővel elválasztva, kisbetűsen és rendezve mentődnek, legfeljebb 20 címke, egyenként legfeljebb 40 karakter). A rossz EAN-ellenőrzőszám csak figyelmeztetést ad az űrlapon (és jelölést a filament-oldalon): menteni így is lehet. Minden más, a szabályokon kívül eső értéket mentéskor üzenettel visszautasít az app. Mindegyik mező elhagyható, és a szabad szöveges felület-, átlátszóság- és effektmezők megmaradnak a leírásra.
-- Az adatlapon a **Saját megjegyzések és tapasztalatok** részbe leírhatod, mit tapasztaltál (pl. „215 °C-on a legszebb”), a **Fotók és dokumentumok** résznél képet vagy PDF-et tölthetsz fel (JPEG, PNG, WebP vagy PDF, legfeljebb 10 MB).
+- Az adatlapon a **Saját megjegyzések és tapasztalatok** részbe leírhatod, mit tapasztaltál (pl. „215 °C-on a legszebb”), a **Fotók és dokumentumok** résznél képet vagy PDF-et tölthetsz fel (JPEG, PNG, WebP vagy PDF, legfeljebb 10 MB, ezt a limitet a Haladó beállítások módosíthatják).
 
 ### Kitöltés katalógusból
 
@@ -147,7 +182,7 @@ Az **Új filament** oldal tetején a **Kitöltés katalógusból** szakasz a [Sp
 - **Eredet.** Minden kitöltött érték **másodlagos webes forrás** jelölést kap. Ha javítasz egy értéket, az eredet-választót te állítsd át (például saját mérésre); az app nem teszi meg helyetted. Mentéskor a profil egy **forrást** is kap („SpoolmanDB: gyártó, termék”, a lista dátumával és a mezőkkel, amelyek mögött áll) az adatlap Források szakaszában.
 - **Már megvan.** Az a találat, amely egy meglévő profilnak megfelel, **Már megvan** jelölést kap a profilra mutató hivatkozással, és nem választható. Az, amelyik csak hasonlít egyre, „Hasonló profil van” szöveget mutat a hivatkozással, és választható marad. Az ellenőrzés mentéskor újra lefut, így az időközben (például másik lapon) felvett termék nem kerül kétszer mentésre; az üzenet megnevezi a meglévő profilt. A kézzel begépelt profilt ez a szabály nem tiltja.
 - **Internet nélkül.** Ha a lista nem tölthető le, a szakasz kiírja, hogy a katalógus most nem érhető el, az alatta lévő űrlap pedig a szokásos módon működik. Ha van régebbi másolat, a keresés azt használja, és kiírja a dátumát. A **Frissítés most** azonnal újra próbálja a letöltést.
-- **Kikapcsolás.** Ha a `FILAMENT_CATALOG_SPOOLMANDB_URL` üres vagy `off`, a szakasz nem jelenik meg (lásd [A katalógus-keresés és az internet](3-operations.md#a-katalógus-keresés-és-az-internet)).
+- **Kikapcsolás.** Ha a Beállítások oldalon a **Katalógus keresése** ki van kapcsolva, a szakasz nem jelenik meg (lásd [A katalógus-keresés és az internet](3-operations.md#a-katalógus-keresés-és-az-internet)).
 - **Forrás és licenc.** A szakasz hivatkozással megnevezi a forrását (SpoolmanDB, MIT licenc). A licencszöveg a `THIRD_PARTY_NOTICES.md` fájlban van.
 
 ## 5. A készlet csökkentése használat után („Használtam”)
@@ -242,7 +277,7 @@ Az **Adatkezelés** oldalon:
 
 - **Mentés és visszaállítás:** itt a **Biztonsági mentés letöltése** gomb és a leírás a teljes mentésről és a visszaállításról (lásd a [Mentés](3-operations.md#mentés) részt is).
 - **Export:** „Anyagprofilok – CSV”, „Tekercsek / készlet – CSV” és „Teljes export – JSON”. A CSV Excelben közvetlenül megnyitható.
-- **Visszaolvasás (JSON / CSV):** a fenti exportokat itt olvashatod vissza a **Fájl importálása** gombbal. A pontosan egyező profilokat nem duplikálja, tehát biztonságosan újra lefuttathatod. Azt a profilt, amelyről nem eldönthető, hogy azonos-e egy tárolttal, szintén kihagyja; az eredménysor ezeket külön számolja, és megnevezi az első hármat. A rendelés egészben kerül be, vagy sehogy: ha valamelyik tétele kihagyott profilhoz tartozik, a teljes rendelés a tekercseivel együtt kimarad, és az eredménysor jelzi. Ugyanaz a rendelés (azonos eladó, rendelésszám, dátum, pénznem, végösszeg és azonos tételek) nem kerül be újra; két különböző rendelés, amely csak a fejlécen egyezik, két rendelés marad. A rendelések és a tekercsek a már meglévő profilokhoz kötődnek, de egy meglévő profil olyan tekercse, amely nem tartozik behozott rendeléshez, nem importálódik.
+- **Visszaolvasás (JSON / CSV):** a fenti exportokat itt olvashatod vissza a **Fájl importálása** gombbal. A pontosan egyező profilokat nem duplikálja, tehát biztonságosan újra lefuttathatod. Azt a profilt, amelyről nem eldönthető, hogy azonos-e egy tárolttal, szintén kihagyja; az eredménysor ezeket külön számolja, és megnevezi az első hármat. A rendelés egészben kerül be, vagy sehogy: ha valamelyik tétele kihagyott profilhoz tartozik, a teljes rendelés a tekercseivel együtt kimarad, és az eredménysor jelzi. Ugyanaz a rendelés (azonos eladó, rendelésszám, dátum, pénznem, végösszeg és azonos tételek) nem kerül be újra. Pénznem miatt egy vásárlás sem marad ki, és átváltás nincs: ha az adatbázisban még nincs vásárlás és nincs választott rendszer-pénznem, egy egyetlen felkínált pénznemű mentés (például EUR) a rendszer-pénznemet arra állítja; a többi eltérő pénznemű vásárlás változatlanul kerül be, az eredménysor megszámolja, a Beállítások oldal pedig jelzi; két különböző rendelés, amely csak a fejlécen egyezik, két rendelés marad. A rendelések és a tekercsek a már meglévő profilokhoz kötődnek, de egy meglévő profil olyan tekercse, amely nem tartozik behozott rendeléshez, nem importálódik.
 - **A strukturált mezők a fájlokban:** a 4. szakasz tizenkét mezője mindkét exportban benne van: a CSV-ben a `color_hexes`, `multi_color_direction`, `finish_kind`, `pattern`, `translucent`, `glow`, `transmission_distance_mm`, `country_of_origin`, `eans`, `eans_refill`, `is_refill` és `tags` oszlopként (az `sds_url` oszlop után), a JSON-ban ugyanezen a néven minden profilnál. A fájlformátum verziója nem változott: a régebbi verzióval készült export, amelyben ezek egyike sincs, hibátlanul beolvasható, és a mezők üresek maradnak, a verzió által nem ismert kulcsot pedig kihagyja. Az az érték, amely megsérti a mező szabályait (például ismeretlen országkód), nem kerül be: az a profil vagy sor az eredmény egy sora lesz, a többi profil viszont beolvasódik. A pontatlanul beírt értékeket az import rendbe teszi (a hex és az ország nagybetűs, a címkék kisbetűsek és rendezettek).
 - **Változásnapló:** az utolsó 60 esemény.
 
@@ -299,7 +334,7 @@ Kattints a **Profil mentése** gombra. Mentett profilt a kártyáján a **Szerke
 
 **Saját megjegyzések és tapasztalatok**. Írd be a szöveget, nézd meg a dátumot (alapból a mai), és kattints a **Hozzáadás** gombra. A legújabb megjegyzés van legfelül. A megjegyzés melletti **✕** törli.
 
-**Fotók és dokumentumok**. Válassz egy fájlt, válaszd ki a típusát (**Fotó**, **TDS**, **SDS** vagy **Egyéb**), és kattints a **Feltöltés** gombra. A fájl JPEG, PNG, WebP vagy PDF lehet, legfeljebb 10 MB, és az app a fájl tartalma alapján ellenőrzi a típust. A képek kis képként jelennek meg, a PDF-ek „PDF” csempeként; a kattintás új lapon nyitja meg a fájlt, a rajta lévő **✕** pedig törli. A fájlok alatt a **Termékoldal**, a **TDS** és az **SDS** sor mutatja a filament linkjeit, ha megadtad őket az adatlapján.
+**Fotók és dokumentumok**. Válassz egy fájlt, válaszd ki a típusát (**Fotó**, **TDS**, **SDS** vagy **Egyéb**), és kattints a **Feltöltés** gombra. A fájl JPEG, PNG, WebP vagy PDF lehet, legfeljebb 10 MB (a limit a Haladó beállításokban változtatható), és az app a fájl tartalma alapján ellenőrzi a típust. A képek kis képként jelennek meg, a PDF-ek „PDF” csempeként; a kattintás új lapon nyitja meg a fájlt, a rajta lévő **✕** pedig törli. A fájlok alatt a **Termékoldal**, a **TDS** és az **SDS** sor mutatja a filament linkjeit, ha megadtad őket az adatlapján.
 
 **Források**. A szakasz felsorolja, honnan származnak a filament adatai: a címet, a linket, a típust, a lekérés dátumát, a rövid idézetet és az érintett mezőket. Újat a **Forrás hozzáadása** gombbal veszel fel. A cím kötelező. A többi mező: az URL, a típus (**Gyártó**, **Bolt**, **Másodlagos** vagy **Saját**), a lekérés dátuma (alapból a mai), az érintett mezők vesszővel elválasztva, és legfeljebb 600 karakteres rövid kivonat. Kattints a **Mentés** gombra. A forráson lévő **✕** törli.
 

@@ -61,7 +61,7 @@ const ev = (over: Record<string, unknown>) => ({
   note: "",
   ...over,
 });
-const print = (at: string, usedG: number) => ev({ type: "print_use", at, usedG: String(usedG) });
+const print = (at: string, usedG: number) => ev({ type: "print_use", at, usedG: String(usedG), note: "Tartó" });
 
 let counter = 0;
 /** A fresh spool (its own profile) with a print on the 1st and a print on the 10th of July. */
@@ -86,7 +86,7 @@ const printFields = (at: string, usedG: string) => ({
   dryTempC: "",
   dryHours: "",
   newStatus: "",
-  note: "",
+  note: "Tartó",
 });
 
 describe("the add form: an event that goes last is written, a back-dated one goes to the summary", () => {

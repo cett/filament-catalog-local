@@ -47,11 +47,11 @@ const print = (at: string, usedG: number) => ({
   at,
   remainingG: "",
   usedG: String(usedG),
+  note: "Tartó",
   isEstimate: false,
   dryTempC: "",
   dryHours: "",
   newStatus: "",
-  note: "",
 });
 
 let n = 0;

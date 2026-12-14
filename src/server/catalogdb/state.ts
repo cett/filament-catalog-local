@@ -4,13 +4,12 @@
 //   ok           a list younger than 24 hours (from memory, from the disk copy, or just downloaded / confirmed by a 304)
 //   stale        the list is older than 24 hours and a refresh failed: the old list is still searchable, with its date
 //   unavailable  no list at all and the download failed (no network, bad status ...)
-//   disabled     the address setting is empty or "off": the search is off and nothing touches the disk or the network
+//   disabled     the on/off switch in the settings is off: the search is off and nothing touches the disk or the network
 //   invalid      the download arrived but is not a catalogue; the previous list (if any) stays searchable
 //
 // The list is processed once per process (`held`); a download runs only on a call (a user's search), never by itself, and only
 // one runs at a time. After a failed refresh the next try waits `retryMs` (a dead network must not make every search wait for a
 // timeout); the page's explicit "refresh now" (`refresh: true`) skips that wait. Counts and reasons are logged, never content.
-import { isCatalogOff } from "@/config/env";
 import { errKind, log } from "@/lib/log";
 import { CACHE_TTL_MS, isFresh, metaFor, type CacheMeta, type CatalogCache } from "./cache";
 import { createDownloader, type DownloadFailure, type DownloadOptions } from "./fetch";
@@ -32,7 +31,7 @@ export interface CatalogState {
 }
 
 export interface CatalogDeps {
-  /** The configured address; empty, only spaces or the word "off" (any case) means the catalogue is switched off. */
+  /** The address in effect; the empty string means the catalogue is switched off (see catalogUrl in ./index). */
   url: string;
   fetch: DownloadOptions["fetch"];
   cache: CatalogCache;
@@ -73,7 +72,7 @@ function parseCatalog(bytes: Uint8Array): Parsed {
 }
 
 export function createCatalog(deps: CatalogDeps) {
-  const disabled = isCatalogOff(deps.url);
+  const disabled = deps.url.trim() === "";
   const ttl = deps.ttlMs ?? CACHE_TTL_MS;
   const retryMs = deps.retryMs ?? DEFAULT_RETRY_MS;
   const downloader = disabled ? null : createDownloader(deps.url, { fetch: deps.fetch, ...deps.limits });

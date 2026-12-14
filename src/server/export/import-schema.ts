@@ -5,6 +5,19 @@ import { EXPORT_FORMAT, EXPORT_VERSION } from "./json-export";
 export const exportFileSchema = z.object({
   format: z.literal(EXPORT_FORMAT),
   version: z.literal(EXPORT_VERSION),
+  // The prints (optional: an export before them has none; its print_use events then carry the name in `note`, see the importer).
+  prints: z
+    .array(
+      z.object({
+        ref: z.number(),
+        name: z.string().nullish(),
+        note: z.string().nullish(),
+        failed: z.boolean().default(false),
+        // the printer's name (an optional key: the printer profile it names must be in the file or already there; unknown is none)
+        printer: z.string().nullish(),
+      }),
+    )
+    .default([]),
   profiles: z
     .array(
       z.object({
@@ -115,6 +128,7 @@ export const exportFileSchema = z.object({
               dry_temp_c: z.number().nullish(),
               dry_hours: z.number().nullish(),
               note: z.string().nullish(),
+              print_ref: z.number().nullish(),
             }),
           )
           .default([]),

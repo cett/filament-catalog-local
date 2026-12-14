@@ -2,13 +2,14 @@ import Link from "next/link";
 import { BarList, Donut, Gauge, familyColor } from "@/components/charts";
 import { DemoBadge, Empty, PageHeader, Section, StockValue, Swatch } from "@/components/ui";
 import { getT } from "@/i18n/server";
-import { LOW_STOCK_G, familyLabel } from "@/lib/fields";
+import { familyLabel } from "@/lib/fields";
+import { getMoneyScope } from "@/server/system-currency";
 import { makeFormat } from "@/lib/format";
 import { dashboardStats } from "@/server/catalog";
 
 export default async function DashboardPage() {
   const { t, locale } = await getT();
-  const f = makeFormat(locale);
+  const f = makeFormat(locale, getMoneyScope());
   const s = dashboardStats();
   const stats = [
     {
@@ -32,7 +33,7 @@ export default async function DashboardPage() {
     {
       label: t("dash.stat.open"),
       value: f.num(s.openCount),
-      sub: t("dash.stat.open.sub", { low: s.lowSpools.length, limit: LOW_STOCK_G }),
+      sub: t("dash.stat.open.sub", { low: s.lowSpools.length, limit: s.lowLimit }),
       href: "/catalog?status=open",
     },
     {
@@ -119,7 +120,7 @@ export default async function DashboardPage() {
           }
         >
           {s.lowSpools.length === 0 ? (
-            <p className="text-sm text-muted">{t("dash.low.none", { limit: LOW_STOCK_G })}</p>
+            <p className="text-sm text-muted">{t("dash.low.none", { limit: s.lowLimit })}</p>
           ) : (
             <ul className="space-y-3">
               {s.lowSpools.slice(0, 6).map((sp) => (

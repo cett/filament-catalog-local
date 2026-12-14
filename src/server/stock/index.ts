@@ -3,6 +3,7 @@ export {
   addSpoolEvent,
   deleteSpool,
   eventGoesLast,
+  mergeListedPrints,
   nextSpoolCode,
   spoolEventInput,
   spoolInput,

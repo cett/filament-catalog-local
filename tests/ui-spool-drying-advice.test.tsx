@@ -232,8 +232,8 @@ describe("the used form notice", () => {
     const dom = await toDom(<UsedForm spoolId={1} profileId={1} code="S-1" drying={{ days: 31 }} />, "en");
     const form = dom.querySelector("form");
     expect(form?.textContent).toContain(NOTICE_31);
-    // the notice is a paragraph, not a field: the form keeps its one required field and an enabled button
-    expect(form?.querySelectorAll("[required]").length).toBe(1);
+    // the notice is a paragraph, not a field: the form keeps its required fields (the amount and the print's name) and an enabled button
+    expect(form?.querySelectorAll("[required]").length).toBe(2);
     expect(form?.querySelector("button")?.hasAttribute("disabled")).toBe(false);
   });
 

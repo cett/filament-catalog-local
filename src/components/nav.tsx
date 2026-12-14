@@ -10,6 +10,7 @@ import { QuitButton } from "@/components/quit-button";
 const ITEMS = [
   { href: "/", labelKey: "nav.dashboard", icon: "M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10" },
   { href: "/catalog", labelKey: "nav.catalog", icon: "M4 6h16M4 12h16M4 18h10" },
+  { href: "/prints", labelKey: "nav.prints", icon: "M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z" },
   {
     href: "/purchases",
     labelKey: "nav.purchases",
@@ -27,6 +28,11 @@ const ITEMS = [
     labelKey: "nav.data",
     icon: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6",
   },
+  {
+    href: "/settings",
+    labelKey: "nav.settings",
+    icon: "M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1",
+  },
 ] as const;
 
 export function Nav() {
@@ -35,7 +41,7 @@ export function Nav() {
   const router = useRouter();
   const searchRef = useRef<HTMLInputElement>(null);
 
-  // billentyűk: "/" → keresés, "g" majd betű → navigáció, "n" → új filament
+  // billentyűk: "/" → keresés, "g" majd betű → navigáció (g+n: nyomtatások), "n" → új filament
   useEffect(() => {
     let gAt = 0;
     const onKey = (e: KeyboardEvent) => {
@@ -56,11 +62,13 @@ export function Nav() {
         const map: Record<string, string> = {
           d: "/",
           k: "/catalog",
+          n: "/prints",
           v: "/purchases",
           o: "/compare",
           t: "/tuttirial",
           e: "/equipment",
           a: "/data",
+          s: "/settings",
         };
         if (map[e.key]) {
           e.preventDefault();

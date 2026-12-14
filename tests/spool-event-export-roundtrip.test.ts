@@ -58,11 +58,11 @@ describe("the JSON export after events were edited and deleted", () => {
     const pid = createProfile(profile({ sku: "EV-RT-1", productName: "Event round trip", colorName: "Blue" }));
     const sp = addSpool(pid, noSpool);
     for (const e of [
-      ev({ type: "print_use", at: "2026-08-01", usedG: "90" }),
+      ev({ type: "print_use", at: "2026-08-01", usedG: "90", note: "Tartó" }),
       ev({ type: "measure", at: "2026-08-02", remainingG: "700" }),
       ev({ type: "status", at: "2026-08-03", newStatus: "open", note: "box" }),
       ev({ type: "dry", at: "2026-08-04", dryTempC: "50", dryHours: "4" }),
-      ev({ type: "print_use", at: "2026-08-05", usedG: "25" }),
+      ev({ type: "print_use", at: "2026-08-05", usedG: "25", note: "Tartó" }),
     ])
       addSpoolEvent(sp.id, e as never);
     const rows = getDb()
@@ -72,7 +72,11 @@ describe("the JSON export after events were edited and deleted", () => {
       .orderBy(schema.spoolEvents.id)
       .all();
     // one edit and one delete, through the plan and the fingerprint as the UI does
-    const editChange = { kind: "edit", eventId: rows[0].id, input: ev({ type: "print_use", at: "2026-08-01", usedG: "130" }) } as never;
+    const editChange = {
+      kind: "edit",
+      eventId: rows[0].id,
+      input: ev({ type: "print_use", at: "2026-08-01", usedG: "130", note: "Tartó" }),
+    } as never;
     applySpoolEventChange(sp.id, editChange, planSpoolEventChange(sp.id, editChange).fingerprint);
     const delChange = { kind: "delete", eventId: rows[3].id } as never;
     applySpoolEventChange(sp.id, delChange, planSpoolEventChange(sp.id, delChange).fingerprint);
@@ -87,7 +91,18 @@ describe("the JSON export after events were edited and deleted", () => {
     const exportedSpool = (exported.spools ?? mine.spools)?.find?.((s: { code?: string }) => s.code === spoolBefore.code);
     expect(exportedSpool).toBeTruthy();
     for (const e of exportedSpool.events)
-      expect(Object.keys(e).sort()).toEqual(["at", "delta_g", "dry_hours", "dry_temp_c", "is_estimate", "note", "remaining_g", "type"]);
+      // print_ref: the optional key of a print_use event (its print); the other events carry it as null
+      expect(Object.keys(e).sort()).toEqual([
+        "at",
+        "delta_g",
+        "dry_hours",
+        "dry_temp_c",
+        "is_estimate",
+        "note",
+        "print_ref",
+        "remaining_g",
+        "type",
+      ]);
 
     Object.assign(mine.fields, { sku: "EV-RT-2", product_name: "Event round trip, copy" });
     const report = importJsonExport(exported);
@@ -115,7 +130,7 @@ describe("the JSON export after events were edited and deleted", () => {
   it("an export written before this change (events with the eight fields only, no other data) is read as before", () => {
     const pid = createProfile(profile({ sku: "EV-OLD-1", productName: "Old export", colorName: "Grey" }));
     const sp = addSpool(pid, noSpool);
-    addSpoolEvent(sp.id, ev({ type: "print_use", at: "2026-08-01", usedG: "60" }) as never);
+    addSpoolEvent(sp.id, ev({ type: "print_use", at: "2026-08-01", usedG: "60", note: "Tartó" }) as never);
     const exported = JSON.parse(JSON.stringify(exportJson()));
     const mine = exported.profiles.find((q: { fields?: { sku?: string } }) => q.fields?.sku === "EV-OLD-1");
     Object.assign(mine.fields, { sku: "EV-OLD-2", product_name: "Old export, copy" });

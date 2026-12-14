@@ -6,6 +6,7 @@ import { AppError, appMsg } from "@/i18n/errors";
 import { audit } from "../audit";
 import { reindexProfile } from "../search";
 import { storedT } from "../settings";
+import { assertSystemCurrency } from "../system-currency";
 import { spoolCost } from "./cost";
 import { insertSpoolsForItem, purchaseInput, purchaseItemInput } from "./purchases";
 import { deleteSpool } from "./spools";
@@ -183,6 +184,9 @@ function costOf(
 export function planPurchaseUpdate(id: number, raw: PurchaseUpdateInput, db: DBX = getDb()): PurchasePlan {
   const S = schema;
   const v = purchaseUpdateInput.parse(raw);
+  // the update writes the system currency: a stored row in another currency is shown as a warning of the plan (the label changes,
+  // the amounts are not converted), but the new values must be in the system currency
+  assertSystemCurrency(v.currency, db);
   const purchase = db.select().from(S.purchases).where(eq(S.purchases.id, id)).get();
   if (!purchase) throw new AppError("stock.error.unknownPurchase", { id });
   const stored = db.select().from(S.purchaseItems).where(eq(S.purchaseItems.purchaseId, id)).orderBy(asc(S.purchaseItems.id)).all();
@@ -356,7 +360,13 @@ export function planPurchaseUpdate(id: number, raw: PurchaseUpdateInput, db: DBX
  * Applies a plan in one transaction. Refuses (AppError) when the plan has a block, or when the fingerprint differs from the
  * one the user confirmed (a spool was opened meanwhile, another edit landed): nothing is written then.
  */
-export function applyPurchaseUpdate(id: number, raw: PurchaseUpdateInput, expectedFingerprint: string, db: DBX = getDb()): PurchasePlan {
+export function applyPurchaseUpdate(
+  id: number,
+  raw: PurchaseUpdateInput,
+  expectedFingerprint: string,
+  db: DBX = getDb(),
+  confirmCurrency = false,
+): PurchasePlan {
   const S = schema;
   const run = (tx: DBX): PurchasePlan => {
     const plan = planPurchaseUpdate(id, raw, tx);
@@ -364,6 +374,9 @@ export function applyPurchaseUpdate(id: number, raw: PurchaseUpdateInput, expect
     if (plan.fingerprint !== expectedFingerprint) throw new AppError("stock.error.planChanged");
     const v = purchaseUpdateInput.parse(raw);
     const purchase = tx.select().from(S.purchases).where(eq(S.purchases.id, id)).get() as schema.Purchase;
+    // a row stored in another currency changes its label on save (the amounts are not converted): the user confirms it, or nothing is written
+    if (purchase.currency !== v.currency && !confirmCurrency)
+      throw new AppError("stock.error.currencyUnconfirmed", { from: purchase.currency, to: v.currency });
     const stored = tx.select().from(S.purchaseItems).where(eq(S.purchaseItems.purchaseId, id)).all();
     const touchedProfiles = new Set<number>();
 

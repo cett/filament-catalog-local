@@ -4,6 +4,7 @@ import { EmptyStart } from "@/components/empty-start";
 import { DemoBadge, Flash, PageHeader, ProfileLink, Swatch } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { rich } from "@/i18n/rich";
+import { getMoneyScope } from "@/server/system-currency";
 import { makeFormat } from "@/lib/format";
 import { loadCatalog } from "@/server/catalog";
 import { listPurchases, spoolCost } from "@/server/stock";
@@ -16,7 +17,7 @@ export async function generateMetadata() {
 export default async function PurchasesPage({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string }> }) {
   const { ok, err } = await searchParams;
   const { t, locale } = await getT();
-  const f = makeFormat(locale);
+  const f = makeFormat(locale, getMoneyScope());
   const purchases = listPurchases(300);
   const profiles = new Map(loadCatalog().map((r) => [r.profile.id, r.profile]));
   return (

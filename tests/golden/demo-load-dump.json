@@ -14,6 +14,7 @@
   "notes": 2,
   "print_profiles": 2,
   "printer_profiles": 0,
+  "prints": 3,
   "purchase_items": 7,
   "purchases": 3,
   "search_index": 7,
@@ -1181,6 +1182,32 @@
    }
   ],
   "printer_profiles": [],
+  "prints": [
+   {
+    "id": 1,
+    "name": "DEMO: szeletelő szerinti fogyás",
+    "note": null,
+    "failed": 0,
+    "created_at": "<sql-now>",
+    "printer_profile_id": null
+   },
+   {
+    "id": 2,
+    "name": "DEMO: Tartó v2",
+    "note": null,
+    "failed": 0,
+    "created_at": "<sql-now>",
+    "printer_profile_id": null
+   },
+   {
+    "id": 3,
+    "name": "DEMO: Próbakocka",
+    "note": null,
+    "failed": 0,
+    "created_at": "<sql-now>",
+    "printer_profile_id": null
+   }
+  ],
   "purchase_items": [
    {
     "id": 1,
@@ -1221,7 +1248,7 @@
     "profile_id": 4,
     "variant": null,
     "quantity": 1,
-    "unit_price": 24.9,
+    "unit_price": 9990,
     "shipping_share": null,
     "discount_share": null,
     "created_at": "<sql-now>"
@@ -1232,7 +1259,7 @@
     "profile_id": 5,
     "variant": "0,5 kg",
     "quantity": 1,
-    "unit_price": 39.9,
+    "unit_price": 15990,
     "shipping_share": null,
     "discount_share": null,
     "created_at": "<sql-now>"
@@ -1283,8 +1310,8 @@
     "purchased_at": "2026-10-22",
     "seller": "DEMO Mérnöki Anyagok Kft.",
     "order_reference": "DEMO-2040",
-    "currency": "EUR",
-    "shipping_total": 6.9,
+    "currency": "HUF",
+    "shipping_total": 2690,
     "discount_total": null,
     "order_total": null,
     "source_kind": "manual",
@@ -1442,7 +1469,8 @@
     "dry_temp_c": null,
     "dry_hours": null,
     "note": "Nyitott",
-    "created_at": "<sql-now>"
+    "created_at": "<sql-now>",
+    "print_id": null
    },
    {
     "id": 2,
@@ -1454,8 +1482,9 @@
     "is_estimate": 1,
     "dry_temp_c": null,
     "dry_hours": null,
-    "note": "DEMO: szeletelő szerinti fogyás",
-    "created_at": "<sql-now>"
+    "note": null,
+    "created_at": "<sql-now>",
+    "print_id": 1
    },
    {
     "id": 3,
@@ -1468,7 +1497,8 @@
     "dry_temp_c": null,
     "dry_hours": null,
     "note": "DEMO: mérlegen mérve, tekercs tömege levonva",
-    "created_at": "<sql-now>"
+    "created_at": "<sql-now>",
+    "print_id": null
    },
    {
     "id": 4,
@@ -1481,7 +1511,8 @@
     "dry_temp_c": 65,
     "dry_hours": 6,
     "note": "DEMO: szárító, A zóna",
-    "created_at": "<sql-now>"
+    "created_at": "<sql-now>",
+    "print_id": null
    },
    {
     "id": 5,
@@ -1494,7 +1525,8 @@
     "dry_temp_c": null,
     "dry_hours": null,
     "note": null,
-    "created_at": "<sql-now>"
+    "created_at": "<sql-now>",
+    "print_id": 2
    },
    {
     "id": 6,
@@ -1507,7 +1539,8 @@
     "dry_temp_c": null,
     "dry_hours": null,
     "note": "Nyitott",
-    "created_at": "<sql-now>"
+    "created_at": "<sql-now>",
+    "print_id": null
    },
    {
     "id": 7,
@@ -1520,7 +1553,8 @@
     "dry_temp_c": null,
     "dry_hours": null,
     "note": "DEMO: elfogyott",
-    "created_at": "<sql-now>"
+    "created_at": "<sql-now>",
+    "print_id": null
    },
    {
     "id": 8,
@@ -1533,7 +1567,8 @@
     "dry_temp_c": null,
     "dry_hours": null,
     "note": "Kiürült",
-    "created_at": "<sql-now>"
+    "created_at": "<sql-now>",
+    "print_id": null
    },
    {
     "id": 9,
@@ -1546,7 +1581,8 @@
     "dry_temp_c": 80,
     "dry_hours": 12,
     "note": "DEMO: első felbontás előtt",
-    "created_at": "<sql-now>"
+    "created_at": "<sql-now>",
+    "print_id": null
    },
    {
     "id": 10,
@@ -1559,7 +1595,8 @@
     "dry_temp_c": null,
     "dry_hours": null,
     "note": null,
-    "created_at": "<sql-now>"
+    "created_at": "<sql-now>",
+    "print_id": 3
    }
   ],
   "spools": [

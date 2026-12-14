@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Flash, OriginBadge } from "@/components/ui";
 import { getT } from "@/i18n/server";
+import { getMoneyScope } from "@/server/system-currency";
 import { makeFormat } from "@/lib/format";
 import { dryingAdviceMap } from "@/lib/drying-advice";
 import { moistureOf } from "@/lib/drying";
@@ -17,6 +18,7 @@ import { FilamentPurchases } from "@/components/filament-page/purchases";
 import { FilamentSources } from "@/components/filament-page/sources";
 import { FilamentSpecs } from "@/components/filament-page/specs";
 import { FilamentSpools } from "@/components/filament-page/spools";
+import { getUploadMaxBytes } from "@/server/app-settings";
 import { getDryingThresholds } from "@/server/drying-settings";
 import { getProfileFull } from "@/server/profiles";
 
@@ -37,7 +39,7 @@ export default async function FilamentPage({ params, searchParams }: { params: P
   const { id } = await params;
   const { ok, err } = await searchParams;
   const { t, locale } = await getT();
-  const fm = makeFormat(locale);
+  const fm = makeFormat(locale, getMoneyScope());
   const full = /^\d+$/.test(id) ? getProfileFull(Number(id)) : null;
   if (!full) notFound();
   const {
@@ -110,6 +112,7 @@ export default async function FilamentPage({ params, searchParams }: { params: P
             tdsUrl={p.tdsUrl}
             sdsUrl={p.sdsUrl}
             hidden={hidden}
+            maxMb={getUploadMaxBytes() / (1024 * 1024)}
             t={t}
           />
 

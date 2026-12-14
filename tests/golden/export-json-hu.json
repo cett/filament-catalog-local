@@ -2,6 +2,15 @@
  "format": "filament-catalog-export",
  "version": 1,
  "exported_at": "2026-03-04T05:06:07.000Z",
+ "prints": [
+  {
+   "ref": 1,
+   "name": "Tartó",
+   "note": null,
+   "failed": false,
+   "printer": null
+  }
+ ],
  "units": {
   "diameter_mm": "mm",
   "diameter_tolerance_mm": "mm",
@@ -516,7 +525,7 @@
    "purchased_at": "2026-03-01",
    "seller": "Maker & <Sons>, \"Quoted\"\nSecond line",
    "order_reference": "ORD-9",
-   "currency": "EUR",
+   "currency": "HUF",
    "shipping_total": 6,
    "discount_total": 2,
    "order_total": 41.5,
@@ -596,7 +605,8 @@
      "is_estimate": false,
      "dry_temp_c": null,
      "dry_hours": null,
-     "note": null
+     "note": null,
+     "print_ref": null
     },
     {
      "type": "print_use",
@@ -606,7 +616,8 @@
      "is_estimate": true,
      "dry_temp_c": null,
      "dry_hours": null,
-     "note": null
+     "note": "Tartó",
+     "print_ref": 1
     },
     {
      "type": "dry",
@@ -616,7 +627,8 @@
      "is_estimate": false,
      "dry_temp_c": 55,
      "dry_hours": 0,
-     "note": "dried, \"twice\""
+     "note": "dried, \"twice\"",
+     "print_ref": null
     },
     {
      "type": "status",
@@ -626,7 +638,8 @@
      "is_estimate": false,
      "dry_temp_c": null,
      "dry_hours": null,
-     "note": "Nyitott – opened"
+     "note": "Nyitott – opened",
+     "print_ref": null
     }
    ]
   },
@@ -655,7 +668,8 @@
      "is_estimate": false,
      "dry_temp_c": null,
      "dry_hours": null,
-     "note": "only a note"
+     "note": "only a note",
+     "print_ref": null
     }
    ]
   },

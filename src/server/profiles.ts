@@ -10,6 +10,7 @@ import { decimal, emptyToNull } from "@/lib/parse";
 import { audit } from "./audit";
 import { reindexProfile, removeFromIndex } from "./search";
 import { storedT } from "./settings";
+import { withPrintNames } from "./stock/prints";
 
 /**
  * A text input that is parsed into its canonical stored form (sorted tags, upper-case hex list...).
@@ -280,17 +281,20 @@ export function getProfileFull(id: number, db: DBX = getDb()) {
   const documents = db.select().from(S.documents).where(eq(S.documents.profileId, id)).orderBy(desc(S.documents.id)).all();
   const spools = db.select().from(S.spools).where(eq(S.spools.profileId, id)).orderBy(asc(S.spools.code)).all();
   const events = spools.length
-    ? db
-        .select()
-        .from(S.spoolEvents)
-        .where(
-          inArray(
-            S.spoolEvents.spoolId,
-            spools.map((s) => s.id),
-          ),
-        )
-        .orderBy(desc(S.spoolEvents.at), desc(S.spoolEvents.id))
-        .all()
+    ? withPrintNames(
+        db,
+        db
+          .select()
+          .from(S.spoolEvents)
+          .where(
+            inArray(
+              S.spoolEvents.spoolId,
+              spools.map((s) => s.id),
+            ),
+          )
+          .orderBy(desc(S.spoolEvents.at), desc(S.spoolEvents.id))
+          .all(),
+      )
     : [];
   const items = db.select().from(S.purchaseItems).where(eq(S.purchaseItems.profileId, id)).all();
   const purchaseIds = [...new Set(items.map((i) => i.purchaseId))];

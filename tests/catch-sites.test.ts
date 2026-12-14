@@ -106,6 +106,7 @@ const EXPECTED: Record<string, number> = {
   "src/components/tuttirial-view.tsx|catch": 2,
   "src/db/client.ts|catch": 1,
   "src/i18n/errors.ts|catch": 1,
+  "src/lib/catalog-address.ts|catch": 2,
   "src/lib/format.ts|catch": 1,
   "src/lib/normalize.ts|catch": 1,
   "src/server/catalogdb/cache.ts|catch": 3,
@@ -114,6 +115,7 @@ const EXPECTED: Record<string, number> = {
   "src/server/action.ts|catch": 2,
   "src/server/export/import-json.ts|catch": 1,
   "src/server/spool-event-form.ts|catch": 1,
+  "src/server/stock/print-entry.ts|catch": 1,
 };
 describe("every catch in src logs, rethrows, or says why", () => {
   it("the sites in src are exactly the expected list: a new one fails, and so does a removed one", () => {

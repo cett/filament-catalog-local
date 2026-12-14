@@ -88,6 +88,7 @@
    "notes": 0,
    "print_profiles": 0,
    "printer_profiles": 0,
+   "prints": 0,
    "purchase_items": 0,
    "purchases": 0,
    "search_index": 4,
@@ -505,6 +506,7 @@
    "notes": [],
    "print_profiles": [],
    "printer_profiles": [],
+   "prints": [],
    "purchase_items": [],
    "purchases": [],
    "search_index": [
