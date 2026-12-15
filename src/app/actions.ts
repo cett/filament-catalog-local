@@ -37,6 +37,7 @@ import { changeText, eventReviewUrl, parseChange, readChangeForm, readEventInput
 import {
   addSpool,
   addSpoolEvent,
+  applyPrintCostRecalc,
   applyPurchaseUpdate,
   applySpoolEventChange,
   createPurchase,
@@ -367,6 +368,15 @@ export async function updatePrintAction(fd: FormData) {
   const pr = str(fd, "printer");
   const printerProfileId = fd.has("printer") ? (pr === "" ? null : Number(pr)) : undefined;
   await guard(`/prints/${id}`, "", "prints.saved", () => updateListedPrintFacts(id, { name, note, failed, printerProfileId }));
+}
+
+/** The approval of the "recalculate from today's prices" review of one print (issue #39, slice 3). The apply step re-plans inside its
+ * transaction and refuses a plan that changed since the review, so a price changed in the meantime is never written stale. */
+export async function recalcPrintCostAction(fd: FormData) {
+  const id = int(fd, "printId"); // a hidden field the review page writes: a bad value is a broken form, not a user error
+  await guard(`/prints/${id}`, "", "prints.recalc.applied", () => {
+    applyPrintCostRecalc(id, str(fd, "fingerprint"));
+  });
 }
 
 /** The multi-spool entry (Q4b): one print on the spools of its lines, all or nothing. The lines come as JSON from the form. */
