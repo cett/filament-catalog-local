@@ -1,12 +1,12 @@
 # Használati útmutató
 
-Egy gyors áttekintés a bal oldali menüről: **Dashboard**, **Katalógus**, **Nyomtatások**, **Vásárlások**, **Összehasonlítás**, **Tuttirial**, **Felszerelés**, **Adatkezelés**. A jobb felső sarokban van a nyelvváltó és a **PRO** gomb.
+Egy gyors áttekintés a bal oldali menüről: **Dashboard**, **Katalógus**, **Nyomtatások**, **Vásárlások**, **Költségek**, **Összehasonlítás**, **Tuttirial**, **Felszerelés**, **Adatkezelés**. A jobb felső sarokban van a nyelvváltó és a **PRO** gomb.
 
 ## A menü és a billentyűparancsok
 
 ### A bal oldali menü
 
-Széles képernyőn a menü balra kerül. Kilenc eleme van; az alábbi táblázat első oszlopában a felirat pontosan olyan, ahogy az app mutatja.
+Széles képernyőn a menü balra kerül. Tíz eleme van; az alábbi táblázat első oszlopában a felirat pontosan olyan, ahogy az app mutatja.
 
 | Menüpont | Mire való | Hol van leírva |
 | --- | --- | --- |
@@ -14,6 +14,7 @@ Széles képernyőn a menü balra kerül. Kilenc eleme van; az alábbi tábláza
 | Katalógus | A filamentjeid, kereséssel, szűrőkkel és három nézettel | [8. A katalógus nézetei és szűrői](#8-a-katalógus-nézetei-és-szűrői) |
 | Nyomtatások | Minden nyomtatás a naplózott filamenttel, kereséssel, sikertelen-szűrővel és rendezéssel | [A nyomtatási lista](#a-nyomtatási-lista) |
 | Vásárlások | A rögzített vásárlásaid, és az új vásárlás űrlapja | [3. Új vásárlás hozzáadása](#3-új-vásárlás-hozzáadása) |
+| Költségek | A nyomtatásaid anyagköltsége havi, anyag, filament és nyomtatás szerint | [A költségek oldala](#a-költségek-oldala) |
 | Összehasonlítás | Legfeljebb hat anyag egymás mellett | [7. Összehasonlítás](#7-összehasonlítás) |
 | Tuttirial | A beépített filament-tudásbázis | [6. A Tuttirial használata és a keresés](#6-a-tuttirial-használata-és-a-keresés) |
 | Felszerelés | A nyomtatód és a szárítód adatai | [2. Állítsd be a felszerelésedet](#2-állítsd-be-a-felszerelésedet) |
@@ -59,6 +60,16 @@ A grammok a naplózott (beírt) mennyiségek. A **Tekercs** szűrő beállítás
 Egy nyomtatáshoz meg lehet adni, melyik nyomtatón készült. A lista **Nyomtató** oszlopa mutatja. Ha a Felszerelésben egy nyomtató van, a nyomtatót az app magától beállítja; kettő vagy több esetén az **Új nyomtatás** űrlap és a nyomtatás oldala választót kínál. A korábban rögzített nyomtatások akkor kapják meg a nyomtatót, ha pontosan egy nyomtató van; nulla vagy több esetén üresek maradnak. Összevonásnál az üres cél megkapja az első összevont nyomtatás nyomtatóját. Az export a nyomtatót névvel adja meg, nem azonosítóval: importnál a nyomtatás megtartja a nyomtatóját, ha ebben az adatbázisban van ilyen nevű nyomtató (két azonos nevűnél az első), egyébként nyomtató nélkül jön vissza. A nyomtatók maguk a fájlban lévő nyomtatókkal jönnek vissza.
 
 A nyomtatás anyagköltsége a nyomtatás rögzítésekor számolódik ki, és eltárolódik. Minden tekercs, amelyről fogyott, a felhasznált grammjait a tekercs kezdősúlyához méri, és a tekercs darabárával számol (az egységár, a szállítás és a kedvezmény a vásárláson belül arányosan, ahogy a Vásárlások oldalon), a rögzítés napján érvényes áron. A vásárlás vagy a tekercs későbbi szerkesztése nem módosítja a már rögzített nyomtatás költségét. Ha a nyomtatás rögzítésekor a tekercsnek még nem volt ára vagy kezdősúlya, a költség ismeretlen, és amint a tekercs árat vagy kezdősúlyt kap, a költség kitöltődik. A nyomtatás grammjainak utólagos átírása arányosan módosítja az eltárolt költséget, a rögzítéskor érvényes Ft/g-vel. Ha a nyomtatás költségét a mai árakkal kell kiszámolni (például elírt vételár javítása után), a nyomtatás oldalán az „Újraszámolás a mai árakból” gomb ad áttekintést: a régi és az új költséget soronként mutatja, és csak a jóváhagyás után írja felül a tárolt értéket, egy naplósorral. Ismeretlenné nem teheti a költséget: ha a tekercsek pénzneme eltér, a művelet nem engedélyezett. Akkor látszik a költség, ha minden rész ismert: minden tekercs vásárlásból származik, van kezdősúlya és egységára, és a tekercsek pénzneme egyezik. Egyébként a lista és a nyomtatás oldala ismeretlennek mutatja; részösszeg nincs.
+
+### A költségek oldala
+
+A **Költségek** oldal azt mutatja, mibe került a nyomtatásaid anyaga. Alapból az utolsó tizenkét hónapot mutatja; az **Időszak** szűrő három vagy hat hónapra, összes időre vagy két dátumra állítja. Az **Anyag**, **Gyártó**, **Filament**, **Szín**, **Nyomtató** és **Nyomtatások** (minden, csak a sikeres, csak a sikertelen) szűrő egyszerre szűkíti az összes szakaszt, és az oldal címe tárolja őket, így a szűrt nézet könyvjelzőzhető.
+
+A tetején az összegzés az anyagköltséget, a felhasznált grammokat, a grammonkénti költséget, a nyomtatások számát, egy nyomtatás átlagos és mediánköltségét, és azt mutatja, hány nyomtatásnak nincs tárolt költsége. Alatta megjegyzés áll arról, hogy a grammok mekkora része költségű. A költség nélküli nyomtatás nincs a költségösszegekben, de a grammjai benne vannak a grammösszegekben, és a megjegyzés megszámolja őket. A költség a rögzítéskor eltárolt összeg: a vásárlás későbbi módosítása nem változtatja meg. Ha egy nyomtatás költségét szándékosan frissíteni akarod, a nyomtatás oldalán használd az **Újraszámolás a mai árakból** gombot.
+
+A **Havi bontás** oszlopdiagramja hónaponként mutatja a költséget anyagcsaládonként bontva; a **Gramm** kapcsolóval a grammok látszanak. A diagram alatti táblázat ugyanazokat a számokat adja. A hónap nevére kattintva az a hónap nyomtatásai látszanak. Az **Anyag szerint** és a **Szín és filament szerint** szakasz az anyagcsaládokat és a tíz legnagyobb költségű filamentet listázza; az anyagra kattintva a nyomtatási lista nyílik ugyanarra az időszakra, a filamentre kattintva a filament oldala. A **Nyomtatás szerint** szakasz az átlagot, a mediánt és a sikertelen nyomtatásokat mutatja, és a tíz legdrágább nyomtatást.
+
+Az oldal csak olvas. A tárolt költség nélküli nyomtatásokat a nyomtatási listán a **Csak az ismeretlen költség** szűrővel találod meg.
 
 ### A Dashboard
 

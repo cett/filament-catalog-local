@@ -1,12 +1,12 @@
 # User guide
 
-A quick overview of the left-hand menu: **Dashboard**, **Catalog**, **Prints**, **Purchases**, **Compare**, **Tuttirial**, **Equipment**, **Data**. The language switcher and the **PRO** button are in the top-right corner.
+A quick overview of the left-hand menu: **Dashboard**, **Catalog**, **Prints**, **Purchases**, **Costs**, **Compare**, **Tuttirial**, **Equipment**, **Data**. The language switcher and the **PRO** button are in the top-right corner.
 
 ## The menu and the keyboard shortcuts
 
 ### The left-hand menu
 
-On a wide screen the menu is on the left. It has nine items; in the first column of the table below, the label is exactly as the app shows it.
+On a wide screen the menu is on the left. It has ten items; in the first column of the table below, the label is exactly as the app shows it.
 
 | Menu item | What it is for | Where it is described |
 | --- | --- | --- |
@@ -14,6 +14,7 @@ On a wide screen the menu is on the left. It has nine items; in the first column
 | Catalog | Your filaments, with search, filters and three views | [8. Catalog views and filters](#8-catalog-views-and-filters) |
 | Prints | Every print with the filament you logged for it, with search, a failed filter and sorting | [The print list](#the-print-list) |
 | Purchases | Your recorded purchases, and the form for a new one | [3. Add a new purchase](#3-add-a-new-purchase) |
+| Costs | The material cost of your prints, by month, material, filament and print | [The costs page](#the-costs-page) |
 | Compare | Up to six materials side by side | [7. Compare](#7-compare) |
 | Tuttirial | The built-in filament knowledge base | [6. Using the Tuttirial and searching](#6-using-the-tuttirial-and-searching) |
 | Equipment | Your printer and dryer details | [2. Set up your equipment](#2-set-up-your-equipment) |
@@ -59,6 +60,16 @@ The grams are the amounts you logged, as you typed them. With the **Spool** filt
 A print can also name the printer it was made on. The **Printer** column of the list shows it. With one printer in Equipment the printer is set on its own; with two or more, **New print** and the print's page offer a choice. The prints you logged before this are given the printer when you have exactly one printer; with none or several they stay without one. Merging prints gives an empty target the first printer a merged print names. The export names the printer of a print, not its id: an import keeps the printer when this database has a printer of that name (the first one, if there are two of the same name), and otherwise the print comes back without one. The printers themselves come back with the printers in the file.
 
 A print's material cost is calculated when the print is recorded, and stored with it. Each spool it drew from counts its used grams against the spool's initial weight, at the spool's price per spool (its unit price, with the shipping and the discount shared out over the purchase, as on the Purchases page), at the price in force that day. A later edit of the purchase or the spool does not change the cost of a print already recorded. A print recorded before its spool had a price or an initial weight shows unknown, and takes the price when the spool gets one. Editing a print's grams scales its stored cost in proportion, at the per-gram price it was recorded at. To price a print at today's prices (for instance after a mistyped purchase price is corrected), the print page has the “Recalculate from today's prices” button: it shows the old and the new cost line by line, and overwrites the stored cost only when you approve it, with one audit line. It cannot make a known cost unknown: when the spools' currencies differ, the action is refused. The cost is shown when every part is known: each spool was bought in the system, has an initial weight and a unit price, and the spools are in the same currency. Otherwise the list and the print's page show it as unknown; there is no partial sum.
+
+### The costs page
+
+**Costs** shows what the prints used and what they cost. It opens on the last twelve months; the **Period** filter sets three, six or twelve months, all time, or two dates. The filters **Material**, **Maker**, **Filament**, **Colour**, **Printer** and **Prints** (all, successful only, failed only) narrow every section at once, and the address of the page holds them, so a filtered view can be bookmarked.
+
+At the top, the summary shows the material cost, the grams used, the cost per gram, the number of prints, the average and the median cost of a print, and how many prints have no stored cost. A note under it says how much of the grams has a known cost. A print without a stored cost is not in the cost sums, but its grams are in the gram totals, and the note counts them. The cost is the one recorded when the print was logged: a later change of a purchase does not change it. To update a print's cost on purpose, use **Recalculate from today's prices** on the print's page.
+
+**By month** draws a column per month, split by material family; the **Grams** switch draws the grams instead. The table under the chart gives the same numbers. A click on a month name shows that month's prints. **By material** and **By colour and filament** list the material families and the ten filaments with the highest cost; a click on a material opens the print list for the same dates, and a click on a filament opens its page. **By print** shows the average, the median and the failed prints, and the ten most expensive prints.
+
+The page only reads. To see the prints without a stored cost, tick **Unknown cost only** on the print list.
 
 ### The Dashboard
 
