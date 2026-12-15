@@ -17,6 +17,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ### Added
 
+- A Costs page shows the material cost of your prints by month, material, colour and filament, and print, with filters for the period, material, maker, filament, colour, printer and outcome. A print with no stored cost is counted apart, and the print list has an Unknown cost only filter. (#26)
+  HU: A Költségek oldal a nyomtatásaid anyagköltségét mutatja havi, anyag, szín és filament, illetve nyomtatás szerint, szűrőkkel az időszakra, anyagra, gyártóra, filamentre, színre, nyomtatóra és eredményre. A tárolt költség nélküli nyomtatás külön számolódik, a nyomtatási lista pedig a Csak az ismeretlen költség szűrőt kapta.
 - A print's stored cost can be recalculated at today's prices. The print page has a Recalculate from today's prices button, which opens a review of each print_use line with its cost before and after. Nothing changes until the review is approved, and a recalculation that would turn a known cost into an unknown one is refused. (#22)
   HU: A nyomtatás tárolt költsége újraszámolható a mai árakból. A nyomtatás oldalán az Újraszámolás a mai árakból gomb áttekintést nyit minden print_use sorról, a költség korábbi és mostani értékével. Az áttekintés jóváhagyásáig semmi nem változik, és az olyan újraszámolás, amely egy ismert költséget ismeretlenné tenne, nem engedélyezett.
 - The JSON export carries the stored cost of each print. Each print_use event has two optional keys, cost_amount and cost_currency, both present or both absent. The format version stays at 1: files without the keys still import, and a restore keeps the cost that the file holds. (#22)
