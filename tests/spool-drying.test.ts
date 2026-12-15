@@ -190,11 +190,19 @@ describe("the static guard: which files may write the event table", () => {
   // replay does not read printId (spool-state.ts reads the type, the date, the grams, the estimate flag, the status and the dry
   // fields), and the drying cache (lastDriedAt and the last dry values) comes from dry events only. So re-pointing a print leaves the
   // replayed spool state and the drying cache unchanged; prints-merge.test.ts pins this with a cell.
-  it("only the replay writer, the event edit module and the JSON import write spool events", () => {
+  // The two cost writers write only the cost columns of an existing print_use event, never a replay field: the
+  // stored cost is not part of the state the replay derives, so they are listed here with that reason.
+  it("only the replay writer, the event edit module, the JSON import and the two cost writers write spool events", () => {
     const writers = sourceFiles(SRC)
       .filter((f) => WRITE.test(fs.readFileSync(f, "utf8")))
       .map((f) => path.relative(SRC, f).split(path.sep).join("/"))
       .sort();
-    expect(writers).toEqual(["server/export/import-json.ts", "server/stock/spool-event-update.ts", "server/stock/spools.ts"]);
+    expect(writers).toEqual([
+      "db/print-cost-backfill.ts",
+      "server/export/import-json.ts",
+      "server/stock/fill-costs.ts",
+      "server/stock/spool-event-update.ts",
+      "server/stock/spools.ts",
+    ]);
   });
 });

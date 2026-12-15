@@ -633,7 +633,7 @@
   "prints.col.cost": "Anyagköltség",
   "prints.cost.unknown": "ismeretlen",
   "prints.cost.label": "Anyagköltség (számított)",
-  "prints.cost.note": "A tekercsek vételárából számolva, sosem tárolva. Ismeretlen, ha egy tekercshez nincs vásárlás, ár vagy kezdősúly, vagy a tekercsek pénzneme eltér.",
+  "prints.cost.note": "A nyomtatás rögzítésekor érvényes vételárból számolva és eltárolva: a vásárlás későbbi szerkesztése nem módosítja. Ismeretlen, ha egy tekercshez nincs vásárlás, ár vagy kezdősúly, vagy a tekercsek pénzneme eltér.",
   "prints.merge.printer": "A megtartott nyomtatás nyomtatója marad; az összevont másik nyomtatás eltérő nyomtatója eldobódik.",
   "prints.col.printer": "Nyomtató",
   "prints.printer.label": "Nyomtató",
