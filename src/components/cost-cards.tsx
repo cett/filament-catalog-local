@@ -2,11 +2,13 @@ import Link from "next/link";
 import type { TFn } from "@/i18n/core";
 import type { makeFormat } from "@/lib/format";
 import type { CostCards } from "@/server/stats/dashboard-cards";
+import type { SpendSummary } from "@/server/stats/spend";
 import type { StockCards } from "@/server/stats/stock-cards";
+import { valueState } from "@/lib/spend-value";
 
 // The cost cards of the start page: three links into the Costs page, or a guide when no print has a stored cost yet, and two
-// stock cards (the value of the shelf, and how long it lasts) while an active spool exists. At most five cards.
-// Plain markup, no client code. An unknown value is a dash, never a zero.
+// stock cards (the value of the shelf, and how long it lasts) while an active spool exists, and the spend card once an order
+// exists. At most six cards. Plain markup, no client code. An unknown value is a dash, never a zero.
 
 type F = ReturnType<typeof makeFormat>;
 
@@ -14,6 +16,11 @@ type F = ReturnType<typeof makeFormat>;
 function monthName(month: string, locale: string): string {
   const [y, m] = month.split("-").map(Number);
   return new Intl.DateTimeFormat(locale === "hu" ? "hu-HU" : "en-GB", { year: "numeric", month: "short" }).format(new Date(y, m - 1, 1));
+}
+
+/** True when some order is in the spend, at all: the spend card is shown only then. */
+function hasSpendOrders(spend: SpendSummary): boolean {
+  return spend.month.orders + spend.previousMonth.orders + spend.yearToDate.orders + spend.previousYearToDate.orders + spend.undated > 0;
 }
 
 export function CostCardRow({ cards, stock, t, f, locale }: { cards: CostCards; stock: StockCards; t: TFn; f: F; locale: string }) {
@@ -35,13 +42,18 @@ export function CostCardRow({ cards, stock, t, f, locale }: { cards: CostCards; 
         </p>
       </div>
     );
-    if (!stock.hasStock) return guide;
+    if (!stock.hasStock && !hasSpendOrders(cards.spend)) return guide;
     return (
       <div className="space-y-3">
         {guide}
         <ul className="grid gap-3 sm:grid-cols-2">
-          <StockValueCard stock={stock} t={t} f={f} />
-          <StockSupplyCard stock={stock} t={t} f={f} />
+          <SpendCard spend={cards.spend} t={t} f={f} locale={locale} />
+          {stock.hasStock ? (
+            <>
+              <StockValueCard stock={stock} t={t} f={f} />
+              <StockSupplyCard stock={stock} t={t} f={f} />
+            </>
+          ) : null}
         </ul>
       </div>
     );
@@ -53,7 +65,7 @@ export function CostCardRow({ cards, stock, t, f, locale }: { cards: CostCards; 
   const fmtRange = (x: { family: string; value: number } | null) => (x ? `${x.family} ${f.num(x.value, 2)} ${cur}/g` : "—");
 
   return (
-    <ul className={stock.hasStock ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" : "grid gap-3 sm:grid-cols-3"}>
+    <ul className={stock.hasStock ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-3" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-4"}>
       <li>
         <Link href="/costs#costs-monthly" className="card card-hover block !p-4">
           <p className="h-eyebrow">{t("dash.cost.month.label", { month: monthName(monthCard.month, locale) })}</p>
@@ -94,6 +106,7 @@ export function CostCardRow({ cards, stock, t, f, locale }: { cards: CostCards; 
           </p>
         </Link>
       </li>
+      <SpendCard spend={cards.spend} t={t} f={f} locale={locale} />
       {stock.hasStock ? (
         <>
           <StockValueCard stock={stock} t={t} f={f} />
@@ -101,6 +114,42 @@ export function CostCardRow({ cards, stock, t, f, locale }: { cards: CostCards; 
         </>
       ) : null}
     </ul>
+  );
+}
+
+/**
+ * What the orders cost this month, so far. The running month is part of a month, so the change is set against the whole previous
+ * month and the label says so. The percentage is shown only when both months are complete; a missing base is a dash, not 0 %.
+ * An unknown value is a dash; a partly known one is "at least" its known part.
+ */
+function SpendCard({ spend, t, f, locale }: { spend: SpendSummary; t: TFn; f: F; locale: string }) {
+  if (!hasSpendOrders(spend)) return null;
+  const cur = spend.currency;
+  const m = spend.month;
+  const state = valueState(m);
+  const change = spend.monthChange;
+  const valueText = state === "unknown" ? "—" : f.money(m.spend, cur);
+  const changeText =
+    change === null
+      ? t("dash.spend.change.none")
+      : spend.monthChangeComplete
+        ? t("dash.spend.change.exact", { percent: `${change > 0 ? "+" : ""}${f.num(change * 100, 0)} %` })
+        : m.unknownValueOrders > 0
+          ? t("dash.spend.change.partialNow")
+          : t("dash.spend.change.partial");
+  return (
+    <li>
+      <Link href="/costs#costs-spend" className="card card-hover block !p-4">
+        <p className="h-eyebrow">{t("dash.spend.label", { month: monthName(m.from, locale) })}</p>
+        <p className="mt-2 text-2xl font-semibold tracking-tight tabular-nums sm:text-[28px]">
+          {state === "partly" ? t("spend.partial", { value: valueText }) : valueText}
+        </p>
+        <p className="mt-1 text-xs text-muted">
+          {state === "unknown" ? "—" : t("dash.spend.sub", { shipping: f.money(m.shipping, cur), discount: f.money(m.discount, cur) })}
+        </p>
+        <p className="mt-1 text-xs text-muted">{changeText}</p>
+      </Link>
+    </li>
   );
 }
 
