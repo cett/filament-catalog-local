@@ -15,6 +15,18 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ## [Unreleased]
 
+### Added
+
+- A print's stored cost can be recalculated at today's prices. The print page has a Recalculate from today's prices button, which opens a review of each print_use line with its cost before and after. Nothing changes until the review is approved, and a recalculation that would turn a known cost into an unknown one is refused. (#22)
+  HU: A nyomtatás tárolt költsége újraszámolható a mai árakból. A nyomtatás oldalán az Újraszámolás a mai árakból gomb áttekintést nyit minden print_use sorról, a költség korábbi és mostani értékével. Az áttekintés jóváhagyásáig semmi nem változik, és az olyan újraszámolás, amely egy ismert költséget ismeretlenné tenne, nem engedélyezett.
+- The JSON export carries the stored cost of each print. Each print_use event has two optional keys, cost_amount and cost_currency, both present or both absent. The format version stays at 1: files without the keys still import, and a restore keeps the cost that the file holds. (#22)
+  HU: A JSON export tartalmazza minden nyomtatás tárolt költségét. Minden print_use eseményen két opcionális kulcs van, a cost_amount és a cost_currency, vagy mindkettő, vagy egyik sem. Az exportformátum verziója 1 marad: a kulcsok nélküli fájl is beolvasható, a visszaállítás pedig megtartja a fájlban lévő költséget.
+
+### Changed
+
+- A print's material cost is stored when the print is recorded, at the purchase price in force then. Before, it was calculated from the current prices, so a later purchase edit changed the cost of earlier prints. The update adds two columns to the spool events (migration 0007) and fills in the cost of the prints recorded before, once, at the prices in force at the update. A print with a spool that has no purchase, no price or no initial weight stays unknown. (#22)
+  HU: A nyomtatás anyagköltsége a rögzítéskor, az akkor érvényes vételáron tárolódik. Eddig a mindenkori árakból számolódott, így egy vásárlás későbbi szerkesztése a korábbi nyomtatások költségét is megváltoztatta. A frissítés két oszlopot ad a tekercs-eseményekhez (0007 migráció), és a korábban rögzített nyomtatásoknak egyszer, a frissítéskor érvényes árakból tölti ki a költségét. Ha egy tekercshez nincs vásárlás, ár vagy kezdősúly, a költség ismeretlen marad. Készíts biztonsági mentést a frissítés előtt.
+
 ## [0.4.0] - 2026-12-14
 
 ### Added
