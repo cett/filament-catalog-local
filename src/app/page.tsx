@@ -4,13 +4,17 @@ import { DemoBadge, Empty, PageHeader, Section, StockValue, Swatch } from "@/com
 import { getT } from "@/i18n/server";
 import { familyLabel } from "@/lib/fields";
 import { getMoneyScope } from "@/server/system-currency";
-import { makeFormat } from "@/lib/format";
+import { makeFormat, todayIso } from "@/lib/format";
 import { dashboardStats } from "@/server/catalog";
+import { costCards } from "@/server/stats/dashboard-cards";
+import { CostCardRow } from "@/components/cost-cards";
 
 export default async function DashboardPage() {
   const { t, locale } = await getT();
-  const f = makeFormat(locale, getMoneyScope());
+  const scope = getMoneyScope();
+  const f = makeFormat(locale, scope);
   const s = dashboardStats();
+  const cards = costCards(scope.currency, todayIso());
   const stats = [
     {
       label: t("dash.stat.total"),
@@ -71,6 +75,18 @@ export default async function DashboardPage() {
           </Link>
         ))}
       </div>
+
+      <Section
+        title={t("dash.cost.title")}
+        className="mb-5"
+        action={
+          <Link href="/costs" className="text-xs text-muted hover:text-fg">
+            {t("dash.all")}
+          </Link>
+        }
+      >
+        <CostCardRow cards={cards} t={t} f={f} locale={locale} />
+      </Section>
 
       <div className="stagger grid gap-5 xl:grid-cols-3">
         <Section title={t("dash.byFamily.title")} className="xl:col-span-2">
