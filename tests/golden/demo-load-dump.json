@@ -1470,7 +1470,9 @@
     "dry_hours": null,
     "note": "Nyitott",
     "created_at": "<sql-now>",
-    "print_id": null
+    "print_id": null,
+    "cost_amount": null,
+    "cost_currency": null
    },
    {
     "id": 2,
@@ -1484,7 +1486,9 @@
     "dry_hours": null,
     "note": null,
     "created_at": "<sql-now>",
-    "print_id": 1
+    "print_id": 1,
+    "cost_amount": 2056.225145666424,
+    "cost_currency": "HUF"
    },
    {
     "id": 3,
@@ -1498,7 +1502,9 @@
     "dry_hours": null,
     "note": "DEMO: mérlegen mérve, tekercs tömege levonva",
     "created_at": "<sql-now>",
-    "print_id": null
+    "print_id": null,
+    "cost_amount": null,
+    "cost_currency": null
    },
    {
     "id": 4,
@@ -1512,7 +1518,9 @@
     "dry_hours": 6,
     "note": "DEMO: szárító, A zóna",
     "created_at": "<sql-now>",
-    "print_id": null
+    "print_id": null,
+    "cost_amount": null,
+    "cost_currency": null
    },
    {
     "id": 5,
@@ -1526,7 +1534,9 @@
     "dry_hours": null,
     "note": null,
     "created_at": "<sql-now>",
-    "print_id": 2
+    "print_id": 2,
+    "cost_amount": 2984.3821922796797,
+    "cost_currency": "HUF"
    },
    {
     "id": 6,
@@ -1540,7 +1550,9 @@
     "dry_hours": null,
     "note": "Nyitott",
     "created_at": "<sql-now>",
-    "print_id": null
+    "print_id": null,
+    "cost_amount": null,
+    "cost_currency": null
    },
    {
     "id": 7,
@@ -1554,7 +1566,9 @@
     "dry_hours": null,
     "note": "DEMO: elfogyott",
     "created_at": "<sql-now>",
-    "print_id": null
+    "print_id": null,
+    "cost_amount": null,
+    "cost_currency": null
    },
    {
     "id": 8,
@@ -1568,7 +1582,9 @@
     "dry_hours": null,
     "note": "Kiürült",
     "created_at": "<sql-now>",
-    "print_id": null
+    "print_id": null,
+    "cost_amount": null,
+    "cost_currency": null
    },
    {
     "id": 9,
@@ -1582,7 +1598,9 @@
     "dry_hours": 12,
     "note": "DEMO: első felbontás előtt",
     "created_at": "<sql-now>",
-    "print_id": null
+    "print_id": null,
+    "cost_amount": null,
+    "cost_currency": null
    },
    {
     "id": 10,
@@ -1596,7 +1614,9 @@
     "dry_hours": null,
     "note": null,
     "created_at": "<sql-now>",
-    "print_id": 3
+    "print_id": 3,
+    "cost_amount": 6079.2,
+    "cost_currency": "HUF"
    }
   ],
   "spools": [

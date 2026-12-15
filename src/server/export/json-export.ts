@@ -157,6 +157,8 @@ export function exportJson(t: TFn = tFor(DEFAULT_LOCALE)) {
           // a print_use event keeps its print's name in `note` too, so an older reader still sees it; `print_ref` names the print
           note: e.type === "print_use" ? (printNameOf.get(e.printId ?? -1) ?? e.note) : e.note,
           print_ref: e.printId ?? null,
+          // the stored material cost, exact as stored; only a print_use event has one, the other types keep the old shape
+          ...(e.type === "print_use" ? { cost_amount: e.costAmount, cost_currency: e.costCurrency } : {}),
         })),
     })),
   };

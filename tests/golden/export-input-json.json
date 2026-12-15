@@ -1104,7 +1104,9 @@
      "dry_hours": null,
      "note": null,
      "created_at": "<sql-now>",
-     "print_id": null
+     "print_id": null,
+     "cost_amount": null,
+     "cost_currency": null
     },
     {
      "id": 2,
@@ -1118,7 +1120,9 @@
      "dry_hours": 0,
      "note": "n",
      "created_at": "<sql-now>",
-     "print_id": null
+     "print_id": null,
+     "cost_amount": null,
+     "cost_currency": null
     }
    ],
    "spools": [
