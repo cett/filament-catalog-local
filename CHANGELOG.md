@@ -17,6 +17,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ### Added
 
+- The dashboard shows three material cost cards (monthly material cost, average price per gram, average per print), each one a link into the Costs page; until a print has a stored cost, a short guide takes their place; the start page no longer scrolls sideways on narrow screens. (#28)
+  HU: A kezdőlapon három anyagköltség-kártya látszik (havi anyagköltség, átlagos ár grammonként, átlag nyomtatásonként), mindegyik a Költségek oldalra visz; amíg nincs tárolt költségű nyomtatás, útmutató áll a helyükön; a kezdőlap keskeny képernyőn nem görgethető vízszintesen.
 - A Costs page shows the material cost of your prints by month, material, colour and filament, and print, with filters for the period, material, maker, filament, colour, printer and outcome. A print with no stored cost is counted apart, and the print list has an Unknown cost only filter. (#26)
   HU: A Költségek oldal a nyomtatásaid anyagköltségét mutatja havi, anyag, szín és filament, illetve nyomtatás szerint, szűrőkkel az időszakra, anyagra, gyártóra, filamentre, színre, nyomtatóra és eredményre. A tárolt költség nélküli nyomtatás külön számolódik, a nyomtatási lista pedig a Csak az ismeretlen költség szűrőt kapta.
 - A print's stored cost can be recalculated at today's prices. The print page has a Recalculate from today's prices button, which opens a review of each print_use line with its cost before and after. Nothing changes until the review is approved, and a recalculation that would turn a known cost into an unknown one is refused. (#22)
