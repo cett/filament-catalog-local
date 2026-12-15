@@ -26,6 +26,9 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ### Fixed
 
+- On a narrow screen the columns of the cost recalculation review no longer run into each other: the table becomes two columns with a label on each cell.
+  HU: Keskeny képernyőn az anyagköltség-újraszámolás áttekintő táblájának oszlopai nem csúsznak egymásba: a tábla két oszlopos lesz, minden cellán címkével. (#90)
+
 - Restoring a backup into an empty database no longer drops a purchase and its spools when the file holds two different profiles that share an SKU. Both profiles are created. If a stored profile is among the candidates, the row is still skipped, and the result line names the number of spools that were not restored. (#85)
   HU: Biztonsági mentés visszaállítása üres adatbázisba nem veszíti el a vásárlást és a tekercseit, ha a fájl két, azonos SKU-jú, de eltérő profilt tartalmaz. Mindkét profil létrejön. Ha a jelöltek között tárolt profil is van, a sor továbbra is kimarad, és az eredménysor megnevezi a vissza nem állított tekercsek számát. (#85)
 
