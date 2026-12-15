@@ -11,6 +11,7 @@ import { reindexProfile } from "../search";
 import { storedT } from "../settings";
 import { createPrint, joinNotes, PRINT_TEXT_MAX, pruneEmptyPrints } from "./prints";
 import { optDate, optNum, optText } from "./input";
+import { storedEventCost } from "./cost";
 import {
   BASE_EVENT_STATE,
   composeStatusNote,
@@ -249,6 +250,8 @@ export function addSpoolEvent(
         deltaG: step.snapshot.deltaG,
         remainingG: step.snapshot.remainingG,
         isEstimate: step.snapshot.isEstimate,
+        // the print's material cost, frozen now: the price in force when the print is recorded
+        ...(v.type === "print_use" && v.usedG !== null ? storedEventCost(tx, spoolId, v.usedG) : {}),
       })
       .run();
     tx.update(schema.spools)
