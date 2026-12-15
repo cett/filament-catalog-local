@@ -75,6 +75,8 @@ The page only reads. To see the prints without a stored cost, tick **Unknown cos
 
 The **Dashboard** is the start page. At the top, five tiles show **Total spools**, **In stock**, **Sealed**, **Open spools** and **Material profiles**; each tile opens the matching view of the catalog. Below them you find **Stock by material type** (measured, estimated and nominal amounts are shown separately), **Running low**, **Open spools** and **Recent purchases**. The **all →** link of a list opens the full list.
 
+Under the tiles, **Material costs** shows three cards, each one a link into the [costs page](#the-costs-page). **Material cost, _month_** (the name of the running month) is the cost of that month so far, with the previous complete month for comparison. **Average price per gram** is the usage rate of the last twelve months, with the lowest and the highest material. **Average per print** is the average and the median cost of a print, with the share of the failed prints. A dash means unknown, not zero: a print without a stored cost is left out of the sums. Until a print has a stored cost, the place of the cards shows a short guide to the purchases and the prints.
+
 The browser tab shows the icon of the app: the colored ring with the dot, the same as the logo at the top of the menu. The same picture is used as the icon when you add the page to the home screen of a phone or tablet.
 
 ## 1. First start and language

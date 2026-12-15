@@ -75,6 +75,8 @@ Az oldal csak olvas. A tárolt költség nélküli nyomtatásokat a nyomtatási 
 
 A **Dashboard** a kezdőoldal. Felül öt csempe mutatja az **Összes tekercs**, a **Készleten**, a **Bontatlan**, a **Nyitott tekercs** és az **Anyagprofil** adatait; mindegyik csempe a katalógus megfelelő nézetét nyitja meg. Alattuk találod a **Készlet anyagtípusonként** részt (a mért, a becsült és a névleges mennyiség külön jelölve), az **Elfogyóban**, a **Nyitott tekercsek** és a **Legutóbbi beszerzések** listát. A lista **mind →** linkje a teljes listát nyitja meg.
 
+A csempék alatt az **Anyagköltségek** részen három kártya látszik, mindegyik a [költségek oldalára](#a-költségek-oldala) visz. Az **Anyagköltség, _hónap_** kártya (a folyó hónap neve a címében) a hónap eddigi költségét mutatja, összehasonlításul az előző teljes hónappal. Az **Átlagos ár grammonként** az utolsó tizenkét hónap használati átlaga, a legkisebb és a legnagyobb anyaggal. Az **Átlag nyomtatásonként** a nyomtatás átlagos és mediános költsége, a sikertelen nyomtatások arányával. A gondolatjel az ismeretlent jelenti, nem a nullát: a tárolt költség nélküli nyomtatás kimarad az összegekből. Amíg nincs tárolt költségű nyomtatás, a kártyák helyén egy rövid útmutató áll a vásárlásokra és a nyomtatásokra.
+
 A böngészőfül az app ikonját mutatja: a színes gyűrűt a ponttal, ugyanazt, mint a menü tetején a logó. Ugyanez a kép az ikon, ha az oldalt a telefon vagy a tablet kezdőképernyőjére teszed.
 
 ## 1. Első indítás és nyelv
