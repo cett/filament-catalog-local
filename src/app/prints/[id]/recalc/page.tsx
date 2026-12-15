@@ -22,7 +22,10 @@ const STATUS_KEY: Record<PrintCostLineStatus, string> = {
   "kept-no-grams": "prints.recalc.status.keptNoGrams",
 };
 
-const ROW = "grid grid-cols-5 gap-2 py-1 text-sm";
+// Narrow screens: two columns, each cell names its column (the labels show below sm). From sm: one row of five columns, the
+// header row shows the names. Neither layout puts two columns of text side by side in a box too narrow for its words.
+const ROW = "grid grid-cols-2 gap-x-3 gap-y-1 py-2 text-sm sm:grid-cols-5 sm:gap-2 sm:py-1";
+const LABEL = "text-muted sm:hidden";
 
 /**
  * The review of the recalculation of one print at today's prices. It writes nothing: the plan is read here, and only the approval
@@ -46,28 +49,45 @@ export default async function RecalcPrintPage({ params }: { params: Promise<{ id
           <p className="text-sm text-muted">{t("prints.recalc.nothing")}</p>
         ) : (
           <>
-            <div className="space-y-1">
-              <div className={`${ROW} font-medium text-muted`}>
+            <div className="space-y-1" data-testid="recalc-table">
+              <div className="hidden text-xs font-medium text-muted sm:grid sm:grid-cols-5 sm:gap-2">
                 <span>{t("prints.recalc.colDate")}</span>
                 <span>{t("prints.recalc.colGrams")}</span>
+                <span>{t("prints.recalc.colStatus")}</span>
                 <span>{t("prints.recalc.colBefore")}</span>
                 <span>{t("prints.recalc.colAfter")}</span>
-                <span>{t("prints.recalc.colStatus")}</span>
               </div>
               {plan.lines.map((l) => (
                 <div key={l.eventId} className={`${ROW} border-t border-line`}>
-                  <span>{fm.date(l.at)}</span>
-                  <span className="tabular-nums">{l.grams === null ? "–" : l.grams}</span>
-                  <span className="tabular-nums">{money(l.before)}</span>
-                  <span className="tabular-nums">{money(l.after)}</span>
-                  <span>{t(STATUS_KEY[l.status])}</span>
+                  <span className="col-span-2 font-medium sm:col-span-1">{fm.date(l.at)}</span>
+                  <span className="min-w-0 break-words tabular-nums">
+                    <span className={LABEL}>{t("prints.recalc.colGrams")}: </span>
+                    {l.grams === null ? "–" : l.grams}
+                  </span>
+                  <span className="min-w-0 break-words">
+                    <span className={LABEL}>{t("prints.recalc.colStatus")}: </span>
+                    {t(STATUS_KEY[l.status])}
+                  </span>
+                  <span className="min-w-0 break-words tabular-nums">
+                    <span className={LABEL}>{t("prints.recalc.colBefore")}: </span>
+                    {money(l.before)}
+                  </span>
+                  <span className="min-w-0 break-words tabular-nums">
+                    <span className={LABEL}>{t("prints.recalc.colAfter")}: </span>
+                    {money(l.after)}
+                  </span>
                 </div>
               ))}
               <div className={`${ROW} border-t border-line font-medium`}>
-                <span className="col-span-2">{t("prints.recalc.total")}</span>
-                <span className="tabular-nums">{money(plan.before)}</span>
-                <span className="tabular-nums">{money(plan.after)}</span>
-                <span />
+                <span className="col-span-2 sm:col-span-2">{t("prints.recalc.total")}</span>
+                <span className="min-w-0 break-words tabular-nums">
+                  <span className={LABEL}>{t("prints.recalc.colBefore")}: </span>
+                  {money(plan.before)}
+                </span>
+                <span className="min-w-0 break-words tabular-nums">
+                  <span className={LABEL}>{t("prints.recalc.colAfter")}: </span>
+                  {money(plan.after)}
+                </span>
               </div>
             </div>
             {plan.blocked ? (

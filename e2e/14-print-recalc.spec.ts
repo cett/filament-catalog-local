@@ -64,8 +64,8 @@ test.describe.serial("print recalculation", () => {
 
     await page.getByRole("link", { name: "Recalculate from today's prices" }).click();
     await expect(page).toHaveURL(new RegExp(`${printHref}/recalc$`));
-    await expect(page.getByText("Changes", { exact: true })).toBeVisible();
-    await expect(page.getByText("200").first()).toBeVisible();
+    await expect(page.getByTestId("recalc-table")).toContainText("Changes");
+    await expect(page.getByTestId("recalc-table")).toContainText("200");
 
     await page.getByRole("button", { name: "Approve and recalculate" }).click();
     await expect(page).toHaveURL(/\/prints\/\d+\?ok=/);
@@ -95,5 +95,43 @@ test.describe.serial("print recalculation", () => {
     await page.goto(`${printHref}/recalc`);
     await expect(page.getByText("Nincs mit változtatni, a költség már a mai árral egyezik.")).toBeVisible();
     expect(errors).toEqual([]);
+  });
+
+  test("the review table in Hungarian at 375 px: no cell overflows or overlaps its neighbour, and the page does not scroll sideways", async ({
+    page,
+    context,
+  }) => {
+    await context.addCookies([{ name: "fc_lang", value: "hu", domain: "127.0.0.1", path: "/" }]);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(`${printHref}/recalc`);
+    const table = page.getByTestId("recalc-table");
+    await expect(table).toBeVisible();
+
+    // every cell of every row: its text fits its box, and no two cells of one row share any area
+    const problems = await table.evaluate((root) => {
+      const out: string[] = [];
+      const rootBox = root.getBoundingClientRect();
+      for (const row of Array.from(root.children)) {
+        const cells = Array.from(row.children);
+        const boxes = cells.map((c) => c.getBoundingClientRect());
+        cells.forEach((c, i) => {
+          const el = c as HTMLElement;
+          if (el.scrollWidth > el.clientWidth + 1) out.push(`overflow: ${el.textContent?.trim()}`);
+          if (boxes[i].right > rootBox.right + 1) out.push(`outside the table: ${el.textContent?.trim()}`);
+          for (let j = i + 1; j < boxes.length; j++) {
+            const a = boxes[i];
+            const b = boxes[j];
+            const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+            const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+            if (overlapX > 0.5 && overlapY > 0.5) out.push(`overlap: ${el.textContent?.trim()} / ${cells[j].textContent?.trim()}`);
+          }
+        });
+      }
+      return out;
+    });
+    expect(problems).toEqual([]);
+
+    const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(sideways).toBeLessThanOrEqual(0);
   });
 });
