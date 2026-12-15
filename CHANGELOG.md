@@ -15,6 +15,11 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ## [Unreleased]
 
+### Added
+
+- A print's material cost is stored when the print is recorded, at the purchase price in force that day, so a later edit of the purchase or the spool no longer changes it. A print recorded before its spool had a price takes the price once the spool gets one. (#87)
+  HU: A nyomtatás anyagköltsége a rögzítéskor eltárolódik, a rögzítés napján érvényes vételárral, így a vásárlás vagy a tekercs későbbi szerkesztése már nem módosítja. Ha a tekercs később kap árat, a korábban ismeretlen költségű nyomtatás is kitöltődik. (#87)
+
 ### Fixed
 
 - Restoring a backup into an empty database no longer drops a purchase and its spools when the file holds two different profiles that share an SKU. Both profiles are created. If a stored profile is among the candidates, the row is still skipped, and the result line names the number of spools that were not restored. (#85)

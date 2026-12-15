@@ -21,6 +21,7 @@ import { storedT } from "../settings";
 import { hasFinancialData, resolveSystemCurrency, setSystemCurrency } from "../system-currency";
 import { SYSTEM_CURRENCIES } from "@/lib/system-currency";
 import { nextSpoolCode, syncSpoolDrying } from "../stock";
+import { fillUnknownCosts } from "../stock/fill-costs";
 import { createPrint } from "../stock/prints";
 import { skipUncertain, type BulkImportReport } from "./import-csv";
 import { exportFileSchema } from "./import-schema";
@@ -315,6 +316,7 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
       // an event of an older export (or one whose print is not in the file): one print per event, named by its note
       return createPrint(tx, { name: e.note ?? "", note: null, failed: false });
     };
+    const importedSpoolIds: number[] = [];
     for (const s of data.spools) {
       // The spools of a purchase that was left out stay out, whatever profile they belong to.
       if (s.purchase_item_ref != null && skippedItems.has(s.purchase_item_ref)) continue;
@@ -365,8 +367,12 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
       }
       // the drying cache is derived from the events just written (an old export has no such columns: it is not read)
       syncSpoolDrying(sr.id, tx);
+      importedSpoolIds.push(sr.id);
       report.spools++;
     }
+    // the imported spools have their prices now: their prints take the price in force, and only the unknown costs are filled
+    // (an export before the stored cost has no cost keys, so every imported print_use starts unknown)
+    fillUnknownCosts(tx, importedSpoolIds);
     for (const id of profileMap.values()) reindexProfile(id, tx);
     audit(
       "system",

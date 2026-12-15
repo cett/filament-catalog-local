@@ -320,6 +320,13 @@ export const spoolEvents = sqliteTable(
     note: text("note"),
     /** print_use: a nyomtatás, amelyhez a fogyás tartozik (minden print_use-nak van). */
     printId: integer("print_id").references(() => prints.id),
+    /**
+     * print_use: the material cost of the used grams, recorded when the print is recorded (the price then in force). Not a
+     * cache of a derived value: once written it is a fact, a later purchase edit does not change it. NULL = unknown (no price yet,
+     * which fillUnknownCosts fills later). The amount and the currency are written together or not at all (the writers do it).
+     */
+    costAmount: real("cost_amount"),
+    costCurrency: text("cost_currency"),
     createdAt: createdAt(),
   },
   (t) => [index("se_spool_idx").on(t.spoolId, t.at), index("se_print_idx").on(t.printId)],

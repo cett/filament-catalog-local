@@ -4,6 +4,7 @@ import Database from "better-sqlite3";
 import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { databaseUrl, uploadDirSetting } from "@/config/env";
+import { backfillPrintCosts } from "./print-cost-backfill";
 import * as schema from "./schema";
 
 // Az adatbázisréteg egyetlen belépési pontja. A lekérdezések a src/server/* modulokban
@@ -43,6 +44,8 @@ function open(): Holder {
     sqlite.pragma("synchronous = NORMAL");
     const db = drizzle(sqlite, { schema });
     migrate(db, { migrationsFolder: path.resolve(/*turbopackIgnore: true*/ process.cwd(), "drizzle") });
+    // once per database: the print_use events from before the stored cost get it (idempotent, see print-cost-backfill)
+    backfillPrintCosts(db);
     return { sqlite, db, file };
   } catch (e) {
     // A failed open must not leave the file open: on Windows it stays locked until the process ends.

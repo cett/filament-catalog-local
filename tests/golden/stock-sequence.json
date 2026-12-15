@@ -1609,7 +1609,9 @@
      "dry_hours": null,
      "note": null,
      "created_at": "<sql-now>",
-     "print_id": null
+     "print_id": null,
+     "cost_amount": null,
+     "cost_currency": null
     }
    }
   ]
@@ -1659,7 +1661,9 @@
      "dry_hours": null,
      "note": null,
      "created_at": "<sql-now>",
-     "print_id": null
+     "print_id": null,
+     "cost_amount": null,
+     "cost_currency": null
     }
    }
   ]
@@ -1709,7 +1713,9 @@
      "dry_hours": null,
      "note": "guess",
      "created_at": "<sql-now>",
-     "print_id": null
+     "print_id": null,
+     "cost_amount": null,
+     "cost_currency": null
     }
    }
   ]
@@ -1759,7 +1765,9 @@
      "dry_hours": null,
      "note": null,
      "created_at": "<sql-now>",
-     "print_id": null
+     "print_id": null,
+     "cost_amount": null,
+     "cost_currency": null
     }
    }
   ]
@@ -1809,7 +1817,9 @@
      "dry_hours": null,
      "note": null,
      "created_at": "<sql-now>",
-     "print_id": null
+     "print_id": null,
+     "cost_amount": null,
+     "cost_currency": null
     }
    }
   ]
@@ -1859,7 +1869,9 @@
      "dry_hours": null,
      "note": null,
      "created_at": "<sql-now>",
-     "print_id": 1
+     "print_id": 1,
+     "cost_amount": null,
+     "cost_currency": null
     }
    }
   ]
@@ -1909,7 +1921,9 @@
      "dry_hours": null,
      "note": null,
      "created_at": "<sql-now>",
-     "print_id": null
+     "print_id": null,
+     "cost_amount": null,
+     "cost_currency": null
     }
    }
   ]
@@ -1959,7 +1973,9 @@
      "dry_hours": null,
      "note": null,
      "created_at": "<sql-now>",
-     "print_id": 2
+     "print_id": 2,
+     "cost_amount": null,
+     "cost_currency": null
     }
    }
   ]
@@ -2065,7 +2081,9 @@
      "dry_hours": null,
      "note": null,
      "created_at": "<sql-now>",
-     "print_id": 3
+     "print_id": 3,
+     "cost_amount": null,
+     "cost_currency": null
     }
    }
   ]
@@ -2115,7 +2133,9 @@
      "dry_hours": null,
      "note": null,
      "created_at": "<sql-now>",
-     "print_id": 4
+     "print_id": 4,
+     "cost_amount": null,
+     "cost_currency": null
     }
    }
   ]
@@ -2221,7 +2241,9 @@
      "dry_hours": null,
      "note": null,
      "created_at": "<sql-now>",
-     "print_id": 5
+     "print_id": 5,
+     "cost_amount": null,
+     "cost_currency": null
     }
    }
   ]
@@ -2327,7 +2349,9 @@
      "dry_hours": null,
      "note": "Nyitott",
      "created_at": "<sql-now>",
-     "print_id": null
+     "print_id": null,
+     "cost_amount": null,
+     "cost_currency": null
     }
    },
    {
@@ -2445,7 +2469,9 @@
      "dry_hours": null,
      "note": null,
      "created_at": "<sql-now>",
-     "print_id": 6
+     "print_id": 6,
+     "cost_amount": null,
+     "cost_currency": null
     }
    }
   ]
@@ -2551,7 +2577,9 @@
      "dry_hours": null,
      "note": null,
      "created_at": "<sql-now>",
-     "print_id": 7
+     "print_id": 7,
+     "cost_amount": null,
+     "cost_currency": null
     }
    }
   ]
@@ -2574,7 +2602,9 @@
      "dry_hours": null,
      "note": "Nyitott",
      "created_at": "<sql-now>",
-     "print_id": null
+     "print_id": null,
+     "cost_amount": null,
+     "cost_currency": null
     }
    },
    {
@@ -2609,7 +2639,9 @@
      "dry_hours": null,
      "note": "Nyitott – again",
      "created_at": "<sql-now>",
-     "print_id": null
+     "print_id": null,
+     "cost_amount": null,
+     "cost_currency": null
     }
    },
    {
@@ -2671,7 +2703,9 @@
      "dry_hours": null,
      "note": "Kiürült – used up",
      "created_at": "<sql-now>",
-     "print_id": null
+     "print_id": null,
+     "cost_amount": null,
+     "cost_currency": null
     }
    },
    {
@@ -2733,7 +2767,9 @@
      "dry_hours": null,
      "note": "Selejtezett",
      "created_at": "<sql-now>",
-     "print_id": null
+     "print_id": null,
+     "cost_amount": null,
+     "cost_currency": null
     }
    },
    {
@@ -2795,7 +2831,9 @@
      "dry_hours": 6,
      "note": null,
      "created_at": "<sql-now>",
-     "print_id": null
+     "print_id": null,
+     "cost_amount": null,
+     "cost_currency": null
     }
    }
   ]
@@ -2845,7 +2883,9 @@
      "dry_hours": 0,
      "note": null,
      "created_at": "<sql-now>",
-     "print_id": null
+     "print_id": null,
+     "cost_amount": null,
+     "cost_currency": null
     }
    }
   ]
@@ -2868,7 +2908,9 @@
      "dry_hours": null,
      "note": "a \"note\", with <b> & more",
      "created_at": "<sql-now>",
-     "print_id": null
+     "print_id": null,
+     "cost_amount": null,
+     "cost_currency": null
     }
    }
   ]
@@ -2891,7 +2933,9 @@
      "dry_hours": null,
      "note": null,
      "created_at": "<sql-now>",
-     "print_id": null
+     "print_id": null,
+     "cost_amount": null,
+     "cost_currency": null
     }
    }
   ]
@@ -2976,7 +3020,9 @@
      "dry_hours": null,
      "note": null,
      "created_at": "<sql-now>",
-     "print_id": 8
+     "print_id": 8,
+     "cost_amount": null,
+     "cost_currency": null
     }
    },
    {

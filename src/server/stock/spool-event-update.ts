@@ -8,6 +8,7 @@ import { spoolEventKey } from "@/lib/fields";
 import { audit } from "../audit";
 import { reindexProfile } from "../search";
 import { storedT } from "../settings";
+import { storedEventCost } from "./cost";
 import { createPrint, pruneEmptyPrints, renamePrint, withPrintNames } from "./prints";
 import { spoolEventEditInput, spoolEventInput, spoolStepContext, storedEventNote, writeDerivedSpool } from "./spools";
 import {
@@ -129,6 +130,25 @@ interface Computed {
  * summary shows is what the save writes. Throws AppError for an unknown spool or event and ZodError for an input that does not
  * pass `spoolEventInput`; a block is part of the returned plan.
  */
+/**
+ * The stored cost of the print_use event an add or an edit writes (null for any other type). A new event, or one that just
+ * became print_use, takes the price in force now. An edit of a print_use with a known cost scales the frozen amount by the new
+ * grams over the old ones (the Ft/g it was frozen at stays); with no old grams, or an unknown cost, the price in force now.
+ */
+function printEventCost(
+  db: DBX,
+  spoolId: number,
+  usedG: number | null,
+  target: { type: string; deltaG: number | null; costAmount: number | null; costCurrency: string | null } | null | undefined,
+): { costAmount: number | null; costCurrency: string | null } {
+  if (usedG === null) return { costAmount: null, costCurrency: null };
+  const oldG = target?.type === "print_use" && target.deltaG !== null ? -target.deltaG : 0;
+  if (target?.type === "print_use" && target.costAmount !== null && target.costCurrency !== null && oldG > 0) {
+    return { costAmount: (target.costAmount * usedG) / oldG, costCurrency: target.costCurrency };
+  }
+  return storedEventCost(db, spoolId, usedG);
+}
+
 function computeChange(spoolId: number, change: SpoolEventChange, db: DBX): Computed {
   const S = schema;
   const spool = db.select().from(S.spools).where(eq(S.spools.id, spoolId)).get();
@@ -294,6 +314,7 @@ export function applySpoolEventChange(
         deltaG: snap.deltaG,
         remainingG: snap.remainingG,
         isEstimate: snap.isEstimate,
+        ...printEventCost(tx, spoolId, printed ? edited.usedG : null, target),
       };
       if (eventId === null)
         tx.insert(S.spoolEvents)
