@@ -121,7 +121,7 @@ describe("the stored print cost: the review's gaps", () => {
 
   it("the writers set only the cost columns of a print_use event", () => {
     const here = path.resolve(__dirname, "..", "src");
-    for (const rel of ["db/print-cost-backfill.ts", "server/stock/fill-costs.ts"]) {
+    for (const rel of ["db/print-cost-backfill.ts", "server/stock/fill-costs.ts", "server/stock/print-recalc.ts"]) {
       const src = fs.readFileSync(path.join(here, rel), "utf8");
       const sets = [...src.matchAll(/\.set\(\{([^}]*)\}\)/g)].map((m) => m[1]);
       const keys = sets.flatMap((body) => [...body.matchAll(/(\w+)\s*:/g)].map((m) => m[1]));

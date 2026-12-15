@@ -201,6 +201,7 @@ describe("the static guard: which files may write the event table", () => {
       "db/print-cost-backfill.ts",
       "server/export/import-json.ts",
       "server/stock/fill-costs.ts",
+      "server/stock/print-recalc.ts",
       "server/stock/spool-event-update.ts",
       "server/stock/spools.ts",
     ]);
