@@ -29,3 +29,5 @@ export { BASE_EVENT_STATE, deriveSpoolState, eventInputFromRow, spoolDrift } fro
 export type { EventInput, EventSnapshot, SpoolEventState } from "./spool-state";
 export { spoolCost } from "./cost";
 export type { SpoolCost } from "./cost";
+export { applyPrintCostRecalc, planPrintCostRecalc } from "./print-recalc";
+export type { PrintCostLine, PrintCostLineStatus, PrintCostRecalc, StoredCost } from "./print-recalc";
