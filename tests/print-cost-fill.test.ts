@@ -73,8 +73,8 @@ function purchaseInput(purchaseId: number, unitPrice: number | null) {
     sourceKind: p.sourceKind as "manual",
     sourceReference: p.sourceReference,
     notes: p.notes,
-    receivedAt: p.receivedAt,
-    location: p.location,
+    receivedAt: null,
+    location: null,
     items: items.map((i) => ({
       id: i.id,
       profileId: i.profileId,
