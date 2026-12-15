@@ -133,7 +133,7 @@ export const exportFileSchema = z.object({
                 // the stored material cost of a print_use event (issue #39): an optional pair, both or neither. The currency is the
                 // purchase's own, as the purchase import reads it: any code, not only the system currency, so a restore never drops it
                 cost_amount: z.number().finite().nonnegative().nullish(),
-                cost_currency: z.string().min(1).nullish(),
+                cost_currency: z.string().nullish(),
               })
               .refine((e) => (e.cost_amount == null) === (e.cost_currency == null), {
                 message: "cost_amount and cost_currency come together",

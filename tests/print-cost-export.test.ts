@@ -229,4 +229,41 @@ describe("the stored print cost through the JSON backup", () => {
     expect(stored.costAmount).toBeCloseTo(600, 6);
     expect(stored.costCurrency).toBe("GBP");
   });
+
+  it("a print of a purchase with an empty currency code restores without an error and keeps its cost", () => {
+    // a hand-edited file or a purchase whose currency was saved empty: the import takes the empty code as it is (no refusal)
+    const { spoolId, purchaseId } = bought(6000);
+    db().update(schema.purchases).set({ currency: "" }).where(eq(schema.purchases.id, purchaseId)).run();
+    print(spoolId, "empty currency", 100);
+    expect(costOfPrint("empty currency")).toBeCloseTo(600, 6);
+
+    const doc = exported();
+    emptyDb();
+    const report = importJsonExport(doc);
+    expect(report.errors).toEqual([]);
+    expect(report.created).toBe(1);
+    expect(costOfPrint("empty currency")).toBeCloseTo(600, 6);
+  });
+
+  it("a cost key on a non-print event of an import file is ignored: that event's cost stays empty", () => {
+    const { spoolId } = bought(6000);
+    print(spoolId, "print next to a measure", 100);
+    addSpoolEvent(spoolId, { ...noEv, type: "measure", at: "2026-08-02", remainingG: "500", usedG: null, isEstimate: false } as never);
+    const doc = exported();
+    const measured = eventsOf(doc).find((e) => e.type === "measure")!;
+    measured.cost_amount = 5;
+    measured.cost_currency = "HUF";
+
+    emptyDb();
+    const report = importJsonExport(doc);
+    expect(report.errors).toEqual([]);
+    const stored = db()
+      .select()
+      .from(schema.spoolEvents)
+      .all()
+      .find((e) => e.type === "measure")!;
+    expect(stored.costAmount).toBeNull();
+    expect(stored.costCurrency).toBeNull();
+    expect(costOfPrint("print next to a measure")).toBeCloseTo(600, 6);
+  });
 });
