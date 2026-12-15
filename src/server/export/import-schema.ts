@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { SPOOL_STATUSES } from "@/lib/fields";
-import { SYSTEM_CURRENCIES } from "@/lib/system-currency";
 import { EXPORT_FORMAT, EXPORT_VERSION } from "./json-export";
 
 export const exportFileSchema = z.object({
@@ -131,9 +130,10 @@ export const exportFileSchema = z.object({
                 dry_hours: z.number().nullish(),
                 note: z.string().nullish(),
                 print_ref: z.number().nullish(),
-                // the stored material cost of a print_use event (issue #39): an optional pair, both or neither
+                // the stored material cost of a print_use event (issue #39): an optional pair, both or neither. The currency is the
+                // purchase's own, as the purchase import reads it: any code, not only the system currency, so a restore never drops it
                 cost_amount: z.number().finite().nonnegative().nullish(),
-                cost_currency: z.enum(SYSTEM_CURRENCIES).nullish(),
+                cost_currency: z.string().min(1).nullish(),
               })
               .refine((e) => (e.cost_amount == null) === (e.cost_currency == null), {
                 message: "cost_amount and cost_currency come together",

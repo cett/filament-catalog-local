@@ -203,4 +203,30 @@ describe("the stored print cost through the JSON backup", () => {
     const id = listPrints(db()).find((p) => p.name === "stored")?.id ?? 0;
     expect(printCost(id)?.amount).toBeCloseTo(600, 6);
   });
+
+  it("a print of a purchase in a currency that is not the system one keeps its cost and currency through the backup", () => {
+    // a purchase in GBP while the system currency is HUF: the purchase import writes such a purchase as it is, the cost follows it
+    const { spoolId, purchaseId } = bought(6000);
+    db().update(schema.purchases).set({ currency: "GBP" }).where(eq(schema.purchases.id, purchaseId)).run();
+    print(spoolId, "gbp", 100);
+    expect(costOfPrint("gbp")).toBeCloseTo(600, 6);
+
+    const doc = exported();
+    const printed = eventsOf(doc).find((e) => e.type === "print_use")!;
+    expect(printed.cost_amount).toBe(600);
+    expect(printed.cost_currency).toBe("GBP");
+
+    emptyDb();
+    const report = importJsonExport(doc);
+    expect(report.errors).toEqual([]);
+    expect(report.created).toBe(1);
+    expect(costOfPrint("gbp")).toBeCloseTo(600, 6);
+    const stored = db()
+      .select()
+      .from(schema.spoolEvents)
+      .all()
+      .find((e) => e.type === "print_use")!;
+    expect(stored.costAmount).toBeCloseTo(600, 6);
+    expect(stored.costCurrency).toBe("GBP");
+  });
 });
