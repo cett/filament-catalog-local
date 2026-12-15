@@ -630,7 +630,9 @@
       "dry_temp_c": null,
       "dry_hours": null,
       "note": "Tartó",
-      "print_ref": 1
+      "print_ref": 1,
+      "cost_amount": 0,
+      "cost_currency": "HUF"
      },
      {
       "type": "dry",

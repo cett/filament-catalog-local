@@ -362,6 +362,10 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
             dryHours: e.dry_hours ?? null,
             note: printed ? null : (e.note ?? null),
             printId: printed ? printFor(e) : null,
+            // the file's stored cost is kept as it is; a file without it (an older export) leaves NULL for fillUnknownCosts
+            ...(printed && e.cost_amount != null && e.cost_currency != null
+              ? { costAmount: e.cost_amount, costCurrency: e.cost_currency }
+              : {}),
           })
           .run();
       }
