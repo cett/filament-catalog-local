@@ -36,6 +36,7 @@ export default async function PrintsPage({
     material?: string;
     maker?: string;
     spool?: string;
+    cost?: string;
     ok?: string;
     err?: string;
   }>;
@@ -52,7 +53,8 @@ export default async function PrintsPage({
   const maker = (sp.maker ?? "").trim();
   const spoolNum = Number.parseInt(sp.spool ?? "", 10);
   const spoolId = Number.isInteger(spoolNum) && spoolNum > 0 ? spoolNum : undefined;
-  const filtered = Boolean(q || failedOnly || from || to || material || maker || spoolId);
+  const costUnknown = sp.cost === "unknown";
+  const filtered = Boolean(q || failedOnly || from || to || material || maker || spoolId || costUnknown);
   const choices = listPrintFilterChoices();
 
   // the totals are over every row the filters leave, the table shows one page of them
@@ -65,6 +67,7 @@ export default async function PrintsPage({
     material: material || undefined,
     maker: maker || undefined,
     spoolId,
+    costUnknown,
   });
   const totals = summarizePrints(rows);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
@@ -93,6 +96,7 @@ export default async function PrintsPage({
     if (material) p.set("material", material);
     if (maker) p.set("maker", maker);
     if (spoolId) p.set("spool", String(spoolId));
+    if (costUnknown) p.set("cost", "unknown");
     if (over.page && over.page > 1) p.set("page", String(over.page));
     const s = p.toString();
     return s ? `/prints?${s}` : "/prints";
@@ -156,6 +160,10 @@ export default async function PrintsPage({
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="failed" value="1" defaultChecked={failedOnly} />
             {t("prints.failedOnly")}
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="cost" value="unknown" defaultChecked={costUnknown} />
+            {t("prints.costUnknownOnly")}
           </label>
           <div className="flex items-center gap-3">
             <button type="submit" className="btn">

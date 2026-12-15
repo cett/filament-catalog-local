@@ -16,6 +16,7 @@ const ITEMS = [
     labelKey: "nav.purchases",
     icon: "M6 6h15l-1.5 9h-12zM6 6L5 3H2M9 20a1 1 0 100-2 1 1 0 000 2zM18 20a1 1 0 100-2 1 1 0 000 2z",
   },
+  { href: "/costs", labelKey: "nav.costs", icon: "M4 20V10M10 20V4M16 20v-7M3 20h18" },
   { href: "/compare", labelKey: "nav.compare", icon: "M9 4v16M15 4v16M4 9h5M15 15h5" },
   { href: "/tuttirial", labelKey: "nav.tuttirial", icon: "M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM8 7h7M8 11h7" },
   {
