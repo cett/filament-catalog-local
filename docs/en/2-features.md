@@ -75,6 +75,16 @@ At the top, the summary shows the material cost, the grams used, the cost per gr
 
 The page only reads. To see the prints without a stored cost, tick **Unknown cost only** on the print list.
 
+### Spend
+
+**Spend** is what the orders cost, by the month of purchase. It is its own section and colour: it is not mixed with the cost of use. The chart and the table run over the same months as **By month**; a month with no order is a known zero. The orders with no date are a separate row, and the months and that row add up to the total.
+
+An order with no entered total is priced by its lines. An order whose value is unknown (a line without a price, and no total) is named under the table and kept out of the spend, with a link to the Purchases page. Shipping and discount are shown beside the spend, not added to the cost of use.
+
+**Purchase price per kg** shows the price of each material by month, with the lines it rests on. Compare the prices only within one material. **Purchase vs usage price** sets what the material cost to buy in the period against what the used grams cost; the gap is the effect of the price change.
+
+On the start page, the **Spend** card shows this month so far. The change is set against the whole previous month and the label says so; the percentage appears only when both months are complete.
+
 ### The Dashboard
 
 The **Dashboard** is the start page. At the top, five tiles show **Total spools**, **In stock**, **Sealed**, **Open spools** and **Material profiles**; each tile opens the matching view of the catalog. Below them you find **Stock by material type** (measured, estimated and nominal amounts are shown separately), **Running low**, **Open spools** and **Recent purchases**. The **all →** link of a list opens the full list.
