@@ -88,8 +88,8 @@ export default async function DashboardPage() {
         <CostCardRow cards={cards} t={t} f={f} locale={locale} />
       </Section>
 
-      <div className="stagger grid gap-5 xl:grid-cols-3">
-        <Section title={t("dash.byFamily.title")} className="xl:col-span-2">
+      <div className="stagger grid grid-cols-1 gap-5 xl:grid-cols-3">
+        <Section title={t("dash.byFamily.title")} className="min-w-0 xl:col-span-2">
           {s.byFamily.length === 0 ? (
             <Empty title={t("dash.byFamily.empty")}>{t("dash.byFamily.emptyHint")}</Empty>
           ) : (
@@ -164,7 +164,7 @@ export default async function DashboardPage() {
 
         <Section
           title={t("dash.open.title")}
-          className="xl:col-span-2"
+          className="min-w-0 xl:col-span-2"
           action={
             <Link href="/catalog?view=spools&status=open" className="text-xs text-muted hover:text-fg">
               {t("dash.all")}
@@ -174,12 +174,12 @@ export default async function DashboardPage() {
           {s.openSpools.length === 0 ? (
             <p className="text-sm text-muted">{t("dash.open.none")}</p>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {s.openSpools.slice(0, 8).map((sp) => (
                 <Link
                   key={sp.id}
                   href={`/filaments/${sp.profileId}#keszlet`}
-                  className="flex items-center gap-3 rounded-xl border border-line bg-bg/40 p-3 transition hover:border-line-strong hover:bg-raised/60"
+                  className="flex min-w-0 items-center gap-3 rounded-xl border border-line bg-bg/40 p-3 transition hover:border-line-strong hover:bg-raised/60"
                 >
                   <Swatch hex={sp.profile.colorHex} size={38} />
                   <span className="min-w-0 flex-1">

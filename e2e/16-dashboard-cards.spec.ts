@@ -93,3 +93,72 @@ test.describe.serial("dashboard cost cards", () => {
     }
   }
 });
+
+// The whole start page with stock on it. The open-spools list shows the spools with the least stock first, so the journey
+// adds one spool with a long manufacturer and product name and leaves 10 g on it: it is the first item of the list. A long
+// name must be cut short inside its card, never widen the page.
+const LONG_MAKER = "Acme Hosszu Nevu Filamentgyar";
+const LONG_PRODUCT = "Journey Start Page Long Product Name Metallic Silver Edition";
+
+test.describe.serial("start page with stock", () => {
+  test("a spool with a long name is added, and leaves 10 g", async ({ page }) => {
+    const profileId = await createProfile(page, { manufacturer: LONG_MAKER, product: LONG_PRODUCT, netWeight: "1000" });
+    await page.goto("/purchases/new");
+    await page.getByLabel("Seller / shop").fill(SELLER);
+    await page
+      .getByLabel("Filament (material profile)")
+      .first()
+      .selectOption({ label: `${LONG_MAKER} · ${LONG_PRODUCT} · 1000 g` });
+    await page.getByLabel("Qty").first().fill("1");
+    await page.getByLabel("Unit price").first().fill("1000");
+    await page.getByRole("button", { name: "Record purchase" }).click();
+    await expect(page).toHaveURL(/\/purchases\?ok=/);
+
+    await page.goto(`/filaments/${profileId}`);
+    await page.getByLabel(/Log filament used/).click();
+    const form = page.locator("details").filter({ has: page.getByLabel(/Log filament used/) });
+    await form.getByLabel("Name (the item)").fill("Cards low stock print");
+    await form.getByLabel("Used (g)").fill("990");
+    await form.getByRole("button", { name: "Log it" }).click();
+    await expect(page.getByRole("status")).toContainText("Event recorded");
+  });
+
+  for (const lang of ["hu", "en"] as const) {
+    test(`the start page in ${lang} at 375, 414, 768 and 1400 px with stock: no sideways scrolling, the long name stays inside its card`, async ({
+      page,
+      context,
+    }) => {
+      await context.addCookies([{ name: "fc_lang", value: lang, domain: "127.0.0.1", path: "/" }]);
+      for (const width of [375, 414, 768, 1400]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto("/");
+        // the stock block is filled, not the empty hint
+        await expect(page.getByText(lang === "hu" ? "Készlet anyagtípusonként" : "Stock by material type", { exact: true })).toBeVisible();
+        await expect(page.getByText(lang === "hu" ? "Még nincs aktív tekercs" : "No active spool yet")).toHaveCount(0);
+        // the long-named spool is in the open-spools list
+        const longLink = page.locator("a[href^='/filaments/'][href$='#keszlet']").filter({ hasText: LONG_PRODUCT });
+        await expect(longLink.first()).toBeVisible();
+
+        const overflow = await page.evaluate(() => {
+          const vw = window.innerWidth;
+          const wide = Array.from(document.querySelectorAll("body *"))
+            .map((el) => ({ el, right: el.getBoundingClientRect().right }))
+            .filter((x) => x.right > vw + 0.5)
+            .map((x) => `${x.el.tagName.toLowerCase()}.${String(x.el.className).slice(0, 60)} right=${Math.round(x.right)}`)
+            .slice(0, 8);
+          return { scroll: document.documentElement.scrollWidth - vw, wide };
+        });
+        expect(
+          overflow.scroll,
+          `${width} px, ${lang}: page scrolls sideways; elements past the right edge: ${overflow.wide.join(" | ")}`,
+        ).toBeLessThanOrEqual(0);
+
+        const cardBox = await longLink.first().boundingBox();
+        expect(
+          cardBox && cardBox.x + cardBox.width <= width + 0.5,
+          `${width} px, ${lang}: the long-named card is wider than the page`,
+        ).toBe(true);
+      }
+    });
+  }
+});
