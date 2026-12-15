@@ -21,6 +21,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
   HU: A nyomtatás anyagköltsége a rögzítéskor eltárolódik, a rögzítés napján érvényes vételárral, így a vásárlás vagy a tekercs későbbi szerkesztése már nem módosítja. Ha a tekercs később kap árat, a korábban ismeretlen költségű nyomtatás is kitöltődik. (#87)
 - The JSON backup carries each print's stored material cost, so a restore keeps the cost recorded at the time instead of taking the price of the restore day.
   HU: A JSON mentés tartalmazza a nyomtatások tárolt anyagköltségét, így a visszaállítás a rögzítéskori költséget őrzi, nem a visszaállítás napjának árát használja. (#88)
+- A print's stored material cost can be recalculated at today's prices from the print page. The review shows the old and the new cost line by line; the approval overwrites the stored cost and writes one audit entry.
+  HU: A nyomtatás tárolt anyagköltsége a nyomtatás oldalán újraszámolható a mai árakból. Az áttekintés soronként mutatja a régi és az új költséget; a jóváhagyás felülírja a tárolt értéket, és egy naplósort ír. (#89)
 
 ### Fixed
 
