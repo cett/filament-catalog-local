@@ -89,6 +89,8 @@ describe("the stored print cost through event changes", () => {
     use(s, "grams", 100);
     const id = eventOf(s).id;
     expect(eventOf(s).costAmount).toBeCloseTo(600, 6);
+    // the price moves before the edit: a proportional edit keeps the frozen Ft/g, a re-price at today's price would not
+    db().update(schema.purchaseItems).set({ unitPrice: 9000 }).run();
 
     run(s, { kind: "edit", eventId: id, input: evIn({ usedG: "50", note: "grams" }) as never });
     expect(eventOf(s).costAmount).toBeCloseTo(300, 6);
