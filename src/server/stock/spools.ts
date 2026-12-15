@@ -12,6 +12,7 @@ import { storedT } from "../settings";
 import { createPrint, joinNotes, PRINT_TEXT_MAX, pruneEmptyPrints } from "./prints";
 import { optDate, optNum, optText } from "./input";
 import { storedEventCost } from "./cost";
+import { fillUnknownCosts } from "./fill-costs";
 import {
   BASE_EVENT_STATE,
   composeStatusNote,
@@ -81,10 +82,15 @@ export function updateSpool(spoolId: number, input: z.input<typeof spoolInput>, 
   if (v.remainingG === null) v.remainingOrigin = null;
   else if (!v.remainingOrigin) v.remainingOrigin = "estimate";
   if (v.status === "open" && !v.openedAt && before.status === "sealed") v.openedAt = todayIso();
-  db.update(schema.spools)
-    .set({ ...v, updatedAt: new Date().toISOString() })
-    .where(eq(schema.spools.id, spoolId))
-    .run();
+  // a new initial weight (or a new price, through the purchase) can make a print's cost known: the same transaction fills it
+  const write = (tx: DBX) => {
+    tx.update(schema.spools)
+      .set({ ...v, updatedAt: new Date().toISOString() })
+      .where(eq(schema.spools.id, spoolId))
+      .run();
+    fillUnknownCosts(tx, [spoolId]);
+  };
+  "rollback" in db ? write(db) : db.transaction((tx) => write(tx));
   if (before.status !== v.status) {
     const st = storedT(db);
     audit(

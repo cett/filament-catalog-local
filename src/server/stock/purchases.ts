@@ -7,6 +7,7 @@ import { reindexProfile } from "../search";
 import { storedT } from "../settings";
 import { assertSystemCurrency } from "../system-currency";
 import { optDate, optNum, optText } from "./input";
+import { fillUnknownCosts } from "./fill-costs";
 import { pruneEmptyPrints } from "./prints";
 import { nextSpoolCode } from "./spools";
 
@@ -150,6 +151,8 @@ export function createPurchase(
       })(),
       tx,
     );
+    // the new spools have a price now: prints recorded on them before it was known take it
+    fillUnknownCosts(tx, out.spoolIds);
     return out;
   };
   // ha már tranzakcióban vagyunk (import), abban futunk tovább
