@@ -79,7 +79,7 @@ export default async function RecalcPrintPage({ params }: { params: Promise<{ id
                 </div>
               ))}
               <div className={`${ROW} border-t border-line font-medium`}>
-                <span className="col-span-2 sm:col-span-2">{t("prints.recalc.total")}</span>
+                <span className="col-span-2 sm:col-span-3">{t("prints.recalc.total")}</span>
                 <span className="min-w-0 break-words tabular-nums">
                   <span className={LABEL}>{t("prints.recalc.colBefore")}: </span>
                   {money(plan.before)}

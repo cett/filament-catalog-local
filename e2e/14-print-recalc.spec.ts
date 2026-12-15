@@ -134,4 +134,29 @@ test.describe.serial("print recalculation", () => {
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(sideways).toBeLessThanOrEqual(0);
   });
+
+  test("the total row on a desktop screen: its Before and After sums sit under the Before and After headers", async ({ page, context }) => {
+    await context.addCookies([{ name: "fc_lang", value: "hu", domain: "127.0.0.1", path: "/" }]);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${printHref}/recalc`);
+    const table = page.getByTestId("recalc-table");
+    await expect(table).toBeVisible();
+
+    // the header row is the first child of the table, the total row the last; their Before and After cells share a left edge
+    const lefts = await table.evaluate((root) => {
+      const header = root.children[0];
+      const total = root.children[root.children.length - 1];
+      const at = (row: Element, i: number) => row.children[i].getBoundingClientRect().left;
+      return {
+        headerBefore: at(header, 3),
+        headerAfter: at(header, 4),
+        totalBefore: at(total, 1),
+        totalAfter: at(total, 2),
+        totalCells: total.children.length,
+      };
+    });
+    expect(lefts.totalCells).toBe(3);
+    expect(Math.abs(lefts.totalBefore - lefts.headerBefore)).toBeLessThanOrEqual(1);
+    expect(Math.abs(lefts.totalAfter - lefts.headerAfter)).toBeLessThanOrEqual(1);
+  });
 });
