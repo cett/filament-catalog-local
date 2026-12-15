@@ -7,6 +7,7 @@ import { getMoneyScope } from "@/server/system-currency";
 import { makeFormat, todayIso } from "@/lib/format";
 import { dashboardStats } from "@/server/catalog";
 import { costCards } from "@/server/stats/dashboard-cards";
+import { stockCards } from "@/server/stats/stock-cards";
 import { CostCardRow } from "@/components/cost-cards";
 
 export default async function DashboardPage() {
@@ -14,7 +15,9 @@ export default async function DashboardPage() {
   const scope = getMoneyScope();
   const f = makeFormat(locale, scope);
   const s = dashboardStats();
-  const cards = costCards(scope.currency, todayIso());
+  const today = todayIso();
+  const cards = costCards(scope.currency, today);
+  const stock = stockCards(scope.currency, today);
   const stats = [
     {
       label: t("dash.stat.total"),
@@ -85,7 +88,7 @@ export default async function DashboardPage() {
           </Link>
         }
       >
-        <CostCardRow cards={cards} t={t} f={f} locale={locale} />
+        <CostCardRow cards={cards} stock={stock} t={t} f={f} locale={locale} />
       </Section>
 
       <div className="stagger grid grid-cols-1 gap-5 xl:grid-cols-3">
