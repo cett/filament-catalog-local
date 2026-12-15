@@ -50,6 +50,13 @@
       "when": 1797028713669,
       "tag": "0006_prints_printer",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797326160367,
+      "tag": "0007_spool_event_print_cost",
+      "breakpoints": true
     }
   ]
 }
