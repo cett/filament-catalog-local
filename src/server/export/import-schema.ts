@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { SPOOL_STATUSES } from "@/lib/fields";
+import { SYSTEM_CURRENCIES } from "@/lib/system-currency";
 import { EXPORT_FORMAT, EXPORT_VERSION } from "./json-export";
 
 export const exportFileSchema = z.object({
@@ -119,17 +120,25 @@ export const exportFileSchema = z.object({
         notes: z.string().nullish(),
         events: z
           .array(
-            z.object({
-              type: z.string(),
-              at: z.string(),
-              delta_g: z.number().nullish(),
-              remaining_g: z.number().nullish(),
-              is_estimate: z.boolean().default(false),
-              dry_temp_c: z.number().nullish(),
-              dry_hours: z.number().nullish(),
-              note: z.string().nullish(),
-              print_ref: z.number().nullish(),
-            }),
+            z
+              .object({
+                type: z.string(),
+                at: z.string(),
+                delta_g: z.number().nullish(),
+                remaining_g: z.number().nullish(),
+                is_estimate: z.boolean().default(false),
+                dry_temp_c: z.number().nullish(),
+                dry_hours: z.number().nullish(),
+                note: z.string().nullish(),
+                print_ref: z.number().nullish(),
+                // the stored material cost of a print_use event (issue #39): an optional pair, both or neither
+                cost_amount: z.number().finite().nonnegative().nullish(),
+                cost_currency: z.enum(SYSTEM_CURRENCIES).nullish(),
+              })
+              .refine((e) => (e.cost_amount == null) === (e.cost_currency == null), {
+                message: "cost_amount and cost_currency come together",
+                path: ["cost_currency"],
+              }),
           )
           .default([]),
       }),
