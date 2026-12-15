@@ -10,13 +10,14 @@ export const field = (page: Page, key: string) => page.locator(`[name="f.${key}"
 /** Creates a profile through the form and returns its id (read from the address of the page it opens). */
 export async function createProfile(
   page: Page,
-  p: { manufacturer: string; product: string; family?: string; color?: string; diameter?: string },
+  p: { manufacturer: string; product: string; family?: string; color?: string; diameter?: string; netWeight?: string },
 ): Promise<number> {
   await page.goto("/filaments/new");
   await field(page, "manufacturer").fill(p.manufacturer);
   await field(page, "productName").fill(p.product);
   await field(page, "materialFamily").selectOption(p.family ?? "PLA");
   if (p.color) await field(page, "colorName").fill(p.color);
+  if (p.netWeight) await field(page, "netWeightG").fill(p.netWeight);
   await field(page, "diameterMm").fill(p.diameter ?? "1.75");
   await page.getByRole("button", { name: "Create filament" }).click();
   await expect(page).toHaveURL(/\/filaments\/\d+/);

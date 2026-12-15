@@ -632,7 +632,7 @@
   "prints.col.used": "Filament used",
   "prints.col.cost": "Material cost",
   "prints.cost.unknown": "unknown",
-  "prints.cost.label": "Material cost (calculated)",
+  "prints.cost.label": "Material cost (recorded)",
   "prints.cost.note": "Calculated from the purchase price in force when the print was recorded, and stored: a later edit of the purchase does not change it. Unknown when a spool has no purchase, no price or no initial weight, or when its spools are in different currencies.",
   "prints.merge.printer": "The kept print's printer stays; a different printer of a merged print is dropped.",
   "prints.col.printer": "Printer",
