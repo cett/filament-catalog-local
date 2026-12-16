@@ -5,6 +5,7 @@ import { Select } from "@/components/select";
 import type { TFn } from "@/i18n/core";
 import { FINISH_KINDS, MATERIAL_FAMILIES, PATTERNS, familyLabel, fieldOptionKey } from "@/lib/fields";
 import type { CatalogFilters, catalogFacets } from "@/server/catalog";
+import { DEFAULT_PAGE_SIZE } from "@/lib/paging";
 
 type Facets = ReturnType<typeof catalogFacets>;
 
@@ -16,7 +17,7 @@ const SORTS = ["", "relevance", "updated", "name", "material", "color", "stock_d
  * hidden input so the filters keep the view; the "clear (n)" count and the advanced-details state are derived from `f` here,
  * because no other block reads them.
  */
-export function FilterBar({ f, view, facets, t }: { f: CatalogFilters; view: string; facets: Facets; t: TFn }) {
+export function FilterBar({ f, view, size, facets, t }: { f: CatalogFilters; view: string; size: number; facets: Facets; t: TFn }) {
   const activeFilters = Object.entries(f).filter(([k, v]) => v && k !== "sort");
   const advancedOn = [
     "seller",
@@ -44,6 +45,7 @@ export function FilterBar({ f, view, facets, t }: { f: CatalogFilters; view: str
   return (
     <FilterForm action="/catalog" className="card mb-5 !p-4">
       <input type="hidden" name="view" value={view} />
+      {size !== DEFAULT_PAGE_SIZE ? <input type="hidden" name="size" value={size} /> : null}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         <Field
           className="sm:col-span-2 lg:col-span-2"
@@ -263,7 +265,7 @@ export function FilterBar({ f, view, facets, t }: { f: CatalogFilters; view: str
           {t("catalog.filter.submit")}
         </button>
         {activeFilters.length > 0 && (
-          <Link href={`/catalog?view=${view}`} className="btn btn-ghost btn-sm">
+          <Link href={`/catalog?view=${view}${size !== DEFAULT_PAGE_SIZE ? `&size=${size}` : ""}`} className="btn btn-ghost btn-sm">
             {t("catalog.filter.clear", { count: activeFilters.length })}
           </Link>
         )}
