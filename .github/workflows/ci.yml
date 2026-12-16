@@ -56,6 +56,17 @@ jobs:
           path: coverage/
           if-no-files-found: ignore
 
+      # Next.js documents this cache for CI: a build with unchanged sources does not compile them again (measured on the runner:
+      # the Build step takes 15-19 s cold and 4-6 s with the cache). The key follows the lock file and the sources; a changed
+      # source starts from the nearest older cache of the same lock file.
+      - name: Cache the Next.js build cache
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'next.config.ts', 'postcss.config.mjs', 'tsconfig.json') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+
       - name: Build
         run: npm run build
 
@@ -96,6 +107,15 @@ jobs:
       - name: Install the system libraries only
         if: steps.browsers.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
+
+      # The same cache as in the checks job: Playwright builds the app inside the End-to-end step (playwright.config.ts).
+      - name: Cache the Next.js build cache
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'next.config.ts', 'postcss.config.mjs', 'tsconfig.json') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
       - name: End-to-end tests
         run: npm run e2e
