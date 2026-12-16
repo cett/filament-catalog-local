@@ -39,6 +39,15 @@ describe("the profile form's suggestion lists", () => {
     expect(container.querySelector("datalist#sug-brand")).toBeNull();
   });
 
+  it("a flagged field whose list is empty has no list attribute and no datalist", () => {
+    const { container } = renderLocalized(
+      <ProfileForm initial={{}} origins={{}} specs={[]} countries={[]} suggestions={{ manufacturer: [] }} />,
+      "en",
+    );
+    expect(input(container, "manufacturer")?.hasAttribute("list")).toBe(false);
+    expect(container.querySelector("datalist#sug-manufacturer")).toBeNull();
+  });
+
   it("without the prop no input has a list, and there is no datalist at all", () => {
     const { container } = renderLocalized(<ProfileForm initial={{}} origins={{}} specs={[]} countries={[]} />, "en");
     // the spec-key presets are a list of their own, from before this change: only the field lists are looked for here

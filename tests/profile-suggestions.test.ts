@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "@/db/client";
 import { FIELDS } from "@/lib/fields";
@@ -14,6 +15,16 @@ let seq = 0;
 function withBrand(brand: string | undefined, isDemo = false): void {
   seq += 1;
   createProfile(profile({ brand, sku: `sug-${seq}` }), {}, { isDemo });
+}
+
+/**
+ * One profile whose brand is stored exactly as given. createProfile trims its input, so the raw whitespace the server-side
+ * trim and blank filter exist for is written straight to the row.
+ */
+function rawBrand(raw: string): void {
+  seq += 1;
+  const id = createProfile(profile({ brand: "Placeholder", sku: `sug-${seq}` }), {}, { isDemo: false });
+  getDb().update(schema.materialProfiles).set({ brand: raw }).where(eq(schema.materialProfiles.id, id)).run();
 }
 
 beforeEach(() => {
@@ -53,6 +64,22 @@ describe("listProfileSuggestions: the values of the user's own profiles", () => 
     for (const b of ["Beta", "Beta", "Alpha", "Alpha"]) withBrand(b);
     withBrand("Gamma");
     expect(listProfileSuggestions().brand).toEqual(["Zeta", "Alpha", "Beta", "Gamma"]);
+  });
+
+  it("equal counts are listed alphabetically, not in the order the database groups them", () => {
+    // the database groups by the stored text in code-point order (Mu, Zeta, alpha); the list is alphabetical (alpha, Mu, Zeta)
+    withBrand("Zeta");
+    withBrand("alpha");
+    withBrand("Mu");
+    expect(listProfileSuggestions().brand).toEqual(["alpha", "Mu", "Zeta"]);
+  });
+
+  it("a raw value that is empty or only spaces is no suggestion, and the spaces at its ends are cut", () => {
+    rawBrand("");
+    rawBrand("   ");
+    rawBrand("\t");
+    rawBrand("  Prusa  ");
+    expect(listProfileSuggestions().brand).toEqual(["Prusa"]);
   });
 
   it("the demo profiles are left out", () => {
