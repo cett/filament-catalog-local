@@ -67,6 +67,8 @@ export interface PrintListOptions {
   material?: string;
   maker?: string;
   spoolId?: number;
+  /** only the prints whose material cost is unknown (see printCosts): the cost statistics link here */
+  costUnknown?: boolean;
 }
 
 export interface PrintFilterChoices {
@@ -248,7 +250,8 @@ export function listPrints(db: DBX = getDb(), opts: PrintListOptions = {}): Prin
     .filter((r) => !opts.material || detail.get(r.id)?.materials.has(opts.material) === true)
     .filter((r) => !opts.maker || detail.get(r.id)?.makers.has(opts.maker) === true)
     .filter((r) => opts.spoolId == null || detail.get(r.id)?.spools.has(opts.spoolId) === true)
-    .filter((r) => !opts.failedOnly || r.failed);
+    .filter((r) => !opts.failedOnly || r.failed)
+    .filter((r) => !opts.costUnknown || r.cost === null);
 
   const sort = opts.sort ?? "recent";
   listed.sort((a, b) => {
@@ -257,6 +260,23 @@ export function listPrints(db: DBX = getDb(), opts: PrintListOptions = {}): Prin
     return b.at.localeCompare(a.at) || b.id - a.id;
   });
   return listed;
+}
+
+/** The labels of the given prints, as the list shows them (an unnamed print gets the fallback label). Ids not in the database are left out. */
+export function printLabels(ids: number[], db: DBX = getDb()): Map<number, { label: string; unnamed: boolean }> {
+  const out = new Map<number, { label: string; unnamed: boolean }>();
+  if (ids.length === 0) return out;
+  const t = storedT(db);
+  const rows = db
+    .select({ id: schema.prints.id, name: schema.prints.name })
+    .from(schema.prints)
+    .where(inArray(schema.prints.id, ids))
+    .all();
+  for (const r of rows) {
+    const unnamed = r.name.trim() === "";
+    out.set(r.id, { label: unnamed ? t("prints.unnamed") : r.name, unnamed });
+  }
+  return out;
 }
 
 /** The totals of a list, over the rows it is given (the filtered rows, not the whole table). */
