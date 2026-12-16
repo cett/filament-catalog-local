@@ -107,6 +107,23 @@ describe("the purchase form: the shop address prefill (new form)", () => {
     expect(urlInput(container).value).toBe("");
   });
 
+  it("a seller named __proto__ gets no URL: the map has no such key, and the prototype is not read as a value", () => {
+    const { container } = newForm();
+    fireEvent.change(sellerInput(container), { target: { value: "__proto__" } });
+    expect(urlInput(container).value).toBe("");
+  });
+
+  it("a __proto__ key the map holds as its own key is an ordinary entry and prefills its URL", () => {
+    // JSON.parse makes "__proto__" an own property, the way a serialized answer from the server can carry it
+    const sellerUrls = JSON.parse('{"__proto__":"https://proto.example/"}') as Record<string, string>;
+    const { container } = renderLocalized(
+      <PurchaseForm systemCurrency="HUF" profiles={PROFILES} today="2026-12-01" suggestions={{ ...SUGGESTIONS, sellerUrls }} />,
+      "en",
+    );
+    fireEvent.change(sellerInput(container), { target: { value: "__proto__" } });
+    expect(urlInput(container).value).toBe("https://proto.example/");
+  });
+
   it("without the suggestions nothing is prefilled", () => {
     const { container } = renderLocalized(<PurchaseForm systemCurrency="HUF" profiles={PROFILES} today="2026-12-01" />, "en");
     fireEvent.change(sellerInput(container), { target: { value: 'Shop "A"' } });
