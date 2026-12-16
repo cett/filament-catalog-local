@@ -123,6 +123,17 @@ describe("the shop address: the form action", () => {
       expect(countPurchases()).toBe(before);
     });
   }
+
+  it("an address of 2049 characters: the error names the field and the limit, nothing is written", async () => {
+    const seller = `ActLong ${++n}`;
+    const tooLong = "https://a.hu/" + "a".repeat(2048 - 12);
+    expect(tooLong.length).toBe(2049);
+    const before = countPurchases();
+    const state = await createPurchaseAction({ errors: [] }, form(tooLong, seller));
+    expect(state.errors).toEqual(["Shop URL: at most 2048"]);
+    expect(state.values?.sellerUrl).toBe(tooLong);
+    expect(countPurchases()).toBe(before);
+  });
 });
 
 describe("the shop address: the purchase update", () => {
