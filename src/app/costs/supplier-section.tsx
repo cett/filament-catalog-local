@@ -19,8 +19,8 @@ function periodText(from: string | null, to: string | null, f: F, t: TFn): strin
   return t("suppliers.period.to", { to: f.date(to as string) });
 }
 
-function coverageText(used: number, total: number, f: F, t: TFn): string {
-  return total > 0 ? t("suppliers.coverage", { used: f.num(used), total: f.num(total) }) : "—";
+function coverageText(used: number, total: number, key: "suppliers.coverage" | "suppliers.coverage.spools", f: F, t: TFn): string {
+  return total > 0 ? t(key, { used: f.num(used), total: f.num(total) }) : "—";
 }
 
 function spendCell(s: SupplierStats, cur: string, f: F, t: TFn): string {
@@ -36,9 +36,9 @@ function percentOrDash(v: number | null, f: F): string {
 /** One seller's row of the sellers table: the unknown-seller row uses the same shape, with its own fixed label. */
 function SellerRow({ s, cur, f, t }: { s: SupplierStats; cur: string; f: F; t: TFn }) {
   const kgCell = s.kgCost === null ? "—" : f.money(s.kgCost.costPerKg, cur);
-  const kgCoverage = s.kgCost === null ? "—" : coverageText(s.kgCost.itemsUsed, s.kgCost.itemsTotal, f, t);
+  const kgCoverage = s.kgCost === null ? "—" : coverageText(s.kgCost.itemsUsed, s.kgCost.itemsTotal, "suppliers.coverage", f, t);
   const deliveryCell = s.meanDeliveryDays === null ? "—" : f.num(s.meanDeliveryDays, 1);
-  const deliveryCoverage = coverageText(s.deliverySpoolsKnown, s.deliverySpoolsTotal, f, t);
+  const deliveryCoverage = coverageText(s.deliverySpoolsKnown, s.deliverySpoolsTotal, "suppliers.coverage.spools", f, t);
   return (
     <tr>
       <td className="min-w-[10rem]">{s.key === null ? t("suppliers.unknown.row") : s.name}</td>
@@ -83,42 +83,48 @@ export function SupplierSection({ view, f, t }: { view: SupplierView; f: F; t: T
       <p className="mb-1 text-sm text-muted">{t("suppliers.explain")}</p>
       <p className="mb-4 text-sm text-muted">{periodText(view.from, view.to, f, t)}</p>
 
-      <DataTable className="overflow-x-auto" tableClassName="min-w-[960px]">
-        <thead>
-          <tr>
-            <th>{t("suppliers.col.seller")}</th>
-            <th className="text-right">{t("suppliers.col.orders")}</th>
-            <th className="text-right">{t("suppliers.col.spend")}</th>
-            <th className="text-right">{t("suppliers.col.spendShare")}</th>
-            <th className="text-right">{t("suppliers.col.perKg")}</th>
-            <th>{t("suppliers.col.coverage")}</th>
-            <th className="text-right">{t("suppliers.col.shippingRatio")}</th>
-            <th className="text-right">{t("suppliers.col.discountRatio")}</th>
-            <th className="text-right">{t("suppliers.col.discountedShare")}</th>
-            <th className="text-right">{t("suppliers.col.deliveryDays")}</th>
-            <th>{t("suppliers.col.deliveryCoverage")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {view.ranked.map((s) => (
-            <SellerRow key={s.key} s={s} cur={cur} f={f} t={t} />
-          ))}
-          {view.few.length > 0 ? (
-            <>
+      {view.sellers.length === 0 ? (
+        <p className="text-sm text-muted">{t("suppliers.empty.period")}</p>
+      ) : (
+        <>
+          <DataTable className="overflow-x-auto" tableClassName="min-w-[960px]">
+            <thead>
               <tr>
-                <td colSpan={11} className="bg-raised/40 text-xs font-medium text-faint">
-                  {t("suppliers.few.header", { min: f.num(view.minRankedOrders) })}
-                </td>
+                <th>{t("suppliers.col.seller")}</th>
+                <th className="text-right">{t("suppliers.col.orders")}</th>
+                <th className="text-right">{t("suppliers.col.spend")}</th>
+                <th className="text-right">{t("suppliers.col.spendShare")}</th>
+                <th className="text-right">{t("suppliers.col.perKg")}</th>
+                <th>{t("suppliers.col.coverage")}</th>
+                <th className="text-right">{t("suppliers.col.shippingRatio")}</th>
+                <th className="text-right">{t("suppliers.col.discountRatio")}</th>
+                <th className="text-right">{t("suppliers.col.discountedShare")}</th>
+                <th className="text-right">{t("suppliers.col.deliveryDays")}</th>
+                <th>{t("suppliers.col.deliveryCoverage")}</th>
               </tr>
-              {view.few.map((s) => (
+            </thead>
+            <tbody>
+              {view.ranked.map((s) => (
                 <SellerRow key={s.key} s={s} cur={cur} f={f} t={t} />
               ))}
-            </>
-          ) : null}
-          {view.unknown ? <SellerRow s={view.unknown} cur={cur} f={f} t={t} /> : null}
-        </tbody>
-      </DataTable>
-      <p className="mt-2 text-xs text-muted">{t("suppliers.note.allMaterials")}</p>
+              {view.few.length > 0 ? (
+                <>
+                  <tr>
+                    <td colSpan={11} className="bg-raised/40 text-xs font-medium text-faint">
+                      {t("suppliers.few.header", { min: f.num(view.minRankedOrders) })}
+                    </td>
+                  </tr>
+                  {view.few.map((s) => (
+                    <SellerRow key={s.key} s={s} cur={cur} f={f} t={t} />
+                  ))}
+                </>
+              ) : null}
+              {view.unknown ? <SellerRow s={view.unknown} cur={cur} f={f} t={t} /> : null}
+            </tbody>
+          </DataTable>
+          <p className="mt-2 text-xs text-muted">{t("suppliers.note.allMaterials")}</p>
+        </>
+      )}
       {notes.length > 0 ? (
         <div className="mt-2 space-y-1 text-sm text-muted">
           {notes.map((n) => (
@@ -162,6 +168,9 @@ export function SupplierSection({ view, f, t }: { view: SupplierView; f: F; t: T
                       {f.money(cell.kgCost.costPerKg, cur)}{" "}
                       {isCheapest ? <span className="badge badge-ok">{t("suppliers.cheapest")}</span> : null}
                       {!cell.ranked ? <span className="badge">{t("suppliers.few.label")}</span> : null}
+                      <span className="block text-xs text-muted">
+                        {coverageText(cell.kgCost.itemsUsed, cell.kgCost.itemsTotal, "suppliers.coverage", f, t)}
+                      </span>
                     </td>
                   );
                 })}
