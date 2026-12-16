@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getDb, schema } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 import { createProfile } from "@/server/profiles";
-import { addSpool, addSpoolEvent, createPurchase, listPurchases, updateSpool } from "@/server/stock";
+import { addSpool, addSpoolEvent, countPurchases, createPurchase, listPurchases, listPurchasesPage, updateSpool } from "@/server/stock";
 import { profile } from "./helpers";
 
 const noEv = { remainingG: null, usedG: null, isEstimate: false, dryTempC: null, dryHours: null, newStatus: null, note: null };
@@ -88,5 +88,31 @@ describe("listPurchases: the newest purchases with their items", () => {
     const mine = all.find((p) => p.seller === "Shop");
     expect(mine?.items).toHaveLength(1);
     expect(listPurchases(1)).toHaveLength(1);
+  });
+
+  it("pages every purchase, newest first, with a count that is not capped", () => {
+    const pid = createProfile(profile());
+    const before = countPurchases();
+    for (let day = 1; day <= 25; day++) {
+      createPurchase({
+        purchasedAt: `2099-01-${String(day).padStart(2, "0")}`,
+        seller: `Page ${day}`,
+        orderReference: null,
+        currency: "HUF",
+        shippingTotal: null,
+        discountTotal: null,
+        orderTotal: null,
+        sourceKind: "manual",
+        sourceReference: null,
+        notes: null,
+        receivedAt: null,
+        location: null,
+        items: [{ profileId: pid, variant: null, quantity: 1, unitPrice: 5000, shippingShare: null, discountShare: null }],
+      });
+    }
+    expect(countPurchases()).toBe(before + 25);
+    const second = listPurchasesPage({ limit: 10, offset: 10 });
+    expect(second.map((p) => p.seller)).toEqual(Array.from({ length: 10 }, (_, i) => `Page ${15 - i}`));
+    expect(second[0].items).toHaveLength(1);
   });
 });
