@@ -163,7 +163,7 @@ export default async function PrintsPage({
               {t("prints.apply")}
             </button>
             {filtered ? (
-              <Link href="/prints" className="link text-sm">
+              <Link href={paging.size !== DEFAULT_PAGE_SIZE ? `/prints?size=${paging.size}` : "/prints"} className="link text-sm">
                 {t("prints.filter.clear")}
               </Link>
             ) : null}
