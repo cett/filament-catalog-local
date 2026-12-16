@@ -1010,7 +1010,8 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "seller_url": null
     },
     {
      "id": 2,
@@ -1027,7 +1028,8 @@
      "notes": null,
      "is_demo": 0,
      "created_at": "<sql-now>",
-     "updated_at": "<sql-now>"
+     "updated_at": "<sql-now>",
+     "seller_url": null
     }
    ],
    "search_index": [

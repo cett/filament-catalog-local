@@ -215,6 +215,8 @@ export const purchases = sqliteTable(
     id: id(),
     purchasedAt: text("purchased_at"),
     seller: text("seller"),
+    /** The shop's web address for this purchase (http/https only, checked on write). */
+    sellerUrl: text("seller_url"),
     orderReference: text("order_reference"),
     currency: text("currency").notNull().default("HUF"),
     shippingTotal: real("shipping_total"),

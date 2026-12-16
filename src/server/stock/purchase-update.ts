@@ -93,6 +93,7 @@ export interface PurchasePlan {
 const HEADER_FIELDS = [
   "purchasedAt",
   "seller",
+  "sellerUrl",
   "orderReference",
   "currency",
   "shippingTotal",
@@ -385,6 +386,7 @@ export function applyPurchaseUpdate(
       .set({
         purchasedAt: v.purchasedAt,
         seller: v.seller,
+        sellerUrl: v.sellerUrl,
         orderReference: v.orderReference,
         currency: v.currency,
         shippingTotal: v.shippingTotal,

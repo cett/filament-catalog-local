@@ -12,6 +12,8 @@ import { useLocale, useT } from "@/i18n/client";
 import { rich } from "@/i18n/rich";
 import { decimal } from "@/lib/parse";
 import type { PurchaseReviewState } from "@/lib/purchase-review";
+import { sellerKey } from "@/lib/seller-key";
+import type { PurchaseSuggestions } from "@/server/stock/purchase-suggestions";
 
 export interface ProfileOption {
   id: number;
@@ -40,7 +42,7 @@ export interface PurchaseEditItem extends Omit<Item, "id"> {
 export interface PurchaseEditInit {
   id: number;
   header: Record<
-    "purchasedAt" | "seller" | "orderReference" | "currency" | "shippingTotal" | "discountTotal" | "orderTotal" | "notes",
+    "purchasedAt" | "seller" | "sellerUrl" | "orderReference" | "currency" | "shippingTotal" | "discountTotal" | "orderTotal" | "notes",
     string
   >;
   items: PurchaseEditItem[];
@@ -53,12 +55,15 @@ export function PurchaseForm({
   today,
   edit,
   systemCurrency,
+  suggestions,
 }: {
   profiles: ProfileOption[];
   today: string;
   edit?: PurchaseEditInit;
   /** The system currency: every purchase is written in it, the form only shows it */
   systemCurrency: string;
+  /** The values the seller and location inputs offer (the browser's drop-down); without it the inputs are plain. */
+  suggestions?: PurchaseSuggestions;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -90,6 +95,15 @@ export function PurchaseForm({
   const review = state.review && state !== dismissed ? state.review : null;
   const stored = new Map((edit?.items ?? []).map((i) => [String(i.id), i]));
   const v = (k: string, d = "") => state.values?.[k] ?? edit?.header[k as keyof PurchaseEditInit["header"]] ?? d;
+  // the shop URL follows the seller in the new form until the user types in the URL field; the edit form's stored URL is the user's from the start
+  const [shopUrl, setShopUrl] = useState(() => v("sellerUrl"));
+  const [shopUrlTouched, setShopUrlTouched] = useState(!!edit);
+  const onSellerChange = (value: string) => {
+    const key = sellerKey(value);
+    if (!shopUrlTouched) setShopUrl(suggestions && Object.hasOwn(suggestions.sellerUrls, key) ? suggestions.sellerUrls[key] : "");
+  };
+  const sellerList = suggestions && suggestions.sellers.length > 0 ? "sug-seller" : undefined;
+  const locationList = suggestions && suggestions.locations.length > 0 ? "sug-location" : undefined;
   // received date and location only apply to spools that do not exist yet: a new item, or a quantity above the stored one
   const makesSpools = !edit || items.some((i) => i.id === "" || Number(i.quantity) > Number(stored.get(i.id)?.quantity ?? 0));
   const set = (i: number, patch: Partial<Item>) => setItems((xs) => xs.map((x, j) => (j === i ? { ...x, ...patch } : x)));
@@ -139,7 +153,35 @@ export function PurchaseForm({
               <input type="date" name="purchasedAt" defaultValue={v("purchasedAt", today)} className="input" />
             </Field>
             <Field label={t("purchase.form.seller")}>
-              <input name="seller" defaultValue={v("seller")} className="input" />
+              <input
+                name="seller"
+                defaultValue={v("seller")}
+                onChange={(e) => onSellerChange(e.target.value)}
+                className="input"
+                list={sellerList}
+              />
+            </Field>
+            {suggestions && suggestions.sellers.length > 0 && (
+              <datalist id="sug-seller">
+                {suggestions.sellers.map((s) => (
+                  <option key={s} value={s} />
+                ))}
+              </datalist>
+            )}
+            <Field className="sm:col-span-2 lg:col-span-2" label={t("purchase.form.sellerUrl")}>
+              <input
+                name="sellerUrl"
+                type="text"
+                inputMode="url"
+                value={shopUrl}
+                onChange={(e) => {
+                  setShopUrl(e.target.value);
+                  setShopUrlTouched(true);
+                }}
+                placeholder="https://…"
+                spellCheck={false}
+                className="input"
+              />
             </Field>
             <Field label={t("purchase.form.orderReference")}>
               <input name="orderReference" defaultValue={v("orderReference")} className="input mono" />
@@ -186,8 +228,21 @@ export function PurchaseForm({
                   <input type="date" name="receivedAt" defaultValue={v("receivedAt")} className="input" />
                 </Field>
                 <Field className="sm:col-span-2" label={t("purchase.form.location")}>
-                  <input name="location" defaultValue={v("location")} className="input" placeholder={t("spool.locationPlaceholder")} />
+                  <input
+                    name="location"
+                    defaultValue={v("location")}
+                    className="input"
+                    placeholder={t("spool.locationPlaceholder")}
+                    list={locationList}
+                  />
                 </Field>
+                {suggestions && suggestions.locations.length > 0 && (
+                  <datalist id="sug-location">
+                    {suggestions.locations.map((l) => (
+                      <option key={l} value={l} />
+                    ))}
+                  </datalist>
+                )}
               </>
             )}
             <Field className="sm:col-span-2" label={t("common.note")}>

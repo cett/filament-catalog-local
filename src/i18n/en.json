@@ -930,6 +930,7 @@
   "purchase.form.qty": "Qty",
   "purchase.form.receivedAt": "Physical receipt date",
   "purchase.form.seller": "Seller / shop",
+  "purchase.form.sellerUrl": "Shop URL",
   "purchase.form.shipShare": "Ship./pc.",
   "purchase.form.shipShareTitle": "Shipping per spool, if the invoice states it",
   "purchase.form.shipping": "Total shipping",

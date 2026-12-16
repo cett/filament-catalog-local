@@ -930,6 +930,7 @@
   "purchase.form.qty": "Db",
   "purchase.form.receivedAt": "Fizikai átvétel dátuma",
   "purchase.form.seller": "Eladó / bolt",
+  "purchase.form.sellerUrl": "Bolt webcíme",
   "purchase.form.shipShare": "Száll./db",
   "purchase.form.shipShareTitle": "Egy tekercsre jutó szállítás, ha a számla megadja",
   "purchase.form.shipping": "Szállítás összesen",

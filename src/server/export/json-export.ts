@@ -108,6 +108,7 @@ export function exportJson(t: TFn = tFor(DEFAULT_LOCALE)) {
       is_demo: pu.isDemo,
       purchased_at: pu.purchasedAt,
       seller: pu.seller,
+      seller_url: pu.sellerUrl,
       order_reference: pu.orderReference,
       currency: pu.currency,
       shipping_total: pu.shippingTotal,

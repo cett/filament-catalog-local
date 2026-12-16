@@ -33,6 +33,7 @@ const EDIT: PurchaseEditInit = {
   header: {
     purchasedAt: "2026-11-20",
     seller: "Shop A",
+    sellerUrl: "",
     orderReference: "R-1",
     currency: "EUR",
     shippingTotal: "5",
