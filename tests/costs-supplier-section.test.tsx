@@ -289,6 +289,68 @@ describe("the Suppliers section", () => {
     expect(view.totals.orders).toBe(3);
   });
 
+  it("a seller whose spend is unknown shows a dash for its share and its discounted share, never 0 %", () => {
+    const delta = [order("Delta Filament", "2026-10-10", { items: [item("PLA", { unitPrice: null })] })];
+    const html = render([...ACME_PLA, ...delta]);
+    const cells = rowCells(html, "Delta Filament");
+    expect(cells[2]).toBe("—");
+    expect(cells[3]).toBe("—");
+    expect(cells[8]).toBe("—");
+  });
+
+  it("a seller with some orders of unknown value shows its share as at least, with the same mark as its spend", () => {
+    const unknown = order("Acme Filaments", "2026-12-15", { items: [item("PLA", { unitPrice: null })] });
+    const html = render([...ACME_PLA, ...BOLT_PLA, unknown]);
+    const cells = rowCells(html, "Acme Filaments");
+    // 12 000 of the 30 000 known spend in the scope
+    expect(cells[2]).toBe(`at least ${F.money(12000, CUR)}`);
+    expect(cells[3]).toBe("at least 40 %");
+  });
+
+  it("a demo order is left out and counted in a note", () => {
+    const demo = [order("Acme Filaments", "2026-12-08", { isDemo: true, orderTotal: 4000, items: [item("PLA", { unitPrice: 4000 })] })];
+    const html = render([...ACME_PLA, ...demo]);
+    expect(html).toContain("1 demo order is not counted.");
+  });
+
+  it("the few-orders header shows the minimum the view carries, not a fixed three", () => {
+    const dew = [order("Dew Filament", "2026-12-03", { orderTotal: 1000, items: [item("PLA", { unitPrice: 1000 })] })];
+    const view = { ...buildSupplierView([...ACME_PLA, ...dew], CUR, { from: null, to: null }), minRankedOrders: 5 };
+    const html = renderToStaticMarkup(<SupplierSection view={view} f={F} t={T} />);
+    expect(html).toContain("Fewer than 5 orders");
+  });
+
+  it("the period names its start before its end", () => {
+    const html = render(ACME_PLA, { from: "2026-12-01", to: "2026-12-31" });
+    expect(html).toContain(`${F.date("2026-12-01")} - ${F.date("2026-12-31")}`);
+  });
+
+  it("a share is shown as a whole percent", () => {
+    const dew = [order("Dew Filament", "2026-12-03", { orderTotal: 6000, items: [item("PLA", { unitPrice: 6000 })] })];
+    const html = render([...ACME_PLA, ...dew]);
+    // 12 000 of 18 000: 66.67 % is shown as 67 %
+    expect(rowCells(html, "Acme Filaments")[3]).toBe("67 %");
+  });
+
+  it("a mean delivery time keeps its decimal", () => {
+    const late = [order("Acme Filaments", "2026-12-01", { orderTotal: 4000, items: [item("PLA", { deliveryDays: [2, 3] })] })];
+    expect(rowCells(render(late), "Acme Filaments")[9]).toBe(F.num(2.5, 1));
+  });
+
+  it("ranked sellers are listed by spend, the largest first", () => {
+    const html = render([...ACME_PLA, ...BOLT_PLA]);
+    expect(html.indexOf('min-w-[10rem]">Bolt Supply')).toBeLessThan(html.indexOf('min-w-[10rem]">Acme Filaments'));
+  });
+
+  it("shipping and discount ratios sit in their own columns", () => {
+    const shipped = [
+      order("Acme Filaments", "2026-12-01", { orderTotal: 4000, items: [item("PLA", { unitPrice: 4000, shippingPerSpool: 400 })] }),
+    ];
+    const cells = rowCells(render(shipped), "Acme Filaments");
+    expect(cells[6]).toBe("10 %");
+    expect(cells[7]).toBe("0 %");
+  });
+
   it("the section has its own anchor", () => {
     const html = render(ACME_PLA);
     expect(html).toContain('id="costs-suppliers"');
