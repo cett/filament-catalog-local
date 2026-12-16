@@ -4,13 +4,7 @@ import { createPurchaseAction } from "@/app/actions";
 import { getDb, schema } from "@/db/client";
 import { setSetting } from "@/server/settings";
 import { createProfile } from "@/server/profiles";
-import {
-  applyPurchaseUpdate,
-  createPurchase,
-  planPurchaseUpdate,
-  type PurchaseInput,
-  type PurchaseUpdateInput,
-} from "@/server/stock";
+import { applyPurchaseUpdate, createPurchase, planPurchaseUpdate, type PurchaseInput, type PurchaseUpdateInput } from "@/server/stock";
 import { profile } from "./helpers";
 
 // The shop address (sellerUrl) of a purchase: the validation through createPurchase and through the form action, and the update

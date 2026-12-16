@@ -8,15 +8,7 @@ export const optText = (max: number) => z.preprocess(emptyToNull, z.string().tri
 /** Opcionális http(s) link. A hibaüzenet a `labelKey` mezőt nevezi meg (ugyanaz a szöveg, mint a profil url-mezőinél). */
 export const optHttpUrl = (max: number, labelKey: string) => {
   const field = tk(labelKey);
-  return z.preprocess(
-    emptyToNull,
-    z
-      .string()
-      .trim()
-      .max(max)
-      .refine(isHttpUrl, appMsg("validation.url", { field }))
-      .nullable(),
-  );
+  return z.preprocess(emptyToNull, z.string().trim().max(max).refine(isHttpUrl, appMsg("validation.url", { field })).nullable());
 };
 /** Opcionális szám. Ha `labelKey` van, a hibaüzenet lefordított és megnevezi a mezőt (pl. a „Használtam” űrlapnál). */
 export const optNum = (min: number, max: number, labelKey?: string) => {
