@@ -46,7 +46,7 @@ A `db:migrate`, `db:seed`, `db:backup` és `db:restore` scriptek üzenetei magya
 
 ## Tesztek és lefedettség
 
-A tesztek vitesttel készülnek, és a `tests/` mappában vannak. A komponensteszt egy `.tsx` fájl, amely a tetején a `// @vitest-environment jsdom` sorral kéri a böngészőszerű jsdom környezetet; a többi nodén fut. A fájlok egymás után futnak, mindegyik a saját folyamatában. Minden tesztfájl külön adatbázist és feltöltési mappát kap az ideiglenes mappában, ezért a saját `data/` mappádhoz soha nem nyúlnak.
+A tesztek vitesttel készülnek, és a `tests/` mappában vannak. A komponensteszt egy `.tsx` fájl, amely a tetején a `// @vitest-environment jsdom` sorral kéri a böngészőszerű jsdom környezetet; a többi nodén fut. A fájlok párhuzamosan futnak, mindegyik a saját folyamatában. Minden tesztfájl külön adatbázist és feltöltési mappát kap az ideiglenes mappában, ezért a saját `data/` mappádhoz soha nem nyúlnak.
 
 Mi van a `tests/` mappában:
 
