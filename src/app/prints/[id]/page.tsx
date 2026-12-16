@@ -96,6 +96,11 @@ export default async function EditPrintPage({
             )}
           </p>
           <p className="mt-1 text-xs text-muted">{t("prints.cost.note")}</p>
+          <div className="mt-3">
+            <Link href={`/prints/${print.id}/recalc`} className="btn">
+              {t("prints.recalc.button")}
+            </Link>
+          </div>
         </section>
       ) : null}
     </>

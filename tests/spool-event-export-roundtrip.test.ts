@@ -87,22 +87,13 @@ describe("the JSON export after events were edited and deleted", () => {
 
     const exported = JSON.parse(JSON.stringify(exportJson()));
     const mine = exported.profiles.find((q: { fields?: { sku?: string } }) => q.fields?.sku === "EV-RT-1");
-    // the format: the event keys are exactly the eight of the first version, nothing was added
+    // the format: the event keys are the eight of the first version, plus the two optional cost keys of a print_use event
     const exportedSpool = (exported.spools ?? mine.spools)?.find?.((s: { code?: string }) => s.code === spoolBefore.code);
     expect(exportedSpool).toBeTruthy();
+    const base = ["at", "delta_g", "dry_hours", "dry_temp_c", "is_estimate", "note", "print_ref", "remaining_g", "type"];
     for (const e of exportedSpool.events)
       // print_ref: the optional key of a print_use event (its print); the other events carry it as null
-      expect(Object.keys(e).sort()).toEqual([
-        "at",
-        "delta_g",
-        "dry_hours",
-        "dry_temp_c",
-        "is_estimate",
-        "note",
-        "print_ref",
-        "remaining_g",
-        "type",
-      ]);
+      expect(Object.keys(e).sort()).toEqual(e.type === "print_use" ? [...base, "cost_amount", "cost_currency"].sort() : base);
 
     Object.assign(mine.fields, { sku: "EV-RT-2", product_name: "Event round trip, copy" });
     const report = importJsonExport(exported);

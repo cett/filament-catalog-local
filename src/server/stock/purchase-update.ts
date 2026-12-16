@@ -8,6 +8,7 @@ import { reindexProfile } from "../search";
 import { storedT } from "../settings";
 import { assertSystemCurrency } from "../system-currency";
 import { spoolCost } from "./cost";
+import { fillUnknownCosts, spoolIdsOfPurchase } from "./fill-costs";
 import { insertSpoolsForItem, purchaseInput, purchaseItemInput } from "./purchases";
 import { deleteSpool } from "./spools";
 
@@ -461,6 +462,8 @@ export function applyPurchaseUpdate(
       }),
       tx,
     );
+    // the purchase's spools may have a price now (a line got one): prints recorded before take it
+    fillUnknownCosts(tx, spoolIdsOfPurchase(tx, id));
     return plan;
   };
   return "rollback" in db ? run(db) : db.transaction((tx) => run(tx));
