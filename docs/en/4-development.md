@@ -46,7 +46,7 @@ The messages of `db:migrate`, `db:seed`, `db:backup` and `db:restore` are printe
 
 ## Tests and coverage
 
-The tests are written with vitest and live in `tests/`. A component test is a `.tsx` file that opts into the browser-like jsdom environment with `// @vitest-environment jsdom` at the top; the others run on node. The files run one after the other, each in a process of its own. Every test file gets a database and an upload folder of its own in the temporary folder, so your `data/` folder is never touched.
+The tests are written with vitest and live in `tests/`. A component test is a `.tsx` file that opts into the browser-like jsdom environment with `// @vitest-environment jsdom` at the top; the others run on node. The files run in parallel, each in a process of its own. Every test file gets a database and an upload folder of its own in the temporary folder, so your `data/` folder is never touched.
 
 What is in `tests/`:
 

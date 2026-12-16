@@ -1,5 +1,6 @@
 import { defineConfig } from "vitest/config";
 import { readFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 export default defineConfig({
@@ -10,7 +11,11 @@ export default defineConfig({
     include: ["tests/**/*.test.{ts,tsx}"],
     setupFiles: ["tests/setup.ts"],
     pool: "forks",
-    fileParallelism: false,
+    // Test files run in parallel, one forked process per file as before. Every file has its own temp directory and SQLite database
+    // (tests/setup.ts) and the servers a test starts listen on port 0, so the files share no state. One CPU is left free: on the
+    // 4 vCPU CI runner 3 workers took a median of 121 s (12 runs), 4 workers 127 s (12 runs), one at a time 248 s (12 runs).
+    fileParallelism: true,
+    maxWorkers: Math.max(1, os.availableParallelism() - 1),
     // the property test in tests/fit.test.ts runs close to the 5 s default under coverage instrumentation on a loaded runner
     testTimeout: 20000,
     coverage: {
