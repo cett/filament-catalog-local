@@ -176,3 +176,18 @@ describe("the keyboard shortcuts", () => {
     expect(nav.push).not.toHaveBeenCalled();
   });
 });
+
+describe("the version line at the foot of the sidebar", () => {
+  it("shows the version it is given, as v plus the number, with the full label for screen readers", () => {
+    renderLocalized(<Nav version="0.4.0" />, "en");
+    const line = document.querySelector("aside p[title='Version 0.4.0']");
+    expect(line?.querySelector("span[aria-hidden='true']")?.textContent).toBe("v0.4.0");
+    expect(line?.querySelector(".sr-only")?.textContent).toBe("Version 0.4.0");
+  });
+
+  it("shows nothing when no version is given", () => {
+    renderLocalized(<Nav />, "en");
+    expect(document.querySelector("aside p[title^='Version']")).toBeNull();
+    expect(screen.queryByText(/^v\d/)).toBeNull();
+  });
+});

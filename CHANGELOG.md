@@ -15,6 +15,11 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ## [Unreleased]
 
+### Added
+
+- The left-hand menu ends with the app's version, the number from package.json (for example v0.5.0). (#34)
+  HU: A bal oldali menü alján megjelenik az app verziója, a package.json száma (például v0.5.0).
+
 ## [0.5.0] - 2026-12-16
 
 ### Added
