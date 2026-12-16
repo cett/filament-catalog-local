@@ -1,0 +1,196 @@
+{
+ "format": "filament-catalog-export",
+ "version": 1,
+ "prints": [],
+ "profiles": [
+  {
+   "ref": 1,
+   "is_demo": false,
+   "fields": {
+    "manufacturer": "Acme Testfil",
+    "product_name": "Journey Paging Buy PLA",
+    "material_family": "PLA",
+    "diameter_mm": 1.75
+   }
+  }
+ ],
+ "purchases": [
+  {
+   "ref": 1,
+   "is_demo": false,
+   "purchased_at": "2026-02-01",
+   "seller": "Paging shop 01",
+   "currency": "HUF",
+   "source_kind": "manual",
+   "items": [
+    {
+     "ref": 1,
+     "profile_ref": 1,
+     "quantity": 1,
+     "unit_price": 10
+    }
+   ]
+  },
+  {
+   "ref": 2,
+   "is_demo": false,
+   "purchased_at": "2026-02-02",
+   "seller": "Paging shop 02",
+   "currency": "HUF",
+   "source_kind": "manual",
+   "items": [
+    {
+     "ref": 2,
+     "profile_ref": 1,
+     "quantity": 1,
+     "unit_price": 10
+    }
+   ]
+  },
+  {
+   "ref": 3,
+   "is_demo": false,
+   "purchased_at": "2026-02-03",
+   "seller": "Paging shop 03",
+   "currency": "HUF",
+   "source_kind": "manual",
+   "items": [
+    {
+     "ref": 3,
+     "profile_ref": 1,
+     "quantity": 1,
+     "unit_price": 10
+    }
+   ]
+  },
+  {
+   "ref": 4,
+   "is_demo": false,
+   "purchased_at": "2026-02-04",
+   "seller": "Paging shop 04",
+   "currency": "HUF",
+   "source_kind": "manual",
+   "items": [
+    {
+     "ref": 4,
+     "profile_ref": 1,
+     "quantity": 1,
+     "unit_price": 10
+    }
+   ]
+  },
+  {
+   "ref": 5,
+   "is_demo": false,
+   "purchased_at": "2026-02-05",
+   "seller": "Paging shop 05",
+   "currency": "HUF",
+   "source_kind": "manual",
+   "items": [
+    {
+     "ref": 5,
+     "profile_ref": 1,
+     "quantity": 1,
+     "unit_price": 10
+    }
+   ]
+  },
+  {
+   "ref": 6,
+   "is_demo": false,
+   "purchased_at": "2026-02-06",
+   "seller": "Paging shop 06",
+   "currency": "HUF",
+   "source_kind": "manual",
+   "items": [
+    {
+     "ref": 6,
+     "profile_ref": 1,
+     "quantity": 1,
+     "unit_price": 10
+    }
+   ]
+  },
+  {
+   "ref": 7,
+   "is_demo": false,
+   "purchased_at": "2026-02-07",
+   "seller": "Paging shop 07",
+   "currency": "HUF",
+   "source_kind": "manual",
+   "items": [
+    {
+     "ref": 7,
+     "profile_ref": 1,
+     "quantity": 1,
+     "unit_price": 10
+    }
+   ]
+  },
+  {
+   "ref": 8,
+   "is_demo": false,
+   "purchased_at": "2026-02-08",
+   "seller": "Paging shop 08",
+   "currency": "HUF",
+   "source_kind": "manual",
+   "items": [
+    {
+     "ref": 8,
+     "profile_ref": 1,
+     "quantity": 1,
+     "unit_price": 10
+    }
+   ]
+  },
+  {
+   "ref": 9,
+   "is_demo": false,
+   "purchased_at": "2026-02-09",
+   "seller": "Paging shop 09",
+   "currency": "HUF",
+   "source_kind": "manual",
+   "items": [
+    {
+     "ref": 9,
+     "profile_ref": 1,
+     "quantity": 1,
+     "unit_price": 10
+    }
+   ]
+  },
+  {
+   "ref": 10,
+   "is_demo": false,
+   "purchased_at": "2026-02-10",
+   "seller": "Paging shop 10",
+   "currency": "HUF",
+   "source_kind": "manual",
+   "items": [
+    {
+     "ref": 10,
+     "profile_ref": 1,
+     "quantity": 1,
+     "unit_price": 10
+    }
+   ]
+  },
+  {
+   "ref": 11,
+   "is_demo": false,
+   "purchased_at": "2026-02-11",
+   "seller": "Paging shop 11",
+   "currency": "HUF",
+   "source_kind": "manual",
+   "items": [
+    {
+     "ref": 11,
+     "profile_ref": 1,
+     "quantity": 1,
+     "unit_price": 10
+    }
+   ]
+  }
+ ],
+ "spools": []
+}
