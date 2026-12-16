@@ -4,6 +4,7 @@ import { CostCardRow } from "@/components/cost-cards";
 import { makeT } from "@/i18n/core";
 import { makeFormat } from "@/lib/format";
 import { computeCostCards } from "@/server/stats/dashboard-cards";
+import { spendSummary } from "@/server/stats/spend";
 import { computeStockCards } from "@/server/stats/stock-cards";
 import type { StockRow } from "@/server/stats/stock-value";
 import type { UsageRow } from "@/server/stats/usage";
@@ -35,7 +36,7 @@ function row(p: Partial<UsageRow> & { month: string }): UsageRow {
 }
 
 function render(rows: UsageRow[], locale: "hu" | "en", shelf: StockRow[] = []) {
-  const cards = computeCostCards(rows, "HUF", TODAY);
+  const cards = { ...computeCostCards(rows, "HUF", TODAY), spend: spendSummary([], TODAY.slice(0, 7), "HUF") };
   const stock = computeStockCards(shelf, rows, "HUF", TODAY.slice(0, 7), 200);
   return renderToStaticMarkup(
     <CostCardRow

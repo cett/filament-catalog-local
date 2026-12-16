@@ -34,7 +34,8 @@ test.describe.serial("dashboard cost cards", () => {
 
     await page.goto("/");
     const cards = page.locator("a.card[href^='/costs#']");
-    await expect(cards).toHaveCount(5);
+    await expect(cards).toHaveCount(6);
+    await expect(page.locator("a.card[href='/costs#costs-spend']")).toBeVisible();
     await expect(page.locator("a.card[href='/costs#costs-monthly']")).toBeVisible();
     await expect(page.locator("a.card[href='/costs#costs-material']")).toBeVisible();
     await expect(page.locator("a.card[href='/costs#costs-print']")).toBeVisible();
@@ -57,7 +58,7 @@ test.describe.serial("dashboard cost cards", () => {
         await page.setViewportSize({ width, height: 900 });
         await page.goto("/");
         const cards = page.locator("a.card[href^='/costs#']");
-        await expect(cards).toHaveCount(5);
+        await expect(cards).toHaveCount(6);
 
         const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(sideways).toBeLessThanOrEqual(0);

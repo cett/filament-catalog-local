@@ -1,4 +1,5 @@
 import { addMonths } from "./forecast";
+import { loadSpendOrders, spendSummary, type SpendSummary } from "./spend";
 import { groupBy, summarise, usageRows, type UsageRow, type UsageSummary } from "./usage";
 
 // The cost cards of the start page: the monthly material cost, the price per gram, and the cost per print. Read only: the same
@@ -23,6 +24,8 @@ export interface CostCards {
   };
   /** the averages of the window, and the share of the failed prints */
   print: { printCount: number; average: number | null; median: number | null; failedShare: number | null };
+  /** the spend of the running month against the previous complete one (the spend card); the change is exact only when complete */
+  spend: SpendSummary;
 }
 
 /**
@@ -37,7 +40,7 @@ function costOf(s: UsageSummary): number | null {
 /**
  * The cards from the rows of all time. `today` is the server's local day (YYYY-MM-DD): the running month is its month.
  */
-export function computeCostCards(all: UsageRow[], currency: string, today: string): CostCards {
+export function computeCostCards(all: UsageRow[], currency: string, today: string): Omit<CostCards, "spend"> {
   const thisMonth = today.slice(0, 7);
   const previous = addMonths(thisMonth, -1);
   const windowStart = addMonths(thisMonth, -(CARD_MONTHS - 1));
@@ -86,5 +89,8 @@ export function computeCostCards(all: UsageRow[], currency: string, today: strin
 
 /** The cards of the dashboard, from the database. */
 export function costCards(currency: string, today: string): CostCards {
-  return computeCostCards(usageRows({}), currency, today);
+  return {
+    ...computeCostCards(usageRows({}), currency, today),
+    spend: spendSummary(loadSpendOrders(), today.slice(0, 7), currency),
+  };
 }

@@ -13,8 +13,11 @@ import { loadStockRows } from "@/server/stats/stock-value";
 import { usageRows, type UsageSummary } from "@/server/stats/usage";
 import { getLowStockG } from "@/server/app-settings";
 import { getMoneyScope } from "@/server/system-currency";
+import { loadSpendOrders } from "@/server/stats/spend";
 import { hrefOf, lastDayOf, OUTCOMES, parseParams, PERIODS, windowOf, type CostsParams } from "./params";
 import { ForecastSection } from "./forecast-section";
+import { SpendSection } from "./spend-section";
+import { buildSpendView } from "./spend-view";
 import { StockSection } from "./stock-section";
 import { buildForecastView, buildStockView } from "./stock-view";
 import { Tile } from "./tile";
@@ -75,6 +78,11 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
   const shelf = stockView.hasSpools
     ? { stock: stockView, forecast: buildForecastView(stockRows, allUse, currency, now, p.material) }
     : null;
+  // the spend uses the page's month window, like the monthly table: all time, or the period the filters choose
+  const spendView = buildSpendView(loadSpendOrders(), allUse, currency, now, {
+    startMonth: win.from ? win.from.slice(0, 7) : null,
+    endMonth: win.to ? win.to.slice(0, 7) : now,
+  });
   const filtered = Boolean(
     p.from || p.to || p.material || p.maker || p.printerProfileId || p.profileId || p.color || p.outcome !== "all" || p.period !== "12",
   );
@@ -168,6 +176,7 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
           <ForecastSection view={shelf.forecast} f={f} t={t} locale={locale} />
         </>
       ) : null}
+      <SpendSection view={spendView} f={f} t={t} locale={locale} />
     </>
   );
 }

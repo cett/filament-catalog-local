@@ -75,6 +75,16 @@ Az **Előrejelzés** a következő három hónapot becsüli a mostani ütemből:
 
 Az oldal csak olvas. A tárolt költség nélküli nyomtatásokat a nyomtatási listán a **Csak az ismeretlen költség** szűrővel találod meg.
 
+### Kiadás
+
+A **Kiadás** azt mutatja, mibe kerültek a rendelések a vásárlás hónapja szerint. Külön szakasz és külön szín: nem keveredik a fogyasztás költségével. A diagram és a táblázat ugyanazokat a hónapokat mutatja, mint a **Havi bontás**; a rendelés nélküli hónap ismert nulla. A dátum nélküli rendelések külön sorban állnak, a hónapok és ez a sor együtt adja az összest.
+
+A rendelés, amelynek nincs beírt végösszege, a tételei szerint számolódik. Ha az értéke ismeretlen (van ár nélküli tétel és nincs végösszeg), a táblázat alatt megnevezzük, és kimarad a kiadásból, a Vásárlások oldalra mutató linkkel. A szállítás és a kedvezmény a kiadás mellett látszik, nem számolódik bele a fogyasztás költségébe.
+
+A **Beszerzési ár kilogrammonként** anyagonként, hónaponként mutatja az árat, a mögötte álló tételek számával. Az árakat csak egy anyagon belül hasonlítsd össze. A **Beszerzési vs használati ár** azt veti össze, mibe került az anyag a megadott időszakban és mibe került a felhasznált gramm; az eltérés az árváltozás hatása.
+
+A kezdőlapon a **Kiadás** kártya a mostani hónap eddigi összegét mutatja. A változás az egész előző hónaphoz képest értendő, és a címke ezt kimondja; százalék csak akkor jelenik meg, ha mindkét hónap teljes.
+
 ### A Dashboard
 
 A **Dashboard** a kezdőoldal. Felül öt csempe mutatja az **Összes tekercs**, a **Készleten**, a **Bontatlan**, a **Nyitott tekercs** és az **Anyagprofil** adatait; mindegyik csempe a katalógus megfelelő nézetét nyitja meg. Alattuk találod a **Készlet anyagtípusonként** részt (a mért, a becsült és a névleges mennyiség külön jelölve), az **Elfogyóban**, a **Nyitott tekercsek** és a **Legutóbbi beszerzések** listát. A lista **mind →** linkje a teljes listát nyitja meg.
