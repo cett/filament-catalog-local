@@ -298,13 +298,14 @@ describe("the Suppliers section", () => {
     expect(cells[8]).toBe("—");
   });
 
-  it("a seller with some orders of unknown value shows its share as at least, with the same mark as its spend", () => {
+  it("a seller with some orders of unknown value shows its spend as at least, and its share as an exact share of the known spend", () => {
     const unknown = order("Acme Filaments", "2026-12-15", { items: [item("PLA", { unitPrice: null })] });
     const html = render([...ACME_PLA, ...BOLT_PLA, unknown]);
     const cells = rowCells(html, "Acme Filaments");
     // 12 000 of the 30 000 known spend in the scope
     expect(cells[2]).toBe(`at least ${F.money(12000, CUR)}`);
-    expect(cells[3]).toBe("at least 40 %");
+    expect(cells[3]).toBe("40 %");
+    expect(html).toContain("Share of known spend");
   });
 
   it("a demo order is left out and counted in a note", () => {
