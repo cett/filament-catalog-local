@@ -22,6 +22,8 @@ On a wide screen the menu is on the left. It has nine items; in the first column
 
 Above the menu there is a search box: type a word and press Enter, and the **Catalog** opens with the results. At the bottom of the menu, the **+ New filament** and **+ New purchase** buttons start a new filament or a new purchase. On a narrow screen the menu is at the top of the page, as a row of small buttons.
 
+The last line of the menu is the app's version, the number from `package.json`, for example `v0.4.0`. The strip at the top of a narrow screen shows no version.
+
 ### Keyboard shortcuts
 
 The shortcuts are for a physical keyboard. They work with lowercase letters, without Ctrl, Alt or Meta, and they do nothing while the cursor is in an input field, a text area or a drop-down list.

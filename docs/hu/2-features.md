@@ -22,6 +22,8 @@ Széles képernyőn a menü balra kerül. Kilenc eleme van; az alábbi tábláza
 
 A menü fölött keresőmező van: írj be egy szót, nyomj Entert, és a **Katalógus** megnyílik a találatokkal. A menü alján a **+ Új filament** és a **+ Új vásárlás** gomb új filamentet, illetve új vásárlást indít. Keskeny képernyőn a menü az oldal tetején van, kis gombok soraként.
 
+A menü legalsó sorában az app verziója látszik, a `package.json` száma, például `v0.4.0`. A keskeny képernyő felső sávja nem mutat verziót.
+
 ### Billentyűparancsok
 
 A parancsok fizikai billentyűzethez valók. Kisbetűvel működnek, Ctrl, Alt vagy Meta nélkül, és nem csinálnak semmit, amíg a kurzor beviteli mezőben, szövegmezőben vagy legördülő listában van.

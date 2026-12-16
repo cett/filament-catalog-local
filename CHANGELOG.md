@@ -17,6 +17,9 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ### Added
 
+- The left-hand menu ends with the app's version, the number from package.json (for example v0.4.0). (#86)
+  HU: A bal oldali menü alján megjelenik az app verziója, a package.json száma (például v0.4.0).
+
 - A print's material cost is stored when the print is recorded, at the purchase price in force that day, so a later edit of the purchase or the spool no longer changes it. A print recorded before its spool had a price takes the price once the spool gets one. (#87)
   HU: A nyomtatás anyagköltsége a rögzítéskor eltárolódik, a rögzítés napján érvényes vételárral, így a vásárlás vagy a tekercs későbbi szerkesztése már nem módosítja. Ha a tekercs később kap árat, a korábban ismeretlen költségű nyomtatás is kitöltődik. (#87)
 - The JSON backup carries each print's stored material cost, so a restore keeps the cost recorded at the time instead of taking the price of the restore day.
