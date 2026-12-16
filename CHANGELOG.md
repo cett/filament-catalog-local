@@ -15,6 +15,11 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ## [Unreleased]
 
+### Fixed
+
+- Restoring a backup into an empty database no longer drops a purchase and its spools when the file holds two different profiles that share an SKU. Both profiles are created. If a stored profile is among the candidates, the row is still skipped, and the result line names the number of spools that were not restored. (#21)
+  HU: Biztonsági mentés visszaállítása üres adatbázisba nem veszíti el a vásárlást és a tekercseit, ha a fájl két, azonos SKU-jú, de eltérő profilt tartalmaz. Mindkét profil létrejön. Ha a jelöltek között tárolt profil is van, a sor továbbra is kimarad, és az eredménysor megnevezi a vissza nem állított tekercsek számát. (#21)
+
 ## [0.4.0] - 2026-12-14
 
 ### Added

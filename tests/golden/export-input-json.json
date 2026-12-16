@@ -7,7 +7,7 @@
   "errors": [
    "Profile #20: one source is invalid, skipped",
    "Profile #30: Diameter: enter a number",
-   "Purchase #3: skipped, because the profile of one of its items could not be imported"
+   "Purchase #3: skipped, because the profile of one of its items could not be imported; 0 spools were not restored"
   ],
   "uncertain": {
    "count": 1,
@@ -23,7 +23,7 @@
   "purchases": 0,
   "errors": [
    "Profil #30: Átmérő: számot adj meg",
-   "Vásárlás #3: kihagyva, mert valamelyik tételének profilja nem olvasható be"
+   "Vásárlás #3: kihagyva, mert valamelyik tételének profilja nem olvasható be; 0 tekercs nem lett visszaállítva"
   ],
   "uncertain": {
    "count": 1,

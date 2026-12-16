@@ -82,8 +82,15 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
       // The same rule as the CSV branch: only `new` is created. A `review` (uncertain) is skipped and counted on its own, so
       // re-importing the own export (or two identical stored profiles) can never double a profile.
       if (d.kind === "review") {
-        skipUncertain(report, String(v.productName));
-        continue;
+        // Two rows of this very file that differ in one attribute (the same SKU, another colour) are two products, not a stored
+        // profile edited in place. So when EVERY candidate was created by this run, the row is created like a `new` one. A candidate
+        // that was stored before the import keeps the skip: an edited stored profile is never doubled.
+        const createdNow = new Set(profileMap.values());
+        const onlyOwnRows = d.candidates.length > 0 && d.candidates.every((c) => createdNow.has(c.profile_id));
+        if (!onlyOwnRows) {
+          skipUncertain(report, String(v.productName));
+          continue;
+        }
       }
       if (d.kind === "match") {
         // The profile exists: it is not created again, but the purchases and spools of this file attach to the existing one.
@@ -210,7 +217,9 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
       if (!pu.items.length) continue;
       if (pu.items.some((i) => resolveProfile(i.profile_ref) === undefined)) {
         for (const i of pu.items) skippedItems.add(i.ref);
-        report.errors.push(t("import.error.purchaseSkipped", { ref: pu.ref }));
+        // The spools of THIS purchase only (skippedItems also holds the earlier skipped ones): the loss is named, not silent.
+        const lost = data.spools.filter((s) => pu.items.some((i) => i.ref === s.purchase_item_ref)).length;
+        report.errors.push(t("import.error.purchaseSkipped", { ref: pu.ref, spools: lost }));
         continue;
       }
       const key = identity(
