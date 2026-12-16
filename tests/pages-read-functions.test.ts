@@ -63,15 +63,17 @@ describe("the Data page shows where the data lives", () => {
     expect(outside).toContain(path.resolve(outsideDir));
   });
 
-  it("lists the newest 60 audit events, not fewer and not more", async () => {
+  it("pages the change log: the first page has the newest 25 events, the last page the oldest", async () => {
     for (let i = 1; i <= 62; i++) audit("profile", i, "create", `page-audit-evt-${String(i).padStart(2, "0")}`);
-    const html = await renderPage(DataPage({ searchParams: Promise.resolve({}) }));
-    expect(html).toContain("page-audit-evt-62");
-    // the 60th newest of the 62 is number 03: a page that asked for 10 would not show it
-    expect(html).toContain("page-audit-evt-03");
-    expect(html).toContain("page-audit-evt-12");
-    // the two oldest are cut off
-    expect(html).not.toContain("page-audit-evt-02");
-    expect(html).not.toContain("page-audit-evt-01");
+    const first = await renderPage(DataPage({ searchParams: Promise.resolve({}) }));
+    expect(first).toContain("page-audit-evt-62");
+    expect(first).toContain("page-audit-evt-38");
+    // the 26th newest is number 37: it is on the second page
+    expect(first).not.toContain("page-audit-evt-37");
+    // page 3 of 25 holds the oldest 12 events: 12 down to 01
+    const last = await renderPage(DataPage({ searchParams: Promise.resolve({ page: "3" }) }));
+    expect(last).toContain("page-audit-evt-01");
+    expect(last).toContain("page-audit-evt-12");
+    expect(last).not.toContain("page-audit-evt-13");
   });
 });

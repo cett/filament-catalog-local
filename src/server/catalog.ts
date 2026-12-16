@@ -182,15 +182,20 @@ export function filterCatalog(rows: CatalogRow[], f: CatalogFilters, lowLimit = 
   const sort = f.sort || (rank ? "relevance" : "updated");
   const cmpStr = (a: string | null, b: string | null) => (a ?? "￿").localeCompare(b ?? "￿", "hu");
   const sorters: Record<string, (a: CatalogRow, b: CatalogRow) => number> = {
-    relevance: (a, b) => a.rank - b.rank,
-    updated: (a, b) => b.profile.updatedAt.localeCompare(a.profile.updatedAt),
-    name: (a, b) => cmpStr(`${a.profile.manufacturer} ${a.profile.productName}`, `${b.profile.manufacturer} ${b.profile.productName}`),
-    material: (a, b) => cmpStr(a.profile.materialFamily, b.profile.materialFamily) || cmpStr(a.profile.productName, b.profile.productName),
-    color: (a, b) => cmpStr(a.profile.colorName, b.profile.colorName),
-    stock_desc: (a, b) => b.stockG - a.stockG,
-    stock_asc: (a, b) => a.stockG - b.stockG,
-    purchased: (a, b) => (b.lastPurchasedAt ?? "").localeCompare(a.lastPurchasedAt ?? ""),
-    nozzle: (a, b) => (a.profile.nozzleTempMinC ?? 9999) - (b.profile.nozzleTempMinC ?? 9999),
+    relevance: (a, b) => a.rank - b.rank || a.profile.id - b.profile.id,
+    updated: (a, b) => b.profile.updatedAt.localeCompare(a.profile.updatedAt) || a.profile.id - b.profile.id,
+    name: (a, b) =>
+      cmpStr(`${a.profile.manufacturer} ${a.profile.productName}`, `${b.profile.manufacturer} ${b.profile.productName}`) ||
+      a.profile.id - b.profile.id,
+    material: (a, b) =>
+      cmpStr(a.profile.materialFamily, b.profile.materialFamily) ||
+      cmpStr(a.profile.productName, b.profile.productName) ||
+      a.profile.id - b.profile.id,
+    color: (a, b) => cmpStr(a.profile.colorName, b.profile.colorName) || a.profile.id - b.profile.id,
+    stock_desc: (a, b) => b.stockG - a.stockG || a.profile.id - b.profile.id,
+    stock_asc: (a, b) => a.stockG - b.stockG || a.profile.id - b.profile.id,
+    purchased: (a, b) => (b.lastPurchasedAt ?? "").localeCompare(a.lastPurchasedAt ?? "") || a.profile.id - b.profile.id,
+    nozzle: (a, b) => (a.profile.nozzleTempMinC ?? 9999) - (b.profile.nozzleTempMinC ?? 9999) || a.profile.id - b.profile.id,
   };
   return out.sort(sorters[sort] ?? sorters.updated);
 }

@@ -10,6 +10,8 @@ import { rich } from "@/i18n/rich";
 import { getMoneyScope } from "@/server/system-currency";
 import { makeFormat } from "@/lib/format";
 import { dryingAdviceMap, type DryingAdvice } from "@/lib/drying-advice";
+import { parsePaging, setPaging, sliceOf } from "@/lib/paging";
+import { Pagination } from "@/components/pagination";
 import { catalogFacets, filterCatalog, loadCatalog, type CatalogFilters } from "@/server/catalog";
 import { getLowStockG } from "@/server/app-settings";
 import { getDryingThresholds } from "@/server/drying-settings";
@@ -57,9 +59,10 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   const all = loadCatalog();
   const facets = catalogFacets(all);
   const rows = filterCatalog(all, f, getLowStockG());
-  const qs = (patch: Record<string, string>) => {
+  const qs = (patch: Record<string, string>, at: { page: number; size: number } = { page: 1, size: paging.size }) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries({ ...f, view, ...patch })) if (v) p.set(k, v);
+    setPaging(p, at);
     return `/catalog?${p.toString()}`;
   };
   const spoolRows = rows.flatMap((r) =>
@@ -67,6 +70,9 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       .filter((s) => !f.status || !["sealed", "open", "empty", "discarded"].includes(f.status) || s.status === f.status)
       .map((s) => ({ s, p: r.profile })),
   );
+  const paging = parsePaging({ page: one(sp.page), size: one(sp.size) }, view === "spools" ? spoolRows.length : rows.length);
+  const pageRows = sliceOf(rows, paging);
+  const pageSpoolRows = sliceOf(spoolRows, paging);
   // One thresholds read and one clock per render: every spool of the page is judged against the same "now".
   const thresholds = getDryingThresholds();
   const now = new Date();
@@ -104,7 +110,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       {/* `one` gives "" for an absent parameter; Flash is given nothing then, not an empty message */}
       <Flash ok={one(sp.ok) || undefined} err={one(sp.err) || undefined} />
 
-      <FilterBar f={f} view={view} facets={facets} t={t} />
+      <FilterBar f={f} view={view} size={paging.size} facets={facets} t={t} />
 
       {all.length === 0 ? (
         <EmptyStart title={t("catalog.empty.none")} />
@@ -120,17 +126,18 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
         </Empty>
       ) : view === "cards" ? (
         <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-          {rows.map((r) => (
+          {pageRows.map((r) => (
             <ProfileCard key={r.profile.id} r={r} t={t} fm={fm} thresholds={thresholds} />
           ))}
         </div>
       ) : view === "table" ? (
-        <ProfilesTable rows={rows} t={t} fm={fm} />
+        <ProfilesTable rows={pageRows} t={t} fm={fm} />
       ) : spoolRows.length === 0 ? (
         <Empty title={t("catalog.spools.empty")} />
       ) : (
-        <SpoolsTable spoolRows={spoolRows} returnTo={qs({})} advice={advice} t={t} fm={fm} />
+        <SpoolsTable spoolRows={pageSpoolRows} returnTo={qs({}, paging)} advice={advice} t={t} fm={fm} />
       )}
+      <Pagination paging={paging} href={(over) => qs({}, { page: over.page ?? 1, size: over.size ?? paging.size })} t={t} f={fm} />
     </>
   );
 }

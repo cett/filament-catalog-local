@@ -10,12 +10,12 @@ import { Pagination } from "@/components/pagination";
 import { Empty, Flash, PageHeader, SpoolCodeLink } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { makeFormat } from "@/lib/format";
+import { DEFAULT_PAGE_SIZE, parsePaging, setPaging, sliceOf } from "@/lib/paging";
 import { listPrintFilterChoices, listPrints, summarizePrints, type PrintSort } from "@/server/prints";
 import { getMoneyScope } from "@/server/system-currency";
 
 // The print list: every print with the filament logged for it, searched, filtered and sorted here. Read-only.
 
-const PAGE_SIZE = 50;
 const SORTS: readonly PrintSort[] = ["recent", "name", "used"];
 
 export async function generateMetadata() {
@@ -31,6 +31,7 @@ export default async function PrintsPage({
     failed?: string;
     sort?: string;
     page?: string;
+    size?: string;
     from?: string;
     to?: string;
     material?: string;
@@ -70,9 +71,8 @@ export default async function PrintsPage({
     costUnknown,
   });
   const totals = summarizePrints(rows);
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const page = Math.min(Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1), pages);
-  const shown = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const paging = parsePaging(sp, rows.length);
+  const shown = sliceOf(rows, paging);
   // the merge dialog's preview reads these plain values; the table reads the same rows
   const mergeRows: MergeRow[] = shown.map((r) => ({
     id: r.id,
@@ -86,7 +86,7 @@ export default async function PrintsPage({
     spools: r.spools.map((s) => ({ id: s.id, code: s.code })),
   }));
 
-  const href = (over: { page?: number }) => {
+  const href = (over: { page?: number; size?: number }) => {
     const p = new URLSearchParams();
     if (q) p.set("q", q);
     if (failedOnly) p.set("failed", "1");
@@ -97,7 +97,7 @@ export default async function PrintsPage({
     if (maker) p.set("maker", maker);
     if (spoolId) p.set("spool", String(spoolId));
     if (costUnknown) p.set("cost", "unknown");
-    if (over.page && over.page > 1) p.set("page", String(over.page));
+    setPaging(p, { page: over.page ?? 1, size: over.size ?? paging.size });
     const s = p.toString();
     return s ? `/prints?${s}` : "/prints";
   };
@@ -112,6 +112,7 @@ export default async function PrintsPage({
       <Flash ok={sp.ok} err={sp.err} />
       <div role="search" className="card mb-5 !p-4">
         <FilterForm action="/prints" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end">
+          {paging.size !== DEFAULT_PAGE_SIZE ? <input type="hidden" name="size" value={paging.size} /> : null}
           <Field label={t("prints.search")}>
             <input name="q" type="search" defaultValue={q} className="input" maxLength={200} />
           </Field>
@@ -170,7 +171,7 @@ export default async function PrintsPage({
               {t("prints.apply")}
             </button>
             {filtered ? (
-              <Link href="/prints" className="link text-sm">
+              <Link href={paging.size !== DEFAULT_PAGE_SIZE ? `/prints?size=${paging.size}` : "/prints"} className="link text-sm">
                 {t("prints.filter.clear")}
               </Link>
             ) : null}
@@ -254,19 +255,7 @@ export default async function PrintsPage({
               </tbody>
             </DataTable>
           </MergeBar>
-          {pages > 1 && (
-            <Pagination
-              page={page}
-              pages={pages}
-              href={(p) => href({ page: p })}
-              labels={{
-                nav: t("prints.pages"),
-                prev: t("prints.prev"),
-                next: t("prints.next"),
-                status: t("prints.page", { page: f.num(page), pages: f.num(pages) }),
-              }}
-            />
-          )}
+          <Pagination paging={paging} href={href} t={t} f={f} />
         </>
       )}
     </>

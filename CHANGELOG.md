@@ -15,6 +15,16 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ## [Unreleased]
 
+### Added
+
+- The long lists are paged: the catalog (cards, table and spools views), the purchases list and the change log show 10, 25 or 50 rows per page, 25 by default, with the range shown and Previous and Next links. The page size is in the link and stays when you filter or switch the view. The purchases list no longer stops at the newest 300 purchases and the change log no longer at the newest 60 events: every row can be reached. The catalog sorts have a total order now (ties fall back to the profile id), so a row never lands on two pages. (#35)
+  HU: A hosszú listák lapozhatók: a katalógus (kártya-, táblázat- és tekercsnézet), a vásárlások listája és a változásnapló oldalanként 10, 25 vagy 50 sort mutat, alapból 25-öt, a mutatott tartománnyal és Előző és Következő linkekkel. Az oldalméret a linkben van, és szűréskor vagy nézetváltáskor megmarad. A vásárlások listája nem áll meg a legújabb 300 vásárlásnál, a változásnapló pedig a legújabb 60 eseménynél: minden sor elérhető. A katalógus rendezései teljes sorrendet adnak (az egyenlőket a profil azonosítója dönti el), így egy sor nem kerül két oldalra.
+
+### Changed
+
+- The print list shows 25 prints per page instead of 50. The page size can be set to 10, 25 or 50 in the link, like on the other lists. (#35)
+  HU: A nyomtatási lista oldalanként 25 nyomtatást mutat 50 helyett. Az oldalméret a linkben állítható 10, 25 vagy 50-re, mint a többi listán.
+
 ## [0.5.0] - 2026-12-16
 
 ### Added

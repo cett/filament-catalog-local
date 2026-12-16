@@ -1,4 +1,4 @@
-import { desc, eq, inArray } from "drizzle-orm";
+import { count, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema, type DBX } from "@/db/client";
 import { AppError, appMsg } from "@/i18n/errors";
@@ -183,8 +183,26 @@ export function deletePurchase(id: number, db: DBX = getDb()) {
 }
 
 export function listPurchases(limit = 100, db: DBX = getDb()) {
+  return purchasesWindow({ limit, offset: 0 }, db);
+}
+
+export function listPurchasesPage(window: { limit: number; offset: number }, db: DBX = getDb()) {
+  return purchasesWindow(window, db);
+}
+
+export function countPurchases(db: DBX = getDb()): number {
+  return db.select({ n: count() }).from(schema.purchases).get()?.n ?? 0;
+}
+
+function purchasesWindow({ limit, offset }: { limit: number; offset: number }, db: DBX) {
   const S = schema;
-  const purchases = db.select().from(S.purchases).orderBy(desc(S.purchases.purchasedAt), desc(S.purchases.id)).limit(limit).all();
+  const purchases = db
+    .select()
+    .from(S.purchases)
+    .orderBy(desc(S.purchases.purchasedAt), desc(S.purchases.id))
+    .limit(limit)
+    .offset(offset)
+    .all();
   const items = purchases.length
     ? db
         .select()
