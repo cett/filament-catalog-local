@@ -11,6 +11,9 @@ export function norm(s: string | null | undefined): string {
     .trim();
 }
 
+/** The longest shop address a purchase keeps, in characters: the purchase form and the JSON import use this one limit. */
+export const SHOP_URL_MAX = 2048;
+
 export function isHttpUrl(v: string): boolean {
   try {
     const u = new URL(v);

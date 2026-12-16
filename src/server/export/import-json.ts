@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db/client";
 import { DEFAULT_LOCALE, tFor, type TFn } from "@/i18n/core";
 import { FIELD_BY_SNAKE, ORIGINS, type Origin } from "@/lib/fields";
-import { isHttpUrl } from "@/lib/normalize";
+import { isHttpUrl, SHOP_URL_MAX } from "@/lib/normalize";
 import { errFields, log } from "@/lib/log";
 import { translateError } from "@/i18n/errors";
 import { audit } from "../audit";
@@ -28,12 +28,12 @@ import { skipUncertain, type BulkImportReport } from "./import-csv";
 import { exportFileSchema } from "./import-schema";
 
 /**
- * The shop address of an imported purchase: kept only when it is an http(s) link of at most 2048 characters. Anything else
- * (a `javascript:` value, a file path) is stored as null, and the purchase is imported all the same.
+ * The shop address of an imported purchase: kept only when it is an http(s) link of at most SHOP_URL_MAX characters. Anything
+ * else (a `javascript:` value, a file path) is stored as null, and the purchase is imported all the same.
  */
 function importedShopUrl(raw: string | null | undefined): string | null {
   const v = (raw ?? "").trim();
-  return v !== "" && v.length <= 2048 && isHttpUrl(v) ? v : null;
+  return v !== "" && v.length <= SHOP_URL_MAX && isHttpUrl(v) ? v : null;
 }
 
 /**
