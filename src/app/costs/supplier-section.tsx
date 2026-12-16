@@ -33,6 +33,13 @@ function percentOrDash(v: number | null, f: F): string {
   return v === null ? "—" : `${f.num(v * 100, 0)} %`;
 }
 
+function shareCell(s: SupplierStats, f: F, t: TFn): string {
+  const state = coverageState(s.orders, s.ordersWithValue);
+  if (state === "unknown") return "—";
+  const value = percentOrDash(s.spendShare, f);
+  return state === "partly" && value !== "—" ? t("suppliers.partial", { value }) : value;
+}
+
 /** One seller's row of the sellers table: the unknown-seller row uses the same shape, with its own fixed label. */
 function SellerRow({ s, cur, f, t }: { s: SupplierStats; cur: string; f: F; t: TFn }) {
   const kgCell = s.kgCost === null ? "—" : f.money(s.kgCost.costPerKg, cur);
@@ -44,12 +51,12 @@ function SellerRow({ s, cur, f, t }: { s: SupplierStats; cur: string; f: F; t: T
       <td className="min-w-[10rem]">{s.key === null ? t("suppliers.unknown.row") : s.name}</td>
       <td className="text-right tabular-nums">{f.num(s.orders)}</td>
       <td className="text-right tabular-nums">{spendCell(s, cur, f, t)}</td>
-      <td className="text-right tabular-nums">{percentOrDash(s.spendShare, f)}</td>
+      <td className="text-right tabular-nums">{shareCell(s, f, t)}</td>
       <td className="text-right tabular-nums">{kgCell}</td>
       <td>{kgCoverage}</td>
       <td className="text-right tabular-nums">{percentOrDash(s.shippingRatio, f)}</td>
       <td className="text-right tabular-nums">{percentOrDash(s.discountRatio, f)}</td>
-      <td className="text-right tabular-nums">{percentOrDash(s.discountedOrderShare, f)}</td>
+      <td className="text-right tabular-nums">{s.discountRatio === null ? "—" : percentOrDash(s.discountedOrderShare, f)}</td>
       <td className="text-right tabular-nums">{deliveryCell}</td>
       <td>{deliveryCoverage}</td>
     </tr>
