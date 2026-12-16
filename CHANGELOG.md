@@ -15,6 +15,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-16
+
 ### Added
 
 - The Costs page has a Spend section (what the orders cost by the month of purchase, with shipping and discount beside it, the orders without a date on their own row, the orders of unknown value named and kept out of the total, the purchase price per kg by material, and the purchase against the usage price per material), and the start page has a Spend card: this month so far against the whole previous month, with the percentage only when both months are complete. (#30)
