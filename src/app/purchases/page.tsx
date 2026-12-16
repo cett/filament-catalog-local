@@ -69,7 +69,6 @@ export default async function PurchasesPage({
                           target="_blank"
                           rel="noopener noreferrer"
                           title={pu.sellerUrl}
-                          aria-label={t("purchases.shopLink")}
                           className="link min-w-0 break-all text-sm font-normal"
                         >
                           {shopHost(pu.sellerUrl)}
