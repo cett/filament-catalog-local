@@ -52,6 +52,8 @@ The search box matches part of a print name, ignoring upper and lower case and a
 
 To merge prints, tick the ones to combine and pick the one to keep with its radio button, then press **Merge the ticked prints**. The events of the ticked prints move into the kept one, and the others disappear from the list; the totals do not change. The kept print keeps its failed flag. If it has no name, it takes the first ticked name, and the notes of the ticked prints are added below its note. If the joined note would be longer than 2000 characters, the merge is refused and nothing changes; shorten one of the notes first.
 
+The list shows 25 prints per page; the page size is in the link (10, 25 or 50), and the pages move with **Previous** and **Next**. The merge works on the prints ticked on the page you see, and the header tick selects every print of that page, so show 50 to merge more at once.
+
 To change a print's name, note or failed flag, click its name in the list. Its page has those three fields and a **Save** button. The grams and spools are not edited there: they come from the logged events.
 
 To log one print that used several spools, press **New print** on the list. Give its name, date and note, then one line per spool with the grams used on it; **+ line** adds a row. All the lines are saved together: if one of them is refused, for example because its date is earlier than a later event on that spool, nothing is saved.
@@ -139,7 +141,7 @@ A purchase has two parts: first you need a **filament** (a material profile), th
 
 If you want to add a spool without a purchase, you can do so in the **Add spool without a purchase** section on the filament's data sheet.
 
-On the **Purchases** page you can look back at your past purchases, and on the **Catalog** page at your filaments.
+On the **Purchases** page you can look back at your past purchases, and on the **Catalog** page at your filaments. The purchases come 25 per page, newest first; the page size is in the link (10, 25 or 50).
 
 ### Changing a purchase afterwards
 
@@ -262,7 +264,7 @@ The table also has rows for the structured appearance, code and tag fields (sect
 
 ## 8. Catalog views and filters
 
-The **Catalog** shows your filaments in three views: **Cards**, **Table** and **Spools** (spool by spool, with the actual price, fill level and remaining amount). You switch the view at the top of the page.
+The **Catalog** shows your filaments in three views: **Cards**, **Table** and **Spools** (spool by spool, with the actual price, fill level and remaining amount). You switch the view at the top of the page. The Cards, Table and Spools views show 25 rows per page by default; the page size is in the link (10, 25 or 50), and switching the view keeps it.
 
 - **Search:** by manufacturer, name, SKU, material, colour, description or note. The search works with word fragments and without accents. There is also a quick search in the left-hand menu.
 - **Filters:** material, manufacturer, state (e.g. “In stock (sealed + open)”, “Running low”, “Has sealed”), nozzle temperature, bed temperature, drying, chamber and more. **More filters** expands the rest (colour, diameter, date, seller, location, …). The **Clear filters** button resets everything with one click.

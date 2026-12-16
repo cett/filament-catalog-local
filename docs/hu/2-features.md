@@ -52,6 +52,8 @@ A keresőmező a nyomtatás nevének egy részére keres, kis- és nagybetű, va
 
 Összevonni nyomtatásokat úgy lehet, hogy bejelölöd azokat, amelyeket összevonsz, és a rádiógombbal kiválasztod, melyiket tartod meg, majd a **A kijelölt nyomtatások összevonása** gombot nyomod. A bejelölt nyomtatások eseményei a megtartott nyomtatásba kerülnek, a többi eltűnik a listából, az összesítés nem változik. A megtartott nyomtatás megtartja a sikertelen-jelzését. Ha nincs neve, átveszi az első bejelölt nevét, a bejelölt nyomtatások megjegyzései pedig a megtartott megjegyzése alá kerülnek. Ha az összefűzött megjegyzés 2000 karakternél hosszabb lenne, az összevonás nem történik meg, és semmi nem változik; előbb rövidítsd meg valamelyik megjegyzést.
 
+A nyomtatási lista oldalanként 25 nyomtatást mutat; az oldalméret a linkben van (10, 25 vagy 50), a lapozás a **Előző** és a **Következő** gombokkal megy. Az összevonás az oldalon bejelölt nyomtatásokra vonatkozik, a fejléc jelölője az oldal összes nyomtatását kijelöli, ezért több egyszerre összevonásához válaszd az 50-es méretet.
+
 Egy nyomtatás nevét, megjegyzését vagy sikertelen-jelölését a listában a nevére kattintva szerkesztheted. A nyomtatás oldalán van ez a három mező és a **Mentés** gomb. A grammokat és a tekercseket itt nem lehet szerkeszteni, azok a naplózott eseményekből jönnek.
 
 Egy nyomtatást, amelyhez több tekercset használtál, az **Új nyomtatás** gombbal vihetsz fel. Add meg a tárgyat, a dátumot és a megjegyzést, majd tekercsenként egy sort a felhasznált grammmal; a **+ sor** új sort ad. Minden sor együtt mentődik: ha a rendszer elutasít egy sort, például mert a dátuma korábbi, mint a tekercs egy későbbi eseménye, semmi nem mentődik.
@@ -139,7 +141,7 @@ A vásárlás két részből áll: előbb kell egy **filament** (anyagprofil), m
 
 Ha egy tekercset vásárlás nélkül szeretnél felvenni, a filament adatlapján a **Tekercs felvétele vásárlás nélkül** résznél megteheted.
 
-A **Vásárlások** oldalon visszanézheted az eddigi vásárlásaidat, a **Katalógus** oldalon a filamentjeidet.
+A **Vásárlások** oldalon visszanézheted az eddigi vásárlásaidat, a **Katalógus** oldalon a filamentjeidet. A vásárlások oldalanként 25-öt mutatnak, a legújabb elöl; az oldalméret a linkben van (10, 25 vagy 50).
 
 ### Vásárlás utólagos módosítása
 
@@ -262,7 +264,7 @@ A táblázatban a strukturált megjelenés-, kód- és címkemezőknek (4. szaka
 
 ## 8. A katalógus nézetei és szűrői
 
-A **Katalógus** három nézetben mutatja a filamentjeidet: **Kártyák**, **Táblázat** és **Tekercsek** (tekercsenként, tényleges árral, töltöttséggel és maradékkal). A nézetet az oldal tetején váltod.
+A **Katalógus** három nézetben mutatja a filamentjeidet: **Kártyák**, **Táblázat** és **Tekercsek** (tekercsenként, tényleges árral, töltöttséggel és maradékkal). A nézetet az oldal tetején váltod. A Kártyák, a Táblázat és a Tekercsek nézet alapból oldalanként 25 sort mutat; az oldalméret a linkben van (10, 25 vagy 50), és a nézetváltás megtartja.
 
 - **Keresés:** gyártóra, névre, SKU-ra, anyagra, színre, leírásra, megjegyzésre. A keresés szótöredékre és ékezet nélkül is működik. A bal oldali menüben is van gyorskereső.
 - **Szűrők:** anyag, gyártó, állapot (pl. „Készleten (bontatlan + nyitott)”, „Elfogyóban”, „Van bontatlan (zárt)”), fúvókahőfok, asztalhőfok, szárítás, kamra és más. A **További szűrők** kibontja a többit (szín, átmérő, dátum, eladó, tárhely…). A **Szűrők törlése** gombbal egy kattintással alaphelyzetbe állsz.
