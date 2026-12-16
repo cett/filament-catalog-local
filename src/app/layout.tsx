@@ -7,6 +7,7 @@ import { MoneyScopeProvider } from "@/components/money-scope";
 import { I18nProvider } from "@/i18n/client";
 import { getT, savedLanguage } from "@/i18n/server";
 import { getMoneyScope } from "@/server/system-currency";
+import { APP_VERSION } from "@/lib/app-version";
 import "./globals.css";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +37,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 btn btn-primary">
                 {t("a11y.skipToContent")}
               </a>
-              <Nav />
+              <Nav version={APP_VERSION} />
               <main id="main" className="mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 lg:pl-[17rem] lg:pr-8 lg:py-8">
                 <TopBar />
                 {children}

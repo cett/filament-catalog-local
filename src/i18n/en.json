@@ -740,6 +740,7 @@
   "nav.settings": "Settings",
   "nav.tagline": "your stock and knowledge base",
   "nav.tuttirial": "Tuttirial",
+  "nav.version": "Version {version}",
   "notFound.back": "Back to the catalog",
   "notFound.body": "The record may have been deleted, or the link is wrong.",
   "notFound.title": "This page was not found",

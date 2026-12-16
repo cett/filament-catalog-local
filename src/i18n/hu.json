@@ -740,6 +740,7 @@
   "nav.settings": "Beállítások",
   "nav.tagline": "saját készlet és tudásbázis",
   "nav.tuttirial": "Tuttirial",
+  "nav.version": "Verzió {version}",
   "notFound.back": "Vissza a katalógushoz",
   "notFound.body": "Lehet, hogy a rekordot törölték, vagy hibás a hivatkozás.",
   "notFound.title": "Ez az oldal nem található",
