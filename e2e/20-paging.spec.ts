@@ -140,6 +140,11 @@ test.describe.serial("paging", () => {
   for (const lang of ["hu", "en"] as const) {
     test(`the paged lists fit the screen at 375, 414, 768 and 1400 px in ${lang}`, async ({ page, context }) => {
       await context.addCookies([{ name: "fc_lang", value: lang, domain: "127.0.0.1", path: "/" }]);
+      // the console must stay clean on these pages, hydration errors included
+      const errors: string[] = [];
+      page.on("console", (m) => {
+        if (m.type() === "error") errors.push(m.text());
+      });
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 900 });
         for (const url of PAGED_URLS) {
@@ -186,6 +191,7 @@ test.describe.serial("paging", () => {
           expect(fits, `${url} at ${width} px in ${lang} scrolls sideways: ${widest}`).toBe(true);
         }
       }
+      expect(errors, `console errors in ${lang}`).toEqual([]);
     });
   }
 });
