@@ -6,7 +6,7 @@ import { audit } from "../audit";
 import { reindexProfile } from "../search";
 import { storedT } from "../settings";
 import { assertSystemCurrency } from "../system-currency";
-import { optDate, optNum, optText } from "./input";
+import { optDate, optHttpUrl, optNum, optText } from "./input";
 import { fillUnknownCosts } from "./fill-costs";
 import { pruneEmptyPrints } from "./prints";
 import { nextSpoolCode } from "./spools";
@@ -25,6 +25,9 @@ export const purchaseItemInput = z.object({
 export const purchaseInput = z.object({
   purchasedAt: optDate,
   seller: optText(200),
+  // `.default(null)`: a caller that does not pass the key gets null (the key is optional in the input type; the other optional
+  // text fields of the purchase are required there, and this one stays optional so the existing callers keep compiling)
+  sellerUrl: optHttpUrl(2048, "purchase.form.sellerUrl").default(null),
   orderReference: optText(200),
   currency: z
     .string()
@@ -101,6 +104,7 @@ export function createPurchase(
       .values({
         purchasedAt: v.purchasedAt,
         seller: v.seller,
+        sellerUrl: v.sellerUrl,
         orderReference: v.orderReference,
         currency: v.currency,
         shippingTotal: v.shippingTotal,

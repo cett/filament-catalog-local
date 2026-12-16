@@ -1,9 +1,23 @@
 import { z } from "zod";
 import { tk } from "@/i18n/core";
 import { appMsg } from "@/i18n/errors";
+import { isHttpUrl } from "@/lib/normalize";
 import { emptyToNull, optionalDecimal } from "@/lib/parse";
 
 export const optText = (max: number) => z.preprocess(emptyToNull, z.string().trim().max(max).nullable());
+/** Opcionális http(s) link. A hibaüzenet a `labelKey` mezőt nevezi meg (ugyanaz a szöveg, mint a profil url-mezőinél). */
+export const optHttpUrl = (max: number, labelKey: string) => {
+  const field = tk(labelKey);
+  return z.preprocess(
+    emptyToNull,
+    z
+      .string()
+      .trim()
+      .max(max)
+      .refine(isHttpUrl, appMsg("validation.url", { field }))
+      .nullable(),
+  );
+};
 /** Opcionális szám. Ha `labelKey` van, a hibaüzenet lefordított és megnevezi a mezőt (pl. a „Használtam” űrlapnál). */
 export const optNum = (min: number, max: number, labelKey?: string) => {
   const field = labelKey ? tk(labelKey) : null;
