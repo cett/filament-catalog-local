@@ -7,18 +7,32 @@ import { rich } from "@/i18n/rich";
 import { getMoneyScope } from "@/server/system-currency";
 import { makeFormat } from "@/lib/format";
 import { loadCatalog } from "@/server/catalog";
-import { listPurchases, spoolCost } from "@/server/stock";
+import { countPurchases, listPurchasesPage, spoolCost } from "@/server/stock";
+import { Pagination } from "@/components/pagination";
+import { parsePaging, setPaging } from "@/lib/paging";
 
 export async function generateMetadata() {
   const { t } = await getT();
   return { title: t("nav.purchases") };
 }
 
-export default async function PurchasesPage({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string }> }) {
-  const { ok, err } = await searchParams;
+export default async function PurchasesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ ok?: string; err?: string; page?: string; size?: string }>;
+}) {
+  const sp = await searchParams;
+  const { ok, err } = sp;
   const { t, locale } = await getT();
   const f = makeFormat(locale, getMoneyScope());
-  const purchases = listPurchases(300);
+  const paging = parsePaging(sp, countPurchases());
+  const purchases = listPurchasesPage({ limit: paging.size, offset: (paging.page - 1) * paging.size });
+  const href = (over: { page?: number; size?: number }) => {
+    const p = new URLSearchParams();
+    setPaging(p, { page: over.page ?? 1, size: over.size ?? paging.size });
+    const s = p.toString();
+    return s ? `/purchases?${s}` : "/purchases";
+  };
   const profiles = new Map(loadCatalog().map((r) => [r.profile.id, r.profile]));
   return (
     <>
@@ -140,6 +154,7 @@ export default async function PurchasesPage({ searchParams }: { searchParams: Pr
           })}
         </div>
       )}
+      <Pagination paging={paging} href={href} t={t} f={f} />
     </>
   );
 }

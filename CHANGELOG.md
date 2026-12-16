@@ -27,6 +27,15 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 - A print's stored material cost can be recalculated at today's prices from the print page. The review shows the old and the new cost line by line; the approval overwrites the stored cost and writes one audit entry.
   HU: A nyomtatás tárolt anyagköltsége a nyomtatás oldalán újraszámolható a mai árakból. Az áttekintés soronként mutatja a régi és az új költséget; a jóváhagyás felülírja a tárolt értéket, és egy naplósort ír. (#89)
 
+### Changed
+
+- Long lists are paged: the catalog views and the purchase list show 25 rows per page by default (10 or 50 in the link), and the purchase list no longer stops at the newest 300. Changing the catalog view keeps the page size. (#86)
+  HU: A hosszú listák lapozottak: a katalógus nézetei és a vásárlások listája alapból oldalanként 25 sort mutat (a linkben 10 vagy 50), és a vásárlások listája nem áll meg a legújabb 300-nál. A nézetváltás megtartja az oldalméretet. (#86)
+- The print list shows 25 prints per page, where it showed 50. (#86)
+  HU: A nyomtatási lista oldalanként 25 nyomtatást mutat, eddig 50-et. (#86)
+- The change log shows every event, paged, instead of the newest 60. (#86)
+  HU: A változásnapló minden eseményt mutat, lapozva, a legújabb 60 helyett. (#86)
+
 ### Fixed
 
 - On a narrow screen the columns of the cost recalculation review no longer run into each other: the table becomes two columns with a label on each cell.
