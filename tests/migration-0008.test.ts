@@ -38,8 +38,7 @@ function folderUpTo(last: number): string {
 }
 
 const open = (name: string) => new Database(path.join(dir, name));
-const columns = (db: Database.Database) =>
-  (db.prepare("PRAGMA table_info(purchases)").all() as { name: string }[]).map((c) => c.name);
+const columns = (db: Database.Database) => (db.prepare("PRAGMA table_info(purchases)").all() as { name: string }[]).map((c) => c.name);
 
 /** A 0007 database with a purchase, its item, a spool and a demo purchase, written the way the 0007 code wrote them. */
 function oldDatabase(): Database.Database {
@@ -82,7 +81,7 @@ describe("migration 0008: the shop address of a purchase", () => {
     const after = db.prepare("SELECT * FROM purchases ORDER BY id").all() as Record<string, unknown>[];
     expect(after.map((r) => r.seller_url)).toEqual([null, null]);
     // the old columns hold what they held before the upgrade
-    const stripped = after.map(({ seller_url: _url, ...rest }) => rest);
+    const stripped = after.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== "seller_url")));
     expect(stripped).toEqual(before.purchases);
     expect(db.prepare("SELECT * FROM purchase_items ORDER BY id").all()).toEqual(before.items);
     expect(db.prepare("SELECT * FROM spools ORDER BY id").all()).toEqual(before.spools);
