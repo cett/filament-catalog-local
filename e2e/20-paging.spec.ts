@@ -20,6 +20,28 @@ async function rangeOf(page: Page): Promise<{ from: number; to: number; total: n
   return { from: Number(m[1]), to: Number(m[2]), total: Number(m[3]) };
 }
 
+/** The visible text of every row of the list on the current page, white space folded. */
+async function rowTexts(page: Page, rows: string): Promise<string[]> {
+  return (await page.locator(rows).allTextContents()).map((t) => t.replace(/\s+/g, " ").trim());
+}
+
+/**
+ * Pages 1 and 2 of a list at size 10 must be the first rows of the same list at size 50, in order. The range text alone cannot
+ * show a wrong offset (it is computed from the total, not from the rows), and this holds for whatever the earlier journeys left:
+ * a page 2 that starts one row late, starts at the top again or has the wrong length breaks the equality.
+ */
+async function expectPagesAreSlicesOfTheList(page: Page, listPath: string, rows: string, pageTwoCount: number): Promise<void> {
+  await page.goto(`${listPath}?size=10`);
+  await expect(page.locator(rows)).toHaveCount(10);
+  const one = await rowTexts(page, rows);
+  await page.goto(`${listPath}?size=10&page=2`);
+  await expect(page.locator(rows)).toHaveCount(pageTwoCount);
+  const two = await rowTexts(page, rows);
+  await page.goto(`${listPath}?size=50`);
+  const all = await rowTexts(page, rows);
+  expect([...one, ...two]).toEqual(all.slice(0, 10 + pageTwoCount));
+}
+
 /** Imports a file of e2e/fixtures through the Data page and waits for the result line of the import (a retry reads "0 new", so the numbers are not pinned). */
 async function importFile(page: Page, name: string, mimeType: string): Promise<void> {
   await page.goto("/data");
@@ -89,8 +111,8 @@ test.describe.serial("paging", () => {
   });
 
   test("the print list shows 25 rows by default and pages in the size of the link", async ({ page }) => {
-    // eleven prints on one spool, brought in by the import of a file (a real screen, as the sixty profiles above): logging them one
-    // by one through the form took a page load and a form submit each, and the form is the subject of the prints journey, not of this one
+    // twenty-two prints on one spool, brought in by the import of a file (a real screen, as the sixty profiles above): two full
+    // pages of ten and a short third, so that a page one row short shows. The log form is the subject of the prints journey.
     await importFile(page, "paging-prints.json", "application/json");
 
     await page.goto("/prints");
@@ -106,10 +128,12 @@ test.describe.serial("paging", () => {
     expect(second.from).toBe(11);
     expect(second.to).toBe(Math.min(20, second.total));
     await expect(page.locator("table tbody tr")).toHaveCount(second.to - 10);
+    await expectPagesAreSlicesOfTheList(page, "/prints", "table tbody tr", second.to - 10);
   });
 
   test("the purchase list pages in the size of the link", async ({ page }) => {
-    // eleven purchases of one profile, brought in by the import of a file (the purchase form is the subject of the purchase journey)
+    // twenty-two purchases of one profile, brought in by the import of a file: two full pages of ten and a short third, so that
+    // a page one row short shows. The purchase form is the subject of the purchase journey.
     await importFile(page, "paging-purchases.json", "application/json");
 
     await page.goto("/purchases?size=10");
@@ -122,6 +146,7 @@ test.describe.serial("paging", () => {
     const second = await rangeOf(page);
     expect(second.from).toBe(11);
     expect(second.to).toBe(Math.min(20, second.total));
+    await expectPagesAreSlicesOfTheList(page, "/purchases", "article", second.to - 10);
   });
 
   for (const lang of ["hu", "en"] as const) {

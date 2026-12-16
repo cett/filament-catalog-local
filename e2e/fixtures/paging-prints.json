@@ -78,6 +78,83 @@
    "note": null,
    "failed": false,
    "printer": null
+  },
+  {
+   "ref": 12,
+   "name": "Paging print 12",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 13,
+   "name": "Paging print 13",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 14,
+   "name": "Paging print 14",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 15,
+   "name": "Paging print 15",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 16,
+   "name": "Paging print 16",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 17,
+   "name": "Paging print 17",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 18,
+   "name": "Paging print 18",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 19,
+   "name": "Paging print 19",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 20,
+   "name": "Paging print 20",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 21,
+   "name": "Paging print 21",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 22,
+   "name": "Paging print 22",
+   "note": null,
+   "failed": false,
+   "printer": null
   }
  ],
  "profiles": [
@@ -203,6 +280,105 @@
      "is_estimate": true,
      "note": null,
      "print_ref": 11
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-12",
+     "delta_g": -5,
+     "remaining_g": 940,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 12
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-13",
+     "delta_g": -5,
+     "remaining_g": 935,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 13
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-14",
+     "delta_g": -5,
+     "remaining_g": 930,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 14
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-15",
+     "delta_g": -5,
+     "remaining_g": 925,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 15
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-16",
+     "delta_g": -5,
+     "remaining_g": 920,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 16
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-17",
+     "delta_g": -5,
+     "remaining_g": 915,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 17
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-18",
+     "delta_g": -5,
+     "remaining_g": 910,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 18
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-19",
+     "delta_g": -5,
+     "remaining_g": 905,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 19
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-20",
+     "delta_g": -5,
+     "remaining_g": 900,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 20
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-21",
+     "delta_g": -5,
+     "remaining_g": 895,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 21
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-22",
+     "delta_g": -5,
+     "remaining_g": 890,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 22
     }
    ]
   }

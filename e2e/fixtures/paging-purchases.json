@@ -190,6 +190,182 @@
      "unit_price": 10
     }
    ]
+  },
+  {
+   "ref": 12,
+   "is_demo": false,
+   "purchased_at": "2026-02-12",
+   "seller": "Paging shop 12",
+   "currency": "HUF",
+   "source_kind": "manual",
+   "items": [
+    {
+     "ref": 12,
+     "profile_ref": 1,
+     "quantity": 1,
+     "unit_price": 10
+    }
+   ]
+  },
+  {
+   "ref": 13,
+   "is_demo": false,
+   "purchased_at": "2026-02-13",
+   "seller": "Paging shop 13",
+   "currency": "HUF",
+   "source_kind": "manual",
+   "items": [
+    {
+     "ref": 13,
+     "profile_ref": 1,
+     "quantity": 1,
+     "unit_price": 10
+    }
+   ]
+  },
+  {
+   "ref": 14,
+   "is_demo": false,
+   "purchased_at": "2026-02-14",
+   "seller": "Paging shop 14",
+   "currency": "HUF",
+   "source_kind": "manual",
+   "items": [
+    {
+     "ref": 14,
+     "profile_ref": 1,
+     "quantity": 1,
+     "unit_price": 10
+    }
+   ]
+  },
+  {
+   "ref": 15,
+   "is_demo": false,
+   "purchased_at": "2026-02-15",
+   "seller": "Paging shop 15",
+   "currency": "HUF",
+   "source_kind": "manual",
+   "items": [
+    {
+     "ref": 15,
+     "profile_ref": 1,
+     "quantity": 1,
+     "unit_price": 10
+    }
+   ]
+  },
+  {
+   "ref": 16,
+   "is_demo": false,
+   "purchased_at": "2026-02-16",
+   "seller": "Paging shop 16",
+   "currency": "HUF",
+   "source_kind": "manual",
+   "items": [
+    {
+     "ref": 16,
+     "profile_ref": 1,
+     "quantity": 1,
+     "unit_price": 10
+    }
+   ]
+  },
+  {
+   "ref": 17,
+   "is_demo": false,
+   "purchased_at": "2026-02-17",
+   "seller": "Paging shop 17",
+   "currency": "HUF",
+   "source_kind": "manual",
+   "items": [
+    {
+     "ref": 17,
+     "profile_ref": 1,
+     "quantity": 1,
+     "unit_price": 10
+    }
+   ]
+  },
+  {
+   "ref": 18,
+   "is_demo": false,
+   "purchased_at": "2026-02-18",
+   "seller": "Paging shop 18",
+   "currency": "HUF",
+   "source_kind": "manual",
+   "items": [
+    {
+     "ref": 18,
+     "profile_ref": 1,
+     "quantity": 1,
+     "unit_price": 10
+    }
+   ]
+  },
+  {
+   "ref": 19,
+   "is_demo": false,
+   "purchased_at": "2026-02-19",
+   "seller": "Paging shop 19",
+   "currency": "HUF",
+   "source_kind": "manual",
+   "items": [
+    {
+     "ref": 19,
+     "profile_ref": 1,
+     "quantity": 1,
+     "unit_price": 10
+    }
+   ]
+  },
+  {
+   "ref": 20,
+   "is_demo": false,
+   "purchased_at": "2026-02-20",
+   "seller": "Paging shop 20",
+   "currency": "HUF",
+   "source_kind": "manual",
+   "items": [
+    {
+     "ref": 20,
+     "profile_ref": 1,
+     "quantity": 1,
+     "unit_price": 10
+    }
+   ]
+  },
+  {
+   "ref": 21,
+   "is_demo": false,
+   "purchased_at": "2026-02-21",
+   "seller": "Paging shop 21",
+   "currency": "HUF",
+   "source_kind": "manual",
+   "items": [
+    {
+     "ref": 21,
+     "profile_ref": 1,
+     "quantity": 1,
+     "unit_price": 10
+    }
+   ]
+  },
+  {
+   "ref": 22,
+   "is_demo": false,
+   "purchased_at": "2026-02-22",
+   "seller": "Paging shop 22",
+   "currency": "HUF",
+   "source_kind": "manual",
+   "items": [
+    {
+     "ref": 22,
+     "profile_ref": 1,
+     "quantity": 1,
+     "unit_price": 10
+    }
+   ]
   }
  ],
  "spools": []
