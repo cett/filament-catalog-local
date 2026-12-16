@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { createProfile } from "./helpers";
 
 // Journey 20: paging (issue #86). The journey imports sixty profiles from a generated CSV and then checks the lists that page:
 // the catalogue (card and table views), the print list, the change log and the purchase list. Each list reads its size and page
@@ -19,6 +18,16 @@ async function rangeOf(page: Page): Promise<{ from: number; to: number; total: n
   const m = RANGE.exec(text);
   if (!m) throw new Error(`no range text on the page, got "${text}"`);
   return { from: Number(m[1]), to: Number(m[2]), total: Number(m[3]) };
+}
+
+/** Imports a file of e2e/fixtures through the Data page and waits for the result line of the import (a retry reads "0 new", so the numbers are not pinned). */
+async function importFile(page: Page, name: string, mimeType: string): Promise<void> {
+  await page.goto("/data");
+  await page
+    .getByLabel("File to import")
+    .setInputFiles({ name, mimeType, buffer: readFileSync(path.join(process.cwd(), "e2e", "fixtures", name)) });
+  await page.getByRole("button", { name: "Import file" }).click();
+  await expect(page.getByRole("status")).toContainText(/\d+ new profiles, \d+ purchases, \d+ spools; \d+ matching skipped/);
 }
 
 test.describe.serial("paging", () => {
@@ -80,23 +89,9 @@ test.describe.serial("paging", () => {
   });
 
   test("the print list shows 25 rows by default and pages in the size of the link", async ({ page }) => {
-    const profileId = await createProfile(page, { manufacturer: "Acme Testfil", product: "Journey Paging PLA", family: "PLA" });
-    await page.goto(`/filaments/${profileId}`);
-    const add = page.locator("form").filter({ has: page.getByRole("button", { name: "Add spool" }) });
-    await page.getByText("Add spool without a purchase").click();
-    await add.getByLabel("Purchased weight (g)").fill("1000");
-    await add.getByRole("button", { name: "Add spool" }).click();
-    await expect(page).toHaveURL(new RegExp(`/filaments/${profileId}\\?ok=`));
-
-    for (let n = 1; n <= 11; n++) {
-      await page.goto(`/filaments/${profileId}`);
-      await page.getByLabel(/Log filament used/).click();
-      const form = page.locator("details").filter({ has: page.getByLabel(/Log filament used/) });
-      await form.getByLabel("Name (the item)").fill(`Paging print ${String(n).padStart(2, "0")}`);
-      await form.getByLabel("Used (g)").fill("5");
-      await form.getByRole("button", { name: "Log it" }).click();
-      await expect(page.getByRole("status")).toContainText("Event recorded");
-    }
+    // eleven prints on one spool, brought in by the import of a file (a real screen, as the sixty profiles above): logging them one
+    // by one through the form took a page load and a form submit each, and the form is the subject of the prints journey, not of this one
+    await importFile(page, "paging-prints.json", "application/json");
 
     await page.goto("/prints");
     const byDefault = await rangeOf(page);
@@ -114,16 +109,8 @@ test.describe.serial("paging", () => {
   });
 
   test("the purchase list pages in the size of the link", async ({ page }) => {
-    await createProfile(page, { manufacturer: "Acme Testfil", product: "Journey Paging Buy PLA", family: "PLA" });
-    for (let n = 1; n <= 11; n++) {
-      await page.goto("/purchases/new");
-      await page.getByLabel("Seller / shop").fill(`Paging shop ${String(n).padStart(2, "0")}`);
-      await page.getByLabel("Filament (material profile)").first().selectOption({ label: `Acme Testfil · Journey Paging Buy PLA` });
-      await page.getByLabel("Qty").first().fill("1");
-      await page.getByLabel("Unit price").first().fill("10");
-      await page.getByRole("button", { name: "Record purchase" }).click();
-      await expect(page.getByText("Purchase recorded")).toBeVisible();
-    }
+    // eleven purchases of one profile, brought in by the import of a file (the purchase form is the subject of the purchase journey)
+    await importFile(page, "paging-purchases.json", "application/json");
 
     await page.goto("/purchases?size=10");
     const first = await rangeOf(page);
