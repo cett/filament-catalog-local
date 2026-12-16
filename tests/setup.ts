@@ -15,6 +15,16 @@ process.env.UPLOAD_DIR = path.join(dir, "uploads");
 globalThis.fetch = (() =>
   Promise.reject(new Error("network access is disabled in the tests: inject a fetch or stub the global one"))) as typeof fetch;
 
+// The component tests (jsdom files) wait for an async query with findBy*/waitFor, whose default limit is 1 s. When test files run in
+// parallel with coverage on a 4 vCPU runner, a role query on a large form took longer than that: "Unable to find role=alert" in
+// tests/ui-profile-form.test.tsx and tests/form-errors-markup.test.tsx (2 of 3 CI runs at 4 workers; 4 of 12 local runs of the three
+// jsdom files with the CPU kept busy, 0 of 20 with this limit). A longer limit costs nothing when the element is there (the query
+// returns as soon as it is found); only a test that really fails waits longer. Only the jsdom files load the library here.
+if (typeof document !== "undefined") {
+  const { configure } = await import("@testing-library/dom");
+  configure({ asyncUtilTimeout: 5000 });
+}
+
 afterAll(async () => {
   const { closeDb } = await import("@/db/client");
   closeDb();
