@@ -78,7 +78,8 @@ describe("the Purchases list: the shop link", () => {
     expect(a.getAttribute("rel")).toBe("noopener noreferrer");
     expect(a.textContent).toBe("shop.example");
     expect(a.getAttribute("title")).toBe("https://shop.example/a/b?c=1");
-    expect(a.getAttribute("aria-label")).toBe("Shop website (opens in a new tab)");
+    // no aria-label: the accessible name is the visible host (the title carries the full address), so it never disagrees with the text
+    expect(a.hasAttribute("aria-label")).toBe(false);
   });
 
   it("an http address is a link too", async () => {

@@ -1,5 +1,6 @@
 import { and, count, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { getDb, schema, type DBX } from "@/db/client";
+import { rankSpellings } from "@/lib/rank-spellings";
 import { sellerKey } from "@/lib/seller-key";
 
 /** At most this many suggested sellers and at most this many suggested locations. */
@@ -50,29 +51,8 @@ export function listPurchaseSuggestions(db: DBX = getDb()): PurchaseSuggestions 
   }
 
   return {
-    sellers: rankSpellings(sellers),
-    locations: rankSpellings(locations),
+    sellers: rankSpellings(sellers, PURCHASE_SUGGESTION_LIMIT),
+    locations: rankSpellings(locations, PURCHASE_SUGGESTION_LIMIT),
     sellerUrls: Object.fromEntries(urlOf),
   };
-}
-
-/** One suggestion per folded value: the most used spelling, the total of all spellings for the order. */
-function rankSpellings(rows: { value: string | null; n: number }[]): string[] {
-  const groups = new Map<string, { total: number; spellings: Map<string, number> }>();
-  for (const row of rows) {
-    const spelling = String(row.value ?? "").trim();
-    if (spelling === "") continue;
-    const folded = spelling.toLocaleLowerCase("hu");
-    const group = groups.get(folded) ?? { total: 0, spellings: new Map<string, number>() };
-    group.total += row.n;
-    group.spellings.set(spelling, (group.spellings.get(spelling) ?? 0) + row.n);
-    groups.set(folded, group);
-  }
-  const ranked = [...groups.values()].map((g) => {
-    // the most used spelling; a tie goes to the code-point first one, so the choice does not depend on the locale
-    const [best] = [...g.spellings.entries()].sort(([a, na], [b, nb]) => nb - na || (a < b ? -1 : a > b ? 1 : 0));
-    return { value: best[0], total: g.total };
-  });
-  ranked.sort((a, b) => b.total - a.total || a.value.localeCompare(b.value, "hu"));
-  return ranked.slice(0, PURCHASE_SUGGESTION_LIMIT).map((r) => r.value);
 }

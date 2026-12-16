@@ -82,6 +82,27 @@ describe("the shop address in the JSON backup", () => {
     expect(rows[0].orderTotal).toBe(500);
   });
 
+  it("the import keeps an address of 2048 characters and drops one of 2049, the purchase comes in either way", () => {
+    const at = "https://a.hu/" + "a".repeat(2048 - 13);
+    const over = at + "a";
+    expect(at.length).toBe(2048);
+    expect(over.length).toBe(2049);
+
+    createPurchase(order("SURL-LEN-AT", at));
+    const kept = exportWithout("SURL-LEN-AT");
+    expect(importJsonExport(kept.json).errors).toEqual([]);
+    expect(storedByRef("SURL-LEN-AT").map((r) => r.sellerUrl)).toEqual([at]);
+
+    createPurchase(order("SURL-LEN-OVER", null));
+    const dropped = exportWithout("SURL-LEN-OVER");
+    dropped.pu.seller_url = over;
+    expect(importJsonExport(dropped.json).errors).toEqual([]);
+    const rows = storedByRef("SURL-LEN-OVER");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].sellerUrl).toBeNull();
+    expect(rows[0].orderTotal).toBe(500);
+  });
+
   it("a purchase imported again with another address is skipped: the stored address stays", () => {
     createPurchase(order("SURL-DUP", "https://first.example/"));
     const stored = storedByRef("SURL-DUP");

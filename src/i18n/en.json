@@ -870,7 +870,6 @@
   "purchases.sub": "Separate transactions, with several products and spool pieces. Known and calculated prices are shown separately.",
   "purchases.total": "Order total",
   "purchases.unknownSeller": "Unknown seller",
-  "purchases.shopLink": "Shop website (opens in a new tab)",
   "settings.currency.title": "System currency",
   "settings.currency.sub": "One currency for the whole database. Prices are stored in it, without conversion.",
   "settings.currency.label": "Currency",

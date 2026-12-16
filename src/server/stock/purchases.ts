@@ -6,6 +6,7 @@ import { audit } from "../audit";
 import { reindexProfile } from "../search";
 import { storedT } from "../settings";
 import { assertSystemCurrency } from "../system-currency";
+import { SHOP_URL_MAX } from "@/lib/normalize";
 import { optDate, optHttpUrl, optNum, optText } from "./input";
 import { fillUnknownCosts } from "./fill-costs";
 import { pruneEmptyPrints } from "./prints";
@@ -27,7 +28,7 @@ export const purchaseInput = z.object({
   seller: optText(200),
   // `.default(null)`: a caller that does not pass the key gets null (the key is optional in the input type; the other optional
   // text fields of the purchase are required there, and this one stays optional so the existing callers keep compiling)
-  sellerUrl: optHttpUrl(2048, "purchase.form.sellerUrl").default(null),
+  sellerUrl: optHttpUrl(SHOP_URL_MAX, "purchase.form.sellerUrl").default(null),
   orderReference: optText(200),
   currency: z
     .string()

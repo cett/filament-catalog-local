@@ -39,9 +39,13 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
   HU: A nyomtatási lista oldalanként 25 nyomtatást mutat, eddig 50-et. (#86)
 - The change log shows every event, paged, instead of the newest 60. (#86)
   HU: A változásnapló minden eseményt mutat, lapozva, a legújabb 60 helyett. (#86)
+- The suggestion lists of the filament and purchase forms share one ranking helper, so both rank spellings the same way. (#106)
+  HU: A filament és a vásárlás űrlap javaslatlistái ugyanazt a rangsoroló segédet használják, így mindkettő ugyanúgy rendezi az írásmódokat. (#106)
 
 ### Fixed
 
+- The shop address error on the purchase form names the field and the limit, so a too-long address is no longer reported with a generic message. (#106)
+  HU: A vásárlás űrlap bolt-webcím hibaüzenete megnevezi a mezőt és a határt, így a túl hosszú cím már nem általános üzenetet kap. (#106)
 - On a narrow screen the columns of the cost recalculation review no longer run into each other: the table becomes two columns with a label on each cell.
   HU: Keskeny képernyőn az anyagköltség-újraszámolás áttekintő táblájának oszlopai nem csúsznak egymásba: a tábla két oszlopos lesz, minden cellán címkével. (#90)
 

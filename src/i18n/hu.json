@@ -870,7 +870,6 @@
   "purchases.sub": "Külön tranzakciók, több termékkel és tekercsdarabbal. Az ismert és a számított ár külön látszik.",
   "purchases.total": "Rendelés összesen",
   "purchases.unknownSeller": "Ismeretlen eladó",
-  "purchases.shopLink": "Bolt weboldala (új lapon nyílik)",
   "settings.currency.title": "Rendszer-pénznem",
   "settings.currency.sub": "Egy pénznem az egész adatbázisban. Az árak ebben vannak tárolva, átváltás nélkül.",
   "settings.currency.label": "Pénznem",

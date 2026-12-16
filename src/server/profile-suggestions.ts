@@ -2,6 +2,7 @@ import { and, count, eq, isNotNull } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { getDb, schema, type DBX } from "@/db/client";
 import { FIELDS } from "@/lib/fields";
+import { rankSpellings } from "@/lib/rank-spellings";
 
 /** At most this many suggested values per field. */
 export const SUGGESTION_LIMIT = 100;
@@ -35,23 +36,5 @@ function valuesOf(key: string, db: DBX): string[] {
     .groupBy(col)
     .all();
 
-  // spellings of one value: the same text with other case or spaces at the ends
-  const groups = new Map<string, { total: number; spellings: Map<string, number> }>();
-  for (const row of rows) {
-    const spelling = String(row.value ?? "").trim();
-    if (spelling === "") continue;
-    const folded = spelling.toLocaleLowerCase("hu");
-    const group = groups.get(folded) ?? { total: 0, spellings: new Map<string, number>() };
-    group.total += row.n;
-    group.spellings.set(spelling, (group.spellings.get(spelling) ?? 0) + row.n);
-    groups.set(folded, group);
-  }
-
-  const ranked = [...groups.values()].map((g) => {
-    // the most used spelling; a tie goes to the code-point first one, so the choice does not depend on the locale
-    const [best] = [...g.spellings.entries()].sort(([a, na], [b, nb]) => nb - na || (a < b ? -1 : a > b ? 1 : 0));
-    return { value: best[0], total: g.total };
-  });
-  ranked.sort((a, b) => b.total - a.total || a.value.localeCompare(b.value, "hu"));
-  return ranked.slice(0, SUGGESTION_LIMIT).map((r) => r.value);
+  return rankSpellings(rows, SUGGESTION_LIMIT);
 }
