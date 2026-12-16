@@ -3,7 +3,7 @@ import { PurchaseForm } from "@/components/purchase-form";
 import { PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { todayIso } from "@/lib/format";
-import { listPurchaseSuggestions } from "@/server/stock/purchase-suggestions";
+import { listPurchaseSuggestions } from "@/server/stock";
 import { getSystemCurrency } from "@/server/system-currency";
 
 export async function generateMetadata() {
