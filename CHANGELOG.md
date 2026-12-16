@@ -15,6 +15,11 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ## [Unreleased]
 
+### Added
+
+- The new and edit filament forms offer your own earlier values in a drop-down for the short text fields (manufacturer, brand, product type, material name, colour name, transparency, finish, effect, spool material and dimensions, nozzle requirement, build plate, adhesive, enclosure). Values that differ only in case or at the ends count as one, shown in the spelling you use most; the most used come first, at most 100 per field, demo profiles left out. Free typing stays possible. (#36)
+  HU: Az új és a szerkesztő filament-űrlap a rövid szöveges mezőknél (gyártó, márka, terméktípus, anyagnév, színnév, átlátszóság, felület, effekt, tekercs anyaga és mérete, fúvókaigény, nyomtatólap, tapadás, zárt tér) legördülő listában kínálja a saját korábbi értékeidet. A csak kis- és nagybetűben vagy a széleken eltérő értékek egynek számítanak, a leggyakrabban használt írásmóddal; a leggyakoribbak elöl, mezőnként legfeljebb 100, a demó profilok kihagyva. Szabadon beírni továbbra is lehet.
+
 ## [0.5.0] - 2026-12-16
 
 ### Added

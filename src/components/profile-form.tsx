@@ -48,6 +48,11 @@ interface Props {
   countries: { value: string; label: string }[];
   /** Set when the form was filled from a catalogue entry: the save checks the "already there" rule again and writes the source row. */
   catalog?: { id: string; title: string; retrievedAt: string };
+  /**
+   * The values the form offers for a text field (its browser drop-down): computed by the SERVER page from the user's own earlier
+   * profiles and passed down, so the client never reads the database. Without it the markup is what it was.
+   */
+  suggestions?: Record<string, string[]>;
 }
 
 const OPEN_BY_DEFAULT = new Set(["identity", "color", "physical", "print", "drying"]);
@@ -55,7 +60,7 @@ const OPEN_BY_DEFAULT = new Set(["identity", "color", "physical", "print", "dryi
 /** The data-origin choices (measured, estimate...) of the origin pickers, labelled in the caller's locale. */
 const originOptionsFor = (t: ReturnType<typeof useT>) => ORIGINS.map((o) => ({ value: o, label: t(originKey(o)) }));
 
-export function ProfileForm({ id, initial, origins, specs: initialSpecs, countries, catalog }: Props) {
+export function ProfileForm({ id, initial, origins, specs: initialSpecs, countries, catalog, suggestions }: Props) {
   const t = useT();
   const originOptions = originOptionsFor(t);
   const [state, action, pending] = useActionState<FormState, FormData>(saveProfileAction, { errors: [] });
@@ -117,6 +122,7 @@ export function ProfileForm({ id, initial, origins, specs: initialSpecs, countri
                 value={val(f.key)}
                 origin={org(f.key)}
                 countries={countries}
+                suggestions={suggestions?.[f.key]}
                 hex={f.type === "color" ? hex : undefined}
                 onHex={f.type === "color" ? setHex : undefined}
               />
@@ -230,6 +236,7 @@ function FieldInput({
   countries,
   hex,
   onHex,
+  suggestions,
 }: {
   f: FieldDef;
   value: string;
@@ -237,11 +244,14 @@ function FieldInput({
   countries: Props["countries"];
   hex?: string;
   onHex?: (v: string) => void;
+  suggestions?: string[];
 }) {
   const t = useT();
   const originOptions = originOptionsFor(t);
   const label = t(fieldLabelKey(f.key));
   const name = `f.${f.key}`;
+  // only a flagged field offers its list, and only when there is one: the markup of every other field is unchanged
+  const listId = f.suggest && suggestions && suggestions.length > 0 ? `sug-${f.key}` : undefined;
   // the hex list and the EAN list are typed text with a live preview / warning under the input
   const [text, setText] = useState(value);
   const typedList = f.type === "hexlist" || f.type === "eans";
@@ -317,11 +327,19 @@ function FieldInput({
           {...common}
           className={typedList ? "input mono" : "input"}
           type={f.type === "url" ? "url" : "text"}
+          list={listId}
           inputMode={f.type === "number" ? "decimal" : undefined}
           placeholder={f.type === "url" ? "https://…" : f.type === "hexlist" ? "#RRGGBB, #RRGGBB" : undefined}
           // the hex and EAN lists are watched while typing (swatch preview, check digit warning); the input stays uncontrolled
           onChange={typedList ? (e) => setText(e.target.value) : undefined}
         />
+      )}
+      {listId && (
+        <datalist id={listId}>
+          {suggestions?.map((v) => (
+            <option key={v} value={v} />
+          ))}
+        </datalist>
       )}
       {f.type === "hexlist" && <SwatchRow hexes={previewHexes(text)} label={t("profile.form.hexesAria")} />}
       {badEans.length > 0 && (
