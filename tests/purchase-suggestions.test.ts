@@ -131,6 +131,27 @@ describe("listPurchaseSuggestions: sellerUrls", () => {
     expect(listPurchaseSuggestions().sellerUrls[sellerKey("SugU5 Shop")]).toBe("https://dated.example/");
   });
 
+  // The rule of "the latest": the purchase date first, a missing date last, the id only to break a tie. In the first two cases the
+  // row that should win has the LOWER id, so a rule that looked at the id alone would give the other answer.
+  it("the newer date wins against the newer id", () => {
+    row("SugU7 Shop", { purchasedAt: "2026-09-01", sellerUrl: "https://newer-date.example/" });
+    row("SugU7 Shop", { purchasedAt: "2026-02-01", sellerUrl: "https://newer-id.example/" });
+    expect(listPurchaseSuggestions().sellerUrls[sellerKey("SugU7 Shop")]).toBe("https://newer-date.example/");
+  });
+
+  it("a purchase without a date loses against a dated one, whatever its id", () => {
+    row("SugU8 Shop", { purchasedAt: "2026-01-15", sellerUrl: "https://dated-low-id.example/" });
+    row("SugU8 Shop", { purchasedAt: null, sellerUrl: "https://undated-high-id.example/" });
+    row("SugU8 Shop", { purchasedAt: null, sellerUrl: "https://undated-higher-id.example/" });
+    expect(listPurchaseSuggestions().sellerUrls[sellerKey("SugU8 Shop")]).toBe("https://dated-low-id.example/");
+  });
+
+  it("on the same date the newer id wins", () => {
+    row("SugU9 Shop", { purchasedAt: "2026-07-01", sellerUrl: "https://same-date-first.example/" });
+    row("SugU9 Shop", { purchasedAt: "2026-07-01", sellerUrl: "https://same-date-second.example/" });
+    expect(listPurchaseSuggestions().sellerUrls[sellerKey("SugU9 Shop")]).toBe("https://same-date-second.example/");
+  });
+
   it("a demo purchase's URL is not offered", () => {
     row("SugU6 Shop", { isDemo: true, sellerUrl: "https://demo.example/" });
     expect(Object.hasOwn(listPurchaseSuggestions().sellerUrls, sellerKey("SugU6 Shop"))).toBe(false);
