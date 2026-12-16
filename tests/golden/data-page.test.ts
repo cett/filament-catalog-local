@@ -4,7 +4,7 @@
 //
 // What is fixed here, and why:
 //  - the machine paths: the page prints dataLocations() (the data folder and the upload folder of the machine). The test replaces
-//    that ONE function with fixed example paths (the rest of the module, recentAuditEvents, stays real). The mock decides
+//    that ONE function with fixed example paths (the rest of the module, listAuditEvents, stays real). The mock decides
 //    `uploadsOutside`, so both branches of the page (the extra "uploads folder" row or not) are pinned; the real function is covered
 //    by its own cells (tests/pages-other.test.ts and the data-overview cells);
 //  - the time zone: fm.dateTime() has NO timeZone, so the audit timestamps follow the machine. TZ is fixed to UTC at the top;

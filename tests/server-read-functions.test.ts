@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ORIGINS } from "@/lib/fields";
 import { audit } from "@/server/audit";
 import { loadCompareDetails } from "@/server/compare";
-import { dataLocations, recentAuditEvents } from "@/server/data-overview";
+import { countAuditEvents, dataLocations, listAuditEvents } from "@/server/data-overview";
 import { createProfile } from "@/server/profiles";
 import { profile } from "./helpers";
 
@@ -110,20 +110,25 @@ describe("dataLocations equals the expression the Data page had inline", () => {
   });
 });
 
-describe("recentAuditEvents: the newest first, capped", () => {
-  it("answers the newest events first and, by default, no more than 60 of them", () => {
+describe("listAuditEvents: the newest first, one page at a time", () => {
+  it("counts every event and answers the newest first, page by page", () => {
+    const before = countAuditEvents();
     for (let i = 1; i <= 65; i++) audit("profile", i, "create", `event ${i}`);
-    const got = recentAuditEvents();
-    expect(got).toHaveLength(60);
-    expect(got[0].summary).toBe("event 65");
-    expect(got[59].summary).toBe("event 6");
-    expect(got.map((e) => e.id)).toEqual([...got.map((e) => e.id)].sort((x, y) => y - x));
+    expect(countAuditEvents()).toBe(before + 65);
+    const first = listAuditEvents({ limit: 60, offset: 0 });
+    expect(first).toHaveLength(60);
+    expect(first[0].summary).toBe("event 65");
+    expect(first[59].summary).toBe("event 6");
+    const last = listAuditEvents({ limit: 60, offset: 60 });
+    expect(last.slice(0, 5).map((e) => e.summary)).toEqual(["event 5", "event 4", "event 3", "event 2", "event 1"]);
   });
 
-  it("takes the cap as an argument", () => {
+  it("takes the limit and the offset as arguments", () => {
+    const before = countAuditEvents();
     audit("profile", 1, "create", "one more");
-    expect(recentAuditEvents(2)).toHaveLength(2);
-    expect(recentAuditEvents(1)[0].summary).toBe("one more");
-    expect(recentAuditEvents(0)).toEqual([]);
+    expect(countAuditEvents()).toBe(before + 1);
+    expect(listAuditEvents({ limit: 2, offset: 0 })).toHaveLength(2);
+    expect(listAuditEvents({ limit: 1, offset: 0 })[0].summary).toBe("one more");
+    expect(listAuditEvents({ limit: 0, offset: 0 })).toEqual([]);
   });
 });

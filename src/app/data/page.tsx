@@ -1,26 +1,40 @@
 import { importFileAction, removeDemoAction } from "@/app/actions";
 import { DataTable } from "@/components/data-table";
+import { Pagination } from "@/components/pagination";
 import { Flash, PageHeader, Section } from "@/components/ui";
 import { getT } from "@/i18n/server";
-import { dataLocations, recentAuditEvents } from "@/server/data-overview";
+import { countAuditEvents, dataLocations, listAuditEvents } from "@/server/data-overview";
 import { hasDemo } from "@/server/demo";
 import { rich } from "@/i18n/rich";
 import { getMoneyScope } from "@/server/system-currency";
 import { makeFormat } from "@/lib/format";
+import { parsePaging, setPaging } from "@/lib/paging";
 
 export async function generateMetadata() {
   const { t } = await getT();
   return { title: t("nav.data") };
 }
 
-export default async function DataPage({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string }> }) {
-  const { ok, err } = await searchParams;
+export default async function DataPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ ok?: string; err?: string; page?: string; size?: string }>;
+}) {
+  const sp = await searchParams;
+  const { ok, err } = sp;
   const { t, locale } = await getT();
   const f = makeFormat(locale, getMoneyScope());
   const strong = (c: React.ReactNode) => <strong className="text-fg">{c}</strong>;
   const mono = (c: React.ReactNode) => <span className="mono">{c}</span>;
   const { dataDir, uploadDir, uploadsOutside } = dataLocations();
-  const auditTrail = recentAuditEvents();
+  const paging = parsePaging(sp, countAuditEvents());
+  const auditTrail = listAuditEvents({ limit: paging.size, offset: (paging.page - 1) * paging.size });
+  const auditHref = (over: { page?: number; size?: number }) => {
+    const p = new URLSearchParams();
+    setPaging(p, { page: over.page ?? 1, size: over.size ?? paging.size });
+    const s = p.toString();
+    return s ? `/data?${s}#data-audit` : "/data#data-audit";
+  };
   return (
     <>
       <PageHeader eyebrow={t("data.eyebrow")} title={t("nav.data")} sub={t("data.sub")} />
@@ -91,7 +105,7 @@ export default async function DataPage({ searchParams }: { searchParams: Promise
             <p className="mt-3 text-xs text-faint">{t("demo.remove.none")}</p>
           )}
         </Section>
-        <Section title={t("data.audit.title")} className="xl:col-span-3">
+        <Section id="data-audit" title={t("data.audit.title")} className="xl:col-span-3">
           <DataTable>
             <thead>
               <tr>
@@ -117,6 +131,7 @@ export default async function DataPage({ searchParams }: { searchParams: Promise
               ))}
             </tbody>
           </DataTable>
+          <Pagination paging={paging} href={auditHref} t={t} f={f} />
         </Section>
       </div>
     </>

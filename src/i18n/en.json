@@ -197,7 +197,7 @@
   "data.audit.at": "Time",
   "data.audit.entity": "Entity",
   "data.audit.summary": "Description",
-  "data.audit.title": "Change log (last 60 events)",
+  "data.audit.title": "Change log",
   "data.backup.download": "Download backup",
   "data.backup.downloadHelp": "The downloaded file is a full copy of the database (filaments, spools, purchases, settings). It is safe to create while the app is running.",
   "data.backup.folder": "Your data is here (this folder is on your computer)",
