@@ -85,6 +85,12 @@ An order with no entered total is priced by its lines. An order whose value is u
 
 On the start page, the **Spend** card shows this month so far. The change is set against the whole previous month and the label says so; the percentage appears only when both months are complete.
 
+### Suppliers
+
+**Suppliers** shows where you bought from, compared side by side, for the period the page's filters set. There is no combined score: the figures sit next to each other, the decision is yours. The sellers table lists ranked sellers (those with enough orders) by spend, a "Few orders" group below them for the rest, and a row for orders with no seller entered, kept separate and never ranked. Each row has the orders, the spend (shown as "at least" when some orders have an unknown value), its share of the known spend (a dash when the spend is unknown), the price per kg over all materials (informational: it mixes whatever was bought), the shipping and discount ratios, the share of discounted orders, and the mean delivery time, each figure with the coverage behind it. An order in another currency, a demo order, or an order with no date inside a set period is left out and counted in a note.
+
+**Price per kg, by material** compares the price only where two or more named sellers delivered the same material family; the cheapest ranked cell is marked with the word itself, never by colour alone, and an unranked seller's cell is labelled and never the cheapest. A material with only one seller is not shown: it is no comparison.
+
 ### The Dashboard
 
 The **Dashboard** is the start page. At the top, five tiles show **Total spools**, **In stock**, **Sealed**, **Open spools** and **Material profiles**; each tile opens the matching view of the catalog. Below them you find **Stock by material type** (measured, estimated and nominal amounts are shown separately), **Running low**, **Open spools** and **Recent purchases**. The **all →** link of a list opens the full list.

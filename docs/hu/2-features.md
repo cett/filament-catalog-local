@@ -85,6 +85,12 @@ A **Beszerzési ár kilogrammonként** anyagonként, hónaponként mutatja az á
 
 A kezdőlapon a **Kiadás** kártya a mostani hónap eddigi összegét mutatja. A változás az egész előző hónaphoz képest értendő, és a címke ezt kimondja; százalék csak akkor jelenik meg, ha mindkét hónap teljes.
 
+### Beszállítók
+
+A **Beszállítók** szakasz megmutatja, honnan vásároltál, egymás mellett, a lap szűrőinek megfelelő időszakra. Nincs összesített pontszám: a számok egymás mellett állnak, a döntés a tiéd. Az eladók táblázata a rangsorolt eladókat (akiknek elég rendelésük van) listázza kiadás szerint, alattuk egy "Kevés rendelés" csoportban a többiek, és külön, soha nem rangsorolt sorban az eladó nélküli rendelések. Minden sorban szerepel a rendelésszám, a kiadás (ha valamelyik rendelés értéke ismeretlen, "legalább" jelzéssel), az ismert kiadásból ráeső arány (ismeretlen kiadásnál gondolatjel), az ár kilogrammonként minden anyagon át (tájékoztató jellegű: attól függ, mit vásároltál), a szállítási és kedvezmény-arány, a kedvezményes rendelések aránya, és az átlagos szállítási idő, mindegyik a mögötte álló lefedettséggel. A más pénznemben lévő, a demó és az időszakon kívüli (dátum nélküli) rendelés kimarad, és egy jegyzetben szerepel a száma.
+
+Az **Ár kilogrammonként, anyagonként** tábla csak ott hasonlítja össze az árat, ahol két vagy több nevesített eladó szállított azonos anyagcsaládot; a legolcsóbb rangsorolt cellát maga a szó jelöli, soha nem csak a szín, egy nem rangsorolt eladó cellája pedig jelölve van és soha nem legolcsóbb. Az egyetlen eladós anyag nem jelenik meg: az nem összehasonlítás.
+
 ### A Dashboard
 
 A **Dashboard** a kezdőoldal. Felül öt csempe mutatja az **Összes tekercs**, a **Készleten**, a **Bontatlan**, a **Nyitott tekercs** és az **Anyagprofil** adatait; mindegyik csempe a katalógus megfelelő nézetét nyitja meg. Alattuk találod a **Készlet anyagtípusonként** részt (a mért, a becsült és a névleges mennyiség külön jelölve), az **Elfogyóban**, a **Nyitott tekercsek** és a **Legutóbbi beszerzések** listát. A lista **mind →** linkje a teljes listát nyitja meg.

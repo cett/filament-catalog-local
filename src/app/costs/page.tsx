@@ -14,6 +14,9 @@ import { usageRows, type UsageSummary } from "@/server/stats/usage";
 import { getLowStockG } from "@/server/app-settings";
 import { getMoneyScope } from "@/server/system-currency";
 import { loadSpendOrders } from "@/server/stats/spend";
+import { loadSupplierOrders } from "@/server/stats/suppliers";
+import { SupplierSection } from "./supplier-section";
+import { buildSupplierView } from "./supplier-view";
 import { hrefOf, lastDayOf, OUTCOMES, parseParams, PERIODS, windowOf, type CostsParams } from "./params";
 import { ForecastSection } from "./forecast-section";
 import { SpendSection } from "./spend-section";
@@ -83,6 +86,8 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
     startMonth: win.from ? win.from.slice(0, 7) : null,
     endMonth: win.to ? win.to.slice(0, 7) : now,
   });
+  // the suppliers follow the page's exact day window, like the model takes it: all time is both bounds null
+  const supplierView = buildSupplierView(loadSupplierOrders(), currency, { from: win.from ?? null, to: win.to ?? null });
   const filtered = Boolean(
     p.from || p.to || p.material || p.maker || p.printerProfileId || p.profileId || p.color || p.outcome !== "all" || p.period !== "12",
   );
@@ -177,6 +182,7 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
         </>
       ) : null}
       <SpendSection view={spendView} f={f} t={t} locale={locale} />
+      <SupplierSection view={supplierView} f={f} t={t} />
     </>
   );
 }
