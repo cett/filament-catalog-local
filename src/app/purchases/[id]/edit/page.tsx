@@ -4,7 +4,7 @@ import { PurchaseForm, type PurchaseEditInit } from "@/components/purchase-form"
 import { PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { todayIso } from "@/lib/format";
-import { loadPurchaseEdit } from "@/server/stock";
+import { listPurchaseSuggestions, loadPurchaseEdit } from "@/server/stock";
 import { getSystemCurrency } from "@/server/system-currency";
 
 export async function generateMetadata() {
@@ -25,6 +25,7 @@ export default async function EditPurchasePage({ params }: { params: Promise<{ i
     header: {
       purchasedAt: text(p.purchasedAt),
       seller: text(p.seller),
+      sellerUrl: text(p.sellerUrl),
       orderReference: text(p.orderReference),
       currency: p.currency,
       shippingTotal: text(p.shippingTotal),
@@ -47,7 +48,13 @@ export default async function EditPurchasePage({ params }: { params: Promise<{ i
   return (
     <>
       <PageHeader eyebrow={t("purchases.eyebrow")} title={t("purchases.edit.title")} sub={t("purchases.edit.sub")} />
-      <PurchaseForm profiles={loadProfileOptions(locale)} today={todayIso()} edit={edit} systemCurrency={getSystemCurrency()} />
+      <PurchaseForm
+        profiles={loadProfileOptions(locale)}
+        today={todayIso()}
+        edit={edit}
+        systemCurrency={getSystemCurrency()}
+        suggestions={listPurchaseSuggestions()}
+      />
     </>
   );
 }
