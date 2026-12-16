@@ -17,13 +17,9 @@ export async function generateMetadata() {
   return { title: t("nav.purchases") };
 }
 
-/** The host of a shop address for the list (the full address is the link's title). */
+/** The host of a shop address for the list (the full address is the link's title). Called only for an address that passed isHttpUrl. */
 function shopHost(url: string): string {
-  try {
-    return new URL(url).host;
-  } catch {
-    return url;
-  }
+  return new URL(url).host;
 }
 
 export default async function PurchasesPage({

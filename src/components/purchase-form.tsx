@@ -159,7 +159,6 @@ export function PurchaseForm({
                 onChange={(e) => onSellerChange(e.target.value)}
                 className="input"
                 list={sellerList}
-                autoComplete="off"
               />
             </Field>
             {suggestions && suggestions.sellers.length > 0 && (
@@ -235,7 +234,6 @@ export function PurchaseForm({
                     className="input"
                     placeholder={t("spool.locationPlaceholder")}
                     list={locationList}
-                    autoComplete="off"
                   />
                 </Field>
                 {suggestions && suggestions.locations.length > 0 && (
