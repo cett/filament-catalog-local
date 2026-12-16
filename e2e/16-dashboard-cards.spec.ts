@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createProfile } from "./helpers";
 
-// The start page's cost cards: three links into the Costs page. The journey buys one spool at a unit price, logs a print on
+// The start page's cards: three cost cards and two stock cards (the spool of the journey is stock), all links into the Costs page. The journey buys one spool at a unit price, logs a print on
 // it, then reads the cards: their links, their values, and their layout in Hungarian and English at four widths, with no text
 // that spills out of its card and no sideways scrolling.
 
@@ -29,12 +29,12 @@ async function buyAndPrint(page: Page): Promise<number> {
 }
 
 test.describe.serial("dashboard cost cards", () => {
-  test("the three cards link into the Costs page, and show a value and a comparison", async ({ page }) => {
+  test("the cards link into the Costs page, and show a value and a comparison", async ({ page }) => {
     await buyAndPrint(page);
 
     await page.goto("/");
     const cards = page.locator("a.card[href^='/costs#']");
-    await expect(cards).toHaveCount(3);
+    await expect(cards).toHaveCount(5);
     await expect(page.locator("a.card[href='/costs#costs-monthly']")).toBeVisible();
     await expect(page.locator("a.card[href='/costs#costs-material']")).toBeVisible();
     await expect(page.locator("a.card[href='/costs#costs-print']")).toBeVisible();
@@ -57,7 +57,7 @@ test.describe.serial("dashboard cost cards", () => {
         await page.setViewportSize({ width, height: 900 });
         await page.goto("/");
         const cards = page.locator("a.card[href^='/costs#']");
-        await expect(cards).toHaveCount(3);
+        await expect(cards).toHaveCount(5);
 
         const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(sideways).toBeLessThanOrEqual(0);

@@ -9,9 +9,15 @@ import { Empty, PageHeader, Section } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { makeFormat, safeHex, todayIso } from "@/lib/format";
 import { listPrinterChoices, printLabels } from "@/server/prints";
+import { loadStockRows } from "@/server/stats/stock-value";
 import { usageRows, type UsageSummary } from "@/server/stats/usage";
+import { getLowStockG } from "@/server/app-settings";
 import { getMoneyScope } from "@/server/system-currency";
 import { hrefOf, lastDayOf, OUTCOMES, parseParams, PERIODS, windowOf, type CostsParams } from "./params";
+import { ForecastSection } from "./forecast-section";
+import { StockSection } from "./stock-section";
+import { buildForecastView, buildStockView } from "./stock-view";
+import { Tile } from "./tile";
 import { allUnknown, buildCostsView, COLOR_LINES, TOP_PRINTS, type GroupLine } from "./view";
 
 // The cost statistics: what the prints used and what they cost, by month, material, colour and filament, and by print. Every
@@ -60,6 +66,15 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
     endMonth: win.to ? win.to.slice(0, 7) : today.slice(0, 7),
   });
   const labels = printLabels(view.topPrints.map((x) => x.printId));
+
+  // the shelf and the forecast do not depend on the period: the whole use of all time, and only the material filter applies
+  const stockRows = loadStockRows();
+  const allUse = usageRows({});
+  const now = today.slice(0, 7);
+  const stockView = buildStockView(stockRows, allUse, currency, now, getLowStockG(), p.material);
+  const shelf = stockView.hasSpools
+    ? { stock: stockView, forecast: buildForecastView(stockRows, allUse, currency, now, p.material) }
+    : null;
   const filtered = Boolean(
     p.from || p.to || p.material || p.maker || p.printerProfileId || p.profileId || p.color || p.outcome !== "all" || p.period !== "12",
   );
@@ -147,6 +162,12 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
       ) : (
         <Body p={p} win={win} view={view} f={f} locale={locale} t={t} labels={labels} />
       )}
+      {shelf ? (
+        <>
+          <StockSection view={shelf.stock} f={f} t={t} />
+          <ForecastSection view={shelf.forecast} f={f} t={t} locale={locale} />
+        </>
+      ) : null}
     </>
   );
 }
@@ -356,16 +377,6 @@ function Body({
         </DataTable>
       </Section>
     </>
-  );
-}
-
-function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="card !p-4">
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="mt-1 text-lg font-semibold tabular-nums">{value}</dd>
-      {hint ? <p className="mt-0.5 text-xs text-faint">{hint}</p> : null}
-    </div>
   );
 }
 

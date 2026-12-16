@@ -109,3 +109,79 @@ export function forecast(series: GramsByMonth[], now: string, replacementPerG: n
     scenarios: [make("low", band.low), make("expected", a), make("cautious", band.high)],
   };
 }
+
+/** One row of a monthly series split by material. A usage row fits this shape, so the usage rows can be passed as they are. */
+export interface MaterialGrams extends GramsByMonth {
+  materialFamily: string;
+}
+
+export interface MaterialForecast {
+  materialFamily: string;
+  /** the replacement price per gram used for this material; null = unknown, and the cost of this material is null */
+  replacementPerG: number | null;
+  forecast: Forecast;
+}
+
+export interface ForecastScenarioTotal {
+  key: ScenarioKey;
+  /** the sum of the materials' grams per month, over the materials that have a forecast */
+  gramsPerMonth: number;
+  totalGrams: number;
+  /** the sum of the materials' costs; null as soon as one material with a forecast has no replacement price (unknown is not zero) */
+  totalCost: number | null;
+}
+
+export interface ForecastByMaterial {
+  materials: MaterialForecast[];
+  /** the materials with usage but too few complete months for a forecast: they are NOT in the totals, so the totals are a lower bound */
+  skippedMaterials: string[];
+  /** the materials with a forecast and no replacement price: the totals' cost is unknown while there is one */
+  materialsWithoutPrice: string[];
+  /** false when no material has a forecast: nothing is shown then */
+  enough: boolean;
+  /** the sum of the per-material scenarios; the "expected" one equals the pooled forecast when no material is skipped */
+  totals: ForecastScenarioTotal[];
+}
+
+/**
+ * A forecast per material, each with its own replacement price, and their sum. The gate is the same as for the pooled series
+ * (a material needs `minMonths` complete months since its own first usage), so a material that started recently is listed as
+ * skipped instead of being forecast from zeros. `now` is the running month and is excluded everywhere.
+ */
+export function forecastByMaterial(series: MaterialGrams[], now: string, replacementPerG: ReadonlyMap<string, number>): ForecastByMaterial {
+  const byMaterial = new Map<string, GramsByMonth[]>();
+  for (const p of series) {
+    const list = byMaterial.get(p.materialFamily);
+    if (list) list.push({ month: p.month, grams: p.grams });
+    else byMaterial.set(p.materialFamily, [{ month: p.month, grams: p.grams }]);
+  }
+  const materials: MaterialForecast[] = [];
+  const skippedMaterials: string[] = [];
+  for (const family of [...byMaterial.keys()].sort()) {
+    const price = replacementPerG.get(family) ?? null;
+    const f = forecast(byMaterial.get(family) ?? [], now, price);
+    // a material with no usage before the running month has no history at all: it is in neither list
+    if (f.completeMonths === 0) continue;
+    if (!f.enough) {
+      skippedMaterials.push(family);
+      continue;
+    }
+    materials.push({ materialFamily: family, replacementPerG: price, forecast: f });
+  }
+  const materialsWithoutPrice = materials.filter((m) => m.replacementPerG === null).map((m) => m.materialFamily);
+  const totals: ForecastScenarioTotal[] = [];
+  if (materials.length > 0) {
+    for (const key of ["low", "expected", "cautious"] as const) {
+      const parts = materials
+        .map((m) => m.forecast.scenarios.find((s) => s.key === key))
+        .filter((s): s is Forecast["scenarios"][number] => !!s);
+      totals.push({
+        key,
+        gramsPerMonth: parts.reduce((a, s) => a + s.gramsPerMonth, 0),
+        totalGrams: parts.reduce((a, s) => a + s.totalGrams, 0),
+        totalCost: materialsWithoutPrice.length > 0 ? null : parts.reduce((a, s) => a + (s.totalCost ?? 0), 0),
+      });
+    }
+  }
+  return { materials, skippedMaterials, materialsWithoutPrice, enough: materials.length > 0, totals };
+}
