@@ -31,6 +31,8 @@ export interface FieldDef {
   hint?: boolean;
   /** a mező a szeletelő/nyomtatási ajánlások része (import: print_settings) */
   print?: boolean;
+  /** the form offers the values earlier profiles already hold for this text field */
+  suggest?: boolean;
 }
 
 export const MATERIAL_FAMILIES = [
@@ -95,29 +97,29 @@ const T = "text",
   N = "number";
 
 export const PROFILE_FIELDS = [
-  { key: "manufacturer", group: "identity", type: T, required: true },
-  { key: "brand", group: "identity", type: T },
+  { key: "manufacturer", group: "identity", type: T, required: true, suggest: true },
+  { key: "brand", group: "identity", type: T, suggest: true },
   { key: "productName", group: "identity", type: T, required: true },
-  { key: "productType", group: "identity", type: T },
+  { key: "productType", group: "identity", type: T, suggest: true },
   { key: "sku", group: "identity", type: T },
   { key: "materialFamily", group: "identity", type: "select", options: MATERIAL_FAMILIES, required: true },
-  { key: "materialNameRaw", group: "identity", type: T, hint: true },
+  { key: "materialNameRaw", group: "identity", type: T, hint: true, suggest: true },
 
-  { key: "colorName", group: "color", type: T },
+  { key: "colorName", group: "color", type: T, suggest: true },
   { key: "colorCode", group: "color", type: T },
   { key: "colorHex", group: "color", type: "color", hint: true },
   { key: "colorDescription", group: "color", type: T },
-  { key: "transparency", group: "color", type: T, hint: true },
-  { key: "finish", group: "color", type: T, hint: true },
-  { key: "effect", group: "color", type: T, hint: true },
+  { key: "transparency", group: "color", type: T, hint: true, suggest: true },
+  { key: "finish", group: "color", type: T, hint: true, suggest: true },
+  { key: "effect", group: "color", type: T, hint: true, suggest: true },
 
   { key: "diameterMm", group: "physical", type: N, unit: "mm", min: 1, max: 3.5, step: 0.01 },
   { key: "diameterToleranceMm", group: "physical", type: N, unit: "mm", min: 0, max: 0.5, step: 0.001 },
   { key: "netWeightG", group: "physical", type: N, unit: "g", min: 1, max: 20000 },
   { key: "grossWeightG", group: "physical", type: N, unit: "g", min: 1, max: 25000 },
   { key: "spoolEmptyWeightG", group: "physical", type: N, unit: "g", min: 0, max: 5000 },
-  { key: "spoolMaterial", group: "physical", type: T },
-  { key: "spoolDimensions", group: "physical", type: T, hint: true },
+  { key: "spoolMaterial", group: "physical", type: T, suggest: true },
+  { key: "spoolDimensions", group: "physical", type: T, hint: true, suggest: true },
   { key: "spoolRecyclable", group: "physical", type: T },
 
   { key: "description", group: "description", type: TA },
@@ -136,11 +138,11 @@ export const PROFILE_FIELDS = [
   { key: "layerAdhesion", group: "properties", type: T },
   { key: "surfaceQuality", group: "properties", type: T },
 
-  { key: "nozzleRequirement", group: "hardware", type: T, hint: true },
+  { key: "nozzleRequirement", group: "hardware", type: T, hint: true, suggest: true },
   { key: "abrasive", group: "hardware", type: "tristate" },
-  { key: "buildPlate", group: "hardware", type: T },
-  { key: "adhesive", group: "hardware", type: T },
-  { key: "enclosure", group: "hardware", type: T },
+  { key: "buildPlate", group: "hardware", type: T, suggest: true },
+  { key: "adhesive", group: "hardware", type: T, suggest: true },
+  { key: "enclosure", group: "hardware", type: T, suggest: true },
   { key: "ventilationNotes", group: "hardware", type: TA },
 
   { key: "nozzleTempMinC", group: "print", type: N, unit: "°C", min: 0, max: 500, print: true },
@@ -199,6 +201,7 @@ export const PROFILE_FIELDS = [
   step?: number;
   hint?: boolean;
   print?: boolean;
+  suggest?: boolean;
 }[];
 
 export type ProfileFieldKey = (typeof PROFILE_FIELDS)[number]["key"];
