@@ -7,6 +7,10 @@ describe("parsePaging", () => {
     expect(parsePaging({ page: "3", size: "10" }, 100)).toMatchObject({ page: 3, size: 10, pages: 10, from: 21, to: 30 });
   });
 
+  it("a repeated parameter counts its first value, as the catalogue does: ?page=2&page=3 is page 2, ?size=10&size=50 is 10", () => {
+    expect(parsePaging({ page: ["2", "3"], size: ["10", "50"] }, 100)).toMatchObject({ page: 2, size: 10, from: 11, to: 20 });
+  });
+
   it("takes only the three sizes, anything else is 25", () => {
     for (const size of ["7", "50x", "", "1e3", "-10", "2.5"]) {
       expect(parsePaging({ size }, 100).size).toBe(DEFAULT_PAGE_SIZE);

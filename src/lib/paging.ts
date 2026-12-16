@@ -15,11 +15,12 @@ export interface Paging {
 
 const PLAIN_INTEGER = /^\d+$/;
 
-function plainInteger(value: string | undefined): number | null {
-  return value !== undefined && PLAIN_INTEGER.test(value) ? Number(value) : null;
+function plainInteger(value: string | string[] | undefined): number | null {
+  const first = Array.isArray(value) ? value[0] : value; // a repeated parameter counts its first value, as the catalogue does
+  return first !== undefined && PLAIN_INTEGER.test(first) ? Number(first) : null;
 }
 
-export function parsePaging(sp: { page?: string; size?: string }, total: number): Paging {
+export function parsePaging(sp: { page?: string | string[]; size?: string | string[] }, total: number): Paging {
   const requested = plainInteger(sp.size);
   const size = PAGE_SIZES.find((s) => s === requested) ?? DEFAULT_PAGE_SIZE;
   const pages = Math.max(1, Math.ceil(total / size));
