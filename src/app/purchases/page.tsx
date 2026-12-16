@@ -10,10 +10,20 @@ import { loadCatalog } from "@/server/catalog";
 import { countPurchases, listPurchasesPage, spoolCost } from "@/server/stock";
 import { Pagination } from "@/components/pagination";
 import { parsePaging, setPaging } from "@/lib/paging";
+import { isHttpUrl } from "@/lib/normalize";
 
 export async function generateMetadata() {
   const { t } = await getT();
   return { title: t("nav.purchases") };
+}
+
+/** The host of a shop address for the list (the full address is the link's title). */
+function shopHost(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
 }
 
 export default async function PurchasesPage({
@@ -56,6 +66,19 @@ export default async function PurchasesPage({
                   <div>
                     <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold">
                       {pu.seller ?? t("purchases.unknownSeller")} {pu.isDemo && <DemoBadge />}
+                      {/* a stored address that is not http(s) (an old or imported row) stays plain text, never a link */}
+                      {pu.sellerUrl && isHttpUrl(pu.sellerUrl) && (
+                        <a
+                          href={pu.sellerUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={pu.sellerUrl}
+                          aria-label={t("purchases.shopLink")}
+                          className="link min-w-0 break-all text-sm font-normal"
+                        >
+                          {shopHost(pu.sellerUrl)}
+                        </a>
+                      )}
                       <span className="badge">
                         {t(`purchase.source.${pu.sourceKind === "purchase_email" ? "email" : pu.sourceKind === "web" ? "web" : "manual"}`)}
                       </span>
