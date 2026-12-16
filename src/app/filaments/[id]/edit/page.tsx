@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { countryOptions } from "@/lib/field-display";
 import { FIELDS } from "@/lib/fields";
+import { listProfileSuggestions } from "@/server/profile-suggestions";
 import { getProfileFull } from "@/server/profiles";
 
 export async function generateMetadata() {
@@ -14,6 +15,7 @@ export async function generateMetadata() {
 export default async function EditFilamentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { t, locale } = await getT();
+  const suggestions = listProfileSuggestions();
   const full = /^\d+$/.test(id) ? getProfileFull(Number(id)) : null;
   if (!full) notFound();
   const initial: Record<string, string> = {};
@@ -35,6 +37,7 @@ export default async function EditFilamentPage({ params }: { params: Promise<{ i
         initial={initial}
         origins={origins}
         countries={countryOptions(locale)}
+        suggestions={suggestions}
         specs={full.specs.map((s) => ({
           key: s.key,
           label: s.label,
