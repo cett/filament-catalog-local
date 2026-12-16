@@ -1303,7 +1303,8 @@
     "notes": "DEMO vásárlás",
     "is_demo": 1,
     "created_at": "<sql-now>",
-    "updated_at": "<sql-now>"
+    "updated_at": "<sql-now>",
+    "seller_url": null
    },
    {
     "id": 2,
@@ -1320,7 +1321,8 @@
     "notes": "DEMO vásárlás – a rendelés végösszege nem ismert",
     "is_demo": 1,
     "created_at": "<sql-now>",
-    "updated_at": "<sql-now>"
+    "updated_at": "<sql-now>",
+    "seller_url": "https://shop.example/demo"
    },
    {
     "id": 3,
@@ -1337,7 +1339,8 @@
     "notes": "DEMO vásárlás",
     "is_demo": 1,
     "created_at": "<sql-now>",
-    "updated_at": "<sql-now>"
+    "updated_at": "<sql-now>",
+    "seller_url": null
    }
   ],
   "search_index": [

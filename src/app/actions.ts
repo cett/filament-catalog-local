@@ -266,6 +266,7 @@ function readPurchaseForm(fd: FormData) {
   return {
     purchasedAt: str(fd, "purchasedAt"),
     seller: str(fd, "seller"),
+    sellerUrl: str(fd, "sellerUrl"),
     orderReference: str(fd, "orderReference"),
     // the purchase is written in the system currency: the form only shows it, a submitted value is not read
     currency: getSystemCurrency(),

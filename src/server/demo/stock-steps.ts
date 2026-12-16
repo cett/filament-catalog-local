@@ -115,6 +115,7 @@ export function loadStock(ids: DemoProfileIds, db: DBX): void {
     {
       purchasedAt: "2026-10-22",
       seller: "DEMO Mérnöki Anyagok Kft.",
+      sellerUrl: "https://shop.example/demo",
       orderReference: "DEMO-2040",
       currency,
       shippingTotal: a.shipping2,
