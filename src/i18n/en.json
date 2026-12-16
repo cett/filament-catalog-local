@@ -1287,7 +1287,7 @@
   "suppliers.col.seller": "Seller",
   "suppliers.col.shippingRatio": "Shipping ratio",
   "suppliers.col.spend": "Spend",
-  "suppliers.col.spendShare": "Share",
+  "suppliers.col.spendShareKnown": "Share of known spend",
   "suppliers.coverage": "{used} / {total} lines",
   "suppliers.coverage.spools": "{used} / {total} spools",
   "suppliers.empty": "No purchase yet.",

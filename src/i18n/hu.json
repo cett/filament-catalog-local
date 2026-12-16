@@ -1287,7 +1287,7 @@
   "suppliers.col.seller": "Eladó",
   "suppliers.col.shippingRatio": "Szállítási arány",
   "suppliers.col.spend": "Kiadás",
-  "suppliers.col.spendShare": "Részesedés",
+  "suppliers.col.spendShareKnown": "Az ismert kiadás aránya",
   "suppliers.coverage": "{used} / {total} tétel",
   "suppliers.coverage.spools": "{used} / {total} tekercs",
   "suppliers.empty": "Még nincs rendelés.",
