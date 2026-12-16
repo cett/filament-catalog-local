@@ -227,6 +227,68 @@ describe("the Suppliers section", () => {
     expect(allTime).not.toContain("has no date and is not in this period");
   });
 
+  it("every comparison cell shows the fraction of lines behind its price, so a partly covered cell does not read as exact", () => {
+    const boltPartial = [
+      order("Bolt Supply", "2026-12-02", { orderTotal: 6000, items: [item("PLA", { unitPrice: 6000 })] }),
+      order("Bolt Supply", "2026-12-06", { orderTotal: 6000, items: [item("PLA", { unitPrice: 6000 })] }),
+      order("Bolt Supply", "2026-12-10", { orderTotal: 6000, items: [item("PLA", { unitPrice: 6000, unitWeightG: null })] }),
+    ];
+    const html = render([...ACME_PLA, ...boltPartial]);
+    const cells = rowCells(html, "PLA");
+    expect(cells[1]).toContain("3 / 3 lines");
+    expect(cells[2]).toContain("2 / 3 lines");
+  });
+
+  it("a window with no order in it shows one sentence and no empty table", () => {
+    const html = render(ACME_PLA, { from: "2027-01-01", to: "2027-12-31" });
+    expect(html).toContain("No order in this period.");
+    expect(html).not.toContain("<table");
+    expect(html).not.toContain("Acme Filaments");
+  });
+
+  it("an all-other-currency store shows the note and no empty table", () => {
+    const usd = [order("Acme Filaments", "2026-12-08", { currency: "USD", orderTotal: 10, items: [item("PLA", { unitPrice: 10 })] })];
+    const html = render(usd);
+    expect(html).toContain("No order in this period.");
+    expect(html).toContain("1 order is in another currency and is not counted.");
+    expect(html).not.toContain("<table");
+  });
+
+  it("delivery coverage counts spools, not lines: three spools with two dated reads show 2 / 3 spools", () => {
+    const spools = [
+      order("Acme Filaments", "2026-12-01", { orderTotal: 4000, items: [item("PLA", { spoolCount: 3, deliveryDays: [2, 3] })] }),
+    ];
+    const html = render(spools);
+    const cells = rowCells(html, "Acme Filaments");
+    expect(cells[10]).toBe("2 / 3 spools");
+    expect(cells[5]).toBe("1 / 1 lines");
+  });
+
+  it("a seller with delivery days shows them, and a seller with none shows a dash, never 0", () => {
+    const delivered = [order("Acme Filaments", "2026-12-01", { orderTotal: 4000, items: [item("PLA", { deliveryDays: [4] })] })];
+    const notDelivered = [order("Dew Filament", "2026-12-03", { orderTotal: 1000, items: [item("PLA", { unitPrice: 1000 })] })];
+    const html = render([...delivered, ...notDelivered]);
+    expect(rowCells(html, "Acme Filaments")[9]).toBe(F.num(4, 1));
+    expect(rowCells(html, "Dew Filament")[9]).toBe("—");
+  });
+
+  it("each seller appears in the sellers table exactly once, whether ranked or in the few-orders group", () => {
+    const dew = [order("Dew Filament", "2026-12-03", { orderTotal: 1000, items: [item("PLA", { unitPrice: 1000 })] })];
+    const html = render([...ACME_PLA, ...dew]);
+    expect(html.match(/min-w-\[10rem\]">Acme Filaments<\/td>/g)).toHaveLength(1);
+    expect(html.match(/min-w-\[10rem\]">Dew Filament<\/td>/g)).toHaveLength(1);
+  });
+
+  it("the all-time period is named as such, not left blank", () => {
+    expect(render(ACME_PLA)).toContain(T("costs.period.all"));
+  });
+
+  it("a window with only an end date leaves the orders after it out", () => {
+    const later = order("Acme Filaments", "2027-01-05", { orderTotal: 4000, items: [item("PLA", { unitPrice: 4000 })] });
+    const view = buildSupplierView([...ACME_PLA, later], CUR, { from: null, to: "2026-12-31" });
+    expect(view.totals.orders).toBe(3);
+  });
+
   it("the section has its own anchor", () => {
     const html = render(ACME_PLA);
     expect(html).toContain('id="costs-suppliers"');
