@@ -105,7 +105,7 @@ export default async function DataPage({
             <p className="mt-3 text-xs text-faint">{t("demo.remove.none")}</p>
           )}
         </Section>
-        <Section id="data-audit" title={t("data.audit.title")} className="xl:col-span-3">
+        <Section id="data-audit" title={t("data.audit.title")} className="min-w-0 xl:col-span-3">
           <DataTable>
             <thead>
               <tr>
