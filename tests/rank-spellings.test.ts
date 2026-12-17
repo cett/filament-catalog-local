@@ -11,6 +11,16 @@ describe("rankSpellings: one suggestion per folded value", () => {
     expect(out).toEqual(["PRUSA"]);
   });
 
+  it("rows whose spelling differs only at the ends count together for that spelling", () => {
+    // The GROUP BY sees "Foo" and "Foo " as two stored spellings (2 and 1 rows). Trimmed they are one spelling with 3 rows,
+    // which beats "FOO" with 2 rows; counted apart, "FOO" (2) would win over "Foo" (2 or 1).
+    const rows = [ROW("Foo", 2), ROW("Foo ", 1), ROW("FOO", 2)];
+    expect(rankSpellings(rows, 10)).toEqual(["Foo"]);
+    // the answer does not depend on the order of the rows
+    expect(rankSpellings([...rows].reverse(), 10)).toEqual(["Foo"]);
+    expect(rankSpellings([ROW("FOO", 2), ROW(" Foo", 1), ROW("Foo", 2)], 10)).toEqual(["Foo"]);
+  });
+
   it("the total of a family is the sum of its spellings, so it can outrank a single spelling", () => {
     // Gamma: 2 + 1 = 3 rows, Delta: 2 rows
     const out = rankSpellings([ROW("Delta", 2), ROW("gamma", 1), ROW("Gamma", 2)], 10);
