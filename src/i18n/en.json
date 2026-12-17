@@ -699,6 +699,7 @@
   "import.error.profile": "Profile #{ref}: {message}",
   "import.error.purchaseSkipped": "Purchase #{ref}: skipped, because the profile of one of its items could not be imported; {spools} spools were not restored",
   "import.error.row": "Row {row}: {message}",
+  "import.error.shopUrlDropped": "Purchase #{ref}: the shop address is not an http or https link of at most {max} characters, so it was not saved; the purchase itself was imported",
   "import.untitled": "(untitled)",
   "kofi.aria": "Ko-fi support page (opens in a new tab)",
   "kofi.button": "If you like it, buy me a coffee… 🤓",

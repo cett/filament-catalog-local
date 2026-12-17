@@ -249,12 +249,19 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
         storedCount.set(key, free - 1); // this stored purchase is used up: it stands for this one of the file
         continue;
       }
+      // A shop address that is not kept is named, not dropped in silence: the purchase comes in without it, and the status
+      // line says so (only for a purchase that is really written, not for one skipped as a duplicate). The address itself is not
+      // quoted: it may carry a password or a token of the shop link.
+      const sellerUrl = importedShopUrl(pu.seller_url);
+      if (sellerUrl === null && (pu.seller_url ?? "").trim() !== "") {
+        report.errors.push(t("import.error.shopUrlDropped", { ref: pu.ref, max: SHOP_URL_MAX }));
+      }
       const row = tx
         .insert(schema.purchases)
         .values({
           purchasedAt: pu.purchased_at ?? null,
           seller: pu.seller ?? null,
-          sellerUrl: importedShopUrl(pu.seller_url),
+          sellerUrl,
           orderReference: pu.order_reference ?? null,
           currency: pu.currency,
           shippingTotal: pu.shipping_total ?? null,
