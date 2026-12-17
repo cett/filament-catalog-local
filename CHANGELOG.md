@@ -28,6 +28,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 - The print list shows 25 prints per page instead of 50. The page size can be set to 10, 25 or 50 in the link, like on the other lists. (#35)
   HU: A nyomtatási lista oldalanként 25 nyomtatást mutat 50 helyett. Az oldalméret a linkben állítható 10, 25 vagy 50-re, mint a többi listán.
+- The status line after an import is red only when nothing at all was imported (no profile, no purchase, no spool) and there is an error line. With something imported, the error lines are shown as a warning on a neutral line; before, a restore into a database that already had the profiles turned red as soon as it had one error line. (#37)
+  HU: Az importálás utáni állapotsor csak akkor piros, ha egyáltalán semmi nem került be (se profil, se vásárlás, se tekercs), és van hibasor. Ha valami bekerült, a hibasorok figyelmeztetésként, semleges sorban jelennek meg; korábban a már meglévő profilokat tartalmazó adatbázisba való visszaállítás egyetlen hibasortól is piros lett.
 
 ## [0.5.0] - 2026-12-16
 

@@ -15,3 +15,13 @@ export function importSummary(r: BulkImportReport & { spools: number; purchases:
   if (r.otherCurrency) msg += ". " + t("data.import.otherCurrency", { ...r.otherCurrency });
   return msg;
 }
+
+/**
+ * The colour of the status line after an import: red only when the import brought in nothing at all (no profile, no purchase, no
+ * spool) and there is at least one error line. With something imported, the error lines are a warning beside a partial success
+ * (a purchase that came in without its shop address, a purchase left out), so the line stays neutral. A file with no errors is
+ * never red, even when it brought in nothing new (everything was already stored).
+ */
+export function importFlashKind(r: { created: number; purchases: number; spools: number; errors: readonly unknown[] }): "ok" | "err" {
+  return r.created + r.purchases + r.spools === 0 && r.errors.length > 0 ? "err" : "ok";
+}
