@@ -1,6 +1,8 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { getDb, schema, type DBX } from "@/db/client";
 import { AppError } from "@/i18n/errors";
+import { audit } from "../audit";
+import { storedT } from "../settings";
 
 // The prints (one print = a name, a note and a failed flag; each of its spool events is one spool's share of it).
 // The event table is written by the event writers only (spools.ts, spool-event-update.ts, import-json.ts): the merge that
@@ -33,6 +35,21 @@ function assertPrinter(db: DBX, printerProfileId: number | null | undefined) {
     .where(eq(schema.printerProfiles.id, printerProfileId))
     .get();
   if (!printer) throw new AppError("prints.error.printerUnknown");
+}
+
+/** The name a print shows in the log: its own, or the label of the unnamed print. */
+function printLabel(db: DBX, name: string): string {
+  return name.trim() || storedT(db)("prints.unnamed");
+}
+
+/** Logs a print that was recorded on the print entry form. */
+export function logPrintCreated(db: DBX, printId: number, name: string) {
+  audit("print", printId, "print-create", storedT(db)("audit.print.create", { name: printLabel(db, name) }), db);
+}
+
+/** Logs the merge of `count` prints into the target. */
+export function logPrintsMerged(db: DBX, targetId: number, name: string, count: number) {
+  audit("print", targetId, "print-merge", storedT(db)("audit.print.merge", { name: printLabel(db, name), count }), db);
 }
 
 /** Writes a new print and returns its id. */
@@ -117,5 +134,10 @@ export function joinNotes(notes: (string | null)[]): string | null {
  * text is normalised here, not in the caller: the name is trimmed (an empty name is the unnamed print), an empty note is none.
  */
 export function updateListedPrintFacts(printId: number, p: PrintFacts) {
-  updatePrintFacts(getDb(), printId, { ...p, name: p.name.trim(), note: p.note?.trim() || null });
+  const db = getDb();
+  const name = p.name.trim();
+  db.transaction((tx) => {
+    updatePrintFacts(tx, printId, { ...p, name, note: p.note?.trim() || null });
+    audit("print", printId, "print-update", storedT(tx)("audit.print.update", { name: printLabel(tx, name) }), tx);
+  });
 }

@@ -9,7 +9,7 @@ import { emptyToNull } from "@/lib/parse";
 import { audit } from "../audit";
 import { reindexProfile } from "../search";
 import { storedT } from "../settings";
-import { createPrint, joinNotes, PRINT_TEXT_MAX, pruneEmptyPrints } from "./prints";
+import { createPrint, joinNotes, logPrintsMerged, PRINT_TEXT_MAX, pruneEmptyPrints } from "./prints";
 import { optDate, optNum, optText } from "./input";
 import { storedEventCost } from "./cost";
 import { fillUnknownCosts } from "./fill-costs";
@@ -244,6 +244,8 @@ export function addSpoolEvent(
   // a print_use event is one spool's share of a print: the print is written in the same transaction, and the event
   // carries no note of its own (the name is the print's)
   const write = (tx: DBX) => {
+    // a spool event is data, not a log line: the print it starts is not logged here (the demo and the event form write many).
+    // The print entry form logs its print once, in addPrintEntry.
     const printId =
       v.type === "print_use"
         ? (existingPrintId ?? createPrint(tx, { name: v.note ?? "", note: v.printNote ?? null, failed: v.printFailed }))
@@ -363,6 +365,7 @@ export function mergePrints(db: DBX, targetId: number, sourceIds: number[]) {
     tx.update(schema.prints).set({ name, note, printerProfileId }).where(eq(schema.prints.id, targetId)).run();
     tx.update(schema.spoolEvents).set({ printId: targetId }).where(inArray(schema.spoolEvents.printId, sources)).run();
     pruneEmptyPrints(tx);
+    logPrintsMerged(tx, targetId, name, sources.length);
   };
   if ("rollback" in db) write(db);
   else db.transaction((tx) => write(tx));

@@ -8,8 +8,8 @@ import { translateError } from "@/i18n/errors";
 import { audit } from "../audit";
 import { matchProfile } from "../match";
 import {
-  addNote,
-  addSource,
+  insertNote,
+  insertSource,
   addSpec,
   createProfile,
   profileInputSchema,
@@ -126,7 +126,7 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
         try {
           srcMap.set(
             s.ref,
-            addSource(
+            insertSource(
               id,
               {
                 url: s.url ?? null,
@@ -161,7 +161,7 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
             },
             s.source_ref ? (srcMap.get(s.source_ref) ?? null) : null,
           );
-      for (const n of p.notes) addNote(id, { body: n.body, notedAt: n.noted_at }, tx);
+      for (const n of p.notes) insertNote(id, { body: n.body, notedAt: n.noted_at }, tx);
       for (const x of p.print_profiles)
         savePrintProfile(
           id,

@@ -14,7 +14,7 @@ import { and, eq } from "drizzle-orm";
 import { getDb, schema, type DBX } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 import { matchProfile } from "@/server/match";
-import { addSource, createProfile, profileInputSchema, type ProfileValues, type ProvenanceMap, type SpecInput } from "@/server/profiles";
+import { insertSource, createProfile, profileInputSchema, type ProfileValues, type ProvenanceMap, type SpecInput } from "@/server/profiles";
 import { storedT } from "@/server/settings";
 import { SOURCE_TYPE, SOURCE_URL } from "./map";
 import { identityOf } from "./identity";
@@ -67,7 +67,7 @@ export function createProfileFromCatalog(
       .filter(([key, p]) => p?.origin === SOURCE_TYPE && parsed[key as keyof ProfileValues] != null)
       .map(([key]) => key);
     const densityClaimed = specs.some((s) => s.key === "density" && s.origin === SOURCE_TYPE);
-    const sourceId = addSource(
+    const sourceId = insertSource(
       id,
       {
         url: SOURCE_URL,
