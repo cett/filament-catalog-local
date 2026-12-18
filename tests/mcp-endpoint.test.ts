@@ -79,6 +79,17 @@ describe("the method", () => {
   });
 });
 
+describe("the route file", () => {
+  it("hands every method of the path to the one function, so none is answered by the framework", async () => {
+    const route = await import("@/app/api/mcp/route");
+    for (const method of ["POST", "GET", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"] as const)
+      expect(route[method]).toBe(handleMcpRequest);
+    expect(Object.keys(route).sort()).toEqual(["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT", "dynamic", "runtime"]);
+    expect(route.runtime).toBe("nodejs");
+    expect(route.dynamic).toBe("force-dynamic");
+  });
+});
+
 describe("the Origin", () => {
   it("no Origin passes (an ordinary agent client)", async () => {
     expect((await send({ token })).status).toBe(200);
@@ -161,6 +172,19 @@ describe("the body", () => {
     const over = await send({ token, body: pad(MCP_MAX_BODY_BYTES + 1) });
     expect(over.status).toBe(413);
     expect(await over.json()).toEqual({ error: "payload_too_large" });
+  });
+
+  it("the cap is 1 MiB written out, and a declared length of exactly the cap is read", async () => {
+    expect(MCP_MAX_BODY_BYTES).toBe(1048576);
+    const body = rpc("ping");
+    const r = await handleMcpRequest(
+      new Request(URL_, {
+        method: "POST",
+        headers: { host: HOST, authorization: `Bearer ${token}`, "content-length": String(MCP_MAX_BODY_BYTES) },
+        body,
+      }),
+    );
+    expect(r.status).toBe(200);
   });
 
   it("a declared length over the cap is refused without reading", async () => {
