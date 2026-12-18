@@ -1,5 +1,6 @@
 {
   "schema_version": "1.0",
+  "validation": "advisory",
   "capabilities": [
     {
       "name": "spool_add",

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { describe, expect, it } from "vitest";
 import { CAPABILITIES, SCHEMA_VERSION, describeCapabilities, getCapability } from "@/server/capabilities";
 import { inputJsonSchema } from "@/server/capabilities/describe";
+import { isPlainDescription, toInputJsonSchema } from "@/server/capabilities/json-schema";
 import { CAPABILITY_NAME, defineCapability, type Capability } from "@/server/capabilities/types";
 import { ERROR_CODES } from "@/server/error-codes";
 
@@ -125,8 +126,52 @@ describe("the input of a read capability is flat", () => {
   });
 });
 
+describe("the JSON Schema conversion", () => {
+  it("every input schema of the registry converts as an input, none is unrepresentable", () => {
+    for (const c of CAPABILITIES) {
+      const schema = toInputJsonSchema(c.input);
+      expect(schema.type).toBe("object");
+      expect(schema.additionalProperties).toBe(false);
+    }
+  });
+
+  it("an input that cannot be represented is refused when the entry is defined, not when it is described", () => {
+    const withTransform = z.object({ n: z.string().transform(Number) });
+    expect(() => defineCapability({ ...base, name: "x_add", kind: "write", input: withTransform })).not.toThrow();
+    const unrepresentable = z.object({ f: z.custom<() => void>((v) => typeof v === "function") });
+    expect(() => defineCapability({ ...base, name: "x_fn", kind: "write", input: unrepresentable })).toThrow();
+  });
+
+  it("an output schema is a plain description: a transform or a default is refused", () => {
+    const ok = z.object({ id: z.number(), code: z.string().nullable() });
+    expect(() => defineCapability({ ...base, name: "x_get", kind: "read", input: z.object({}), output: ok })).not.toThrow();
+    expect(isPlainDescription(ok)).toBe(true);
+    for (const bad of [z.object({ n: z.string().transform(Number) }), z.object({ n: z.number().default(1) })]) {
+      expect(() => defineCapability({ ...base, name: "x_get", kind: "read", input: z.object({}), output: bad })).toThrow();
+    }
+  });
+
+  it("the converter lives in one file: nothing else in src calls toJSONSchema", () => {
+    const hits: string[] = [];
+    const walk = (dir: string) => {
+      for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, d.name);
+        if (d.isDirectory()) walk(p);
+        else if (/\.tsx?$/.test(d.name) && /\.toJSONSchema\(/.test(fs.readFileSync(p, "utf8")))
+          hits.push(path.relative(ROOT, p).split(path.sep).join("/"));
+      }
+    };
+    walk(path.join(ROOT, "src"));
+    expect(hits).toEqual(["src/server/capabilities/json-schema.ts"]);
+  });
+});
+
 describe("the machine description", () => {
   const catalog = describeCapabilities(CAPABILITIES, SCHEMA_VERSION);
+
+  it("says its JSON Schemas are advisory: the executor checks every call again", () => {
+    expect(catalog.validation).toBe("advisory");
+  });
 
   it("lists the registry entries in order, with the schema version and the error codes", () => {
     expect(catalog.schema_version).toBe("1.0");
@@ -165,6 +210,7 @@ describe("the machine description", () => {
     const file = path.join(ROOT, "tests/golden/capabilities.json");
     const actual = {
       schema_version: catalog.schema_version,
+      validation: catalog.validation,
       capabilities: catalog.capabilities.map((c) => ({
         name: c.name,
         kind: c.kind,

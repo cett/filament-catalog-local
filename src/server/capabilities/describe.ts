@@ -1,17 +1,14 @@
 import { createHash } from "node:crypto";
-import { z } from "zod";
 import { ERROR_CODES } from "../error-codes";
+import { toInputJsonSchema, toOutputJsonSchema } from "./json-schema";
 import type { Capability } from "./types";
 
 // The machine description of the registry: what an agent (or a generated client) reads to learn what it can call. Generated from
 // the entries themselves, so it cannot disagree with them. A later slice serves the same document through the MCP tool list, a
 // `describe` tool and the OpenAPI file.
 
-const toJson = (schema: z.ZodType, io: "input" | "output"): Record<string, unknown> =>
-  z.toJSONSchema(schema, { target: "draft-2020-12", io }) as Record<string, unknown>;
-
-/** The JSON Schema of an input (draft 2020-12), as the zod version's own converter writes it. */
-export const inputJsonSchema = (cap: Capability): Record<string, unknown> => toJson(cap.input, "input");
+/** The JSON Schema of an input (draft 2020-12), from the one shared converter. */
+export const inputJsonSchema = (cap: Capability): Record<string, unknown> => toInputJsonSchema(cap.input);
 
 /** A short fingerprint of the input schema: it changes when a field, a type, a requirement or a description changes. */
 export const inputFingerprint = (cap: Capability): string =>
@@ -34,6 +31,8 @@ export interface CapabilityDescription {
 
 export interface CapabilityCatalog {
   schema_version: string;
+  /** the JSON Schemas are a hint for the client: the server checks every call again with the full rules, so a call that fits the schema can still be refused */
+  validation: "advisory";
   capabilities: CapabilityDescription[];
   error_codes: Record<string, number>;
 }
@@ -41,6 +40,7 @@ export interface CapabilityCatalog {
 export function describeCapabilities(capabilities: readonly Capability[], schemaVersion: string): CapabilityCatalog {
   return {
     schema_version: schemaVersion,
+    validation: "advisory",
     capabilities: capabilities.map((c) => ({
       name: c.name,
       description: c.description,
@@ -50,7 +50,7 @@ export function describeCapabilities(capabilities: readonly Capability[], schema
       client_ref: c.clientRef === true,
       input_schema: inputJsonSchema(c),
       input_fingerprint: inputFingerprint(c),
-      ...(c.output ? { output_schema: toJson(c.output, "output") } : {}),
+      ...(c.output ? { output_schema: toOutputJsonSchema(c.output) } : {}),
     })),
     error_codes: { ...ERROR_CODES },
   };

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getDb, schema } from "@/db/client";
 import { AppError, appMsg } from "@/i18n/errors";
-import { execute, getCapability } from "@/server/capabilities";
+import { describeCapabilities, execute, getCapability } from "@/server/capabilities";
 import { defineCapability, type CapabilityContext } from "@/server/capabilities/types";
 import { newSpool } from "./capabilities-helpers";
 import { createProfile } from "@/server/profiles";
@@ -70,6 +70,28 @@ describe("the input is checked before anything runs", () => {
       run: () => 7,
     });
     expect(await execute(cap, undefined, ctx)).toEqual({ ok: true, value: 7 });
+  });
+});
+
+describe("the JSON Schema is advisory: the full rules run on every call", () => {
+  it("a call that fits the JSON Schema but breaks a refinement is refused (the schema cannot express the refinement)", async () => {
+    const run = vi.fn(() => "done");
+    const cap = defineCapability({
+      name: "probe_even",
+      description: "A probe with a rule JSON Schema cannot say.",
+      kind: "write",
+      actions: [],
+      input: z.object({ n: z.number().refine((v) => v % 2 === 0, "must be even") }),
+      run,
+    });
+    // the converted schema says only "a number": an odd one fits it
+    const advertised = describeCapabilities([cap], "1.0").capabilities[0].input_schema.properties as Record<string, { type: string }>;
+    expect(advertised.n.type).toBe("number");
+    const odd = await execute(cap, { n: 3 }, ctx);
+    expect(!odd.ok && odd.error.code).toBe("invalid_input");
+    expect(!odd.ok && odd.error.details).toEqual([{ path: "n", message: "must be even" }]);
+    expect(run).not.toHaveBeenCalled();
+    expect((await execute(cap, { n: 4 }, ctx)).ok).toBe(true);
   });
 });
 

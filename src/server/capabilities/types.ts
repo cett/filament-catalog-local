@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isPlainDescription, toInputJsonSchema } from "./json-schema";
 
 // The capability layer: one entry per thing the app can DO, described once (name, kind, input and output schema, the domain
 // function). The shared executor (execute.ts) and the machine description (describe.ts) read the entries; the server actions stay
@@ -80,6 +81,10 @@ export function defineCapability<I extends CapabilityInput>(def: CapabilityDef<I
   if (!CAPABILITY_NAME.test(def.name)) throw new Error(`capability name "${def.name}" is not snake_case`);
   if (def.kind === "destructive" && !def.confirmText) throw new Error(`destructive capability "${def.name}" needs a confirmText`);
   if (def.kind === "read" && def.clientRef) throw new Error(`read capability "${def.name}" cannot take a client_ref`);
+  // a result schema only describes what the domain function returns: a transform or a default would change the value, and the
+  // JSON Schema of the description would no longer match what is sent. The input must convert too (throws on an unrepresentable one).
+  toInputJsonSchema(def.input);
+  if (def.output && !isPlainDescription(def.output)) throw new Error(`the output schema of "${def.name}" is not a plain description`);
   // strict: an unknown field is refused, not dropped. A misspelt field of a write ("remaning_g") would otherwise be ignored and
   // the call would succeed with the value missing.
   const input = (
