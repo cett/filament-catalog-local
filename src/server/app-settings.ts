@@ -73,6 +73,19 @@ export function saveCatalogEnabled(on: boolean, db: DBX = getDb()): void {
   setSetting(CATALOG_ENABLED_KEY, on ? "1" : "0", db);
 }
 
+/**
+ * The catalogue's address and its switch, saved together. The address is checked first (saveCatalogAddress throws before anything
+ * is written), so a refused address stores nothing, and the switch is not saved either.
+ */
+export function saveCatalogSettings(input: { address: string; enabled: boolean }, db: DBX = getDb()): void {
+  const run = (tx: DBX) => {
+    saveCatalogAddress(input.address, tx);
+    saveCatalogEnabled(input.enabled, tx);
+  };
+  if ("rollback" in db) run(db);
+  else db.transaction((tx) => run(tx));
+}
+
 // ── Haladó blokk: four whole-number settings, read on every call (no process-level cache) ─────────────────────────────
 
 /** Every advanced value in effect now. */
