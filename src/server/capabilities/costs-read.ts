@@ -33,6 +33,16 @@ const day = z
   .describe("first or last day, YYYY-MM-DD; when either is given, the period does not apply");
 const positiveId = z.number().int().positive().optional();
 
+/** A list that grows with the data is paged: a limit (default 50, at most 200) and an offset, with the total and has_more. */
+const DEFAULT_LIMIT = 50;
+const MAX_LIMIT = 200;
+function pageOf<T>(all: readonly T[], limit: number | undefined, offset: number | undefined) {
+  const size = limit ?? DEFAULT_LIMIT;
+  const skip = offset ?? 0;
+  const items = all.slice(skip, skip + size);
+  return { total: all.length, offset: skip, limit: size, has_more: skip + items.length < all.length, items };
+}
+
 const windowFields = {
   period: z.enum(PERIODS).optional().describe("the last N months with this one (3, 6, 12) or all time; default 12"),
   from: day,
@@ -166,16 +176,46 @@ export const costReadCapabilities = [
   defineCapability({
     name: "costs_suppliers",
     description:
-      "The sellers of the filament compared per material for a window: the ranked sellers (spend descending), the sellers with too " +
-      "few orders to rank, and the orders with no seller. Money is in the system currency. Writes nothing.",
+      "The sellers of the filament for a window, in the order of the page: the ranked sellers (spend descending), the sellers " +
+      "with too few orders to rank (group few), then the orders with no seller (group unknown). The comparison per material is " +
+      "the second list. Both lists are paged: limit 1 to 200 (default 50) and offset, with total and has_more; comparison_limit " +
+      "and comparison_offset page the comparison the same way. Money is in the system currency. Writes nothing.",
     kind: "read",
     actions: [],
-    input: z.object({ ...windowFields }),
+    input: z.object({
+      ...windowFields,
+      limit: z.number().int().min(1).max(MAX_LIMIT).optional().describe(`sellers to return, 1 to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}`),
+      offset: z.number().int().min(0).optional().describe("sellers to skip; default 0"),
+      comparison_limit: z
+        .number()
+        .int()
+        .min(1)
+        .max(MAX_LIMIT)
+        .optional()
+        .describe(`comparison rows to return, 1 to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}`),
+      comparison_offset: z.number().int().min(0).optional().describe("comparison rows to skip; default 0"),
+    }),
     run: (a) => {
       const today = todayIso();
       const win = windowOf(paramsOf(a), today);
       const currency = getMoneyScope().currency;
-      return buildSupplierView(loadSupplierOrders(), currency, { from: win.from ?? null, to: win.to ?? null });
+      const view = buildSupplierView(loadSupplierOrders(), currency, { from: win.from ?? null, to: win.to ?? null });
+      const sellers = [
+        ...view.ranked.map((s) => ({ group: "ranked" as const, ...s })),
+        ...view.few.map((s) => ({ group: "few" as const, ...s })),
+        ...(view.unknown ? [{ group: "unknown" as const, ...view.unknown }] : []),
+      ];
+      return {
+        currency,
+        from: view.from,
+        to: view.to,
+        hasOrders: view.hasOrders,
+        minRankedOrders: view.minRankedOrders,
+        totals: view.totals,
+        excluded: view.excluded,
+        sellers: pageOf(sellers, a.limit, a.offset),
+        comparison: pageOf(view.comparison, a.comparison_limit, a.comparison_offset),
+      };
     },
   }),
 ];

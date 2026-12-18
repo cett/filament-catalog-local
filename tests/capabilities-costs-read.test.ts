@@ -78,6 +78,26 @@ beforeAll(async () => {
     location: null,
     items: [{ profileId: seededProfileId, variant: null, quantity: 1, unitPrice: 10000, shippingShare: 0, discountShare: 0 }],
   });
+  // more sellers for the supplier list: three named ones with different spend (B the biggest, then C, then A) and one with no seller
+  const order = (seller: string | null, purchasedAt: string, unitPrice: number) =>
+    createPurchase({
+      purchasedAt,
+      seller,
+      orderReference: null,
+      currency: "HUF",
+      shippingTotal: null,
+      discountTotal: null,
+      orderTotal: null,
+      sourceKind: "manual",
+      sourceReference: null,
+      notes: null,
+      receivedAt: null,
+      location: null,
+      items: [{ profileId: seededProfileId, variant: null, quantity: 1, unitPrice, shippingShare: 0, discountShare: 0 }],
+    });
+  order("Seller B", "2024-06-01", 30000);
+  order("Seller C", "2024-07-01", 20000);
+  order(null, "2024-08-01", 1000);
   const code = getDb().select({ code: schema.spools.code }).from(schema.spools).where(eq(schema.spools.id, bought.spoolIds[0])).get()!.code;
   const add = getCapability("print_add")!;
   for (const p of [
@@ -161,9 +181,56 @@ describe("the numbers are the page's own", () => {
     expect(await okOf("costs_spend", { period: "all" })).toEqual(
       buildSpendView(loadSpendOrders(), usageRows({}), currency, now, { startMonth: null, endMonth: now }),
     );
-    expect(await okOf("costs_suppliers", { period: "all" })).toEqual(
-      buildSupplierView(loadSupplierOrders(), currency, { from: null, to: null }),
-    );
+  });
+
+  it("costs_suppliers lists the sellers in the page's order and pages them: the ranked, then the few, then the unknown", async () => {
+    const currency = getMoneyScope().currency;
+    const view = buildSupplierView(loadSupplierOrders(), currency, { from: null, to: null });
+    const expected = [
+      ...view.ranked.map((s) => ({ group: "ranked", ...s })),
+      ...view.few.map((s) => ({ group: "few", ...s })),
+      ...(view.unknown ? [{ group: "unknown", ...view.unknown }] : []),
+    ];
+    const v = await okOf("costs_suppliers", { period: "all" });
+    const sellers = v.sellers as { total: number; limit: number; offset: number; has_more: boolean; items: unknown[] };
+    expect(sellers).toMatchObject({ total: expected.length, limit: 50, offset: 0, has_more: false });
+    expect(sellers.items).toEqual(expected);
+    // the seeded order: B (biggest), C, A, then the unknown seller
+    expect((sellers.items as { name: string | null }[]).map((s) => s.name)).toEqual(["Seller B", "Seller C", "Seller A", null]);
+    expect(v.comparison).toMatchObject({ total: view.comparison.length, has_more: false, items: view.comparison });
+  });
+
+  it("costs_suppliers pages the sellers: a page of two, the rest, and an offset past the end", async () => {
+    const first = (await okOf("costs_suppliers", { period: "all", limit: 2 })).sellers as Record<string, unknown>;
+    expect(first).toMatchObject({ total: 4, limit: 2, offset: 0, has_more: true });
+    expect((first.items as { name: string | null }[]).map((s) => s.name)).toEqual(["Seller B", "Seller C"]);
+    const last = (await okOf("costs_suppliers", { period: "all", limit: 2, offset: 2 })).sellers as Record<string, unknown>;
+    expect(last).toMatchObject({ total: 4, has_more: false });
+    expect((last.items as { name: string | null }[]).map((s) => s.name)).toEqual(["Seller A", null]);
+    const past = (await okOf("costs_suppliers", { period: "all", offset: 99 })).sellers as Record<string, unknown>;
+    expect(past).toMatchObject({ total: 4, has_more: false, items: [] });
+  });
+
+  it("costs_suppliers pages the comparison the same way, with its own limit and offset", async () => {
+    const view = buildSupplierView(loadSupplierOrders(), getMoneyScope().currency, { from: null, to: null });
+    const v = await okOf("costs_suppliers", { period: "all", comparison_limit: 1, comparison_offset: 0 });
+    const cmp = v.comparison as { total: number; limit: number; has_more: boolean; items: unknown[] };
+    expect(cmp.total).toBe(view.comparison.length);
+    expect(cmp.limit).toBe(1);
+    expect(cmp.items).toEqual(view.comparison.slice(0, 1));
+    expect(cmp.has_more).toBe(view.comparison.length > 1);
+  });
+
+  it("the supplier window is the page's window: the sellers of 2024 only, the same as the view with those days", async () => {
+    const currency = getMoneyScope().currency;
+    const v = await okOf("costs_suppliers", { from: "2024-01-01", to: "2024-12-31" });
+    const view = buildSupplierView(loadSupplierOrders(), currency, { from: "2024-01-01", to: "2024-12-31" });
+    const names = (v.sellers as { items: { name: string | null }[] }).items.map((s) => s.name);
+    const viewNames = [...view.ranked, ...view.few, ...(view.unknown ? [view.unknown] : [])].map((s) => s.name);
+    expect(names).toEqual(["Seller B", "Seller C", null]);
+    expect(names).toEqual(viewNames);
+    expect((v.sellers as { total: number }).total).toBe(3);
+    expect(v).toMatchObject({ from: "2024-01-01", to: "2024-12-31" });
   });
 
   it("costs_stock is the shelf and the forecast of the page, the replacement prices as a plain object", async () => {
@@ -193,6 +260,15 @@ describe("a bad input is refused, not ignored", () => {
     expect(await codeOf("costs_summary", { bogus: 1 })).toBe("invalid_input");
     expect(await codeOf("costs_stock", { bogus: 1 })).toBe("invalid_input");
     expect(await codeOf("costs_suppliers", { from: "2026-13-01" })).toBe("invalid_input");
+  });
+
+  it("the seller list has a limit: above 200, below 1 and a negative offset are refused; the cap itself is allowed", async () => {
+    expect(await codeOf("costs_suppliers", { limit: 201 })).toBe("invalid_input");
+    expect(await codeOf("costs_suppliers", { limit: 0 })).toBe("invalid_input");
+    expect(await codeOf("costs_suppliers", { offset: -1 })).toBe("invalid_input");
+    expect(await codeOf("costs_suppliers", { comparison_limit: 201 })).toBe("invalid_input");
+    expect(await codeOf("costs_suppliers", { comparison_offset: -1 })).toBe("invalid_input");
+    expect(((await okOf("costs_suppliers", { limit: 200 })).sellers as { limit: number }).limit).toBe(200);
   });
 });
 
