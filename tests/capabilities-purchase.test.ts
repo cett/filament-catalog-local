@@ -223,6 +223,22 @@ describe("purchase_update_preview", () => {
   });
 });
 
+describe("purchase_update_preview refuses a blocked change", () => {
+  it("moving an item to another profile while its spool is in use is refused with rule_violation", async () => {
+    const pa = newProfile();
+    const pb = newProfile();
+    await call("purchase_create", capForm(pa));
+    const id = newestPurchaseId();
+    const [item] = storedItems(id);
+    // a spool that carries the owner's own note is touched: its line cannot change product
+    getDb().update(schema.spools).set({ notes: "own note" }).where(eq(schema.spools.purchaseItemId, item.id)).run();
+
+    const pv = await call("purchase_update_preview", capForm(pa, { purchase_id: id }, { id: item.id, profile_id: pb }));
+    expect(pv.ok).toBe(false);
+    expect((pv as { ok: false; error: { code: string } }).error.code).toBe("rule_violation");
+  });
+});
+
 describe("purchase_update_apply", () => {
   it("writes the same stored state as the form action, from the same preview", async () => {
     const pa = newProfile();

@@ -2,7 +2,9 @@ import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { deleteDocumentAction, importFileAction, loadDemoAction, removeDemoAction, uploadAction } from "@/app/actions";
 import { getDb, schema } from "@/db/client";
+import { tFor } from "@/i18n/core";
 import { hasDemo } from "@/server/demo";
+import { IMPORT_MAX_BYTES, importDataFile } from "@/server/export/import-file";
 import { execute } from "@/server/capabilities/execute";
 import { documentCapabilities } from "@/server/capabilities/document";
 import type { CapabilityContext } from "@/server/capabilities/types";
@@ -147,6 +149,17 @@ describe("data_import", () => {
   it("asks for confirm first: an import is destructive", async () => {
     const r = await call("data_import", { file_name: "profiles.csv", content: csvOf("IMP-C") });
     expect((r as { ok: false; error: { code: string } }).error.code).toBe("confirm_required");
+  });
+});
+
+describe("the import size limit is exactly 20 MiB", () => {
+  it("refuses one byte over the limit and accepts a file of exactly the limit", () => {
+    const en = tFor("en");
+    const over = importDataFile("a.csv", Buffer.alloc(IMPORT_MAX_BYTES + 1, 0x20), en);
+    expect(over).toEqual({ ok: false, refusal: "too_large" });
+    // a blank file of the limit is read (and holds no profile): it is not refused for its size
+    const atLimit = importDataFile("a.csv", Buffer.alloc(IMPORT_MAX_BYTES, 0x20), en);
+    expect(atLimit.ok).toBe(true);
   });
 });
 
