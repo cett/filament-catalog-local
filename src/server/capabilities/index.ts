@@ -1,5 +1,6 @@
 import { documentCapabilities } from "./document";
 import { equipmentCapabilities } from "./equipment";
+import { metaCapabilities } from "./meta";
 import { printCapabilities } from "./print";
 import { profileCapabilities } from "./profile";
 import { purchaseCapabilities } from "./purchase";
@@ -21,6 +22,7 @@ export const CAPABILITIES: readonly Capability[] = [
   ...documentCapabilities,
   ...settingsCapabilities,
   ...equipmentCapabilities,
+  ...metaCapabilities(() => CAPABILITIES, SCHEMA_VERSION),
 ];
 
 const byName = new Map(CAPABILITIES.map((c) => [c.name, c] as const));

@@ -100,6 +100,7 @@ describe("the input of a read capability is flat, unless it carries a body", () 
       "print_cost_recalc_preview",
       "purchase_update_preview",
       "equipment_get",
+      "describe",
     ]);
     for (const c of reads.filter((r) => !r.body)) expect(isFlat(c)).toBe(true);
     expect(reads.filter((r) => r.body).map((r) => r.name)).toEqual(["purchase_update_preview"]);

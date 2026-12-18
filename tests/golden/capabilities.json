@@ -534,6 +534,19 @@
       },
       "client_ref": false,
       "input_fingerprint": "6c0b858e21f3693d"
+    },
+    {
+      "name": "describe",
+      "kind": "read",
+      "method": "GET",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "25c7d85c859a6f78"
     }
   ],
   "error_codes": {
