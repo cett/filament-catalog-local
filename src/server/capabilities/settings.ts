@@ -4,10 +4,11 @@ import { setSystemCurrency } from "../system-currency";
 import { defineCapability } from "./types";
 
 // The settings of the app: the low-stock threshold, the catalogue address and its switch, the system currency and the four advanced
-// values. Each value is checked by the same function the settings page uses; a refused value stores nothing.
+// values. Each value is checked by the same function the settings page uses; a refused value stores nothing. Every field is required:
+// a missing field is refused (it never clears a setting), and a blank text is refused (a setting is emptied by no capability).
 
-/** A number is taken as its text, the way the form sends it, so the check is the same for both. */
-const text = z.union([z.string(), z.number()]);
+/** A number is taken as its text, the way the form sends it, so the check is the same for both. A blank text is refused. */
+const text = z.union([z.string().trim().min(1), z.number()]);
 
 export const settingsCapabilities = [
   defineCapability({
@@ -25,7 +26,7 @@ export const settingsCapabilities = [
     kind: "write",
     actions: ["saveCatalogSettingsAction"],
     input: z.object({
-      catalog_address: z.string().describe("an https address of the catalogue"),
+      catalog_address: z.string().trim().min(1).describe("an https address of the catalogue"),
       catalog_enabled: z.boolean(),
     }),
     run: (a) => saveCatalogSettings({ address: a.catalog_address, enabled: a.catalog_enabled }),
@@ -35,7 +36,7 @@ export const settingsCapabilities = [
     description: "Set the system currency. It cannot change once a purchase exists in another currency.",
     kind: "write",
     actions: ["saveSystemCurrencyAction"],
-    input: z.object({ system_currency: z.string().describe("a three-letter currency code, e.g. EUR") }),
+    input: z.object({ system_currency: z.string().trim().min(1).describe("a three-letter currency code, e.g. EUR") }),
     run: (a) => setSystemCurrency(a.system_currency),
   }),
   defineCapability({

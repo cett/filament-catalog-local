@@ -166,6 +166,112 @@ describe("drying thresholds", () => {
   });
 });
 
+// A save is partial: a field left out keeps its stored value, only an explicit null empties a nullable field, and a blank string is
+// refused. The form still sends every field, so a blank field there still clears it (the form path is unchanged).
+describe("partial saves: a missing field keeps the stored value", () => {
+  const ALL_NULL_PRINTER = {
+    name: null,
+    max_nozzle_c: null,
+    max_bed_c: null,
+    enclosed: null,
+    heated_chamber: null,
+    max_chamber_c: null,
+    heated_toolheads: null,
+    hardened_nozzle: null,
+    build_volume: null,
+  };
+  const ALL_NULL_DRYER = { name: null, min_c: null, max_c: null, zones: null, capacity_spools: null, power_w: null };
+
+  it("printer: a missing field keeps its value, an explicit null empties a nullable field", async () => {
+    await call("equipment_printer_save", PRINTER_CAP);
+    const full = getEquipment().printer!;
+
+    const part = await call("equipment_printer_save", { max_nozzle_c: 250 });
+    expect(part.ok).toBe(true);
+    const after = getEquipment().printer!;
+    expect(after.maxNozzleC).toBe(250);
+    expect(after.name).toBe(full.name);
+    expect(after.buildVolume).toBe(full.buildVolume);
+    expect(after.maxBedC).toBe(full.maxBedC);
+
+    const nulled = await call("equipment_printer_save", { build_volume: null });
+    expect(nulled.ok).toBe(true);
+    expect(getEquipment().printer!.buildVolume).toBeNull();
+    expect(getEquipment().printer!.name).toBe(full.name);
+  });
+
+  it("printer: an empty or blank string is refused, and stores nothing", async () => {
+    await call("equipment_printer_save", PRINTER_CAP);
+    const before = getEquipment().printer;
+    expect(failure(await call("equipment_printer_save", { name: "" })).code).toBe("invalid_input");
+    expect(failure(await call("equipment_printer_save", { build_volume: "   " })).code).toBe("invalid_input");
+    expect(getEquipment().printer).toEqual(before);
+  });
+
+  it("printer: a write that would leave every field empty is refused, and the profile stays", async () => {
+    await call("equipment_printer_save", PRINTER_CAP);
+    const before = getEquipment().printer;
+    expect(failure(await call("equipment_printer_save", ALL_NULL_PRINTER)).code).toBe("invalid_input");
+    expect(getEquipment().printer).toEqual(before);
+  });
+
+  it("printer: the form still clears a blank field, since it always sends every field", async () => {
+    await savePrinterAction(NO_STATE, form(PRINTER_FORM));
+    const r = await savePrinterAction(NO_STATE, form({ ...PRINTER_FORM, buildVolume: "" }));
+    expect(r.ok).toBe(true);
+    expect(getEquipment().printer!.buildVolume).toBeNull();
+    expect(getEquipment().printer!.name).toBe(PRINTER_FORM.name);
+  });
+
+  it("dryer: a missing field keeps its value, an explicit null empties a nullable field, a blank name is refused", async () => {
+    await call("equipment_dryer_save", DRYER_CAP);
+    const full = getEquipment().dryer!;
+
+    expect((await call("equipment_dryer_save", { power_w: 200 })).ok).toBe(true);
+    const after = getEquipment().dryer!;
+    expect(after.powerW).toBe(200);
+    expect(after.minC).toBe(full.minC);
+    expect(after.name).toBe(full.name);
+
+    expect((await call("equipment_dryer_save", { zones: null })).ok).toBe(true);
+    expect(getEquipment().dryer!.zones).toBeNull();
+
+    const before = getEquipment().dryer;
+    expect(failure(await call("equipment_dryer_save", { name: "" })).code).toBe("invalid_input");
+    expect(getEquipment().dryer).toEqual(before);
+  });
+
+  it("dryer: a write that would leave every field empty is refused, and the profile stays", async () => {
+    await call("equipment_dryer_save", DRYER_CAP);
+    const before = getEquipment().dryer;
+    expect(failure(await call("equipment_dryer_save", ALL_NULL_DRYER)).code).toBe("invalid_input");
+    expect(getEquipment().dryer).toEqual(before);
+  });
+
+  describe("drying thresholds: each one is required and must not be blank", () => {
+    const LEVELS = { low: "25", medium: "35", high: "45", very_high: "55" };
+    const KEYS = ["low", "medium", "high", "very_high"] as const;
+
+    it.each(KEYS)("a blank %s threshold is refused, for an empty and a blank text, and nothing is stored", async (level) => {
+      await saveDryingThresholdsAction(NO_STATE, form(LEVELS));
+      const before = getDryingThresholds();
+      for (const blank of ["", "   "]) {
+        const r = failure(await call("equipment_drying_thresholds_save", { ...LEVELS, [level]: blank }));
+        expect(r.code).toBe("invalid_input");
+      }
+      expect(getDryingThresholds()).toEqual(before);
+    });
+
+    it.each(KEYS)("a missing %s threshold is refused, and nothing is stored", async (level) => {
+      const before = getDryingThresholds();
+      const input: Record<string, string> = { ...LEVELS };
+      delete input[level];
+      expect(failure(await call("equipment_drying_thresholds_save", input)).code).toBe("invalid_input");
+      expect(getDryingThresholds()).toEqual(before);
+    });
+  });
+});
+
 describe("equipment_get", () => {
   it("reads the same equipment as the read action, and writes nothing", async () => {
     const r = await call("equipment_get", {});

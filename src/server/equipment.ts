@@ -107,6 +107,32 @@ export function saveDryer(input: DryerInput, db: DBX = getDb()): DryerProfile | 
   return v;
 }
 
+/** The fields that are given (not undefined): the rest of a partial write keeps its stored value. */
+const givenOnly = (patch: object) => Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
+/** A write that would leave every field empty is refused: removing a profile is the clear capability's job, not a side effect. */
+const emptyRefusal = () =>
+  new z.ZodError([
+    { code: "custom", path: [], message: "Every field would be empty: use the clear capability to remove the profile.", input: null },
+  ]);
+
+/**
+ * A partial write of the printer profile, for the capability layer. A field that is not given (undefined) keeps its stored value;
+ * a field given as null is emptied; a refused value stores nothing. A write that would leave every field empty throws a ZodError.
+ * The form's save (savePrinter) is unchanged: it always gets every field.
+ */
+export function patchPrinter(patch: PrinterInput, db: DBX = getDb()): PrinterProfile | null {
+  const merged = printerInput.parse({ ...(getEquipment(db).printer ?? {}), ...givenOnly(patch) });
+  if (isBlank(merged)) throw emptyRefusal();
+  return savePrinter(merged, db);
+}
+
+/** The partial write of the dryer profile: the same rules as patchPrinter. */
+export function patchDryer(patch: DryerInput, db: DBX = getDb()): DryerProfile | null {
+  const merged = dryerInput.parse({ ...(getEquipment(db).dryer ?? {}), ...givenOnly(patch) });
+  if (isBlank(merged)) throw emptyRefusal();
+  return saveDryer(merged, db);
+}
+
 export function clearPrinter(db: DBX = getDb()): void {
   db.delete(schema.printerProfiles).where(eq(schema.printerProfiles.active, true)).run();
 }

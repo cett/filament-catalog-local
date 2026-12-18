@@ -1,14 +1,19 @@
 import { z } from "zod";
 import { clearDryingThresholds, saveDryingThresholds } from "../drying-settings";
-import { clearDryer, clearPrinter, getEquipment, saveDryer, savePrinter } from "../equipment";
+import { clearDryer, clearPrinter, getEquipment, patchDryer, patchPrinter } from "../equipment";
 import { defineCapability } from "./types";
 
 // The equipment profiles: the printer and the dryer of the owner, and the drying thresholds (the level of each hygroscopic class).
-// A save writes the whole profile, as the form does: a field that is left out is empty. Each value is checked by the same functions
-// the equipment page uses, so a refused value stores nothing.
+// A save is partial: a field that is not given keeps its stored value, a nullable field given as null is emptied, and an empty
+// string is refused. Only the clear and the reset capabilities remove data. The form's own saves are unchanged.
 
-const num = z.number().nullish();
-const yesNo = z.boolean().nullish().describe("true or false; omitted or null: unknown");
+/** A nullable number: omitted keeps the stored value, null empties it. */
+const num = z.number().nullable().optional();
+const yesNo = z.boolean().nullable().optional().describe("true or false; null empties the field; omitted keeps it");
+/** A nullable text: omitted keeps the stored value, null empties it, an empty string is refused. */
+const text = z.string().trim().min(1).nullable().optional();
+/** A threshold is required and a number: a blank one is refused, it is emptied only by the reset capability. */
+const threshold = z.union([z.number(), z.string().trim().min(1)]);
 
 export const equipmentCapabilities = [
   defineCapability({
@@ -21,31 +26,33 @@ export const equipmentCapabilities = [
   }),
   defineCapability({
     name: "equipment_printer_save",
-    description: "Save the printer profile: the name, the temperature limits, the enclosure, the heated chamber and the nozzle.",
+    description:
+      "Save the given fields of the printer profile; the others keep their stored value. Null empties a field; a profile " +
+      "left entirely empty is refused (use equipment_printer_clear to remove it).",
     kind: "write",
     actions: ["savePrinterAction"],
     input: z.object({
-      name: z.string().nullish(),
+      name: text,
       max_nozzle_c: num.describe("degrees Celsius, 150 to 600"),
       max_bed_c: num.describe("degrees Celsius, 0 to 250"),
       enclosed: yesNo,
       heated_chamber: yesNo,
       max_chamber_c: num.describe("degrees Celsius, 30 to 300; needs a heated chamber"),
-      heated_toolheads: z.number().int().nullish().describe("1 to 16"),
+      heated_toolheads: z.number().int().nullable().optional().describe("1 to 16"),
       hardened_nozzle: yesNo,
-      build_volume: z.string().nullish().describe("e.g. 220 x 220 x 250 mm"),
+      build_volume: text.describe("e.g. 220 x 220 x 250 mm"),
     }),
     run: (a) =>
-      savePrinter({
-        name: a.name ?? null,
-        maxNozzleC: a.max_nozzle_c ?? null,
-        maxBedC: a.max_bed_c ?? null,
-        enclosed: a.enclosed ?? null,
-        heatedChamber: a.heated_chamber ?? null,
-        maxChamberC: a.max_chamber_c ?? null,
-        heatedToolheads: a.heated_toolheads ?? null,
-        hardenedNozzle: a.hardened_nozzle ?? null,
-        buildVolume: a.build_volume ?? null,
+      patchPrinter({
+        name: a.name,
+        maxNozzleC: a.max_nozzle_c,
+        maxBedC: a.max_bed_c,
+        enclosed: a.enclosed,
+        heatedChamber: a.heated_chamber,
+        maxChamberC: a.max_chamber_c,
+        heatedToolheads: a.heated_toolheads,
+        hardenedNozzle: a.hardened_nozzle,
+        buildVolume: a.build_volume,
       }),
   }),
   defineCapability({
@@ -59,25 +66,27 @@ export const equipmentCapabilities = [
   }),
   defineCapability({
     name: "equipment_dryer_save",
-    description: "Save the dryer profile: the temperature range, the zones, the capacity and the power.",
+    description:
+      "Save the given fields of the dryer profile; the others keep their stored value. Null empties a field; a profile " +
+      "left entirely empty is refused (use equipment_dryer_clear to remove it).",
     kind: "write",
     actions: ["saveDryerAction"],
     input: z.object({
-      name: z.string().nullish(),
+      name: text,
       min_c: num.describe("degrees Celsius, 20 to 150"),
       max_c: num.describe("degrees Celsius, 20 to 200; not below min_c"),
-      zones: z.number().int().nullish().describe("1 to 8"),
-      capacity_spools: z.number().int().nullish().describe("1 to 16"),
+      zones: z.number().int().nullable().optional().describe("1 to 8"),
+      capacity_spools: z.number().int().nullable().optional().describe("1 to 16"),
       power_w: num.describe("watts, 1 to 5000"),
     }),
     run: (a) =>
-      saveDryer({
-        name: a.name ?? null,
-        minC: a.min_c ?? null,
-        maxC: a.max_c ?? null,
-        zones: a.zones ?? null,
-        capacitySpools: a.capacity_spools ?? null,
-        powerW: a.power_w ?? null,
+      patchDryer({
+        name: a.name,
+        minC: a.min_c,
+        maxC: a.max_c,
+        zones: a.zones,
+        capacitySpools: a.capacity_spools,
+        powerW: a.power_w,
       }),
   }),
   defineCapability({
@@ -91,14 +100,16 @@ export const equipmentCapabilities = [
   }),
   defineCapability({
     name: "equipment_drying_thresholds_save",
-    description: "Save the four drying thresholds, one per hygroscopic level. One invalid value refuses the whole save.",
+    description:
+      "Save the four drying thresholds, one per hygroscopic level. Each is required and must be a number: a blank one is " +
+      "refused. One invalid value refuses the whole save.",
     kind: "write",
     actions: ["saveDryingThresholdsAction"],
     input: z.object({
-      low: z.union([z.string(), z.number()]),
-      medium: z.union([z.string(), z.number()]),
-      high: z.union([z.string(), z.number()]),
-      very_high: z.union([z.string(), z.number()]),
+      low: threshold,
+      medium: threshold,
+      high: threshold,
+      very_high: threshold,
     }),
     run: (a) =>
       saveDryingThresholds({

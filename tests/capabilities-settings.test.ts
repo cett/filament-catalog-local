@@ -39,6 +39,40 @@ const refusedMessage = (r: Awaited<ReturnType<typeof call>>) => {
   return (r as { ok: false; error: { code: string; message: string } }).error;
 };
 
+describe("a missing field is refused and clears nothing; a blank text is refused", () => {
+  const failure = (r: Awaited<ReturnType<typeof call>>) => {
+    expect(r.ok).toBe(false);
+    return (r as { ok: false; error: { code: string; message: string } }).error;
+  };
+
+  it("each save refuses a missing field and a blank text, and the stored value stays", async () => {
+    await saveLowStockAction(NO_STATE, form({ low_stock_g: "600" }));
+    expect(failure(await call("settings_low_stock_save", {})).code).toBe("invalid_input");
+    expect(failure(await call("settings_low_stock_save", { low_stock_g: "" })).code).toBe("invalid_input");
+    expect(getLowStockG()).toBe(600);
+
+    await saveCatalogSettingsAction(NO_STATE, form({ catalog_address: "https://catalog.example.org/a.json", catalog_enabled: "on" }));
+    expect(failure(await call("settings_catalog_save", { catalog_enabled: false })).code).toBe("invalid_input");
+    expect(failure(await call("settings_catalog_save", { catalog_address: "", catalog_enabled: false })).code).toBe("invalid_input");
+    expect(getCatalogAddress()).toBe("https://catalog.example.org/a.json");
+    expect(getCatalogEnabled()).toBe(true);
+
+    await saveSystemCurrencyAction(NO_STATE, form({ system_currency: "EUR" }));
+    expect(failure(await call("settings_system_currency_save", {})).code).toBe("invalid_input");
+    expect(failure(await call("settings_system_currency_save", { system_currency: " " })).code).toBe("invalid_input");
+    expect(getSystemCurrency()).toBe("EUR");
+
+    await saveAdvancedSettingsAction(
+      NO_STATE,
+      form({ cache_ttl_hours: "12", fit_reserve_c: "3", fit_hard_ease: "1", upload_max_mib: "5" }),
+    );
+    expect(failure(await call("settings_advanced_save", { cache_ttl_hours: 6, fit_reserve_c: 4, fit_hard_ease: 2 })).code).toBe(
+      "invalid_input",
+    );
+    expect(getAdvancedValues()).toEqual({ cache_ttl_hours: 12, fit_reserve_c: 3, fit_hard_ease: 1, upload_max_mib: 5 });
+  });
+});
+
 describe("settings_low_stock_save", () => {
   it("stores the threshold as the form action does, and refuses an invalid one with the same message", async () => {
     const a = await saveLowStockAction(NO_STATE, form({ low_stock_g: "600" }));
