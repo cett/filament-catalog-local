@@ -40,6 +40,7 @@ export function originAllowed(origin: string | null, host: string | null): boole
   try {
     parsed = new URL(origin);
   } catch {
+    // an Origin that is not a URL is not ours: refused, the same as a foreign one
     return false;
   }
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
@@ -83,6 +84,7 @@ export async function handleMcpRequest(req: Request): Promise<Response> {
   try {
     message = JSON.parse(text);
   } catch {
+    // the text is not JSON: the answer is the JSON-RPC parse error; the error is not logged (its message would quote the body)
     const parseError: JsonRpcResponse = { jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error." } };
     return json(parseError, { status: 400, ...NO_STORE });
   }
