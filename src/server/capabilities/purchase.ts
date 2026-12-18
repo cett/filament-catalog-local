@@ -38,6 +38,20 @@ const purchaseForm = z.strictObject({
  * field; a missing key is invalid_input. The items are the complete list, not a partial one.
  */
 const replaceMoney = z.number().finite().nullable();
+/**
+ * One line of the replacement: every field is required too (the line is a whole record). A left-out unit_price would wipe the
+ * price, and a left-out id would turn an edit of a stored line into a delete plus a new line. null is the explicit answer: no
+ * price, or a new line.
+ */
+const replaceItem = z.strictObject({
+  id: z.number().int().positive().nullable().describe("the stored line this one is; null: a new line"),
+  profile_id: z.number().int().positive().describe("the filament profile of the line"),
+  variant: z.string().nullable().describe("the variant of the profile, e.g. a colour; null empties it"),
+  quantity: z.number().int().min(1).max(200).describe("how many units (each one becomes a sealed spool)"),
+  unit_price: replaceMoney.describe("the price of one unit; null empties it"),
+  shipping_share: replaceMoney.describe("the part of the shipping cost that falls on one unit; null empties it"),
+  discount_share: replaceMoney.describe("the part of the discount that falls on one unit; null empties it"),
+});
 const replaceForm = z.strictObject({
   purchased_at: z.string().nullable().describe("a date, e.g. 2026-05-01; null empties it"),
   seller: z.string().nullable().describe("null empties it"),
@@ -49,7 +63,7 @@ const replaceForm = z.strictObject({
   notes: z.string().nullable().describe("null empties it"),
   received_at: z.string().nullable().describe("null empties it"),
   location: z.string().nullable().describe("null empties it"),
-  items: z.array(item).min(1).max(100).describe("the complete list of the lines of the purchase"),
+  items: z.array(replaceItem).min(1).max(100).describe("the complete list of the lines of the purchase"),
 });
 
 type PurchaseForm = z.output<typeof purchaseForm>;

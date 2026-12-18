@@ -299,7 +299,7 @@
         "openWorldHint": false
       },
       "client_ref": false,
-      "input_fingerprint": "91565445fad0b4ed"
+      "input_fingerprint": "f98e847064e47cc8"
     },
     {
       "name": "purchase_update_apply",
@@ -312,7 +312,7 @@
         "openWorldHint": false
       },
       "client_ref": false,
-      "input_fingerprint": "2f0a615f343342e4"
+      "input_fingerprint": "c3cf6db0d1426967"
     },
     {
       "name": "purchase_delete",

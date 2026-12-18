@@ -145,7 +145,7 @@ function actionFields(pid: number, over: Record<string, string> = {}, item: Reco
   };
 }
 
-/** The capability's input for the same purchase: every header field is given (an empty one as null), as the replacement requires. */
+/** The capability input for the same purchase: every header field and every item field is given (an empty one as null), as the replacement requires. */
 function capForm(pid: number, over: Record<string, unknown> = {}, item: Record<string, unknown> = {}) {
   return {
     purchased_at: "2026-05-01",
@@ -158,7 +158,9 @@ function capForm(pid: number, over: Record<string, unknown> = {}, item: Record<s
     notes: "a note",
     received_at: null,
     location: "shelf",
-    items: [{ profile_id: pid, variant: "red", quantity: 2, unit_price: 20, ...item }],
+    items: [
+      { id: null, profile_id: pid, variant: "red", quantity: 2, unit_price: 20, shipping_share: null, discount_share: null, ...item },
+    ],
     ...over,
   };
 }
@@ -388,6 +390,74 @@ describe("purchase_update_preview and purchase_update_apply: every header field 
       .orderBy(asc(schema.spools.id))
       .all();
     expect(added.at(-1)).toMatchObject({ receivedAt: null, location: null });
+  });
+});
+
+describe("purchase_update_preview and purchase_update_apply: every field of every line is required, null empties it", () => {
+  const ITEM_KEYS = ["id", "profile_id", "variant", "quantity", "unit_price", "shipping_share", "discount_share"];
+  const stored = async (over: Record<string, unknown> = {}) => {
+    const pa = newProfile();
+    await call("purchase_create", capForm(pa, {}, { unit_price: 20, shipping_share: 1.5, discount_share: 0.5 }));
+    const id = newestPurchaseId();
+    const [item] = storedItems(id);
+    return {
+      pa,
+      id,
+      item,
+      input: capForm(pa, { purchase_id: id }, { id: item.id, quantity: 2, shipping_share: 1.5, discount_share: 0.5, ...over }),
+    };
+  };
+
+  it.each(ITEM_KEYS)("a line without %s is refused with invalid_input on both, and writes nothing", async (key) => {
+    const { id, input } = await stored();
+    const before = purchaseState(id);
+    const lacking = { ...input, items: [drop(input.items[0], [key])] };
+    for (const [name, body] of [
+      ["purchase_update_preview", lacking],
+      ["purchase_update_apply", { ...lacking, fingerprint: "not-the-plan" }],
+    ] as const) {
+      const r = await call(name, body);
+      expect(r.ok).toBe(false);
+      expect((r as { ok: false; error: { code: string; details?: { path: string }[] } }).error.code).toBe("invalid_input");
+      expect((r as { ok: false; error: { details?: { path: string }[] } }).error.details?.[0].path).toBe(`items.0.${key}`);
+    }
+    expect(purchaseState(id)).toEqual(before);
+  });
+
+  it("a line with an explicit null empties the price, the shares and the variant, and keeps the stored line", async () => {
+    const { id, item, input } = await stored();
+    const emptied = {
+      ...input,
+      items: [{ ...input.items[0], variant: null, unit_price: null, shipping_share: null, discount_share: null }],
+    };
+    const pv = await call("purchase_update_preview", emptied);
+    expect(pv.ok).toBe(true);
+    const fp = (pv as { ok: true; value: { fingerprint: string } }).value.fingerprint;
+    expect((await call("purchase_update_apply", { ...emptied, fingerprint: fp })).ok).toBe(true);
+    const rows = storedItems(id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ id: item.id, variant: null, unitPrice: null, shippingShare: null, discountShare: null });
+  });
+
+  it("an id of null is a new line: the stored line it did not name is removed, which is why the id cannot be left out", async () => {
+    const { id, item, input } = await stored();
+    const replaced = { ...input, items: [{ ...input.items[0], id: null }] };
+    const pv = await call("purchase_update_preview", replaced);
+    expect(pv.ok).toBe(true);
+    const fp = (pv as { ok: true; value: { fingerprint: string } }).value.fingerprint;
+    expect((await call("purchase_update_apply", { ...replaced, fingerprint: fp })).ok).toBe(true);
+    const rows = storedItems(id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].id).not.toBe(item.id);
+  });
+
+  it("the create takes a line without the optional fields: it stays loose", async () => {
+    const pa = newProfile();
+    const r = await call("purchase_create", {
+      ...capForm(pa),
+      items: [{ profile_id: pa, quantity: 1 }],
+    });
+    expect(r.ok).toBe(true);
   });
 });
 
