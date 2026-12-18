@@ -19,7 +19,7 @@ Széles képernyőn a menü balra kerül. Tíz eleme van; az alábbi táblázat 
 | Tuttirial | A beépített filament-tudásbázis | [6. A Tuttirial használata és a keresés](#6-a-tuttirial-használata-és-a-keresés) |
 | Felszerelés | A nyomtatód és a szárítód adatai | [2. Állítsd be a felszerelésedet](#2-állítsd-be-a-felszerelésedet) |
 | Adatkezelés | Export, import, mentés és a változásnapló | [9. Adatkezelés: export, import, mentés](#9-adatkezelés-export-import-mentés) |
-| Beállítások | A felület nyelve, a rendszer-pénznem, az alacsony készlet küszöb és a katalógus-keresés | [1. Első indítás és nyelv](#1-első-indítás-és-nyelv) |
+| Beállítások | A felület nyelve, a rendszer-pénznem, az alacsony készlet küszöb, a katalógus-keresés és az AI-ügynökök hozzáférése | [1. Első indítás és nyelv](#1-első-indítás-és-nyelv) |
 
 A menü fölött keresőmező van: írj be egy szót, nyomj Entert, és a **Katalógus** megnyílik a találatokkal. A menü alján a **+ Új filament** és a **+ Új vásárlás** gomb új filamentet, illetve új vásárlást indít. Keskeny képernyőn a menü az oldal tetején van, kis gombok soraként.
 
@@ -105,12 +105,13 @@ A böngészőfül az app ikonját mutatja: a színes gyűrűt a ponttal, ugyanaz
 
 Az első indításkor a „Válassz nyelvet” ablak jelenik meg. Ez lesz az alapértelmezett nyelv minden induláskor. Később a **Beállítások** oldalon bármikor átállíthatod (a bal oldali menüben, vagy `g`, majd `s`).
 
-A **Beállítások** oldalon négy dolog van, és a lista alján egy összecsukott **Haladó beállítások** rész:
+A **Beállítások** oldalon öt dolog van, és a lista alján egy összecsukott **Haladó beállítások** rész:
 
 - **Nyelv**: a felület nyelve. A mentés után az oldal újratöltődik.
 - **Rendszer-pénznem**: egy pénznem van az egész adatbázisban (HUF, USD vagy EUR). Az árak átváltás nélkül ebben a pénznemben tárolódnak. A pénznem addig állítható, amíg nincs vásárlás; ha már van vásárlás, a mező zárva van. Ha valamelyik vásárlás más pénznemben van, mint a rendszer-pénznem, a Beállítások oldal megmondja, hány ilyen van, és az ilyen vásárlások a saját pénznemükben látszanak. Az összes vásárlás egy pénznemben van, ha mindegyik a rendszer-pénznemben van.
 - **Alacsony készlet küszöb**: grammban. Az a nyitott tekercs, amelyben ennyi vagy ennél kevesebb filament van, elfogyóban lévőnek számít a Dashboardon és a katalógus szűrőjében (alapértelmezés: 200 g).
 - **Katalógus-keresés**: a nyilvános SpoolmanDB filamentlista címe és be/ki kapcsolója. Kikapcsolva a „Kitöltés katalógusból” szakasz nem jelenik meg, és semmi nem töltődik le. Részletek: [A katalógus-keresés és az internet](3-operations.md#a-katalógus-keresés-és-az-internet).
+- **AI-ügynök hozzáférés (MCP)**: az MCP végpont kapcsolója (alapból ki van kapcsolva) és a hozzáférési tokenek. A **Token létrehozása** nevet kér (1 és 64 karakter között, még nem használt, a visszavont token neve sem), és az új tokent **egyszer** mutatja, **Másolás** gombbal; később nem kérdezhető le, ezért ha elveszik, vond vissza és hozz létre újat. A lista megmutatja minden token nevét, az első karaktereit, mikor készült és mikor használták utoljára, és hogy él-e; a **Visszavonás** (megerősítés után) azonnal leállítja az azt használó ügynököt. Tokent kikapcsolt kapcsolónál is lehet létrehozni és visszavonni. Az ügynök csak olvasni tud: a végpont egyik eszköze sem módosít semmit. Minden hívást a token neve jelöl az **Adatok** oldal változásnaplójában. Lásd [Az MCP végpont és az AI-ügynökök](3-operations.md#az-mcp-végpont-és-az-ai-ügynökök).
 - **Haladó beállítások** (alapból összecsukva): négy szám, mindegyiknél **Alapérték** gomb, amely visszateszi az alapértéket a mezőbe. A **Mentés** mind a négyet egyszerre menti: ha valamelyik kívül esik a határon, semmi nem mentődik, és a hibaüzenet a rossz mezőhöz tartozik.
   - **Gyorsítótár-élettartam**: egész óra, 1 és 168 között, alapérték 24. Ennyi ideig marad érvényes a letöltött katalógus, utána a következő keresésnél újra letöltődik.
   - **Illeszkedési tartalék**: egész fok, 0 és 50 között, alapérték 10. Ennyi tartalék kell a gép legnagyobb hőfoka és a javasolt tartomány teteje között az „Ideális a géphez” címkéhez.
