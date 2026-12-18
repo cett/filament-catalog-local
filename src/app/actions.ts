@@ -44,10 +44,10 @@ import {
   deletePurchase,
   deleteSpool,
   eventNeedsReview,
-  loadPurchaseEdit,
   mergeSelectedPrints,
   planPurchaseUpdate,
   planSpoolEventChange,
+  previewPurchaseUpdate,
   updateSpool,
 } from "@/server/stock";
 import { getSystemCurrency } from "@/server/system-currency";
@@ -298,17 +298,7 @@ export async function createPurchaseAction(_prev: FormState, fd: FormData): Prom
 export async function previewPurchaseUpdateAction(_prev: PurchaseReviewState, fd: FormData): Promise<PurchaseReviewState> {
   const raw = stringEntries(fd);
   const r = await runForm(() => {
-    const id = int(fd, "id");
-    const stored = loadPurchaseEdit(id)?.purchase;
-    if (!stored) throw new AppError("stock.error.unknownPurchase", { id });
-    // the zod enum of the update input validates the stored kind at runtime
-    const input = {
-      ...readPurchaseForm(fd),
-      sourceKind: stored.sourceKind as "manual" | "purchase_email" | "web",
-      sourceReference: stored.sourceReference,
-    };
-    const plan = planPurchaseUpdate(id, input);
-    if (plan.blocked.length) throw new AppError("stock.error.updateBlocked");
+    const { plan, input } = previewPurchaseUpdate(int(fd, "id"), readPurchaseForm(fd));
     return { plan, input: JSON.stringify(input) };
   }, raw);
   if (r.failed) return r.failed;

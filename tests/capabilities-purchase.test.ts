@@ -1,0 +1,300 @@
+import { asc, eq, inArray } from "drizzle-orm";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { applyPurchaseUpdateAction, createPurchaseAction, deletePurchaseAction, previewPurchaseUpdateAction } from "@/app/actions";
+import { getDb, schema } from "@/db/client";
+import { execute } from "@/server/capabilities/execute";
+import { purchaseCapabilities } from "@/server/capabilities/purchase";
+import type { CapabilityContext } from "@/server/capabilities/types";
+import { setSetting } from "@/server/settings";
+import { newProfile } from "./capabilities-helpers";
+
+// PARITY of the purchase capabilities with the form actions: the same purchase through the action (FormData) and through the
+// capability (a structured input), on twins. The stored state must be identical; the plan is compared through a projection, because
+// its item ids and spool codes differ between the twins.
+
+vi.mock("next/navigation", () => ({
+  redirect: (url: string) => {
+    throw new Error(`REDIRECT:${url}`);
+  },
+}));
+vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined, set: () => undefined }) }));
+
+beforeAll(() => setSetting("language", "en"));
+
+const ctx: CapabilityContext = { source: "mcp", actor: "agent-a" };
+const cap = (name: string) => purchaseCapabilities.find((c) => c.name === name)!;
+const call = (name: string, input: unknown) => execute(cap(name), input, ctx);
+const form = (o: Record<string, string>) => {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(o)) fd.append(k, v);
+  return fd;
+};
+const NO_STATE = { errors: [], values: {} } as never;
+const drop = <T extends Record<string, unknown>>(row: T, keys: string[]) =>
+  Object.fromEntries(Object.entries(row).filter(([k]) => !keys.includes(k)));
+
+async function redirectOf(run: () => Promise<unknown>): Promise<string> {
+  try {
+    await run();
+  } catch (e) {
+    const m = e instanceof Error ? /^REDIRECT:([\s\S]*)$/.exec(e.message) : null;
+    if (m) return m[1];
+    throw e;
+  }
+  throw new Error("the action did not redirect");
+}
+const flash = (url: string, kind: "ok" | "err") => {
+  const m = new RegExp(`[?&]${kind}=([^&#]*)`).exec(url);
+  return m ? decodeURIComponent(m[1]) : null;
+};
+
+/** The purchase's stored state, without the ids, the codes and the timestamps: two twins that went the same way are equal. */
+function purchaseState(id: number) {
+  const db = getDb();
+  const purchase = db.select().from(schema.purchases).where(eq(schema.purchases.id, id)).get()!;
+  const items = db
+    .select()
+    .from(schema.purchaseItems)
+    .where(eq(schema.purchaseItems.purchaseId, id))
+    .orderBy(asc(schema.purchaseItems.id))
+    .all();
+  const spools = db
+    .select()
+    .from(schema.spools)
+    .where(
+      inArray(
+        schema.spools.purchaseItemId,
+        items.map((i) => i.id),
+      ),
+    )
+    .orderBy(asc(schema.spools.id))
+    .all();
+  return {
+    purchase: drop(purchase, ["id", "createdAt", "updatedAt"]),
+    items: items.map((i) => drop(i, ["id", "purchaseId", "profileId", "createdAt", "updatedAt"])),
+    spools: spools.map((s) => drop(s, ["id", "code", "profileId", "purchaseItemId", "createdAt", "updatedAt"])),
+  };
+}
+const newestPurchaseId = () =>
+  getDb()
+    .select()
+    .from(schema.purchases)
+    .all()
+    .reduce((m, p) => Math.max(m, p.id), 0);
+const storedItems = (purchaseId: number) =>
+  getDb()
+    .select()
+    .from(schema.purchaseItems)
+    .where(eq(schema.purchaseItems.purchaseId, purchaseId))
+    .orderBy(asc(schema.purchaseItems.id))
+    .all();
+
+/** The plan without its fingerprint, and with the item ids, the profile ids and the spool codes left out. */
+function planShape(plan: {
+  header: unknown;
+  items: { kind: string; index: number | null; before: Record<string, unknown> | null; after: Record<string, unknown> | null }[];
+  spoolsToCreate: { index: number; count: number }[];
+  spoolsToDelete: unknown[];
+  spoolsToMove: unknown[];
+  blocked: unknown[];
+  warnings: unknown[];
+  costBefore: { total: number | null };
+  costAfter: { total: number | null };
+}) {
+  const snap = (s: Record<string, unknown> | null) => (s ? drop(s, ["profileId"]) : null);
+  return {
+    header: plan.header,
+    items: plan.items.map((i) => ({ kind: i.kind, index: i.index, before: snap(i.before), after: snap(i.after) })),
+    spoolsToCreate: plan.spoolsToCreate.map((s) => ({ index: s.index, count: s.count })),
+    spoolsToDelete: plan.spoolsToDelete.length,
+    spoolsToMove: plan.spoolsToMove.length,
+    blocked: plan.blocked,
+    warnings: plan.warnings,
+    costBefore: plan.costBefore.total,
+    costAfter: plan.costAfter.total,
+  };
+}
+
+/** The form action's fields for a purchase of one line (the values as the browser sends them: text). */
+function actionFields(pid: number, over: Record<string, string> = {}, item: Record<string, string | null> = {}) {
+  return {
+    purchasedAt: "2026-05-01",
+    seller: "Shop A",
+    sellerUrl: "https://shop.example",
+    orderReference: "ORD-1",
+    shippingTotal: "5",
+    discountTotal: "",
+    orderTotal: "",
+    notes: "a note",
+    receivedAt: "",
+    location: "shelf",
+    items: JSON.stringify([
+      {
+        id: null,
+        profileId: pid,
+        variant: "red",
+        quantity: "2",
+        unitPrice: "20",
+        shippingShare: "",
+        discountShare: "",
+        ...item,
+      },
+    ]),
+    ...over,
+  };
+}
+
+/** The capability's input for the same purchase. */
+function capForm(pid: number, over: Record<string, unknown> = {}, item: Record<string, unknown> = {}) {
+  return {
+    purchased_at: "2026-05-01",
+    seller: "Shop A",
+    seller_url: "https://shop.example",
+    order_reference: "ORD-1",
+    shipping_total: 5,
+    notes: "a note",
+    location: "shelf",
+    items: [{ profile_id: pid, variant: "red", quantity: 2, unit_price: 20, ...item }],
+    ...over,
+  };
+}
+
+describe("purchase_create", () => {
+  it("stores the same purchase, its items and its spools as the form action", async () => {
+    const pa = newProfile();
+    const pb = newProfile();
+    const before = newestPurchaseId();
+    const url = await redirectOf(() => createPurchaseAction(NO_STATE, form(actionFields(pa))));
+    expect(flash(url, "ok")).not.toBeNull();
+    const idA = newestPurchaseId();
+    expect(idA).toBeGreaterThan(before);
+
+    const r = await call("purchase_create", capForm(pb));
+    expect(r.ok).toBe(true);
+    const idB = (r as { ok: true; value: { purchaseId: number } }).value.purchaseId;
+
+    expect(purchaseState(idB)).toEqual(purchaseState(idA));
+    expect(purchaseState(idB).spools).toHaveLength(2);
+  });
+
+  it("refuses a line with no profile with invalid_input, and stores nothing", async () => {
+    const before = newestPurchaseId();
+    const r = await call("purchase_create", { items: [{ quantity: 1 }] });
+    expect(r.ok).toBe(false);
+    expect((r as { ok: false; error: { code: string } }).error.code).toBe("invalid_input");
+    expect(newestPurchaseId()).toBe(before);
+  });
+});
+
+describe("purchase_update_preview", () => {
+  it("shows the same plan as the form action for a changed quantity, and writes nothing", async () => {
+    const pa = newProfile();
+    const pb = newProfile();
+    await redirectOf(() => createPurchaseAction(NO_STATE, form(actionFields(pa))));
+    const idA = newestPurchaseId();
+    await call("purchase_create", capForm(pb));
+    const idB = newestPurchaseId();
+    const [itemA] = storedItems(idA);
+    const [itemB] = storedItems(idB);
+    const beforeA = purchaseState(idA);
+
+    const r = await previewPurchaseUpdateAction(
+      { errors: [], values: {}, review: null } as never,
+      form(actionFields(pa, { id: String(idA) }, { id: String(itemA.id), quantity: "3" })),
+    );
+    expect(r.errors).toEqual([]);
+    const pv = await call("purchase_update_preview", capForm(pb, { purchase_id: idB }, { id: itemB.id, quantity: 3 }));
+    expect(pv.ok).toBe(true);
+    const planA = (r.review as { plan: Parameters<typeof planShape>[0] }).plan;
+    expect(planShape((pv as { ok: true; value: Parameters<typeof planShape>[0] }).value)).toEqual(planShape(planA));
+    expect(purchaseState(idA)).toEqual(beforeA);
+  });
+
+  it("refuses an unknown purchase with the same message the form action gives", async () => {
+    const pa = newProfile();
+    const r = await previewPurchaseUpdateAction(
+      { errors: [], values: {}, review: null } as never,
+      form(actionFields(pa, { id: "999999999" })),
+    );
+    const pv = await call("purchase_update_preview", capForm(pa, { purchase_id: 999999999 }));
+    expect(pv.ok).toBe(false);
+    expect(r.errors[0]).toBe((pv as { ok: false; error: { message: string } }).error.message);
+  });
+});
+
+describe("purchase_update_apply", () => {
+  it("writes the same stored state as the form action, from the same preview", async () => {
+    const pa = newProfile();
+    const pb = newProfile();
+    await redirectOf(() => createPurchaseAction(NO_STATE, form(actionFields(pa))));
+    const idA = newestPurchaseId();
+    await call("purchase_create", capForm(pb));
+    const idB = newestPurchaseId();
+    const [itemA] = storedItems(idA);
+    const [itemB] = storedItems(idB);
+
+    const preview = await previewPurchaseUpdateAction(
+      { errors: [], values: {}, review: null } as never,
+      form(actionFields(pa, { id: String(idA) }, { id: String(itemA.id), quantity: "3" })),
+    );
+    const review = preview.review as { plan: { fingerprint: string }; input: string };
+    const url = await redirectOf(() =>
+      applyPurchaseUpdateAction(
+        { errors: [], values: {}, review: null } as never,
+        form({ id: String(idA), input: review.input, fingerprint: review.plan.fingerprint }),
+      ),
+    );
+    expect(flash(url, "ok")).not.toBeNull();
+
+    const pv = await call("purchase_update_preview", capForm(pb, { purchase_id: idB }, { id: itemB.id, quantity: 3 }));
+    const fp = (pv as { ok: true; value: { fingerprint: string } }).value.fingerprint;
+    const ap = await call("purchase_update_apply", capForm(pb, { purchase_id: idB, fingerprint: fp }, { id: itemB.id, quantity: 3 }));
+    expect(ap.ok).toBe(true);
+    expect(purchaseState(idB)).toEqual(purchaseState(idA));
+    expect(purchaseState(idB).spools).toHaveLength(3);
+  });
+
+  it("refuses a fingerprint from another state with plan_changed, and writes nothing", async () => {
+    const pa = newProfile();
+    await call("purchase_create", capForm(pa));
+    const id = newestPurchaseId();
+    const [item] = storedItems(id);
+    const before = purchaseState(id);
+    const ap = await call(
+      "purchase_update_apply",
+      capForm(pa, { purchase_id: id, fingerprint: "not-the-plan" }, { id: item.id, quantity: 3 }),
+    );
+    expect(ap.ok).toBe(false);
+    expect(purchaseState(id)).toEqual(before);
+  });
+});
+
+describe("purchase_delete", () => {
+  it("asks for confirm first, then removes the purchase and its spools, as the form action does", async () => {
+    const pa = newProfile();
+    const pb = newProfile();
+    await redirectOf(() => createPurchaseAction(NO_STATE, form(actionFields(pa))));
+    const idA = newestPurchaseId();
+    await call("purchase_create", capForm(pb));
+    const idB = newestPurchaseId();
+
+    const asked = await call("purchase_delete", { purchase_id: idB });
+    expect(asked.ok).toBe(false);
+    expect((asked as { ok: false; error: { code: string } }).error.code).toBe("confirm_required");
+    expect(newestPurchaseId()).toBe(idB);
+
+    const done = await call("purchase_delete", { purchase_id: idB, confirm: true });
+    expect(done.ok).toBe(true);
+
+    const url = await redirectOf(() => deletePurchaseAction(form({ id: String(idA) })));
+    expect(flash(url, "ok")).not.toBeNull();
+
+    const left = getDb()
+      .select()
+      .from(schema.purchases)
+      .where(inArray(schema.purchases.id, [idA, idB]))
+      .all();
+    expect(left).toEqual([]);
+  });
+});

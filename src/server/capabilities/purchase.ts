@@ -1,0 +1,114 @@
+import { z } from "zod";
+import { applyPurchaseUpdate, createPurchase, deletePurchase, previewPurchaseUpdate } from "../stock";
+import { getSystemCurrency } from "../system-currency";
+import { defineCapability } from "./types";
+
+// The purchases: one purchase is a header (the seller, the dates, the totals) and its items (a filament profile, a quantity, the
+// prices); each unit of an item becomes one spool. The header is written in the system currency: the caller does not choose it.
+
+const purchaseId = z.number().int().positive();
+const money = z.number().finite().nullish();
+
+const item = z.strictObject({
+  id: z.number().int().positive().nullish().describe("the stored item this line is (edit only); omitted or null: a new item"),
+  profile_id: z.number().int().positive().describe("the filament profile of the line"),
+  variant: z.string().nullish().describe("the variant of the profile, e.g. a colour"),
+  quantity: z.number().int().min(1).max(200).describe("how many units (each one becomes a sealed spool)"),
+  unit_price: money.describe("the price of one unit"),
+  shipping_share: money.describe("the part of the shipping cost that falls on one unit"),
+  discount_share: money.describe("the part of the discount that falls on one unit"),
+});
+
+const purchaseForm = z.strictObject({
+  purchased_at: z.string().nullish().describe("a date, e.g. 2026-05-01"),
+  seller: z.string().nullish(),
+  seller_url: z.string().nullish().describe("an http(s) link to the shop"),
+  order_reference: z.string().nullish(),
+  shipping_total: money,
+  discount_total: money,
+  order_total: money,
+  notes: z.string().nullish(),
+  received_at: z.string().nullish(),
+  location: z.string().nullish(),
+  items: z.array(item).min(1).max(100),
+});
+
+type PurchaseForm = z.output<typeof purchaseForm>;
+
+/** The form as the domain takes it: camelCase, the currency is the system currency, the missing values are null. */
+const toForm = (a: PurchaseForm) => ({
+  purchasedAt: a.purchased_at ?? null,
+  seller: a.seller ?? null,
+  sellerUrl: a.seller_url ?? null,
+  orderReference: a.order_reference ?? null,
+  currency: getSystemCurrency(),
+  shippingTotal: a.shipping_total ?? null,
+  discountTotal: a.discount_total ?? null,
+  orderTotal: a.order_total ?? null,
+  notes: a.notes ?? null,
+  receivedAt: a.received_at ?? null,
+  location: a.location ?? null,
+  items: a.items.map((i) => ({
+    id: i.id ?? null,
+    profileId: i.profile_id,
+    variant: i.variant ?? null,
+    quantity: i.quantity,
+    unitPrice: i.unit_price ?? null,
+    shippingShare: i.shipping_share ?? null,
+    discountShare: i.discount_share ?? null,
+  })),
+});
+
+export const purchaseCapabilities = [
+  defineCapability({
+    name: "purchase_create",
+    description:
+      "Record one purchase of filament: its header and one line per filament profile, each unit becomes a sealed spool. " +
+      "Written in the system currency, with the manual source.",
+    kind: "write",
+    actions: ["createPurchaseAction"],
+    input: purchaseForm,
+    run: (a) => createPurchase({ ...toForm(a), sourceKind: "manual", sourceReference: null }),
+  }),
+  defineCapability({
+    name: "purchase_update_preview",
+    description:
+      "Show what replacing the header and the items of a purchase would do, line by line, with a fingerprint. Writes nothing. " +
+      "Refused when the purchase is unknown or a change is blocked (a spool of the line is in use).",
+    // a write kind on purpose: a read takes only a flat input, and this one takes the items of the purchase
+    kind: "write",
+    actions: ["previewPurchaseUpdateAction"],
+    input: purchaseForm.extend({ purchase_id: purchaseId }),
+    run: (a) => previewPurchaseUpdate(a.purchase_id, toForm(a)).plan,
+  }),
+  defineCapability({
+    name: "purchase_update_apply",
+    description:
+      "Carry out the replacement that purchase_update_preview showed: the same input and its fingerprint. " +
+      "Refused when the plan changed since the preview, or when it has a block. A purchase in another currency needs confirm_currency.",
+    kind: "write",
+    actions: ["applyPurchaseUpdateAction"],
+    input: purchaseForm.extend({
+      purchase_id: purchaseId,
+      fingerprint: z.string().min(1),
+      confirm_currency: z.boolean().optional(),
+    }),
+    run: (a) =>
+      applyPurchaseUpdate(
+        a.purchase_id,
+        previewPurchaseUpdate(a.purchase_id, toForm(a)).input,
+        a.fingerprint,
+        undefined,
+        a.confirm_currency ?? false,
+      ),
+  }),
+  defineCapability({
+    name: "purchase_delete",
+    description: "Delete a purchase with its spools and their events. The prints left without events go too. This cannot be undone.",
+    kind: "destructive",
+    actions: ["deletePurchaseAction"],
+    input: z.object({ purchase_id: purchaseId }),
+    confirmText: (a) => `Deletes purchase ${a.purchase_id} with its spools and their events.`,
+    run: (a) => deletePurchase(a.purchase_id),
+  }),
+];
