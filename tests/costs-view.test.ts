@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { allUnknown, buildCostsView, COLOR_LINES, MAX_MONTHS, TOP_PRINTS } from "@/app/costs/view";
-import { hrefOf, lastDayOf, parseParams, windowOf } from "@/app/costs/params";
+import { allUnknown, buildCostsView, COLOR_LINES, MAX_MONTHS, TOP_PRINTS } from "@/server/costs/view";
+import { hrefOf, lastDayOf, parseParams, windowOf } from "@/server/costs/params";
 import type { UsageRow } from "@/server/stats/usage";
 
 // The cost statistics page: its pure view (the sections, the sums and the order) and its address (the filters). Every number
