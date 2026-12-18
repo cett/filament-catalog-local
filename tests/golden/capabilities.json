@@ -1,0 +1,95 @@
+{
+  "schema_version": "1.0",
+  "capabilities": [
+    {
+      "name": "spool_add",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": true,
+      "input_fingerprint": "adcf0483cf18477d"
+    },
+    {
+      "name": "spool_update",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "af47aa3a2769aa3b"
+    },
+    {
+      "name": "spool_delete",
+      "kind": "destructive",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "c36c314be3a08a37"
+    },
+    {
+      "name": "spool_event_add",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": true,
+      "input_fingerprint": "64ee87c991b87eda"
+    },
+    {
+      "name": "spool_event_preview",
+      "kind": "read",
+      "method": "GET",
+      "client_ref": false,
+      "input_fingerprint": "08de6f6d9cbce42d"
+    },
+    {
+      "name": "spool_event_apply",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "ea66281bf1fd3865"
+    },
+    {
+      "name": "print_add",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": true,
+      "input_fingerprint": "528e9b6a7b48f8e7"
+    },
+    {
+      "name": "print_update",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "25ec2dc7510b9155"
+    },
+    {
+      "name": "print_merge",
+      "kind": "destructive",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "a39ce1582d5d65ce"
+    },
+    {
+      "name": "print_cost_recalc_preview",
+      "kind": "read",
+      "method": "GET",
+      "client_ref": false,
+      "input_fingerprint": "d7bda566d4013e7b"
+    },
+    {
+      "name": "print_cost_recalc_apply",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "23923dff56cd7139"
+    }
+  ],
+  "error_codes": {
+    "unauthorized": 401,
+    "not_found": 404,
+    "method_not_allowed": 405,
+    "invalid_input": 400,
+    "confirm_required": 400,
+    "preview_required": 409,
+    "preview_stale": 409,
+    "conflict": 409,
+    "rule_violation": 422,
+    "payload_too_large": 413,
+    "internal": 500
+  }
+}

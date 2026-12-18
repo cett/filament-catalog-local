@@ -1,0 +1,156 @@
+import { z } from "zod";
+import { AppError } from "@/i18n/errors";
+import { SPOOL_EVENT_TYPES, SPOOL_STATUSES } from "@/lib/fields";
+import { todayIso } from "@/lib/format";
+import {
+  addSpool,
+  applySpoolEventChange,
+  deleteSpool,
+  planSpoolEventChange,
+  recordSpoolEvent,
+  spoolIdByCode,
+  updateSpool,
+  type SpoolEventChange,
+} from "../stock";
+import { defineCapability } from "./types";
+
+// The spool and its events. The spool is named by its CODE (`FC-0001`, what the app shows), never by the database id. The
+// field names are snake_case; each entry maps them to the domain function's own names and the domain function does the checking
+// (ranges, dates, the status rules), so a bad value comes back as the same error the form gives.
+
+const spoolCode = z.string().min(1).describe("the spool code, for example FC-0001");
+
+/** The stored fields of a spool. Everything is optional: an absent field is an empty one, as on the form. */
+const spoolFields = {
+  status: z.enum(SPOOL_STATUSES).optional(),
+  initial_weight_g: z.number().nullable().optional().describe("weight of the full spool in grams, with the filament only"),
+  remaining_g: z.number().nullable().optional(),
+  remaining_origin: z.enum(["measured", "estimate"]).nullable().optional(),
+  received_at: z.string().nullable().optional().describe("a date, YYYY-MM-DD"),
+  opened_at: z.string().nullable().optional().describe("a date, YYYY-MM-DD"),
+  location: z.string().nullable().optional(),
+  storage_method: z.string().nullable().optional(),
+  moisture_state: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
+};
+type SpoolFields = { [K in keyof typeof spoolFields]?: z.output<(typeof spoolFields)[K]> };
+
+const spoolInputOf = (a: SpoolFields) => ({
+  status: a.status,
+  initialWeightG: a.initial_weight_g,
+  remainingG: a.remaining_g,
+  remainingOrigin: a.remaining_origin,
+  receivedAt: a.received_at,
+  openedAt: a.opened_at,
+  location: a.location,
+  storageMethod: a.storage_method,
+  moistureState: a.moisture_state,
+  notes: a.notes,
+});
+
+/** The fields of one event, flat (so a preview can be a GET). Which of them a type needs is the domain's rule. */
+const eventFields = {
+  type: z.enum(SPOOL_EVENT_TYPES).describe("measure needs remaining_g, print_use needs used_g and note, status needs new_status"),
+  at: z.string().optional().describe("a date or date-time; a new event defaults to today, an edit must give it"),
+  remaining_g: z.number().nullable().optional(),
+  used_g: z.number().nullable().optional(),
+  is_estimate: z.boolean().optional(),
+  dry_temp_c: z.number().nullable().optional(),
+  dry_hours: z.number().nullable().optional(),
+  new_status: z.enum(SPOOL_STATUSES).nullable().optional(),
+  note: z.string().nullable().optional().describe("for a print_use event: the name of the print"),
+  print_note: z.string().nullable().optional(),
+  print_failed: z.boolean().optional(),
+};
+type EventFields = { [K in keyof typeof eventFields]?: z.output<(typeof eventFields)[K]> };
+
+const eventInputOf = (a: EventFields, at: string) => ({
+  type: a.type ?? "note",
+  at,
+  remainingG: a.remaining_g,
+  usedG: a.used_g,
+  isEstimate: a.is_estimate,
+  dryTempC: a.dry_temp_c,
+  dryHours: a.dry_hours,
+  newStatus: a.new_status,
+  note: a.note,
+  printNote: a.print_note,
+  printFailed: a.print_failed,
+});
+
+/** A change to a stored list of events: add, edit or delete one. Flat on purpose: edit and delete take `event_id`. */
+const changeFields = {
+  spool_code: spoolCode,
+  change: z.enum(["add", "edit", "delete"]).describe("what to do with the event list"),
+  event_id: z.number().int().positive().optional().describe("edit and delete: the event to change"),
+  ...eventFields,
+  type: eventFields.type.optional(),
+};
+
+const changeOf = (a: { change: "add" | "edit" | "delete"; event_id?: number } & EventFields): SpoolEventChange => {
+  if (a.change === "add") return { kind: "add", input: eventInputOf(a, a.at ?? todayIso()) };
+  if (a.event_id === undefined) throw new AppError("error.invalidId");
+  if (a.change === "delete") return { kind: "delete", eventId: a.event_id };
+  // an edit never defaults the date (that would silently re-date the event to today): a missing one reaches the domain as an
+  // empty text, which its date rule refuses
+  return { kind: "edit", eventId: a.event_id, input: eventInputOf(a, a.at ?? "") };
+};
+
+export const spoolCapabilities = [
+  defineCapability({
+    name: "spool_add",
+    description: "Add a spool of an existing material profile to the stock. Returns the new spool id and code.",
+    kind: "write",
+    actions: ["addSpoolAction"],
+    clientRef: true,
+    input: z.object({ profile_id: z.number().int().positive(), ...spoolFields }),
+    run: (a) => addSpool(a.profile_id, spoolInputOf(a)),
+  }),
+  defineCapability({
+    name: "spool_update",
+    description: "Replace the stored fields of a spool. Every field not given is cleared, as on the edit form: send the whole record.",
+    kind: "write",
+    actions: ["updateSpoolAction"],
+    idempotent: true,
+    input: z.object({ spool_code: spoolCode, ...spoolFields }),
+    run: (a) => updateSpool(spoolIdByCode(a.spool_code), spoolInputOf(a)),
+  }),
+  defineCapability({
+    name: "spool_delete",
+    description: "Delete a spool and all of its events. This cannot be undone.",
+    kind: "destructive",
+    actions: ["deleteSpoolAction"],
+    idempotent: true,
+    input: z.object({ spool_code: spoolCode }),
+    confirmText: (a) => `Deletes spool ${a.spool_code} with all of its events.`,
+    run: (a) => deleteSpool(spoolIdByCode(a.spool_code)),
+  }),
+  defineCapability({
+    name: "spool_event_add",
+    description:
+      "Record an event on a spool (measure, dry, print_use, status or note). An event dated before a stored one is not written: " +
+      "the answer is a review plan, to be applied with spool_event_apply and the plan's fingerprint.",
+    kind: "write",
+    actions: ["addSpoolEventAction"],
+    clientRef: true,
+    input: z.object({ spool_code: spoolCode, ...eventFields }),
+    run: (a) => recordSpoolEvent(spoolIdByCode(a.spool_code), eventInputOf(a, a.at ?? todayIso())),
+  }),
+  defineCapability({
+    name: "spool_event_preview",
+    description: "Show what adding, editing or deleting an event would change (the later events and the spool). Writes nothing.",
+    kind: "read",
+    actions: ["previewSpoolEventChangeAction"],
+    input: z.object(changeFields),
+    run: (a) => planSpoolEventChange(spoolIdByCode(a.spool_code), changeOf(a)),
+  }),
+  defineCapability({
+    name: "spool_event_apply",
+    description:
+      "Carry out a change that spool_event_preview showed, with the fingerprint of that plan. Refused when the data changed since.",
+    kind: "write",
+    actions: ["applySpoolEventChangeAction"],
+    input: z.object({ ...changeFields, fingerprint: z.string().min(1).describe("the fingerprint of the previewed plan") }),
+    run: (a) => applySpoolEventChange(spoolIdByCode(a.spool_code), changeOf(a), a.fingerprint),
+  }),
+];
