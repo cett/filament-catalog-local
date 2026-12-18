@@ -1,0 +1,108 @@
+import { ZodError } from "zod";
+import { AppError } from "@/i18n/errors";
+
+// The stable, machine-readable error codes of the capability layer (the shared executor, and later the MCP and REST transports).
+//
+// The server's errors live as i18n KEYS (AppError and appMsg), not as kinds, so the table below maps a KEY to a code. The code is
+// the contract: a code is never removed or renamed, only added (a client may branch on it). The message text is NOT a contract.
+// tests/error-codes.test.ts scans the source: every key that can be thrown is in this table, and a key in the table that no code
+// throws any more is refused, so the table cannot drift from the code in either direction.
+
+/** The codes, each with the HTTP status the REST transport answers with (the MCP transport sets `isError` and carries the code). */
+export const ERROR_CODES = {
+  unauthorized: 401,
+  not_found: 404,
+  method_not_allowed: 405,
+  invalid_input: 400,
+  confirm_required: 400,
+  preview_required: 409,
+  preview_stale: 409,
+  conflict: 409,
+  rule_violation: 422,
+  payload_too_large: 413,
+  internal: 500,
+} as const;
+
+export type ErrorCode = keyof typeof ERROR_CODES;
+
+/**
+ * One row per i18n key that an AppError or an appMsg can carry. The keys of the validation family are the details of an
+ * `invalid_input`; a key that a service throws as an AppError decides its own code.
+ */
+export const ERROR_CODE_BY_KEY: Record<string, ErrorCode> = {
+  "catalogFill.error.alreadyExists": "conflict",
+  "drying.thresholds.invalid": "invalid_input",
+  "equipment.error.dryerRange": "invalid_input",
+  "error.invalidId": "invalid_input",
+  "prints.error.lineBackdated": "rule_violation",
+  "prints.error.mergeFew": "invalid_input",
+  "prints.error.mergeMissing": "not_found",
+  "prints.error.mergeNoTarget": "invalid_input",
+  "prints.error.mergeTooLong": "rule_violation",
+  "prints.error.noLines": "invalid_input",
+  "prints.error.notFound": "not_found",
+  "prints.error.pickSpool": "invalid_input",
+  "prints.error.printerUnknown": "not_found",
+  "prints.error.tooLong": "invalid_input",
+  "prints.recalc.blocked": "rule_violation",
+  "profile.error.hasStock": "conflict",
+  "profile.error.invalidSpecs": "invalid_input",
+  "profile.error.notFound": "not_found",
+  "purchase.error.pickProfile": "invalid_input",
+  "settings.advanced.cacheTtl.invalid": "invalid_input",
+  "settings.advanced.fitHardEase.invalid": "invalid_input",
+  "settings.advanced.fitReserve.invalid": "invalid_input",
+  "settings.advanced.uploadMax.invalid": "invalid_input",
+  "settings.catalog.invalid": "invalid_input",
+  "settings.lowStock.invalid": "invalid_input",
+  "stock.error.currencyUnconfirmed": "rule_violation",
+  "stock.error.eventBackdated": "preview_required",
+  "stock.error.eventChangeBlocked": "rule_violation",
+  "stock.error.eventNotFound": "not_found",
+  "stock.error.eventPlanChanged": "preview_stale",
+  "stock.error.planChanged": "preview_stale",
+  "stock.error.spoolNotFound": "not_found",
+  "stock.error.unknownItem": "not_found",
+  "stock.error.unknownProfile": "not_found",
+  "stock.error.unknownPurchase": "not_found",
+  "stock.error.updateBlocked": "rule_violation",
+  "system_currency.invalid": "invalid_input",
+  "system_currency.locked": "conflict",
+  "system_currency.purchase_mismatch": "conflict",
+  "upload.error.badType": "invalid_input",
+  "upload.error.empty": "invalid_input",
+  "upload.error.invalidKind": "invalid_input",
+  "upload.error.tooLarge": "payload_too_large",
+  "validation.country": "invalid_input",
+  "validation.currencyCode": "invalid_input",
+  "validation.eans": "invalid_input",
+  "validation.eansTooMany": "invalid_input",
+  "validation.greaterThan": "invalid_input",
+  "validation.hex": "invalid_input",
+  "validation.hexList": "invalid_input",
+  "validation.integer": "invalid_input",
+  "validation.invalidDate": "invalid_input",
+  "validation.invalidValue": "invalid_input",
+  "validation.itemRequired": "invalid_input",
+  "validation.max": "invalid_input",
+  "validation.min": "invalid_input",
+  "validation.needPrintName": "invalid_input",
+  "validation.needRemaining": "invalid_input",
+  "validation.needStatus": "invalid_input",
+  "validation.needUsed": "invalid_input",
+  "validation.number": "invalid_input",
+  "validation.required": "invalid_input",
+  "validation.tagTooLong": "invalid_input",
+  "validation.tagsTooMany": "invalid_input",
+  "validation.url": "invalid_input",
+};
+
+/** The code of a thrown value: an AppError by its key, a ZodError is a bad input, and anything else (or an unknown key) is internal. */
+export function errorCodeOf(e: unknown): ErrorCode {
+  if (e instanceof AppError) return ERROR_CODE_BY_KEY[e.key] ?? "internal";
+  if (e instanceof ZodError) return "invalid_input";
+  return "internal";
+}
+
+/** The HTTP status of a code (the REST transport, a later slice, reads it from here). */
+export const httpStatusOf = (code: ErrorCode): number => ERROR_CODES[code];
