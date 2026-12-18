@@ -149,8 +149,16 @@ describe("print_list: the page's rows, one page at a time", () => {
     expect(itemsOf(await okOf("print_list", { cost_unknown: true }))[0].cost).toBeNull();
   });
 
-  it("a spool filter takes the spool by its id, and the rows carry the spool by its code only", async () => {
-    const v = await okOf("print_list", { spool_id: pricedSpoolId });
+  it("a spool filter takes the spool by its code: an unknown code is not_found, a bare spool id is refused", async () => {
+    // the unpriced spool has exactly one print on it, the priced one has two: the code picks the spool, not just any spool
+    expect(itemsOf(await okOf("print_list", { spool_code: unpricedCode })).map((i) => i.id)).toEqual([unnamedId]);
+    expect(await codeOf("print_list", { spool_code: "FC-9999-NOPE" })).toBe("not_found");
+    expect(await codeOf("print_list", { spool_code: "" })).toBe("invalid_input");
+    expect(await codeOf("print_list", { spool_id: pricedSpoolId })).toBe("invalid_input");
+  });
+
+  it("the rows carry the spool by its code only", async () => {
+    const v = await okOf("print_list", { spool_code: pricedCode });
     expect(v).toMatchObject({ total: 2 });
     const first = itemsOf(v)[0];
     expect(Object.keys(first.spools[0]).sort()).toEqual(["code", "profileId"]);
@@ -206,7 +214,6 @@ describe("a bad input is refused, not clipped", () => {
     expect(await codeOf("print_list", { limit: 0 })).toBe("invalid_input");
     expect(await codeOf("print_list", { limit: 201 })).toBe("invalid_input");
     expect(await codeOf("print_list", { sort: "date" })).toBe("invalid_input");
-    expect(await codeOf("print_list", { spool_id: 0 })).toBe("invalid_input");
     expect(await codeOf("print_list", { bogus: 1 })).toBe("invalid_input");
     expect(await codeOf("print_get", { print_id: 0 })).toBe("invalid_input");
     expect(await codeOf("print_get", {})).toBe("invalid_input");

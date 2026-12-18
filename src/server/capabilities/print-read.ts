@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { AppError } from "@/i18n/errors";
 import { listPrints, loadPrint, printCost, printSpools, summarizePrints, type PrintSort } from "../prints";
+import { spoolIdByCode } from "../stock";
 import { defineCapability } from "./types";
 
 // The prints as reads: the list of the Prints page with its filters, one page at a time, and one print the way its edit page
@@ -32,7 +33,7 @@ export const printReadCapabilities = [
     description:
       "The prints, latest date first by default: label, note, failed flag, date, grams used, event and spool counts, the spools " +
       "(by code), the printer and the material cost (null when unknown). Filter by a name search, failed only, a date range, a " +
-      "material, a maker, a spool code's id, or unknown cost. limit is 1 to 200 (default 50), offset the rows to skip; the answer " +
+      "material, a maker, a spool code, or unknown cost. limit is 1 to 200 (default 50), offset the rows to skip; the answer " +
       "carries the total, has_more and the totals of all rows the filters leave. Writes nothing.",
     kind: "read",
     actions: [],
@@ -45,12 +46,11 @@ export const printReadCapabilities = [
         to: day,
         material: z.string().optional().describe("a material family, e.g. PLA"),
         maker: z.string().optional().describe("a manufacturer"),
-        spool_id: z
-          .number()
-          .int()
-          .positive()
+        spool_code: z
+          .string()
+          .min(1)
           .optional()
-          .describe("only the prints with an event on this spool; the id is the spool's id, as spool_list gives it"),
+          .describe("only the prints with an event on this spool; the code is the spool's code, as spool_list and spool_get give it"),
         cost_unknown: z.boolean().optional().describe("only the prints whose material cost is unknown"),
         limit: z.number().int().min(1).max(MAX_LIMIT).optional().describe(`rows to return, 1 to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}`),
         offset: z.number().int().min(0).optional().describe("rows to skip; default 0"),
@@ -65,7 +65,8 @@ export const printReadCapabilities = [
         to: a.to,
         material: a.material?.trim() || undefined,
         maker: a.maker?.trim() || undefined,
-        spoolId: a.spool_id,
+        // The domain filters by id: the code is resolved here, and an unknown code is stock.error.spoolNotFound (not_found).
+        spoolId: a.spool_code === undefined ? undefined : spoolIdByCode(a.spool_code),
         costUnknown: a.cost_unknown ?? false,
       });
       const limit = a.limit ?? DEFAULT_LIMIT;
