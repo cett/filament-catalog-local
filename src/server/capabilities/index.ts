@@ -1,8 +1,12 @@
+import { auditReadCapabilities } from "./audit-read";
+import { costReadCapabilities } from "./costs-read";
 import { documentCapabilities } from "./document";
 import { equipmentCapabilities } from "./equipment";
 import { metaCapabilities } from "./meta";
 import { printCapabilities } from "./print";
+import { printReadCapabilities } from "./print-read";
 import { profileCapabilities } from "./profile";
+import { profileReadCapabilities } from "./profile-read";
 import { purchaseCapabilities } from "./purchase";
 import { settingsCapabilities } from "./settings";
 import { spoolCapabilities } from "./spool";
@@ -17,10 +21,14 @@ export const SCHEMA_VERSION = "1.0";
 export const CAPABILITIES: readonly Capability[] = [
   ...spoolCapabilities,
   ...printCapabilities,
+  ...printReadCapabilities,
   ...profileCapabilities,
+  ...profileReadCapabilities,
   ...purchaseCapabilities,
   ...documentCapabilities,
   ...settingsCapabilities,
+  ...auditReadCapabilities,
+  ...costReadCapabilities,
   ...equipmentCapabilities,
   ...metaCapabilities(() => CAPABILITIES, SCHEMA_VERSION),
 ];
