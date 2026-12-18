@@ -36,19 +36,26 @@ export const printReadCapabilities = [
       "carries the total, has_more and the totals of all rows the filters leave. Writes nothing.",
     kind: "read",
     actions: [],
-    input: z.object({
-      q: z.string().optional().describe("a part of a name, case and accent blind; unnamed prints are not matched"),
-      failed_only: z.boolean().optional().describe("only the failed prints"),
-      sort: z.enum(SORTS).optional().describe("recent (default), name (A to Z) or used (most grams first)"),
-      from: day,
-      to: day,
-      material: z.string().optional().describe("a material family, e.g. PLA"),
-      maker: z.string().optional().describe("a manufacturer"),
-      spool_id: z.number().int().positive().optional().describe("only the prints with an event on this spool"),
-      cost_unknown: z.boolean().optional().describe("only the prints whose material cost is unknown"),
-      limit: z.number().int().min(1).max(MAX_LIMIT).optional().describe(`rows to return, 1 to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}`),
-      offset: z.number().int().min(0).optional().describe("rows to skip; default 0"),
-    }),
+    input: z
+      .object({
+        q: z.string().optional().describe("a part of a name, case and accent blind; unnamed prints are not matched"),
+        failed_only: z.boolean().optional().describe("only the failed prints"),
+        sort: z.enum(SORTS).optional().describe("recent (default), name (A to Z) or used (most grams first)"),
+        from: day,
+        to: day,
+        material: z.string().optional().describe("a material family, e.g. PLA"),
+        maker: z.string().optional().describe("a manufacturer"),
+        spool_id: z
+          .number()
+          .int()
+          .positive()
+          .optional()
+          .describe("only the prints with an event on this spool; the id is the spool's id, as spool_list gives it"),
+        cost_unknown: z.boolean().optional().describe("only the prints whose material cost is unknown"),
+        limit: z.number().int().min(1).max(MAX_LIMIT).optional().describe(`rows to return, 1 to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}`),
+        offset: z.number().int().min(0).optional().describe("rows to skip; default 0"),
+      })
+      .refine((a) => !a.from || !a.to || a.from <= a.to, "from is after to"),
     run: (a) => {
       const rows = listPrints(undefined, {
         q: a.q?.trim() || undefined,

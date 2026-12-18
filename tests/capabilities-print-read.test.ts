@@ -200,6 +200,9 @@ describe("print_get: one print the way its edit page shows it", () => {
 describe("a bad input is refused, not clipped", () => {
   it("a date that is not a day, a limit out of range, an unknown sort, a zero id", async () => {
     expect(await codeOf("print_list", { from: "2020-02-30" })).toBe("invalid_input");
+    expect(await codeOf("print_list", { from: "2020-03-12", to: "2020-03-10" })).toBe("invalid_input");
+    // the same day at both ends is a window
+    expect(await okOf("print_list", { from: "2020-03-11", to: "2020-03-11" })).toMatchObject({ total: 1 });
     expect(await codeOf("print_list", { limit: 0 })).toBe("invalid_input");
     expect(await codeOf("print_list", { limit: 201 })).toBe("invalid_input");
     expect(await codeOf("print_list", { sort: "date" })).toBe("invalid_input");
