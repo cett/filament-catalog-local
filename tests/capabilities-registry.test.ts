@@ -235,18 +235,12 @@ const ACTION_FILES = ["src/app/actions.ts", "src/app/settings-actions.ts", "src/
  * last of them leaves the list empty.
  */
 const PENDING_ACTIONS = [
-  "addNoteAction",
-  "addSourceAction",
   "applyPurchaseUpdateAction",
   "clearDryerAction",
   "clearPrinterAction",
   "createPurchaseAction",
   "deleteDocumentAction",
-  "deleteNoteAction",
-  "deletePrintProfileAction",
-  "deleteProfileAction",
   "deletePurchaseAction",
-  "deleteSourceAction",
   "getEquipmentAction",
   "importFileAction",
   "loadDemoAction",
@@ -258,9 +252,7 @@ const PENDING_ACTIONS = [
   "saveDryerAction",
   "saveDryingThresholdsAction",
   "saveLowStockAction",
-  "savePrintProfileAction",
   "savePrinterAction",
-  "saveProfileAction",
   "saveSystemCurrencyAction",
   "updateSpoolAction", // PR 4: it brings the spool update as a partial one; the whole-record replace would clash with it on one name
   "uploadAction",
@@ -291,9 +283,9 @@ describe("the coverage guard: every server action has a capability or is on the 
     expect(new Set(PENDING_ACTIONS).size).toBe(PENDING_ACTIONS.length);
   });
 
-  it("the nine actions of the spool and print entities are the covered ones", () => {
+  it("the actions of the spool, print and profile entities are the covered ones", () => {
     expect([...covered].sort()).toEqual(actions.filter((a) => !PENDING_ACTIONS.includes(a)).sort());
-    expect(covered.size).toBe(9);
-    expect(PENDING_ACTIONS).toHaveLength(29);
+    expect(covered.size).toBe(17);
+    expect(PENDING_ACTIONS).toHaveLength(21);
   });
 });

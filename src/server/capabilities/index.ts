@@ -1,4 +1,5 @@
 import { printCapabilities } from "./print";
+import { profileCapabilities } from "./profile";
 import { spoolCapabilities } from "./spool";
 import type { Capability } from "./types";
 
@@ -8,7 +9,7 @@ import type { Capability } from "./types";
 /** The version of the capability description: MINOR for a new capability or a new optional field, MAJOR for anything that breaks a client. */
 export const SCHEMA_VERSION = "1.0";
 
-export const CAPABILITIES: readonly Capability[] = [...spoolCapabilities, ...printCapabilities];
+export const CAPABILITIES: readonly Capability[] = [...spoolCapabilities, ...printCapabilities, ...profileCapabilities];
 
 const byName = new Map(CAPABILITIES.map((c) => [c.name, c] as const));
 if (byName.size !== CAPABILITIES.length) throw new Error("two capabilities share a name");

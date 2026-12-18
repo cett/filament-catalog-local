@@ -71,6 +71,83 @@
       "method": "POST",
       "client_ref": false,
       "input_fingerprint": "23923dff56cd7139"
+    },
+    {
+      "name": "profile_create",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": true,
+      "input_fingerprint": "837c625eea4049e0"
+    },
+    {
+      "name": "profile_create_from_catalog",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": true,
+      "input_fingerprint": "e9497763d72d0c35"
+    },
+    {
+      "name": "profile_update",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "598cd126112118ad"
+    },
+    {
+      "name": "profile_delete",
+      "kind": "destructive",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "44b574499c7c785d"
+    },
+    {
+      "name": "profile_note_add",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": true,
+      "input_fingerprint": "23f7ec00b1ee5ffe"
+    },
+    {
+      "name": "profile_note_delete",
+      "kind": "destructive",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "d6ef5e8acebecdb9"
+    },
+    {
+      "name": "profile_source_add",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": true,
+      "input_fingerprint": "3044352a656edbbb"
+    },
+    {
+      "name": "profile_source_delete",
+      "kind": "destructive",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "c6d43edece123bd4"
+    },
+    {
+      "name": "print_profile_add",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": true,
+      "input_fingerprint": "db84b8565adc5ee5"
+    },
+    {
+      "name": "print_profile_update",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "9ff626fba44bb665"
+    },
+    {
+      "name": "print_profile_delete",
+      "kind": "destructive",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "d7c59735df0d3727"
     }
   ],
   "error_codes": {
