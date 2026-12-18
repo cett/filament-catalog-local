@@ -209,6 +209,15 @@ describe("print_update", () => {
     expect({ name: b.name, note: b.note, failed: b.failed }).toEqual({ name: "Cube", note: null, failed: true });
   });
 
+  it("keeps a note that has text, trimmed, the same as the edit page", async () => {
+    const [p, q] = [onePrint("Old name"), onePrint("Old name")];
+    await redirectOf(() => updatePrintAction(form({ id: String(p.id), name: "Cube", note: "  second try  ", failed: "" })));
+    ok(await call("print_update", { print_id: q.id, name: "Cube", note: "  second try  ", failed: false }));
+    const [a, b] = [printById(p.id)!, printById(q.id)!];
+    expect({ name: b.name, note: b.note, failed: b.failed }).toEqual({ name: a.name, note: a.note, failed: a.failed });
+    expect(b.note).toBe("second try");
+  });
+
   it("an empty name is the unnamed print, and a missing field is refused (it would otherwise clear the flag)", async () => {
     const p = onePrint("Named");
     ok(await call("print_update", { print_id: p.id, name: "", note: null, failed: false }));

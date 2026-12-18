@@ -175,6 +175,46 @@ describe("the JSON Schema conversion", () => {
   });
 });
 
+describe("a capability is carried out through execute and nothing else", () => {
+  // `run` is the domain call. Reached directly it skips the checks of execute: the input rules, the confirm gate and the error
+  // mapping. The scan looks at every file of src that is in the capabilities folder or imports it: none but execute.ts may
+  // touch a member called `run` (a call, a reference or a destructuring).
+  const touchesRun = (source: string): boolean =>
+    /\.run\b/.test(source) || /\{[^}]*\brun\b[^}]*\}\s*=/.test(source) || /\[\s*["']run["']\s*\]/.test(source);
+  const reachesCapabilities = (file: string, source: string): boolean =>
+    file.startsWith("src/server/capabilities/") || /from\s+["'][^"']*capabilities[^"']*["']/.test(source);
+
+  it("only execute.ts touches the run of a capability", () => {
+    const hits: string[] = [];
+    const walk = (dir: string) => {
+      for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, d.name);
+        if (d.isDirectory()) {
+          walk(p);
+          continue;
+        }
+        if (!/\.tsx?$/.test(d.name)) continue;
+        const file = path.relative(ROOT, p).split(path.sep).join("/");
+        const source = fs.readFileSync(p, "utf8");
+        if (reachesCapabilities(file, source) && touchesRun(source)) hits.push(file);
+      }
+    };
+    walk(path.join(ROOT, "src"));
+    expect(hits).toEqual(["src/server/capabilities/execute.ts"]);
+  });
+
+  it("the scan can fail: a call, a reference, a destructuring and a bracket access are all seen", () => {
+    expect(touchesRun("const r = await cap.run(input, ctx);")).toBe(true);
+    expect(touchesRun("const f = getCapability('x')!.run;")).toBe(true);
+    expect(touchesRun("const { run } = cap;")).toBe(true);
+    expect(touchesRun("const { name, run: go } = cap;")).toBe(true);
+    expect(touchesRun("cap['run'](input)")).toBe(true);
+    expect(touchesRun("const n = cap.name; return execute(cap, input, ctx);")).toBe(false);
+    expect(reachesCapabilities("src/app/x.ts", 'import { execute } from "@/server/capabilities";')).toBe(true);
+    expect(reachesCapabilities("src/app/x.ts", 'import { getDb } from "@/db/client";')).toBe(false);
+  });
+});
+
 describe("the machine description", () => {
   const catalog = describeCapabilities(CAPABILITIES, SCHEMA_VERSION);
 
@@ -224,6 +264,8 @@ describe("the machine description", () => {
         name: c.name,
         kind: c.kind,
         method: c.method,
+        // the hints a client reads to decide whether to ask the person first: a change of one is a change of the contract
+        annotations: c.annotations,
         client_ref: c.client_ref,
         input_fingerprint: c.input_fingerprint,
       })),
