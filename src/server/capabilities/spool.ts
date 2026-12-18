@@ -9,7 +9,6 @@ import {
   planSpoolEventChange,
   recordSpoolEvent,
   spoolIdByCode,
-  updateSpool,
   type SpoolEventChange,
 } from "../stock";
 import { defineCapability } from "./types";
@@ -105,15 +104,6 @@ export const spoolCapabilities = [
     clientRef: true,
     input: z.object({ profile_id: z.number().int().positive(), ...spoolFields }),
     run: (a) => addSpool(a.profile_id, spoolInputOf(a)),
-  }),
-  defineCapability({
-    name: "spool_update",
-    description: "Replace the stored fields of a spool. Every field not given is cleared, as on the edit form: send the whole record.",
-    kind: "write",
-    actions: ["updateSpoolAction"],
-    idempotent: true,
-    input: z.object({ spool_code: spoolCode, ...spoolFields }),
-    run: (a) => updateSpool(spoolIdByCode(a.spool_code), spoolInputOf(a)),
   }),
   defineCapability({
     name: "spool_delete",

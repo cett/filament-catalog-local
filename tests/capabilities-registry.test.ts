@@ -180,7 +180,7 @@ describe("the machine description", () => {
   });
 
   it("carries the JSON schema of each input, with its required fields", () => {
-    const update = catalog.capabilities.find((c) => c.name === "spool_update")!;
+    const update = catalog.capabilities.find((c) => c.name === "spool_delete")!;
     expect(update.input_schema.type).toBe("object");
     expect(update.input_schema.required).toEqual(["spool_code"]);
     const printUpdate = catalog.capabilities.find((c) => c.name === "print_update")!;
@@ -262,6 +262,7 @@ const PENDING_ACTIONS = [
   "savePrinterAction",
   "saveProfileAction",
   "saveSystemCurrencyAction",
+  "updateSpoolAction", // PR 4: it brings the spool update as a partial one; the whole-record replace would clash with it on one name
   "uploadAction",
 ];
 
@@ -290,9 +291,9 @@ describe("the coverage guard: every server action has a capability or is on the 
     expect(new Set(PENDING_ACTIONS).size).toBe(PENDING_ACTIONS.length);
   });
 
-  it("the ten actions of the spool and print entities are the covered ones", () => {
+  it("the nine actions of the spool and print entities are the covered ones", () => {
     expect([...covered].sort()).toEqual(actions.filter((a) => !PENDING_ACTIONS.includes(a)).sort());
-    expect(covered.size).toBe(10);
-    expect(PENDING_ACTIONS).toHaveLength(28);
+    expect(covered.size).toBe(9);
+    expect(PENDING_ACTIONS).toHaveLength(29);
   });
 });

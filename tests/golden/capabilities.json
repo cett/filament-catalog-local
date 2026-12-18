@@ -10,13 +10,6 @@
       "input_fingerprint": "adcf0483cf18477d"
     },
     {
-      "name": "spool_update",
-      "kind": "write",
-      "method": "POST",
-      "client_ref": false,
-      "input_fingerprint": "af47aa3a2769aa3b"
-    },
-    {
       "name": "spool_delete",
       "kind": "destructive",
       "method": "POST",

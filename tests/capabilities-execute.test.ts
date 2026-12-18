@@ -221,7 +221,7 @@ describe("against the real registry and database", () => {
 
   it("an unknown spool code is not_found and a malformed input is invalid_input, with nothing written", async () => {
     const before = getDb().select().from(schema.spools).all().length;
-    const missing = await execute(getCapability("spool_update")!, { spool_code: "FC-9999" }, ctx);
+    const missing = await execute(getCapability("spool_delete")!, { spool_code: "FC-9999", confirm: true }, ctx);
     expect(!missing.ok && missing.error.code).toBe("not_found");
     const bad = await execute(getCapability("spool_add")!, { profile_id: pid, initial_weight_g: "heavy" }, ctx);
     expect(!bad.ok && bad.error.code).toBe("invalid_input");

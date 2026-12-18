@@ -6,7 +6,6 @@ import {
   applySpoolEventChangeAction,
   deleteSpoolAction,
   previewSpoolEventChangeAction,
-  updateSpoolAction,
 } from "@/app/actions";
 import { getDb, schema } from "@/db/client";
 import { execute, getCapability, type CapabilityContext } from "@/server/capabilities";
@@ -182,38 +181,6 @@ describe("spool_add", () => {
     const pid = newProfile();
     expect(errorOf(await call("spool_add", { profile_id: pid, initial_weigth_g: 900 })).code).toBe("invalid_input");
     expect(spoolsOf(pid)).toHaveLength(0);
-  });
-});
-
-describe("spool_update", () => {
-  it("stores the same state as the edit form, and a field that is not given is cleared (the form replaces the record)", async () => {
-    const { a, b } = twins([], { notes: "keep me", location: "Old" });
-    await outcome(() =>
-      updateSpoolAction(
-        form({ profileId: String(a.pid), spoolId: String(a.id), status: "open", initialWeightG: "1000", location: "Rack" }),
-      ),
-    );
-    value(await call("spool_update", { spool_code: b.code, status: "open", initial_weight_g: 1000, location: "Rack" }));
-    expect(spoolState(b.id)).toEqual(spoolState(a.id));
-    expect(spoolState(b.id).spool).toMatchObject({ notes: null, location: "Rack", status: "open" });
-  });
-
-  it("writes the status audit line the form writes, and the opening date of a first opening", async () => {
-    const { a, b } = twins();
-    await outcome(() =>
-      updateSpoolAction(form({ profileId: String(a.pid), spoolId: String(a.id), status: "open", initialWeightG: "1000" })),
-    );
-    value(await call("spool_update", { spool_code: b.code, status: "open", initial_weight_g: 1000 }));
-    expect(spoolState(b.id).audit.map((x) => x.action)).toEqual(["create", "status"]);
-    expect(spoolState(b.id)).toEqual(spoolState(a.id));
-    expect(spoolState(b.id).spool?.openedAt).toBeTruthy();
-  });
-
-  it("an unknown code is not_found, an invalid value is invalid_input, and nothing changes", async () => {
-    const s = newSpool({ location: "Same" });
-    expect(errorOf(await call("spool_update", { spool_code: "FC-9999" })).code).toBe("not_found");
-    expect(errorOf(await call("spool_update", { spool_code: s.code, initial_weight_g: -1 })).code).toBe("invalid_input");
-    expect(spoolState(s.id).spool?.location).toBe("Same");
   });
 });
 
