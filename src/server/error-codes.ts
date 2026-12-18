@@ -31,6 +31,9 @@ export type ErrorCode = keyof typeof ERROR_CODES;
  */
 export const ERROR_CODE_BY_KEY: Record<string, ErrorCode> = {
   "catalogFill.error.alreadyExists": "conflict",
+  "common.noFile": "invalid_input",
+  "data.import.tooLarge": "payload_too_large",
+  "data.import.unreadable": "invalid_input",
   "drying.thresholds.invalid": "invalid_input",
   "equipment.error.dryerRange": "invalid_input",
   "error.invalidId": "invalid_input",

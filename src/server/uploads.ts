@@ -29,17 +29,27 @@ export function sniffType(buf: Buffer) {
   return TYPES.find((t) => t.magic(buf)) ?? null;
 }
 
+/** A browser file: its bytes and its name, then the same as saveUploadBytes. */
 export async function saveUpload(
   profileId: number,
   file: File,
   kind: DocKind,
 ): Promise<{ ok: true; id: number } | { ok: false; error: AppError }> {
+  return saveUploadBytes(profileId, file.name, Buffer.from(await file.arrayBuffer()), kind);
+}
+
+/** The upload of one document: the bytes are checked (kind, size, the type from the content), then stored with the profile. */
+export async function saveUploadBytes(
+  profileId: number,
+  fileName: string,
+  buf: Buffer,
+  kind: DocKind,
+): Promise<{ ok: true; id: number } | { ok: false; error: AppError }> {
   if (!DOC_KINDS.includes(kind)) return { ok: false, error: new AppError("upload.error.invalidKind") };
-  if (file.size === 0) return { ok: false, error: new AppError("upload.error.empty") };
+  if (buf.length === 0) return { ok: false, error: new AppError("upload.error.empty") };
   // the limit in effect (the advanced settings; UPLOAD_MAX_BYTES is its default), read at the time of the upload
   const maxBytes = getUploadMaxBytes();
-  if (file.size > maxBytes) return { ok: false, error: new AppError("upload.error.tooLarge", { max: maxBytes / (1024 * 1024) }) };
-  const buf = Buffer.from(await file.arrayBuffer());
+  if (buf.length > maxBytes) return { ok: false, error: new AppError("upload.error.tooLarge", { max: maxBytes / (1024 * 1024) }) };
   const type = sniffType(buf);
   if (!type) return { ok: false, error: new AppError("upload.error.badType") };
   const db = getDb();
@@ -51,7 +61,7 @@ export async function saveUpload(
   fs.writeFileSync(path.join(/*turbopackIgnore: true*/ dir, storedName), buf, { flag: "wx" });
   const originalName =
     path
-      .basename(file.name)
+      .basename(fileName)
       .replace(/[^\p{L}\p{N}._ -]/gu, "_")
       .slice(0, 160) || `${storedT(db)("upload.defaultName")}.${type.ext}`;
   const row = db
