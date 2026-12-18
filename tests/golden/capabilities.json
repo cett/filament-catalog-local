@@ -158,7 +158,7 @@
     },
     {
       "name": "purchase_update_preview",
-      "kind": "write",
+      "kind": "read",
       "method": "POST",
       "client_ref": false,
       "input_fingerprint": "034a8a7f166b1a60"

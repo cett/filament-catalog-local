@@ -4,7 +4,7 @@ import { z } from "zod";
 import { describe, expect, it } from "vitest";
 import { CAPABILITIES, SCHEMA_VERSION, describeCapabilities, getCapability } from "@/server/capabilities";
 import { inputJsonSchema } from "@/server/capabilities/describe";
-import { isPlainDescription, toInputJsonSchema } from "@/server/capabilities/json-schema";
+import { isFlatInput, isPlainDescription, toInputJsonSchema } from "@/server/capabilities/json-schema";
 import { CAPABILITY_NAME, defineCapability, type Capability } from "@/server/capabilities/types";
 import { ERROR_CODES } from "@/server/error-codes";
 
@@ -47,7 +47,7 @@ describe("every registry entry", () => {
 
   it("derives its method and annotations from its kind (a read is a GET and read-only, a destructive one is flagged)", () => {
     for (const c of CAPABILITIES) {
-      expect(c.method).toBe(c.kind === "read" ? "GET" : "POST");
+      expect(c.method).toBe(c.kind === "read" && !c.body ? "GET" : "POST");
       expect(c.annotations.readOnlyHint).toBe(c.kind === "read");
       expect(c.annotations.destructiveHint).toBe(c.kind === "destructive");
       expect(c.annotations.openWorldHint).toBe(false);
@@ -90,27 +90,36 @@ describe("every registry entry", () => {
 });
 
 /** A read capability's input is flat: scalars and lists of scalars only, so it can travel as query parameters. */
-function isFlat(cap: Pick<Capability, "input">): boolean {
-  const props = (z.toJSONSchema(cap.input, { target: "draft-2020-12", io: "input" }).properties ?? {}) as Record<
-    string,
-    Record<string, unknown>
-  >;
-  const scalar = (s: Record<string, unknown>): boolean => {
-    const variants = (s.anyOf as Record<string, unknown>[] | undefined) ?? [s];
-    // a nullable field is `type: ["number", "null"]`
-    return variants.every((v) => [v.type].flat().every((ty) => ["string", "number", "integer", "boolean", "null"].includes(ty as string)));
-  };
-  return Object.values(props).every((s) => {
-    if (s.type === "array") return scalar(s.items as Record<string, unknown>);
-    return scalar(s);
-  });
-}
+const isFlat = (cap: Pick<Capability, "input">): boolean => isFlatInput(cap.input);
 
-describe("the input of a read capability is flat", () => {
-  it("holds for every read entry of the registry", () => {
+describe("the input of a read capability is flat, unless it carries a body", () => {
+  it("holds for every read entry of the registry without a body; the ones with a body are named", () => {
     const reads = CAPABILITIES.filter((c) => c.kind === "read");
-    expect(reads.map((c) => c.name)).toEqual(["spool_event_preview", "print_cost_recalc_preview", "equipment_get"]);
-    for (const c of reads) expect(isFlat(c)).toBe(true);
+    expect(reads.map((c) => c.name)).toEqual([
+      "spool_event_preview",
+      "print_cost_recalc_preview",
+      "purchase_update_preview",
+      "equipment_get",
+    ]);
+    for (const c of reads.filter((r) => !r.body)) expect(isFlat(c)).toBe(true);
+    expect(reads.filter((r) => r.body).map((r) => r.name)).toEqual(["purchase_update_preview"]);
+  });
+
+  it("a read with a body is a POST that is still read-only; one without is a GET", () => {
+    const withBody = getCapability("purchase_update_preview")!;
+    expect(withBody.method).toBe("POST");
+    expect(withBody.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false, idempotentHint: true });
+    expect(isFlat(withBody)).toBe(false);
+    expect(getCapability("equipment_get")!.method).toBe("GET");
+  });
+
+  it("defineCapability refuses a read with a nested input and no body, accepts it with a body, and refuses a body on a write", () => {
+    const nested = { ...base, name: "x_peek", kind: "read" as const, input: z.object({ a: z.array(z.object({ b: z.string() })) }) };
+    expect(() => defineCapability(nested)).toThrow(/flat input/);
+    expect(defineCapability({ ...nested, body: true }).method).toBe("POST");
+    expect(() => defineCapability({ ...base, name: "x_put", kind: "write", body: true, input: z.object({}) })).toThrow(
+      /body is for a read/,
+    );
   });
 
   it("the check can fail: a nested object or a list of objects is not flat", () => {

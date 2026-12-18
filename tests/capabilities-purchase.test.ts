@@ -211,6 +211,33 @@ describe("purchase_update_preview", () => {
     expect(purchaseState(idA)).toEqual(beforeA);
   });
 
+  it("is a read with a body: a POST that leaves every table as it was, for a plan that would add, change and remove spools", async () => {
+    const pa = newProfile();
+    await call("purchase_create", capForm(pa));
+    const id = newestPurchaseId();
+    const [item] = storedItems(id);
+    const db = getDb();
+    const everything = () =>
+      JSON.stringify([
+        db.select().from(schema.purchases).all(),
+        db.select().from(schema.purchaseItems).all(),
+        db.select().from(schema.spools).all(),
+        db.select().from(schema.spoolEvents).all(),
+        db.select().from(schema.prints).all(),
+        db.select().from(schema.auditEvents).all(),
+        db.select().from(schema.materialProfiles).all(),
+      ]);
+    const before = everything();
+    expect(cap("purchase_update_preview")).toMatchObject({ kind: "read", body: true, method: "POST" });
+    // more units, a changed price and a second line: the plan has to add spools and change the totals, and none of it is written
+    const pv = await call("purchase_update_preview", capForm(pa, { purchase_id: id }, { id: item.id, quantity: 4, unit_price: 99 }));
+    expect(pv.ok).toBe(true);
+    expect(everything()).toBe(before);
+    // a refused preview writes nothing either
+    expect((await call("purchase_update_preview", capForm(pa, { purchase_id: 999999999 }))).ok).toBe(false);
+    expect(everything()).toBe(before);
+  });
+
   it("refuses an unknown purchase with the same message the form action gives", async () => {
     const pa = newProfile();
     const r = await previewPurchaseUpdateAction(

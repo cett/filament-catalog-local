@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isPlainDescription, toInputJsonSchema } from "./json-schema";
+import { isFlatInput, isPlainDescription, toInputJsonSchema } from "./json-schema";
 
 // The capability layer: one entry per thing the app can DO, described once (name, kind, input and output schema, the domain
 // function). The shared executor (execute.ts) and the machine description (describe.ts) read the entries; the server actions stay
@@ -47,6 +47,11 @@ export interface CapabilityDef<I extends CapabilityInput> {
   output?: z.ZodType;
   /** true when a repeated call with the same `client_ref` must not repeat the write (the lookup is a later slice) */
   clientRef?: boolean;
+  /**
+   * read only: the input travels in a JSON body (POST) instead of the query string, for an input that cannot be flat (a list of
+   * items). It is still a read: it writes nothing and its annotations say so. A read without it must take a flat input.
+   */
+  body?: boolean;
   /** true when calling it twice with the same input leaves the same state */
   idempotent?: boolean;
   /** destructive only: says what the call would remove, for the `confirm_required` answer */
@@ -56,7 +61,7 @@ export interface CapabilityDef<I extends CapabilityInput> {
 }
 
 export interface Capability<I extends CapabilityInput = CapabilityInput> extends CapabilityDef<I> {
-  /** a read capability is a GET, everything else a POST */
+  /** a read capability is a GET (a read with a body is a POST that writes nothing), everything else a POST */
   method: "GET" | "POST";
   annotations: CapabilityAnnotations;
 }
@@ -80,10 +85,15 @@ export const annotationsOf = (kind: CapabilityKind, idempotent: boolean): Capabi
 export function defineCapability<I extends CapabilityInput>(def: CapabilityDef<I>): Capability {
   if (!CAPABILITY_NAME.test(def.name)) throw new Error(`capability name "${def.name}" is not snake_case`);
   if (def.kind === "destructive" && !def.confirmText) throw new Error(`destructive capability "${def.name}" needs a confirmText`);
+  if (def.body && def.kind !== "read")
+    throw new Error(`capability "${def.name}": body is for a read capability (a write is already a POST)`);
   if (def.kind === "read" && def.clientRef) throw new Error(`read capability "${def.name}" cannot take a client_ref`);
   // a result schema only describes what the domain function returns: a transform or a default would change the value, and the
   // JSON Schema of the description would no longer match what is sent. The input must convert too (throws on an unrepresentable one).
   toInputJsonSchema(def.input);
+  // a read without a body is a GET: its input travels as query parameters, so it must be flat
+  if (def.kind === "read" && !def.body && !isFlatInput(def.input))
+    throw new Error(`read capability "${def.name}" needs a flat input (or body: true)`);
   if (def.output && !isPlainDescription(def.output)) throw new Error(`the output schema of "${def.name}" is not a plain description`);
   // strict: an unknown field is refused, not dropped. A misspelt field of a write ("remaning_g") would otherwise be ignored and
   // the call would succeed with the value missing.
@@ -95,7 +105,7 @@ export function defineCapability<I extends CapabilityInput>(def: CapabilityDef<I
   return {
     ...def,
     input,
-    method: def.kind === "read" ? "GET" : "POST",
+    method: def.kind === "read" && !def.body ? "GET" : "POST",
     annotations: annotationsOf(def.kind, def.idempotent ?? false),
   } as unknown as Capability;
 }

@@ -75,8 +75,9 @@ export const purchaseCapabilities = [
     description:
       "Show what replacing the header and the items of a purchase would do, line by line, with a fingerprint. Writes nothing. " +
       "Refused when the purchase is unknown or a change is blocked (a spool of the line is in use).",
-    // a write kind on purpose: a read takes only a flat input, and this one takes the items of the purchase
-    kind: "write",
+    // a read with a body: the input carries the items of the purchase, which a query string cannot
+    kind: "read",
+    body: true,
     actions: ["previewPurchaseUpdateAction"],
     input: purchaseForm.extend({ purchase_id: purchaseId }),
     run: (a) => previewPurchaseUpdate(a.purchase_id, toForm(a)).plan,
