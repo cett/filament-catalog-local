@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SupplierSection } from "@/app/costs/supplier-section";
-import { buildSupplierView } from "@/app/costs/supplier-view";
+import { buildSupplierView } from "@/server/costs/supplier-view";
 import { makeT } from "@/i18n/core";
 import { coverageState } from "@/lib/coverage-value";
 import { makeFormat } from "@/lib/format";

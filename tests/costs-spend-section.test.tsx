@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SpendSection } from "@/app/costs/spend-section";
-import { buildSpendView } from "@/app/costs/spend-view";
+import { buildSpendView } from "@/server/costs/spend-view";
 import { makeT } from "@/i18n/core";
 import { makeFormat } from "@/lib/format";
 import type { SpendItem, SpendOrder } from "@/server/stats/spend";
