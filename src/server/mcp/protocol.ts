@@ -1,5 +1,5 @@
 import { errFields, log } from "@/lib/log";
-import { CAPABILITIES, SCHEMA_VERSION, execute, getCapability } from "../capabilities";
+import { CAPABILITIES, SCHEMA_VERSION, execute } from "../capabilities";
 import { inputJsonSchema } from "../capabilities/describe";
 import type { Capability, CapabilityContext } from "../capabilities/types";
 
@@ -22,8 +22,15 @@ export const RPC_ERROR = {
   internal: -32603,
 } as const;
 
-/** Where a call came in. `source` is always "mcp"; `actor` is the agent that holds the token, `clientRef` the caller's reference. */
-export type McpContext = Omit<CapabilityContext, "source"> & { source: "mcp" };
+/**
+ * Where a call came in. `source` is always "mcp"; `actor` is the agent that holds the token, `clientRef` the caller's reference.
+ * `tools` is the set of capabilities this endpoint EXPOSES: the list and the calls work only from it. A capability outside it is
+ * not there at all: it is not listed, and a call to it gets the same answer as a name that does not exist.
+ */
+export type McpContext = Omit<CapabilityContext, "source"> & { source: "mcp"; tools: readonly Capability[] };
+
+/** The read capabilities of the registry: the only ones this slice exposes (the writes come with their own review). */
+export const readTools = (): readonly Capability[] => CAPABILITIES.filter((c) => c.kind === "read");
 
 export type JsonRpcId = string | number | null;
 
@@ -63,11 +70,12 @@ async function callTool(params: Record<string, unknown> | undefined, ctx: McpCon
   if (typeof name !== "string" || !name.startsWith(TOOL_PREFIX)) throw new RpcFault(RPC_ERROR.invalidParams, "Unknown tool.");
   const args = params?.arguments ?? {};
   if (!isPlainObject(args)) throw new RpcFault(RPC_ERROR.invalidParams, "The arguments must be an object.");
-  const cap = getCapability(name.slice(TOOL_PREFIX.length));
+  // only an exposed tool is found: a registry entry outside ctx.tools answers exactly like a name that does not exist
+  const cap = ctx.tools.find((c) => c.name === name.slice(TOOL_PREFIX.length));
   if (!cap) throw new RpcFault(RPC_ERROR.invalidParams, "Unknown tool.");
 
   // a tool that fails is an answer, not a protocol error: isError is set and the code travels in the text
-  const r = await execute(cap, args, ctx);
+  const r = await execute(cap, args, { source: "mcp", actor: ctx.actor, clientRef: ctx.clientRef ?? null });
   if (r.ok) return { content: [{ type: "text", text: JSON.stringify(r.value ?? null) }], isError: false };
   return { content: [{ type: "text", text: JSON.stringify({ error: r.error }) }], isError: true };
 }
@@ -83,7 +91,7 @@ async function dispatch(method: string, params: Record<string, unknown> | undefi
     case "ping":
       return {};
     case "tools/list":
-      return { tools: CAPABILITIES.map(toolOf) };
+      return { tools: ctx.tools.map(toolOf) };
     case "tools/call":
       return callTool(params, ctx);
     default:
