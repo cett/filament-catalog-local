@@ -21,6 +21,11 @@ export interface CapabilityContext {
   source: CapabilitySource;
   actor: string | null;
   clientRef?: string | null;
+  /**
+   * The capabilities this endpoint exposes. The describe read lists from it; when it is absent the describe takes the reads of the
+   * registry (never the whole registry), so a context that does not say what it exposes shows no writer.
+   */
+  exposed?: readonly Capability[];
 }
 
 /** The MCP-style behaviour hints, DERIVED from the kind (never written by hand, so they cannot disagree with it). */

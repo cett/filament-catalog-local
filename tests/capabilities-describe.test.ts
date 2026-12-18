@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CAPABILITIES, SCHEMA_VERSION } from "@/server/capabilities";
+import { CAPABILITIES, SCHEMA_VERSION, execute, getCapability } from "@/server/capabilities";
 import { handleMcpMessage, readTools, type McpContext } from "@/server/mcp/protocol";
 
 // The `describe` capability (src/server/capabilities/meta.ts): one read that returns the whole machine description. It is listed
@@ -19,7 +19,7 @@ describe("filament_describe", () => {
     expect(cap.actions).toEqual([]);
   });
 
-  it("one call returns the whole description, which lists every capability including itself", async () => {
+  it("one call returns the description of the exposed set, which lists itself", async () => {
     const r = await call({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "filament_describe" } });
     const result = (r as { result: { content: { text: string }[]; isError: boolean } }).result;
     expect(result.isError).toBe(false);
@@ -31,7 +31,7 @@ describe("filament_describe", () => {
     };
     expect(catalog.schema_version).toBe(SCHEMA_VERSION);
     expect(catalog.validation).toBe("advisory");
-    expect(catalog.capabilities).toHaveLength(CAPABILITIES.length);
+    expect(catalog.capabilities).toHaveLength(readTools().length);
     expect(catalog.capabilities.map((c) => c.name)).toContain("describe");
     expect(Object.keys(catalog.error_codes)).toContain("invalid_input");
     const self = catalog.capabilities.find((c) => c.name === "describe")!;
@@ -44,5 +44,52 @@ describe("filament_describe", () => {
     expect(text).not.toMatch(/fil_[A-Za-z0-9_-]{43}/);
     expect(text).not.toMatch(/Bearer /i);
     expect(text).not.toMatch(/process\.env|\/Users\/|\/home\//);
+  });
+});
+
+// The describe lists the EXPOSED set of the call (CapabilityContext.exposed), not the whole registry.
+describe("describe lists what the endpoint exposes", () => {
+  const describeOf = async (c: McpContext) => {
+    const r = await handleMcpMessage({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "filament_describe" } }, c);
+    return JSON.parse((r as { result: { content: { text: string }[] } }).result.content[0]!.text) as {
+      capabilities: { name: string; kind: string }[];
+    };
+  };
+  const toolNames = async (c: McpContext) => {
+    const r = (await handleMcpMessage({ jsonrpc: "2.0", id: 8, method: "tools/list" }, c)) as { result: { tools: { name: string }[] } };
+    return r.result.tools.map((t) => t.name.replace(/^filament_/, "")).sort();
+  };
+
+  it("no write or destructive capability is listed over MCP", async () => {
+    const names = (await describeOf(ctx)).capabilities.map((c) => c.name);
+    expect(names).not.toContain("spool_delete");
+    expect(names).not.toContain("settings_low_stock_save");
+    expect(names).not.toContain("purchase_update_apply");
+    expect((await describeOf(ctx)).capabilities.every((c) => c.kind === "read")).toBe(true);
+  });
+
+  it("the name set of tools/list and of describe is identical", async () => {
+    const described = (await describeOf(ctx)).capabilities.map((c) => c.name).sort();
+    expect(described).toEqual(await toolNames(ctx));
+  });
+
+  it("the exposed set of the call is the one describe lists (a set with one read gives one entry)", async () => {
+    const one = getCapability("equipment_get")!;
+    const r = await execute(getCapability("describe")!, {}, { source: "mcp", actor: null, exposed: [one] });
+    expect(r.ok).toBe(true);
+    const catalog = (r.ok ? r.value : {}) as { capabilities: { name: string }[] };
+    expect(catalog.capabilities.map((c) => c.name)).toEqual(["equipment_get"]);
+  });
+
+  it("without an exposed set, describe gives the reads of the registry, never the writers", async () => {
+    const r = await execute(getCapability("describe")!, {}, { source: "mcp", actor: null });
+    expect(r.ok).toBe(true);
+    const catalog = (r.ok ? r.value : {}) as { capabilities: { name: string; kind: string }[] };
+    expect(catalog.capabilities.map((c) => c.name).sort()).toEqual(
+      readTools()
+        .map((c) => c.name)
+        .sort(),
+    );
+    expect(catalog.capabilities.every((c) => c.kind === "read")).toBe(true);
   });
 });

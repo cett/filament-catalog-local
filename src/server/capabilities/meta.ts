@@ -14,6 +14,7 @@ export const metaCapabilities = (all: () => readonly Capability[], schemaVersion
     kind: "read",
     actions: [],
     input: z.object({}),
-    run: () => describeCapabilities(all(), schemaVersion),
+    // the exposed set of the call; without one, the reads of the registry (the same set the MCP list gets by default)
+    run: (_input, ctx) => describeCapabilities(ctx.exposed ?? all().filter((c) => c.kind === "read"), schemaVersion),
   }),
 ];

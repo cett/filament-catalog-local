@@ -75,7 +75,12 @@ async function callTool(params: Record<string, unknown> | undefined, ctx: McpCon
   if (!cap) throw new RpcFault(RPC_ERROR.invalidParams, "Unknown tool.");
 
   // a tool that fails is an answer, not a protocol error: isError is set and the code travels in the text
-  const r = await execute(cap, args, { source: "mcp", actor: ctx.actor, clientRef: ctx.clientRef ?? null });
+  const r = await execute(cap, args, {
+    source: "mcp",
+    actor: ctx.actor,
+    clientRef: ctx.clientRef ?? null,
+    exposed: ctx.tools,
+  });
   if (r.ok) return { content: [{ type: "text", text: JSON.stringify(r.value ?? null) }], isError: false };
   return { content: [{ type: "text", text: JSON.stringify({ error: r.error }) }], isError: true };
 }
