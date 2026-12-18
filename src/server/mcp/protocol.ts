@@ -80,6 +80,7 @@ async function callTool(params: Record<string, unknown> | undefined, ctx: McpCon
     actor: ctx.actor,
     clientRef: ctx.clientRef ?? null,
     exposed: ctx.tools,
+    toolPrefix: TOOL_PREFIX,
   });
   if (r.ok) return { content: [{ type: "text", text: JSON.stringify(r.value ?? null) }], isError: false };
   return { content: [{ type: "text", text: JSON.stringify({ error: r.error }) }], isError: true };

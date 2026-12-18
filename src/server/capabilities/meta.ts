@@ -15,6 +15,10 @@ export const metaCapabilities = (all: () => readonly Capability[], schemaVersion
     actions: [],
     input: z.object({}),
     // the exposed set of the call; without one, the reads of the registry (the same set the MCP list gets by default)
-    run: (_input, ctx) => describeCapabilities(ctx.exposed ?? all().filter((c) => c.kind === "read"), schemaVersion),
+    // the prefix is the endpoint's (MCP: "filament_"); REST has none, so the answer says so with an empty string
+    run: (_input, ctx) => ({
+      ...describeCapabilities(ctx.exposed ?? all().filter((c) => c.kind === "read"), schemaVersion),
+      tool_prefix: ctx.toolPrefix ?? "",
+    }),
   }),
 ];

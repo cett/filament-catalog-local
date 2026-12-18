@@ -38,6 +38,23 @@ describe("filament_describe", () => {
     expect(self.input_schema.properties).toEqual({});
   });
 
+  it("over MCP the answer carries the tool prefix, and prefix + name is the tools/list name set", async () => {
+    const r = await call({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "filament_describe" } });
+    const catalog = JSON.parse((r as { result: { content: { text: string }[] } }).result.content[0]!.text) as {
+      tool_prefix: string;
+      capabilities: { name: string }[];
+    };
+    expect(catalog.tool_prefix).toBe("filament_");
+    const fromDescribe = catalog.capabilities.map((c) => catalog.tool_prefix + c.name).sort();
+    const list = (await call({ jsonrpc: "2.0", id: 5, method: "tools/list" })) as { result: { tools: { name: string }[] } };
+    expect(fromDescribe).toEqual(list.result.tools.map((t) => t.name).sort());
+  });
+
+  it("with no prefix in the context (REST) the answer says so with an empty string", async () => {
+    const r = await execute(getCapability("describe")!, {}, { source: "rest", actor: null });
+    expect(r.ok && (r.value as { tool_prefix: string }).tool_prefix).toBe("");
+  });
+
   it("the answer holds no secret: no token, no environment value and no path", async () => {
     const r = await call({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "filament_describe" } });
     const text = (r as { result: { content: { text: string }[] } }).result.content[0]!.text;
