@@ -6,7 +6,7 @@ import { setSetting } from "@/server/settings";
 import { addSpool } from "@/server/stock";
 import { profile } from "./helpers";
 import { noSpool } from "./capabilities-helpers";
-import { codeOf, dump, okOf, read } from "./capabilities-read-helpers";
+import { codeOf, dump, keyOf, okOf, read } from "./capabilities-read-helpers";
 
 // The spool reads: the stock list with its filters, one window at a time, and one spool with its event history, named by its code.
 // This file seeds the only spools, so the counts are exact. The reads must leave the database alone.
@@ -117,6 +117,7 @@ describe("spool_get", () => {
 
   it("is not_found for an unknown code and invalid_input for a missing or empty one", async () => {
     expect(await codeOf("spool_get", { spool_code: "FC-9999" })).toBe("not_found");
+    expect(await keyOf("spool_get", { spool_code: "FC-9999" })).toBe("stock.error.spoolNotFound");
     for (const bad of [{}, { spool_code: "" }, { spool_code: 5 }, { spool_id: 1 }])
       expect(await codeOf("spool_get", bad)).toBe("invalid_input");
   });

@@ -25,6 +25,13 @@ export async function codeOf(name: string, input: unknown): Promise<string> {
   return (r as { ok: false; error: { code: string } }).error.code;
 }
 
+/** The i18n key of the domain error a read was refused with (a not_found names which thing was not found). */
+export async function keyOf(name: string, input: unknown): Promise<unknown> {
+  const r = await read(name, input);
+  expect(r.ok).toBe(false);
+  return ((r as { ok: false; error: { details?: { key?: string } } }).error.details ?? {}).key;
+}
+
 /** Every table of the database, as JSON: the state the reads must leave alone. */
 export function dump(): string {
   const db = getDb();

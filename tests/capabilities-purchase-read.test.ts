@@ -4,7 +4,7 @@ import { createProfile } from "@/server/profiles";
 import { setSetting } from "@/server/settings";
 import { createPurchase } from "@/server/stock";
 import { profile } from "./helpers";
-import { codeOf, dump, okOf, read } from "./capabilities-read-helpers";
+import { codeOf, dump, keyOf, okOf, read } from "./capabilities-read-helpers";
 
 // The purchase reads: the Purchases page's list one window at a time, one purchase the way its edit page loads it, and the sellers and
 // locations the purchase form offers. This file seeds the only purchases, so the counts are exact. The reads must leave the database alone.
@@ -96,6 +96,7 @@ describe("purchase_get", () => {
 
   it("is not_found for an unknown id and invalid_input for a bad one", async () => {
     expect(await codeOf("purchase_get", { purchase_id: 999999 })).toBe("not_found");
+    expect(await keyOf("purchase_get", { purchase_id: 999999 })).toBe("stock.error.unknownPurchase");
     for (const bad of [{}, { purchase_id: 0 }, { purchase_id: -3 }, { purchase_id: 1.5 }, { purchase_id: "1" }])
       expect(await codeOf("purchase_get", bad)).toBe("invalid_input");
   });

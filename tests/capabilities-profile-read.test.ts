@@ -5,7 +5,7 @@ import { addNote, addSource, createProfile } from "@/server/profiles";
 import { setSetting } from "@/server/settings";
 import { addSpool } from "@/server/stock";
 import { profile } from "./helpers";
-import { codeOf, dump, okOf, read } from "./capabilities-read-helpers";
+import { codeOf, dump, keyOf, okOf, read } from "./capabilities-read-helpers";
 import { noSpool } from "./capabilities-helpers";
 
 // The profile reads: the catalogue list with its filters and sorts, one profile the way its page shows it, and the values the profile
@@ -175,6 +175,7 @@ describe("profile_get", () => {
 
   it("is not_found for an unknown id and invalid_input for a bad one", async () => {
     expect(await codeOf("profile_get", { profile_id: 999999 })).toBe("not_found");
+    expect(await keyOf("profile_get", { profile_id: 999999 })).toBe("profile.error.notFound");
     for (const bad of [{}, { profile_id: 0 }, { profile_id: -1 }, { profile_id: 1.5 }, { profile_id: "1" }]) {
       expect(await codeOf("profile_get", bad)).toBe("invalid_input");
     }
