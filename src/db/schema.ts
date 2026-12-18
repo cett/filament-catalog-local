@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { check, index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`;
 const id = () => integer("id").primaryKey({ autoIncrement: true });
@@ -382,8 +382,19 @@ export const auditEvents = sqliteTable(
     action: text("action").notNull(),
     summary: text("summary").notNull(),
     at: text("at").notNull().default(now),
+    /** Which surface wrote the row: the web interface, an MCP client or the REST API. Rows from before the column are `ui`. */
+    source: text("source", { enum: ["ui", "mcp", "rest"] })
+      .notNull()
+      .default("ui"),
+    /** The name of the token that made the call (a copy, so it survives the token); never the token. Null for the interface. */
+    actor: text("actor"),
   },
-  (t) => [index("ae_entity_idx").on(t.entity, t.entityId), index("ae_at_idx").on(t.at)],
+  (t) => [
+    index("ae_entity_idx").on(t.entity, t.entityId),
+    index("ae_at_idx").on(t.at),
+    index("ae_source_idx").on(t.source, t.id),
+    check("ae_source_check", sql`${t.source} in ('ui', 'mcp', 'rest')`),
+  ],
 );
 
 /** Alkalmazás-beállítások (kulcs/érték). Ismert kulcsok: `language` ("hu" | "en"). */

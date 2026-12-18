@@ -3,13 +3,14 @@ import { tFor } from "@/i18n/core";
 import { AppError, translateError } from "@/i18n/errors";
 import { errFields, log } from "@/lib/log";
 import { errorCodeOf, type ErrorCode } from "../error-codes";
+import { runWithRequestContext } from "../request-context";
 import type { Capability, CapabilityContext } from "./types";
 
 // The one place a capability is carried out: it checks the input, checks `confirm`, calls the domain function and turns whatever
 // it throws into a stable code. The server actions do NOT go through it (they read a form and keep their own flash and redirect
 // flow); the MCP and REST transports of later slices do, and nothing else may call a capability's `run`.
-// This slice writes nothing of its own: no audit row, no client-reference table. `ctx` carries `source`, `actor` and `clientRef`
-// to the domain call, ready for the slices that store them.
+// The executor writes no audit row of its own. It sets the request context (`source`, `actor`) around the call, and the domain
+// functions label the rows they write through `audit()`. `clientRef` is carried to the domain call for the slice that stores it.
 
 export type ExecuteResult = { ok: true; value: unknown } | { ok: false; error: { code: ErrorCode; message: string; details?: unknown } };
 
@@ -41,7 +42,9 @@ export async function execute(cap: Capability, rawInput: unknown, ctx: Capabilit
     return fail("confirm_required", `${what} Repeat the call with confirm: true to carry it out.`);
   }
   try {
-    return { ok: true, value: await cap.run(input as never, ctx) };
+    // the context is set around the whole call, so every audit row the domain writes carries the surface and the actor
+    const value = await runWithRequestContext({ source: ctx.source, actor: ctx.actor }, () => cap.run(input as never, ctx));
+    return { ok: true, value };
   } catch (e) {
     if (e instanceof ZodError || e instanceof AppError) return refusal(e);
     // anything else is a fault of the server: the cause is logged, and the answer does not carry it
