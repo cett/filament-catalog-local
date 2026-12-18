@@ -148,6 +148,146 @@
       "method": "POST",
       "client_ref": false,
       "input_fingerprint": "d7c59735df0d3727"
+    },
+    {
+      "name": "purchase_create",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "46719ad2a9d64c89"
+    },
+    {
+      "name": "purchase_update_preview",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "034a8a7f166b1a60"
+    },
+    {
+      "name": "purchase_update_apply",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "edc4d340212a2932"
+    },
+    {
+      "name": "purchase_delete",
+      "kind": "destructive",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "4f1e7d15a525103e"
+    },
+    {
+      "name": "document_upload",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "d53cb434c8882e61"
+    },
+    {
+      "name": "document_delete",
+      "kind": "destructive",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "409b10085b3c7c94"
+    },
+    {
+      "name": "data_import",
+      "kind": "destructive",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "a392ca6c73323cb6"
+    },
+    {
+      "name": "demo_load",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "25c7d85c859a6f78"
+    },
+    {
+      "name": "demo_remove",
+      "kind": "destructive",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "6c0b858e21f3693d"
+    },
+    {
+      "name": "settings_low_stock_save",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "eb4c14ac8b3bf39d"
+    },
+    {
+      "name": "settings_catalog_save",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "ef423a4baa237eba"
+    },
+    {
+      "name": "settings_system_currency_save",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "fb9210faabcbd87f"
+    },
+    {
+      "name": "settings_advanced_save",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "982349cc37abe3b9"
+    },
+    {
+      "name": "equipment_get",
+      "kind": "read",
+      "method": "GET",
+      "client_ref": false,
+      "input_fingerprint": "25c7d85c859a6f78"
+    },
+    {
+      "name": "equipment_printer_save",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "459a022c83884836"
+    },
+    {
+      "name": "equipment_printer_clear",
+      "kind": "destructive",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "6c0b858e21f3693d"
+    },
+    {
+      "name": "equipment_dryer_save",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "b0770f8f06ffb56a"
+    },
+    {
+      "name": "equipment_dryer_clear",
+      "kind": "destructive",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "6c0b858e21f3693d"
+    },
+    {
+      "name": "equipment_drying_thresholds_save",
+      "kind": "write",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "0007120d1c0a24b6"
+    },
+    {
+      "name": "equipment_drying_thresholds_reset",
+      "kind": "destructive",
+      "method": "POST",
+      "client_ref": false,
+      "input_fingerprint": "6c0b858e21f3693d"
     }
   ],
   "error_codes": {

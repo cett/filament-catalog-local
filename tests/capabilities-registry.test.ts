@@ -109,7 +109,7 @@ function isFlat(cap: Pick<Capability, "input">): boolean {
 describe("the input of a read capability is flat", () => {
   it("holds for every read entry of the registry", () => {
     const reads = CAPABILITIES.filter((c) => c.kind === "read");
-    expect(reads.map((c) => c.name)).toEqual(["spool_event_preview", "print_cost_recalc_preview"]);
+    expect(reads.map((c) => c.name)).toEqual(["spool_event_preview", "print_cost_recalc_preview", "equipment_get"]);
     for (const c of reads) expect(isFlat(c)).toBe(true);
   });
 
@@ -235,27 +235,7 @@ const ACTION_FILES = ["src/app/actions.ts", "src/app/settings-actions.ts", "src/
  * last of them leaves the list empty.
  */
 const PENDING_ACTIONS = [
-  "applyPurchaseUpdateAction",
-  "clearDryerAction",
-  "clearPrinterAction",
-  "createPurchaseAction",
-  "deleteDocumentAction",
-  "deletePurchaseAction",
-  "getEquipmentAction",
-  "importFileAction",
-  "loadDemoAction",
-  "previewPurchaseUpdateAction",
-  "removeDemoAction",
-  "resetDryingThresholdsAction",
-  "saveAdvancedSettingsAction",
-  "saveCatalogSettingsAction",
-  "saveDryerAction",
-  "saveDryingThresholdsAction",
-  "saveLowStockAction",
-  "savePrinterAction",
-  "saveSystemCurrencyAction",
   "updateSpoolAction", // PR 4: it brings the spool update as a partial one; the whole-record replace would clash with it on one name
-  "uploadAction",
 ];
 
 const exportedActions = (): string[] =>
@@ -283,9 +263,9 @@ describe("the coverage guard: every server action has a capability or is on the 
     expect(new Set(PENDING_ACTIONS).size).toBe(PENDING_ACTIONS.length);
   });
 
-  it("the actions of the spool, print and profile entities are the covered ones", () => {
+  it("every action except the pending one is covered", () => {
     expect([...covered].sort()).toEqual(actions.filter((a) => !PENDING_ACTIONS.includes(a)).sort());
-    expect(covered.size).toBe(17);
-    expect(PENDING_ACTIONS).toHaveLength(21);
+    expect(covered.size).toBe(37);
+    expect(PENDING_ACTIONS).toHaveLength(1);
   });
 });
