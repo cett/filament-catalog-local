@@ -1,0 +1,221 @@
+import { eq, sql } from "drizzle-orm";
+import { beforeAll, describe, expect, it } from "vitest";
+import { getDb, schema } from "@/db/client";
+import { getLowStockG } from "@/server/app-settings";
+import { execute, getCapability, type CapabilityContext } from "@/server/capabilities";
+import { costReadCapabilities } from "@/server/capabilities/costs-read";
+import { isFlatInput } from "@/server/capabilities/json-schema";
+import { buildCostsView } from "@/server/costs/view";
+import { buildForecastView, buildStockView } from "@/server/costs/stock-view";
+import { buildSpendView } from "@/server/costs/spend-view";
+import { buildSupplierView } from "@/server/costs/supplier-view";
+import { loadSpendOrders } from "@/server/stats/spend";
+import { loadStockRows } from "@/server/stats/stock-value";
+import { loadSupplierOrders } from "@/server/stats/suppliers";
+import { usageRows } from "@/server/stats/usage";
+import { setSetting } from "@/server/settings";
+import { createPurchase } from "@/server/stock";
+import { getMoneyScope } from "@/server/system-currency";
+import { todayIso } from "@/lib/format";
+import { newProfile } from "./capabilities-helpers";
+
+// The cost reads: each one is the page's domain view with the page's window and filters, and none of them writes. The numbers are
+// pinned against the same domain functions the page calls (parity), the window and filters against seeded prints, and the DB is
+// compared before and after the calls: a read that writes (an audit row, a counter, a lazy migration) changes the snapshot.
+// Seeds use dates in 2020 (far outside any window that runs to today) and one priced spool, so the counts are exact.
+
+const ctx: CapabilityContext = { source: "rest", actor: "agent-a" };
+const read = (name: string, input: unknown = {}) =>
+  execute(
+    costReadCapabilities.find((c) => c.name === name)!,
+    input,
+    ctx,
+  );
+
+/** The value of a call that must succeed. */
+async function okOf(name: string, input: unknown = {}): Promise<Record<string, unknown>> {
+  const r = await read(name, input);
+  if (!r.ok) throw new Error(`${name} refused: ${JSON.stringify(r.error)}`);
+  return r.value as Record<string, unknown>;
+}
+/** The code of a call that must be refused. */
+async function codeOf(name: string, input: unknown): Promise<string> {
+  const r = await read(name, input);
+  expect(r.ok).toBe(false);
+  return (r as { ok: false; error: { code: string } }).error.code;
+}
+
+/** Every table of the database, as JSON: the state the reads must leave alone. */
+function dump(): string {
+  const db = getDb();
+  const names = db
+    .all<{ name: string }>(sql`select name from sqlite_master where type = 'table' and name not like 'sqlite_%' order by name`)
+    .map((r) => r.name);
+  return JSON.stringify(names.map((n) => [n, db.all(sql.raw(`select * from "${n}"`))]));
+}
+
+/** The summary numbers the tests compare, from a costs_summary value. */
+type Summary = { summary: { printCount: number; grams: number; rowCount: number } };
+const summaryOf = (v: Record<string, unknown>) => (v as Summary).summary;
+
+// The seeded data: one priced spool (a purchase at 10000 HUF per spool), two prints on it in 2020, one of them failed.
+let seededProfileId = 0;
+beforeAll(async () => {
+  setSetting("language", "en");
+  seededProfileId = newProfile();
+  const bought = createPurchase({
+    purchasedAt: "2020-02-01",
+    seller: "Seller A",
+    orderReference: null,
+    currency: "HUF",
+    shippingTotal: null,
+    discountTotal: null,
+    orderTotal: null,
+    sourceKind: "manual",
+    sourceReference: null,
+    notes: null,
+    receivedAt: null,
+    location: null,
+    items: [{ profileId: seededProfileId, variant: null, quantity: 1, unitPrice: 10000, shippingShare: 0, discountShare: 0 }],
+  });
+  const code = getDb().select({ code: schema.spools.code }).from(schema.spools).where(eq(schema.spools.id, bought.spoolIds[0])).get()!.code;
+  const add = getCapability("print_add")!;
+  for (const p of [
+    { name: "Bolt", at: "2020-03-10", failed: false, used_g: 100 },
+    { name: "Hinge", at: "2020-03-11", failed: true, used_g: 50 },
+  ]) {
+    const r = await execute(add, { name: p.name, at: p.at, failed: p.failed, lines: [{ spool_code: code, used_g: p.used_g }] }, ctx);
+    if (!r.ok) throw new Error(`seed refused: ${JSON.stringify(r.error)}`);
+  }
+});
+
+describe("the cost reads are registered as reads, with flat inputs", () => {
+  it("four reads, each GET with a flat input and no write", () => {
+    expect(costReadCapabilities.map((c) => c.name)).toEqual(["costs_summary", "costs_stock", "costs_spend", "costs_suppliers"]);
+    for (const c of costReadCapabilities) {
+      expect(c.kind).toBe("read");
+      expect(c.method).toBe("GET");
+      expect(c.annotations.readOnlyHint).toBe(true);
+      expect(isFlatInput(c.input)).toBe(true);
+    }
+  });
+});
+
+describe("the window and the filters", () => {
+  it("the outcome splits the seeded prints: all two, failed one, ok one", async () => {
+    const window = { from: "2020-03-01", to: "2020-03-31" };
+    expect(summaryOf(await okOf("costs_summary", { ...window, outcome: "all" }))).toMatchObject({ printCount: 2, grams: 150 });
+    expect(summaryOf(await okOf("costs_summary", { ...window, outcome: "failed" }))).toMatchObject({ printCount: 1, grams: 50 });
+    expect(summaryOf(await okOf("costs_summary", { ...window, outcome: "ok" }))).toMatchObject({ printCount: 1, grams: 100 });
+  });
+
+  it("the period of 12 months leaves out 2020, all time takes it in", async () => {
+    const twelve = summaryOf(await okOf("costs_summary", { period: "12" }));
+    const all = summaryOf(await okOf("costs_summary", { period: "all" }));
+    expect(all.grams - twelve.grams).toBe(150);
+    expect(all.printCount - twelve.printCount).toBe(2);
+  });
+
+  it("an explicit window wins over the period", async () => {
+    const v = summaryOf(await okOf("costs_summary", { period: "3", from: "2020-03-10", to: "2020-03-10" }));
+    expect(v).toMatchObject({ printCount: 1, grams: 100 });
+  });
+
+  it("a material, a maker or a colour that matches nothing gives no rows; the profile filter keeps the seeded profile", async () => {
+    const window = { from: "2020-03-01", to: "2020-03-31" };
+    expect(summaryOf(await okOf("costs_summary", { ...window, material: "NoSuchMaterial" })).rowCount).toBe(0);
+    expect(summaryOf(await okOf("costs_summary", { ...window, maker: "NoSuchMaker" })).rowCount).toBe(0);
+    expect(summaryOf(await okOf("costs_summary", { ...window, color: "NoSuchColor" })).rowCount).toBe(0);
+    expect(summaryOf(await okOf("costs_summary", { ...window, profile_id: seededProfileId })).printCount).toBe(2);
+    expect(summaryOf(await okOf("costs_summary", { ...window, profile_id: seededProfileId + 100000 })).printCount).toBe(0);
+  });
+
+  it("the stock of a material that does not exist has no spools in scope", async () => {
+    const v = await okOf("costs_stock", { material: "NoSuchMaterial" });
+    expect(v.forecast).toBeNull();
+    expect((v.stock as { hasSpools: boolean }).hasSpools).toBe(false);
+  });
+});
+
+describe("the numbers are the page's own", () => {
+  it("costs_summary is the cost view the page builds, with the same rows", async () => {
+    const today = todayIso();
+    const currency = getMoneyScope().currency;
+    const expected = buildCostsView(usageRows({}), currency, { startMonth: null, endMonth: today.slice(0, 7) });
+    const v = await okOf("costs_summary", { period: "all" });
+    expect(v).toMatchObject({
+      currency,
+      summary: expected.summary,
+      families: expected.families,
+      months: expected.months,
+      byMaterial: expected.byMaterial,
+      byColor: expected.byColor,
+      failed: expected.failed,
+    });
+  });
+
+  it("costs_spend and costs_suppliers are the spend and supplier views of the page", async () => {
+    const today = todayIso();
+    const now = today.slice(0, 7);
+    const currency = getMoneyScope().currency;
+    expect(await okOf("costs_spend", { period: "all" })).toEqual(
+      buildSpendView(loadSpendOrders(), usageRows({}), currency, now, { startMonth: null, endMonth: now }),
+    );
+    expect(await okOf("costs_suppliers", { period: "all" })).toEqual(
+      buildSupplierView(loadSupplierOrders(), currency, { from: null, to: null }),
+    );
+  });
+
+  it("costs_stock is the shelf and the forecast of the page, the replacement prices as a plain object", async () => {
+    const today = todayIso();
+    const now = today.slice(0, 7);
+    const currency = getMoneyScope().currency;
+    const stockRows = loadStockRows();
+    const allUse = usageRows({});
+    const v = await okOf("costs_stock", {});
+    expect(v.stock).toEqual(buildStockView(stockRows, allUse, currency, now, getLowStockG(), ""));
+    const forecast = buildForecastView(stockRows, allUse, currency, now, "");
+    expect(v.forecast).not.toBeNull();
+    expect((v.forecast as { forecast: unknown }).forecast).toEqual(forecast.forecast);
+    const replacement = (v.forecast as { replacement: unknown }).replacement;
+    expect(Object.getPrototypeOf(replacement)).toBe(Object.prototype);
+    expect(replacement).toEqual(Object.fromEntries(forecast.replacement));
+  });
+});
+
+describe("a bad input is refused, not ignored", () => {
+  it("a date that is not a calendar day, a period that is not offered, an unknown key, a zero id", async () => {
+    expect(await codeOf("costs_summary", { from: "2026-02-31" })).toBe("invalid_input");
+    expect(await codeOf("costs_summary", { to: "2026/01/01" })).toBe("invalid_input");
+    expect(await codeOf("costs_spend", { period: "7" })).toBe("invalid_input");
+    expect(await codeOf("costs_summary", { outcome: "some" })).toBe("invalid_input");
+    expect(await codeOf("costs_summary", { printer_profile_id: 0 })).toBe("invalid_input");
+    expect(await codeOf("costs_summary", { bogus: 1 })).toBe("invalid_input");
+    expect(await codeOf("costs_stock", { bogus: 1 })).toBe("invalid_input");
+    expect(await codeOf("costs_suppliers", { from: "2026-13-01" })).toBe("invalid_input");
+  });
+});
+
+describe("the reads write nothing", () => {
+  it("the whole database is the same after every read, with every input the tests use", async () => {
+    const before = dump();
+    const calls: [string, unknown][] = [
+      ["costs_summary", {}],
+      ["costs_summary", { period: "all", outcome: "failed", material: "PLA" }],
+      ["costs_stock", {}],
+      ["costs_spend", { period: "all" }],
+      ["costs_suppliers", { from: "2020-01-01", to: "2020-12-31" }],
+    ];
+    for (const [name, input] of calls) await read(name, input);
+    expect(dump()).toBe(before);
+  });
+});
+
+describe("the values are plain JSON", () => {
+  it("each read survives a JSON round trip unchanged", async () => {
+    for (const name of ["costs_summary", "costs_stock", "costs_spend", "costs_suppliers"]) {
+      const v = await okOf(name, name === "costs_stock" ? {} : { period: "all" });
+      expect(JSON.parse(JSON.stringify(v))).toEqual(v);
+    }
+  });
+});
