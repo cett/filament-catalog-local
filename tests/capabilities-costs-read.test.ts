@@ -5,7 +5,7 @@ import { getLowStockG } from "@/server/app-settings";
 import { execute, getCapability, type CapabilityContext } from "@/server/capabilities";
 import { costReadCapabilities } from "@/server/capabilities/costs-read";
 import { isFlatInput } from "@/server/capabilities/json-schema";
-import { buildCostsView } from "@/server/costs/view";
+import { buildCostsView, TOP_PRINTS } from "@/server/costs/view";
 import { buildForecastView, buildStockView } from "@/server/costs/stock-view";
 import { buildSpendView } from "@/server/costs/spend-view";
 import { buildSupplierView } from "@/server/costs/supplier-view";
@@ -168,10 +168,33 @@ describe("the numbers are the page's own", () => {
       summary: expected.summary,
       families: expected.families,
       months: expected.months,
-      byMaterial: expected.byMaterial,
+      byMaterial: { total: expected.byMaterial.length, items: expected.byMaterial },
       byColor: expected.byColor,
       failed: expected.failed,
     });
+  });
+
+  it("costs_summary pages the material lines, and keeps the top prints at the view's cap of 10", async () => {
+    const window = { from: "2020-03-01", to: "2020-03-31" };
+    const expected = buildCostsView(usageRows({}), getMoneyScope().currency, { startMonth: "2020-03", endMonth: "2020-03" });
+    const v = await okOf("costs_summary", { ...window, limit: 1 });
+    const byMaterial = v.byMaterial as { total: number; limit: number; offset: number; has_more: boolean; items: unknown[] };
+    expect(byMaterial).toMatchObject({ total: expected.byMaterial.length, limit: 1, offset: 0 });
+    expect(byMaterial.items).toEqual(expected.byMaterial.slice(0, 1));
+    expect(byMaterial.has_more).toBe(expected.byMaterial.length > 1);
+    expect(v.topPrints as unknown[]).toHaveLength(expected.topPrints.length);
+    expect(expected.topPrints.length).toBeLessThanOrEqual(TOP_PRINTS);
+    expect(TOP_PRINTS).toBe(10);
+  });
+
+  it("a window that ends before it starts is invalid_input on every window read", async () => {
+    const swapped = { from: "2020-05-01", to: "2020-04-01" };
+    expect(await codeOf("costs_summary", swapped)).toBe("invalid_input");
+    expect(await codeOf("costs_spend", swapped)).toBe("invalid_input");
+    expect(await codeOf("costs_suppliers", swapped)).toBe("invalid_input");
+    // the same day at both ends, and a single end, are windows
+    expect(await okOf("costs_spend", { from: "2020-04-01", to: "2020-04-01" })).toBeDefined();
+    expect(await okOf("costs_spend", { from: "2020-04-01" })).toBeDefined();
   });
 
   it("costs_spend and costs_suppliers are the spend and supplier views of the page", async () => {

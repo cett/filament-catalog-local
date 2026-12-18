@@ -43,6 +43,10 @@ function pageOf<T>(all: readonly T[], limit: number | undefined, offset: number 
   return { total: all.length, offset: skip, limit: size, has_more: skip + items.length < all.length, items };
 }
 
+/** A window that ends before it starts is refused: the page would show nothing for it, and a swapped pair is a typo to report. */
+const FROM_AFTER_TO = "from is after to";
+const notAfter = (a: { from?: string; to?: string }): boolean => !a.from || !a.to || a.from <= a.to;
+
 const windowFields = {
   period: z.enum(PERIODS).optional().describe("the last N months with this one (3, 6, 12) or all time; default 12"),
   from: day,
@@ -106,7 +110,20 @@ export const costReadCapabilities = [
       "Writes nothing.",
     kind: "read",
     actions: [],
-    input: z.object({ ...windowFields, ...filterFields }),
+    input: z
+      .object({
+        ...windowFields,
+        ...filterFields,
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(MAX_LIMIT)
+          .optional()
+          .describe(`materials to return, 1 to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}`),
+        offset: z.number().int().min(0).optional().describe("materials to skip; default 0"),
+      })
+      .refine(notAfter, FROM_AFTER_TO),
     run: (a) => {
       const p = paramsOf(a);
       const today = todayIso();
@@ -126,6 +143,9 @@ export const costReadCapabilities = [
         from: win.from ?? null,
         to: win.to ?? null,
         ...view,
+        // the domain caps the most expensive prints at TOP_PRINTS (10) and the colour lines at COLOR_LINES: those lists stay as the view
+        // gives them; the material lines grow with the materials, so they are paged
+        byMaterial: pageOf(view.byMaterial, a.limit, a.offset),
         topPrints: view.topPrints.map((x) => ({
           ...x,
           label: labels.get(x.printId)?.label ?? null,
@@ -164,7 +184,7 @@ export const costReadCapabilities = [
       "the purchase price per kg over time and the purchase against the usage per material. Writes nothing.",
     kind: "read",
     actions: [],
-    input: z.object({ ...windowFields }),
+    input: z.object({ ...windowFields }).refine(notAfter, FROM_AFTER_TO),
     run: (a) => {
       const today = todayIso();
       const win = windowOf(paramsOf(a), today);
@@ -182,19 +202,21 @@ export const costReadCapabilities = [
       "and comparison_offset page the comparison the same way. Money is in the system currency. Writes nothing.",
     kind: "read",
     actions: [],
-    input: z.object({
-      ...windowFields,
-      limit: z.number().int().min(1).max(MAX_LIMIT).optional().describe(`sellers to return, 1 to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}`),
-      offset: z.number().int().min(0).optional().describe("sellers to skip; default 0"),
-      comparison_limit: z
-        .number()
-        .int()
-        .min(1)
-        .max(MAX_LIMIT)
-        .optional()
-        .describe(`comparison rows to return, 1 to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}`),
-      comparison_offset: z.number().int().min(0).optional().describe("comparison rows to skip; default 0"),
-    }),
+    input: z
+      .object({
+        ...windowFields,
+        limit: z.number().int().min(1).max(MAX_LIMIT).optional().describe(`sellers to return, 1 to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}`),
+        offset: z.number().int().min(0).optional().describe("sellers to skip; default 0"),
+        comparison_limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(MAX_LIMIT)
+          .optional()
+          .describe(`comparison rows to return, 1 to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}`),
+        comparison_offset: z.number().int().min(0).optional().describe("comparison rows to skip; default 0"),
+      })
+      .refine(notAfter, FROM_AFTER_TO),
     run: (a) => {
       const today = todayIso();
       const win = windowOf(paramsOf(a), today);
