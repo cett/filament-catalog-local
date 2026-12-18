@@ -130,12 +130,19 @@ const sourceFields = {
   fields: z.array(z.string().max(80)).max(100).optional().describe("the profile fields the source stands behind"),
 };
 
-/** The slicer settings as `key: value` rows (a free map would be an open object, and every object of an input is closed). */
-const settingRows = z
-  .array(z.strictObject({ key: z.string().min(1).max(80), value: z.union([z.string().max(300), z.number().finite()]) }))
-  .max(100)
-  .refine((rows) => new Set(rows.map((r) => r.key.trim())).size === rows.length, "each setting key can be given once");
-const settingsOf = (rows: z.output<typeof settingRows>): Record<string, string | number> =>
+/**
+ * The slicer settings as `key: value` rows (a free map would be an open object, and every object of an input is closed). On a
+ * create every row has a value; on an update a row with `value: null` removes that key.
+ */
+const settingRow = z.strictObject({ key: z.string().min(1).max(80), value: z.union([z.string().max(300), z.number().finite()]) });
+const settingPatchRow = z.strictObject({
+  key: z.string().min(1).max(80),
+  value: z.union([z.string().max(300), z.number().finite(), z.null()]),
+});
+const uniqueKeys = (rows: { key: string }[]) => new Set(rows.map((r) => r.key.trim())).size === rows.length;
+const settingRows = z.array(settingRow).max(100).refine(uniqueKeys, "each setting key can be given once");
+const settingPatchRows = z.array(settingPatchRow).max(100).refine(uniqueKeys, "each setting key can be given once");
+const settingsOf = <V extends string | number | null>(rows: { key: string; value: V }[]): Record<string, V> =>
   Object.fromEntries(rows.map((r) => [r.key, r.value]));
 
 const printProfileFields = {
@@ -146,7 +153,6 @@ const printProfileFields = {
   version: z.string().max(60).nullable().optional(),
   notes: z.string().max(5000).nullable().optional(),
   origin: originEnum.optional().describe("where the settings come from; own when left out on a create"),
-  settings: settingRows.optional().describe("the slicer settings; when given they replace the stored ones"),
 };
 
 const printProfileOf = (a: {
@@ -157,7 +163,6 @@ const printProfileOf = (a: {
   version?: string | null;
   notes?: string | null;
   origin?: Origin;
-  settings?: z.output<typeof settingRows>;
 }) => ({
   slicer: a.slicer,
   printer: a.printer,
@@ -166,7 +171,6 @@ const printProfileOf = (a: {
   version: a.version,
   notes: a.notes,
   origin: a.origin,
-  settings: a.settings ? settingsOf(a.settings) : undefined,
 });
 
 const catalogId = z
@@ -294,18 +298,26 @@ export const profileCapabilities = [
     },
   }),
   defineCapability({
-    name: "print_profile_add",
+    name: "profile_print_profile_add",
     description: "Add a slicer print profile to a material profile. Only the name is required. Returns the new print profile id.",
     kind: "write",
     actions: ["savePrintProfileAction"],
     clientRef: true,
-    input: z.object({ profile_id: profileId, name: z.string().min(1).max(160), ...printProfileFields }),
-    run: (a) => ({ id: savePrintProfile(a.profile_id, { name: a.name, ...printProfileOf(a) }) }),
+    input: z.object({
+      profile_id: profileId,
+      name: z.string().min(1).max(160),
+      ...printProfileFields,
+      settings: settingRows.optional().describe("the slicer settings, one row per key"),
+    }),
+    run: (a) => ({
+      id: savePrintProfile(a.profile_id, { name: a.name, ...printProfileOf(a), settings: a.settings ? settingsOf(a.settings) : undefined }),
+    }),
   }),
   defineCapability({
-    name: "print_profile_update",
+    name: "profile_print_profile_update",
     description:
-      "Change fields of a slicer print profile. Only the fields in the call change; send null to empty a field (the name cannot be emptied). settings, when given, replaces the stored settings.",
+      "Change fields of a slicer print profile. Only the fields in the call change; send null to empty a field (the name cannot be emptied). " +
+      "settings are merged key by key: the keys given are written, the other keys stay, and a row with value null removes its key.",
     kind: "write",
     actions: ["savePrintProfileAction"],
     idempotent: true,
@@ -314,14 +326,19 @@ export const profileCapabilities = [
       print_profile_id: z.number().int().positive(),
       name: z.string().min(1).max(160).optional(),
       ...printProfileFields,
+      settings: settingPatchRows.optional().describe("settings to merge, one row per key; value null removes the key"),
     }),
     run: (a) => {
-      patchPrintProfile(a.profile_id, a.print_profile_id, { name: a.name, ...printProfileOf(a) });
+      patchPrintProfile(a.profile_id, a.print_profile_id, {
+        name: a.name,
+        ...printProfileOf(a),
+        settings: a.settings ? settingsOf(a.settings) : undefined,
+      });
       return { id: a.print_profile_id };
     },
   }),
   defineCapability({
-    name: "print_profile_delete",
+    name: "profile_print_profile_delete",
     description: "Delete a slicer print profile of a material profile. This cannot be undone.",
     kind: "destructive",
     actions: ["deletePrintProfileAction"],

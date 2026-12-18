@@ -486,22 +486,32 @@ export function savePrintProfile(
 
 /**
  * A field-partial update of a print profile: only the given fields are written. A value is cleared only by an explicit null
- * (the name cannot be cleared); `settings`, when given, replaces the whole settings object. A print profile of another profile
- * counts as not found.
+ * (the name cannot be cleared). `settings` are MERGED key by key: the keys given are written, the other keys stay, and a key given
+ * as null is removed. A print profile of another profile counts as not found.
  */
 export function patchPrintProfile(
   profileId: number,
   printProfileId: number,
-  patch: Partial<z.input<typeof printProfileSchema>>,
+  patch: Partial<Omit<z.input<typeof printProfileSchema>, "settings">> & { settings?: Record<string, string | number | null> },
   db: DBX = getDb(),
 ): void {
-  const keys = (Object.keys(patch) as (keyof typeof patch)[]).filter((k) => patch[k] !== undefined);
+  const { settings, ...fields } = patch;
+  const keys = (Object.keys(fields) as (keyof typeof fields)[]).filter((k) => fields[k] !== undefined);
   const parsed = printProfileSchema
     .pick(Object.fromEntries(keys.map((k) => [k, true])) as never)
-    .parse(Object.fromEntries(keys.map((k) => [k, patch[k]]))) as Partial<z.output<typeof printProfileSchema>>;
+    .parse(Object.fromEntries(keys.map((k) => [k, fields[k]]))) as Partial<z.output<typeof printProfileSchema>>;
   const where = and(eq(schema.printProfiles.id, printProfileId), eq(schema.printProfiles.profileId, profileId));
   const cur = db.select().from(schema.printProfiles).where(where).get();
   if (!cur) throw new AppError("profile.error.printProfileNotFound");
+  if (settings) {
+    const merged: Record<string, unknown> = { ...(cur.settings as Record<string, unknown>) };
+    for (const [k, v] of Object.entries(settings)) {
+      if (v === null) delete merged[k.trim()];
+      else merged[k.trim()] = v;
+    }
+    // the merged object goes through the same settings rule as a save
+    parsed.settings = printProfileSchema.shape.settings.parse(merged);
+  }
   db.update(schema.printProfiles)
     .set({ ...parsed, updatedAt: new Date().toISOString() })
     .where(where)

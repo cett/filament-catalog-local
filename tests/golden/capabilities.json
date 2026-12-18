@@ -237,7 +237,7 @@
       "input_fingerprint": "c6d43edece123bd4"
     },
     {
-      "name": "print_profile_add",
+      "name": "profile_print_profile_add",
       "kind": "write",
       "method": "POST",
       "annotations": {
@@ -247,10 +247,10 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "db84b8565adc5ee5"
+      "input_fingerprint": "cd18327446c6e0b5"
     },
     {
-      "name": "print_profile_update",
+      "name": "profile_print_profile_update",
       "kind": "write",
       "method": "POST",
       "annotations": {
@@ -260,10 +260,10 @@
         "openWorldHint": false
       },
       "client_ref": false,
-      "input_fingerprint": "9ff626fba44bb665"
+      "input_fingerprint": "90729c7ad15a82ed"
     },
     {
-      "name": "print_profile_delete",
+      "name": "profile_print_profile_delete",
       "kind": "destructive",
       "method": "POST",
       "annotations": {

@@ -505,7 +505,7 @@ describe("profile_source_add and profile_source_delete", () => {
 
 // ---- print profiles ----------------------------------------------------------------------------------------------
 
-describe("print_profile_add, print_profile_update and print_profile_delete", () => {
+describe("profile_print_profile_add, profile_print_profile_update and profile_print_profile_delete", () => {
   const rows = [
     { key: "layer_height", value: 0.2 },
     { key: "supports", value: "tree" },
@@ -531,7 +531,7 @@ describe("print_profile_add, print_profile_update and print_profile_delete", () 
       ),
     );
     ok(
-      await call("print_profile_add", {
+      await call("profile_print_profile_add", {
         profile_id: b,
         name: "Draft",
         slicer: "Slicer X",
@@ -550,11 +550,11 @@ describe("print_profile_add, print_profile_update and print_profile_delete", () 
 
   it("refuses a missing name, a nozzle out of range, a repeated setting key and a profile that is not there", async () => {
     const id = fresh();
-    expect(fail(await call("print_profile_add", { profile_id: id })).code).toBe("invalid_input");
-    expect(fail(await call("print_profile_add", { profile_id: id, name: "X", nozzle_diameter_mm: 5 })).code).toBe("invalid_input");
+    expect(fail(await call("profile_print_profile_add", { profile_id: id })).code).toBe("invalid_input");
+    expect(fail(await call("profile_print_profile_add", { profile_id: id, name: "X", nozzle_diameter_mm: 5 })).code).toBe("invalid_input");
     expect(
       fail(
-        await call("print_profile_add", {
+        await call("profile_print_profile_add", {
           profile_id: id,
           name: "X",
           settings: [
@@ -564,7 +564,7 @@ describe("print_profile_add, print_profile_update and print_profile_delete", () 
         }),
       ).code,
     ).toBe("invalid_input");
-    expect(fail(await call("print_profile_add", { profile_id: 999999, name: "X" })).code).toBe("not_found");
+    expect(fail(await call("profile_print_profile_add", { profile_id: 999999, name: "X" })).code).toBe("not_found");
     expect(profileState(id).printProfiles).toEqual([]);
   });
 
@@ -583,13 +583,13 @@ describe("print_profile_add, print_profile_update and print_profile_delete", () 
     });
     const stored = () => getDb().select().from(schema.printProfiles).where(eq(schema.printProfiles.id, pp)).get()!;
     const before = stored();
-    ok(await call("print_profile_update", { profile_id: id, print_profile_id: pp, printer: "Printer 2" }));
+    ok(await call("profile_print_profile_update", { profile_id: id, print_profile_id: pp, printer: "Printer 2" }));
     const after = stored();
     expect({ ...after, updatedAt: "", printer: "" }).toEqual({ ...before, updatedAt: "", printer: "" });
     expect(after.printer).toBe("Printer 2");
   });
 
-  it("empties a field only with null, replaces the settings only when given, and cannot empty the name", async () => {
+  it("empties a field only with null and cannot empty the name; the settings are not in the call, so they stay", async () => {
     const id = fresh();
     const pp = savePrintProfile(id, {
       name: "Base",
@@ -603,14 +603,97 @@ describe("print_profile_add, print_profile_update and print_profile_delete", () 
       settings: { a: 1 },
     });
     const stored = () => getDb().select().from(schema.printProfiles).where(eq(schema.printProfiles.id, pp)).get()!;
-    ok(await call("print_profile_update", { profile_id: id, print_profile_id: pp, slicer: null }));
+    ok(await call("profile_print_profile_update", { profile_id: id, print_profile_id: pp, slicer: null }));
     expect(stored().slicer).toBeNull();
     expect(stored().settings).toEqual({ a: 1 });
-    ok(await call("print_profile_update", { profile_id: id, print_profile_id: pp, settings: [{ key: "b", value: "x" }] }));
-    expect(stored().settings).toEqual({ b: "x" });
-    expect(fail(await call("print_profile_update", { profile_id: id, print_profile_id: pp, name: "" })).code).toBe("invalid_input");
-    expect(fail(await call("print_profile_update", { profile_id: id, print_profile_id: pp, name: null })).code).toBe("invalid_input");
+    expect(fail(await call("profile_print_profile_update", { profile_id: id, print_profile_id: pp, name: "" })).code).toBe("invalid_input");
+    expect(fail(await call("profile_print_profile_update", { profile_id: id, print_profile_id: pp, name: null })).code).toBe(
+      "invalid_input",
+    );
     expect(stored().name).toBe("Base");
+  });
+
+  describe("the settings of an update are merged key by key", () => {
+    const withSettings = (settings: Record<string, string | number>) => {
+      const id = fresh();
+      const pp = savePrintProfile(id, {
+        name: "Base",
+        slicer: "Slicer X",
+        printer: "",
+        nozzleDiameterMm: "",
+        nozzleMaterial: "",
+        version: "",
+        notes: "",
+        origin: "own",
+        settings,
+      });
+      const stored = () => getDb().select().from(schema.printProfiles).where(eq(schema.printProfiles.id, pp)).get()!;
+      const update = (settings: unknown) => call("profile_print_profile_update", { profile_id: id, print_profile_id: pp, settings });
+      return { id, pp, stored, update };
+    };
+
+    it("writes the keys given, keeps the others and adds a new one", async () => {
+      const t = withSettings({ layer_height: 0.2, supports: "tree", infill: 15 });
+      ok(
+        await t.update([
+          { key: "layer_height", value: 0.12 },
+          { key: "walls", value: 3 },
+        ]),
+      );
+      expect(t.stored().settings).toEqual({ layer_height: 0.12, supports: "tree", infill: 15, walls: 3 });
+    });
+
+    it("removes a key given as null, ignores a null for a key that is not there, and leaves the rest", async () => {
+      const t = withSettings({ a: 1, b: "x", c: 3 });
+      ok(
+        await t.update([
+          { key: "b", value: null },
+          { key: "never_there", value: null },
+        ]),
+      );
+      expect(t.stored().settings).toEqual({ a: 1, c: 3 });
+    });
+
+    it("an empty row list changes nothing, and a call without settings leaves them alone", async () => {
+      const t = withSettings({ a: 1 });
+      ok(await t.update([]));
+      expect(t.stored().settings).toEqual({ a: 1 });
+      ok(await call("profile_print_profile_update", { profile_id: t.id, print_profile_id: t.pp, version: "2" }));
+      expect(t.stored().settings).toEqual({ a: 1 });
+      expect(t.stored().version).toBe("2");
+    });
+
+    it("refuses a repeated key and a value over the limit, and stores nothing of the call", async () => {
+      const t = withSettings({ a: 1 });
+      expect(
+        fail(
+          await t.update([
+            { key: "a", value: 2 },
+            { key: "a", value: 3 },
+          ]),
+        ).code,
+      ).toBe("invalid_input");
+      expect(fail(await t.update([{ key: "b", value: "x".repeat(301) }])).code).toBe("invalid_input");
+      expect(
+        fail(
+          await call("profile_print_profile_update", {
+            profile_id: t.id,
+            print_profile_id: t.pp,
+            version: "9",
+            settings: [{ key: "b", value: "x".repeat(301) }],
+          }),
+        ).code,
+      ).toBe("invalid_input");
+      expect(t.stored().settings).toEqual({ a: 1 });
+      expect(t.stored().version).not.toBe("9");
+    });
+
+    it("is not how a create reads settings: a create takes values only, a null there is refused", async () => {
+      const t = withSettings({});
+      expect(
+        fail(await call("profile_print_profile_add", { profile_id: t.id, name: "N", settings: [{ key: "a", value: null }] })).code,
+      ).toBe("invalid_input");
+    });
   });
 
   it("does not find a print profile through another profile, for an update or a delete", async () => {
@@ -627,8 +710,12 @@ describe("print_profile_add, print_profile_update and print_profile_delete", () 
       origin: "own",
       settings: {},
     });
-    expect(fail(await call("print_profile_update", { profile_id: stranger, print_profile_id: pp, name: "Stolen" })).code).toBe("not_found");
-    expect(fail(await call("print_profile_delete", { profile_id: stranger, print_profile_id: pp, confirm: true })).code).toBe("not_found");
+    expect(fail(await call("profile_print_profile_update", { profile_id: stranger, print_profile_id: pp, name: "Stolen" })).code).toBe(
+      "not_found",
+    );
+    expect(fail(await call("profile_print_profile_delete", { profile_id: stranger, print_profile_id: pp, confirm: true })).code).toBe(
+      "not_found",
+    );
     expect(profileState(owner).printProfiles).toHaveLength(1);
     expect(profileState(owner).printProfiles[0]).toMatchObject({ name: "Mine" });
   });
@@ -650,9 +737,9 @@ describe("print_profile_add, print_profile_update and print_profile_delete", () 
       });
     const pa = mk(a);
     const pb = mk(b);
-    expect(fail(await call("print_profile_delete", { profile_id: b, print_profile_id: pb })).code).toBe("confirm_required");
+    expect(fail(await call("profile_print_profile_delete", { profile_id: b, print_profile_id: pb })).code).toBe("confirm_required");
     await redirectOf(() => deletePrintProfileAction(form({ profileId: String(a), printProfileId: String(pa) })));
-    ok(await call("print_profile_delete", { profile_id: b, print_profile_id: pb, confirm: true }));
+    ok(await call("profile_print_profile_delete", { profile_id: b, print_profile_id: pb, confirm: true }));
     expect(profileState(b).printProfiles).toEqual([]);
     expect(profileState(b).printProfiles).toEqual(profileState(a).printProfiles);
   });
