@@ -181,7 +181,8 @@ export const costReadCapabilities = [
     name: "costs_spend",
     description:
       "The money spent on filament per month for a window: the monthly rows with a total, the orders with no date, the summary, " +
-      "the purchase price per kg over time and the purchase against the usage per material. Writes nothing.",
+      "the purchase price per kg over time and the purchase against the usage per material. Not paged: the price points are one per " +
+      "material and month, so the window bounds them (at most 600 months), and the gaps are one per material. Writes nothing.",
     kind: "read",
     actions: [],
     input: z.object({ ...windowFields }).refine(notAfter, FROM_AFTER_TO),
