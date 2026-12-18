@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildForecastView, buildStockView, PRICE_LINES, roundSig, scopeRows } from "@/app/costs/stock-view";
+import { buildForecastView, buildStockView, PRICE_LINES, roundSig, scopeRows } from "@/server/costs/stock-view";
 import type { StockRow } from "@/server/stats/stock-value";
 
 // The stock and forecast sections' view: the scope of the page (demo and material), the join of the tables and the rounding.

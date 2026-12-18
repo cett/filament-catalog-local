@@ -17,13 +17,13 @@ import { getLowStockG } from "@/server/app-settings";
 import { getMoneyScope } from "@/server/system-currency";
 import { loadSpendOrders } from "@/server/stats/spend";
 import { loadSupplierOrders } from "@/server/stats/suppliers";
+import { buildForecastView, buildStockView } from "@/server/costs/stock-view";
 import { buildSpendView } from "@/server/costs/spend-view";
 import { buildSupplierView } from "@/server/costs/supplier-view";
 import { SupplierSection } from "./supplier-section";
 import { ForecastSection } from "./forecast-section";
 import { SpendSection } from "./spend-section";
 import { StockSection } from "./stock-section";
-import { buildForecastView, buildStockView } from "./stock-view";
 import { Tile } from "./tile";
 
 // The cost statistics: what the prints used and what they cost, by month, material, colour and filament, and by print. Every
