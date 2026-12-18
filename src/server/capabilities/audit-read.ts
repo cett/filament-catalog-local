@@ -3,8 +3,9 @@ import { countAuditEvents, listAuditEvents } from "../data-overview";
 import { defineCapability } from "./types";
 
 // The audit trail as a read: the same rows and the same filters as the Data page's list, one page at a time. The page and this
-// read share the list and the count functions, so a page and its total cannot disagree. Only the columns the page shows are
-// returned (no row id), and a read never writes an audit row of its own.
+// read share the list and the count functions, so a page and its total cannot disagree. The columns are the page's, plus the row
+// id (the log's sequence number): an offset page can show the same row twice or skip one when a write lands between two calls,
+// and the id tells the rows apart. A read never writes an audit row of its own.
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
@@ -13,7 +14,7 @@ export const auditReadCapabilities = [
   defineCapability({
     name: "audit_list",
     description:
-      "The audit trail, newest first: when, which surface wrote it (ui, mcp or rest), the token name of the actor (null for the " +
+      "The audit trail, newest first: the row id (stable, the log sequence number), when, which surface wrote it (ui, mcp or rest), the token name of the actor (null for the " +
       "interface), the entity and its id, the action and the summary. Filter by source or actor. limit is 1 to 200 (default 50), " +
       "offset is the number of rows to skip; the answer carries the total and has_more. Writes nothing.",
     kind: "read",
@@ -36,6 +37,7 @@ export const auditReadCapabilities = [
         limit,
         has_more: offset + rows.length < total,
         items: rows.map((r) => ({
+          id: r.id,
           at: r.at,
           source: r.source,
           actor: r.actor,

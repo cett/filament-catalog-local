@@ -23,7 +23,16 @@ async function codeOf(input: unknown): Promise<string> {
   return (r as { ok: false; error: { code: string } }).error.code;
 }
 
-type Item = { at: string; source: string; actor: string | null; entity: string; entityId: number | null; action: string; summary: string };
+type Item = {
+  id: number;
+  at: string;
+  source: string;
+  actor: string | null;
+  entity: string;
+  entityId: number | null;
+  action: string;
+  summary: string;
+};
 const itemsOf = (v: Record<string, unknown>) => v.items as Item[];
 
 /** Every table of the database, as JSON: the state the read must leave alone. */
@@ -98,10 +107,11 @@ describe("the filters are the Data page's filters", () => {
 });
 
 describe("the row carries the columns the page shows, and nothing else", () => {
-  it("the keys of an item are the page's columns; the row id is not one of them", async () => {
+  it("the keys of an item are the page's columns and the row id", async () => {
     const item = itemsOf(await okOf({ limit: 1 }))[0];
-    expect(Object.keys(item).sort()).toEqual(["action", "actor", "at", "entity", "entityId", "source", "summary"]);
+    expect(Object.keys(item).sort()).toEqual(["action", "actor", "at", "entity", "entityId", "id", "source", "summary"]);
     expect(item).toEqual({
+      id: expect.any(Number),
       at: "2020-01-05T10:00:00Z",
       source: "ui",
       actor: null,
@@ -138,5 +148,36 @@ describe("the read writes nothing", () => {
     const before = dump();
     for (const input of [{}, { limit: 1, offset: 2 }, { source: "rest" }, { actor: "agent-b" }]) await list(input);
     expect(dump()).toBe(before);
+  });
+});
+
+describe("the row id is stable across pages", () => {
+  it("the same row has the same id on every page, and a row written between two calls is found by its id, not its place", async () => {
+    const firstCall = itemsOf(await okOf({ limit: 2 }));
+    expect(firstCall.map((i) => i.summary)).toEqual(["seed five", "seed four"]);
+    const ids = firstCall.map((i) => i.id);
+    expect(new Set(ids).size).toBe(2);
+    expect(ids[0]).toBeGreaterThan(ids[1]);
+    // the same page again: the same ids
+    expect(itemsOf(await okOf({ limit: 2 })).map((i) => i.id)).toEqual(ids);
+    // a row is written after the first call (the read itself writes nothing; this is the other writer)
+    getDb()
+      .insert(schema.auditEvents)
+      .values({
+        entity: "print",
+        entityId: 9,
+        action: "create",
+        summary: "seed six",
+        at: "2020-01-06T10:00:00Z",
+        source: "rest",
+        actor: "agent-a",
+      })
+      .run();
+    const shifted = itemsOf(await okOf({ limit: 2 }));
+    expect(shifted.map((i) => i.summary)).toEqual(["seed six", "seed five"]);
+    // the earlier rows kept their ids: an offset page of the old place shows one of them again, and its id tells it is the same row
+    const next = itemsOf(await okOf({ limit: 2, offset: 1 }));
+    expect(next.map((i) => i.id)).toEqual([ids[0], ids[1]]);
+    expect(shifted[1].id).toBe(ids[0]);
   });
 });
