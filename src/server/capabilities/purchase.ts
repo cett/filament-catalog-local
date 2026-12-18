@@ -33,6 +33,25 @@ const purchaseForm = z.strictObject({
   items: z.array(item).min(1).max(100),
 });
 
+/**
+ * The replacement of a purchase (preview and apply): every header field is REQUIRED and nullable. An explicit null empties the
+ * field; a missing key is invalid_input. The items are the complete list, not a partial one.
+ */
+const replaceMoney = z.number().finite().nullable();
+const replaceForm = z.strictObject({
+  purchased_at: z.string().nullable().describe("a date, e.g. 2026-05-01; null empties it"),
+  seller: z.string().nullable().describe("null empties it"),
+  seller_url: z.string().nullable().describe("an http(s) link to the shop; null empties it"),
+  order_reference: z.string().nullable().describe("null empties it"),
+  shipping_total: replaceMoney.describe("null empties it"),
+  discount_total: replaceMoney.describe("null empties it"),
+  order_total: replaceMoney.describe("null empties it"),
+  notes: z.string().nullable().describe("null empties it"),
+  received_at: z.string().nullable().describe("null empties it"),
+  location: z.string().nullable().describe("null empties it"),
+  items: z.array(item).min(1).max(100).describe("the complete list of the lines of the purchase"),
+});
+
 type PurchaseForm = z.output<typeof purchaseForm>;
 
 /** The form as the domain takes it: camelCase, the currency is the system currency, the missing values are null. */
@@ -74,12 +93,13 @@ export const purchaseCapabilities = [
     name: "purchase_update_preview",
     description:
       "Show what replacing the header and the items of a purchase would do, line by line, with a fingerprint. Writes nothing. " +
+      "Every header field is required (null empties it), and the items are the complete list. " +
       "Refused when the purchase is unknown or a change is blocked (a spool of the line is in use).",
     // a read with a body: the input carries the items of the purchase, which a query string cannot
     kind: "read",
     body: true,
     actions: ["previewPurchaseUpdateAction"],
-    input: purchaseForm.extend({ purchase_id: purchaseId }),
+    input: replaceForm.extend({ purchase_id: purchaseId }),
     run: (a) => previewPurchaseUpdate(a.purchase_id, toForm(a)).plan,
   }),
   defineCapability({
@@ -89,7 +109,7 @@ export const purchaseCapabilities = [
       "Refused when the plan changed since the preview, or when it has a block. A purchase in another currency needs confirm_currency.",
     kind: "write",
     actions: ["applyPurchaseUpdateAction"],
-    input: purchaseForm.extend({
+    input: replaceForm.extend({
       purchase_id: purchaseId,
       fingerprint: z.string().min(1),
       confirm_currency: z.boolean().optional(),

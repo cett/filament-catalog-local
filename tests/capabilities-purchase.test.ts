@@ -145,7 +145,7 @@ function actionFields(pid: number, over: Record<string, string> = {}, item: Reco
   };
 }
 
-/** The capability's input for the same purchase. */
+/** The capability's input for the same purchase: every header field is given (an empty one as null), as the replacement requires. */
 function capForm(pid: number, over: Record<string, unknown> = {}, item: Record<string, unknown> = {}) {
   return {
     purchased_at: "2026-05-01",
@@ -153,12 +153,28 @@ function capForm(pid: number, over: Record<string, unknown> = {}, item: Record<s
     seller_url: "https://shop.example",
     order_reference: "ORD-1",
     shipping_total: 5,
+    discount_total: null,
+    order_total: null,
     notes: "a note",
+    received_at: null,
     location: "shelf",
     items: [{ profile_id: pid, variant: "red", quantity: 2, unit_price: 20, ...item }],
     ...over,
   };
 }
+
+const HEADER_KEYS = [
+  "purchased_at",
+  "seller",
+  "seller_url",
+  "order_reference",
+  "shipping_total",
+  "discount_total",
+  "order_total",
+  "notes",
+  "received_at",
+  "location",
+];
 
 describe("purchase_create", () => {
   it("stores the same purchase, its items and its spools as the form action", async () => {
@@ -184,6 +200,14 @@ describe("purchase_create", () => {
     expect(r.ok).toBe(false);
     expect((r as { ok: false; error: { code: string } }).error.code).toBe("invalid_input");
     expect(newestPurchaseId()).toBe(before);
+  });
+
+  it("stays loose: a missing header field is accepted and stored empty", async () => {
+    const pb = newProfile();
+    const r = await call("purchase_create", drop(capForm(pb), ["discount_total"]));
+    expect(r.ok).toBe(true);
+    const id = (r as { ok: true; value: { purchaseId: number } }).value.purchaseId;
+    expect(purchaseState(id).purchase).toMatchObject({ discountTotal: null });
   });
 });
 
@@ -310,6 +334,60 @@ describe("purchase_update_apply", () => {
     );
     expect(ap.ok).toBe(false);
     expect(purchaseState(id)).toEqual(before);
+  });
+});
+
+describe("purchase_update_preview and purchase_update_apply: every header field is required, null empties it", () => {
+  it.each(HEADER_KEYS)("a missing %s is refused with invalid_input on both, and writes nothing", async (key) => {
+    const pa = newProfile();
+    await call("purchase_create", capForm(pa));
+    const id = newestPurchaseId();
+    const [item] = storedItems(id);
+    const before = purchaseState(id);
+    const input = drop(capForm(pa, { purchase_id: id }, { id: item.id, quantity: 3 }), [key]);
+
+    const pv = await call("purchase_update_preview", input);
+    expect(pv.ok).toBe(false);
+    expect((pv as { ok: false; error: { code: string } }).error.code).toBe("invalid_input");
+    const ap = await call("purchase_update_apply", { ...input, fingerprint: "not-the-plan" });
+    expect(ap.ok).toBe(false);
+    expect((ap as { ok: false; error: { code: string } }).error.code).toBe("invalid_input");
+    expect(purchaseState(id)).toEqual(before);
+  });
+
+  it("an explicit null is accepted and empties every header field", async () => {
+    const pa = newProfile();
+    await call("purchase_create", capForm(pa));
+    const id = newestPurchaseId();
+    const [item] = storedItems(id);
+    const emptied = Object.fromEntries(HEADER_KEYS.map((k) => [k, null]));
+    const input = capForm(pa, { purchase_id: id, ...emptied }, { id: item.id, quantity: 3 });
+
+    const pv = await call("purchase_update_preview", input);
+    expect(pv.ok).toBe(true);
+    const fp = (pv as { ok: true; value: { fingerprint: string } }).value.fingerprint;
+    const ap = await call("purchase_update_apply", { ...input, fingerprint: fp });
+    expect(ap.ok).toBe(true);
+
+    const row = getDb().select().from(schema.purchases).where(eq(schema.purchases.id, id)).get()!;
+    expect(row).toMatchObject({
+      purchasedAt: null,
+      seller: null,
+      sellerUrl: null,
+      orderReference: null,
+      shippingTotal: null,
+      discountTotal: null,
+      orderTotal: null,
+      notes: null,
+    });
+    // received_at and location are not purchase columns: the domain writes them on the spools it creates for the new units
+    const added = getDb()
+      .select()
+      .from(schema.spools)
+      .where(eq(schema.spools.purchaseItemId, item.id))
+      .orderBy(asc(schema.spools.id))
+      .all();
+    expect(added.at(-1)).toMatchObject({ receivedAt: null, location: null });
   });
 });
 
