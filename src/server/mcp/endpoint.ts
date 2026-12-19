@@ -3,7 +3,7 @@ import { json } from "@/server/api-response";
 import { authenticateToken } from "@/server/api-tokens/store";
 import { parseBearer } from "@/server/api-tokens/token";
 import { getMcpEnabled } from "@/server/app-settings";
-import { RPC_ERROR, handleMcpMessage, readTools, type JsonRpcResponse } from "./protocol";
+import { RPC_ERROR, exposedTools, handleMcpMessage, type JsonRpcResponse } from "./protocol";
 
 // The HTTP side of the MCP endpoint (POST /api/mcp), as one function from a Request to a Response so it can be tested without a
 // server. The route file only hands every method of the path to it.
@@ -90,7 +90,7 @@ export async function handleMcpRequest(req: Request): Promise<Response> {
   }
 
   try {
-    const answer = await handleMcpMessage(message, { source: "mcp", actor: who.name, tokenId: who.id, tools: readTools() });
+    const answer = await handleMcpMessage(message, { source: "mcp", actor: who.name, tokenId: who.id, tools: exposedTools() });
     // a notification gets no body: 202 Accepted, as the streamable HTTP transport asks
     if (answer === null) return new Response(null, { status: 202, headers: { "Cache-Control": "no-store" } });
     return json(answer, { ...NO_STORE });

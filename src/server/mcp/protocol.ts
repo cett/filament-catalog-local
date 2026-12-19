@@ -29,8 +29,28 @@ export const RPC_ERROR = {
  */
 export type McpContext = Omit<CapabilityContext, "source"> & { source: "mcp"; tools: readonly Capability[] };
 
-/** The read capabilities of the registry: the only ones this slice exposes (the writes come with their own review). */
+/** The read capabilities of the registry. */
 export const readTools = (): readonly Capability[] => CAPABILITIES.filter((c) => c.kind === "read");
+
+/**
+ * The daily writes an agent may do, by capability name: the ONE list of what the endpoint exposes besides the reads. Nothing that
+ * deletes, imports, loads demo data or changes a setting is on it (those are a later, separate decision), and a write is added here
+ * only by a commit that also changes the test that pins this list.
+ * Held back for now: `spool_event_apply` (its `delete` change removes an event: waiting for the decision), and the two new
+ * spool writes of the next slice.
+ */
+export const DAILY_WRITE_TOOLS: readonly string[] = ["print_add", "print_update", "spool_event_add", "profile_update"];
+
+/** The capabilities the endpoint exposes: every read and the daily writes. Anything else is not there at all (-32602, nothing runs). */
+export const exposedTools = (): readonly Capability[] => {
+  const daily = DAILY_WRITE_TOOLS.map((name) => {
+    const cap = CAPABILITIES.find((c) => c.name === name);
+    // a typo in the list must not silently expose nothing
+    if (!cap || cap.kind !== "write") throw new Error(`DAILY_WRITE_TOOLS names "${name}", which is not a write capability`);
+    return cap;
+  });
+  return [...readTools(), ...daily];
+};
 
 export type JsonRpcId = string | number | null;
 

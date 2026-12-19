@@ -222,15 +222,16 @@ describe("a call that goes through", () => {
     expect(body.result.tools.length).toBeGreaterThan(0);
   });
 
-  it("hands the protocol the token's NAME as the actor and the read tools as the only exposed set", async () => {
+  it("hands the protocol the token's NAME as the actor, its id, and the exposed set (reads and the daily writes)", async () => {
     await send({ token, body: rpc("tools/list") });
     const ctx = vi.mocked(protocol.handleMcpMessage).mock.calls[0]![1];
     expect(ctx.source).toBe("mcp");
     expect(ctx.actor).toBe("agent-a");
+    expect(typeof ctx.tokenId).toBe("number");
     expect(JSON.stringify(ctx)).not.toContain(token);
     expect(ctx.tools.length).toBeGreaterThan(0);
-    expect(ctx.tools.every((c) => c.kind === "read")).toBe(true);
-    expect(ctx.tools.map((c) => c.name)).toEqual(protocol.readTools().map((c) => c.name));
+    expect(ctx.tools.filter((c) => c.kind !== "read").map((c) => c.name)).toEqual([...protocol.DAILY_WRITE_TOOLS]);
+    expect(ctx.tools.map((c) => c.name)).toEqual(protocol.exposedTools().map((c) => c.name));
   });
 
   it("lists no write and no destructive tool, and refuses to call one like an unknown name", async () => {
