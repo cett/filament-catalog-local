@@ -12,7 +12,7 @@ import { newSpool } from "./capabilities-helpers";
 // without a commit that changes this test. A capability that is not exposed is not there at all: it answers like an unknown name
 // and writes nothing. A write that IS exposed reaches the executor with the token that makes the call (the idempotency needs it).
 
-const DAILY = ["print_add", "print_update", "spool_event_add", "spool_event_apply", "profile_update"];
+const DAILY = ["print_add", "print_update", "spool_event_add", "spool_event_apply", "profile_update", "spool_update", "spool_dry_batch"];
 
 const token = createApiToken("agent-a");
 const ctx: McpContext = { source: "mcp", actor: "agent-a", tokenId: token.id, tools: exposedTools() };
@@ -227,5 +227,29 @@ describe("an exposed write", () => {
     const res = resultOf(r);
     expect(res.isError).toBe(true);
     expect((res.body.error as { code: string }).code).toBe("invalid_input");
+  });
+});
+
+describe("spool_update and spool_dry_batch over the protocol", () => {
+  it("spool_update changes the one field and answers with the state; it takes no client_ref (it is idempotent by itself)", async () => {
+    const s = newSpool({ initialWeightG: 1000 });
+    const r = resultOf(await call("spool_update", { spool_code: s.code, location: "Shelf Q" }));
+    expect(r.isError).toBe(false);
+    expect(r.body).toMatchObject({ code: s.code, location: "Shelf Q" });
+    const ref = resultOf(await call("spool_update", { spool_code: s.code, location: "Shelf R", client_ref: "no-ref-here" }));
+    expect(ref.isError).toBe(true);
+    expect((ref.body.error as { code: string }).code).toBe("invalid_input");
+    expect(resultOf(await call("spool_get", { spool_code: s.code })).body).toMatchObject({ location: "Shelf Q" });
+  });
+
+  it("spool_dry_batch dries every spool once, and a repeated client_ref answers from the store without a second drying", async () => {
+    const [a, b] = [newSpool(), newSpool()];
+    const args = { spool_codes: [a.code, b.code], dry_temp_c: 50, dry_hours: 4, at: "2026-04-01", client_ref: "dry-batch-1" };
+    const first = resultOf(await call("spool_dry_batch", args));
+    expect(first.isError).toBe(false);
+    expect((first.body.spools as { code: string }[]).map((s) => s.code)).toEqual([a.code, b.code]);
+    const mark = dump();
+    expect(resultOf(await call("spool_dry_batch", args)).body).toEqual(first.body);
+    expect(dump()).toBe(mark);
   });
 });

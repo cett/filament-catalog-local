@@ -40,7 +40,15 @@ export const readTools = (): readonly Capability[] => CAPABILITIES.filter((c) =>
  * apply; changed data, refused) is a stronger confirmation than a flag, and a spool is only ever recalculated, never removed.
  * The two new spool writes of the next slice join it there.
  */
-export const DAILY_WRITE_TOOLS: readonly string[] = ["print_add", "print_update", "spool_event_add", "spool_event_apply", "profile_update"];
+export const DAILY_WRITE_TOOLS: readonly string[] = [
+  "print_add",
+  "print_update",
+  "spool_event_add",
+  "spool_event_apply",
+  "profile_update",
+  "spool_update",
+  "spool_dry_batch",
+];
 
 /** The capabilities the endpoint exposes: every read and the daily writes. Anything else is not there at all (-32602, nothing runs). */
 export const exposedTools = (): readonly Capability[] => {

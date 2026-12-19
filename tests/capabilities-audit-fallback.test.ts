@@ -153,7 +153,25 @@ describe("every exposed writer leaves at least one row, labelled mcp, with the t
     await run("profile_update", { profile_id: newProfile(), color_name: "Red" });
   });
 
-  it("the five of the list are all covered by this block or the print and event blocks", () => {
-    expect([...DAILY_WRITE_TOOLS].sort()).toEqual(["print_add", "print_update", "profile_update", "spool_event_add", "spool_event_apply"]);
+  it("spool_update", async () => {
+    const s = newSpool();
+    await run("spool_update", { spool_code: s.code, location: "Shelf A" });
+  });
+
+  it("spool_dry_batch", async () => {
+    const s = newSpool();
+    await run("spool_dry_batch", { spool_codes: [s.code], dry_temp_c: 50, dry_hours: 4 });
+  });
+
+  it("the seven of the list are all covered by this block or the print and event blocks", () => {
+    expect([...DAILY_WRITE_TOOLS].sort()).toEqual([
+      "print_add",
+      "print_update",
+      "profile_update",
+      "spool_dry_batch",
+      "spool_event_add",
+      "spool_event_apply",
+      "spool_update",
+    ]);
   });
 });
