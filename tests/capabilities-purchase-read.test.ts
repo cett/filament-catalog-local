@@ -91,6 +91,11 @@ describe("purchase_get", () => {
     expect(v.items).toHaveLength(1);
     expect(v.items[0]!.spools).toHaveLength(2);
     expect(v.items[0]!.spools.every((s) => s.status === "sealed" && /^\S+$/.test(s.code))).toBe(true);
+    // a spool is named by its code only: the keys are exactly code and status (no database id under any name)
+    expect(v.items[0]!.spools.map((s) => Object.keys(s).sort())).toEqual([
+      ["code", "status"],
+      ["code", "status"],
+    ]);
     expect(v.items[0]).toMatchObject({ quantity: 2, minQuantity: 1, touchedCodes: [] });
   });
 

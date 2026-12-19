@@ -154,6 +154,11 @@ describe("profile_get", () => {
     expect(v.notes.map((n) => n.body)).toEqual(["Prints well at 215"]);
     expect(v.sources).toMatchObject([{ title: "Maker page", fields: ["sku"] }]);
     expect(v.spools).toHaveLength(2);
+    // a spool is named by its code only: the keys are exactly code and status, so the database id is not given out under any name
+    expect(v.spools.map((s) => Object.keys(s).sort())).toEqual([
+      ["code", "status"],
+      ["code", "status"],
+    ]);
     expect(v.auditTrail.map((e) => e.action)).toContain("note-add");
     expect(v.auditTrail.every((e) => e.source === "ui" && e.actor === null)).toBe(true);
   });

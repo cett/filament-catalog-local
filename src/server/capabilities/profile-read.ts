@@ -99,7 +99,7 @@ export const profileReadCapabilities = [
     description:
       "One material profile the way its page shows it: every field of the profile form by its snake_case name (fields) with the " +
       "origin of each filled one (origins), the technical data, the sources, the notes, the print profiles, the documents (name, " +
-      "kind, type and size, not the file), the spools (id, code, status), the purchases it appears in, and the last 30 events of its " +
+      "kind, type and size, not the file), the spools (code and status; a spool is named by its code), the purchases it appears in, and the last 30 events of its " +
       "change log. An unknown id is not_found. Writes nothing.",
     kind: "read",
     actions: [],
@@ -155,7 +155,8 @@ export const profileReadCapabilities = [
           sizeBytes: d.sizeBytes,
           createdAt: d.createdAt,
         })),
-        spools: full.spools.map((s) => ({ id: s.id, code: s.code, status: s.status })),
+        // A spool is named by its code only, like in every other read and in the writers: its database id is not given out.
+        spools: full.spools.map((s) => ({ code: s.code, status: s.status })),
         purchases: full.purchases.map((x) => ({ id: x.id, purchasedAt: x.purchasedAt, seller: x.seller })),
         auditTrail: full.auditTrail.map((e) => ({
           id: e.id,

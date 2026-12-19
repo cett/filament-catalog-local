@@ -71,6 +71,11 @@ describe("spool_list", () => {
     const text = JSON.stringify(v);
     expect(text).not.toContain("purchaseItemId");
     expect(text).not.toContain("updatedAt");
+    // a spool is named by its code: no item carries an id of its own, and only the profile block carries one (the profile's)
+    for (const item of v.items) {
+      expect(Object.keys(item)).not.toContain("id");
+      expect(Object.keys(item.profile).sort()).toEqual(["colorName", "id", "manufacturer", "productName"]);
+    }
   });
 
   it("cuts a window: limit, offset, the total and has_more", async () => {
@@ -113,6 +118,13 @@ describe("spool_get", () => {
     ]);
     expect(v.events[0]).toMatchObject({ dryTempC: 50 });
     expect(v.events[1]).toMatchObject({ remainingG: 450 });
+  });
+
+  it("names the spool by its code only: no id of the spool at the top or in an event row", async () => {
+    const v = await okOf<{ events: Record<string, unknown>[] }>("spool_get", { spool_code: codes.open });
+    expect(Object.keys(v)).not.toContain("id");
+    expect(Object.keys(v)).not.toContain("spoolId");
+    for (const e of v.events) expect(Object.keys(e)).not.toContain("spoolId");
   });
 
   it("is not_found for an unknown code and invalid_input for a missing or empty one", async () => {

@@ -122,6 +122,17 @@ describe("the row carries the columns the page shows, and nothing else", () => {
     });
   });
 
+  it("a spool row carries no id (a spool is named by its code), the rows of the other entities keep theirs", async () => {
+    const items = itemsOf(await okOf({ limit: 5 }));
+    const byEntity = (e: string) => items.filter((i) => i.entity === e).map((i) => i.entityId);
+    // the seed has a spool row with an id (7) and one without; neither shows an id
+    expect(byEntity("spool")).toEqual([null, null]);
+    expect(byEntity("print").sort()).toEqual([1, 2]);
+    expect(byEntity("profile")).toEqual([3]);
+    // and the id 7 is nowhere in the answer, under any key
+    expect(JSON.stringify(items.filter((i) => i.entity === "spool"))).not.toMatch(/:7[,}]/);
+  });
+
   it("the value is plain JSON", async () => {
     const v = await okOf({ limit: 5 });
     expect(JSON.parse(JSON.stringify(v))).toEqual(v);

@@ -197,6 +197,8 @@ describe("print_get: one print the way its edit page shows it", () => {
     expect(v).toMatchObject({ id: boltId, name: "Bolt", failed: false, spools: [{ code: pricedCode }] });
     expect(v.cost).toEqual({ amount: expect.any(Number), currency: "HUF" });
     expect(Object.keys(v).sort()).toEqual(["cost", "failed", "id", "name", "note", "printerProfileId", "spools"]);
+    // a spool is named by its code (and the profile it belongs to): the keys are exactly these two, no database id
+    expect((v.spools as Record<string, unknown>[]).map((s) => Object.keys(s).sort())).toEqual([["code", "profileId"]]);
   });
 
   it("a print with an unknown cost has a null cost; an unknown id is not_found", async () => {

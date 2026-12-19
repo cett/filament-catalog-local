@@ -15,7 +15,7 @@ export const auditReadCapabilities = [
     name: "audit_list",
     description:
       "The audit trail, newest first: the row id (stable, the log sequence number), when, which surface wrote it (ui, mcp or rest), the token name of the actor (null for the " +
-      "interface), the entity and its id, the action and the summary. Filter by source or actor. limit is 1 to 200 (default 50), " +
+      "interface), the entity and its id (null for a spool: a spool is named by its code, which the summary holds), the action and the summary. Filter by source or actor. limit is 1 to 200 (default 50), " +
       "offset is the number of rows to skip; the answer carries the total and has_more. Writes nothing.",
     kind: "read",
     actions: [],
@@ -42,7 +42,8 @@ export const auditReadCapabilities = [
           source: r.source,
           actor: r.actor,
           entity: r.entity,
-          entityId: r.entityId,
+          // A spool is named by its code, never by its database id: the row of a spool carries no id (the code is in the summary).
+          entityId: r.entity === "spool" ? null : r.entityId,
           action: r.action,
           summary: r.summary,
         })),
