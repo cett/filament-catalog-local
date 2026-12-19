@@ -34,7 +34,8 @@ export default async function SettingsPage() {
   return (
     <>
       <PageHeader eyebrow={t("settings.eyebrow")} title={t("settings.title")} sub={t("settings.sub")} />
-      <div className="grid gap-5 lg:grid-cols-2">
+      {/* grid-cols-1 is minmax(0, 1fr): the single column below lg never grows with a wide card (a table), it keeps the page width */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Section size="lg" title={t("settings.language.title")} titleId="settings-language">
           <div className="space-y-4">
             <p className="text-sm leading-relaxed text-muted">{t("settings.language.sub")}</p>

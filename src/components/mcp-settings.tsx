@@ -18,7 +18,9 @@ export async function McpSettings({ endpoint }: { endpoint: string }) {
   const tokens = listApiTokens();
   const enabled = getMcpEnabled();
   return (
-    <Section size="lg" title={t("settings.mcp.title")} titleId="settings-mcp" className="lg:col-span-2">
+    // min-w-0: a grid item is as wide as its content by default (min-width: auto), so the token table would stretch the card and the
+    // whole page; with it the card keeps the width of its column and the table scrolls in its own wrapper.
+    <Section size="lg" title={t("settings.mcp.title")} titleId="settings-mcp" className="min-w-0 lg:col-span-2">
       <div className="space-y-5">
         <p className="text-sm leading-relaxed text-muted">{t("settings.mcp.sub")}</p>
         <McpSwitchForm enabled={enabled} />
