@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { getDb, schema } from "@/db/client";
 import { createProfile } from "@/server/profiles";
 import { setSetting } from "@/server/settings";
+import { spoolStatesOf } from "@/server/capabilities/spool-read";
 import { addSpool } from "@/server/stock";
 import { profile } from "./helpers";
 import { noSpool } from "./capabilities-helpers";
@@ -162,6 +163,34 @@ describe("the spool reads write nothing", () => {
       ["spool_get", { spool_code: "FC-9999" }],
     ] as const)
       await read(name, input);
+    expect(dump()).toBe(before);
+  });
+});
+
+describe("spoolStatesOf: the state a writer returns after its call", () => {
+  it("is the state spool_get shows, field for field, in the order of the ids, with no database id or log column", async () => {
+    const ids = getDb()
+      .select({ id: schema.spools.id, code: schema.spools.code })
+      .from(schema.spools)
+      .all()
+      .filter((s) => [codes.open, codes.sealed].includes(s.code))
+      .sort((x, y) => (x.code === codes.sealed ? -1 : 1) - (y.code === codes.sealed ? -1 : 1));
+    const states = spoolStatesOf(ids.map((s) => s.id));
+    expect(states.map((s) => s.code)).toEqual(ids.map((s) => s.code));
+    for (const s of states) {
+      const full = await okOf<Record<string, unknown>>("spool_get", { spool_code: s.code });
+      for (const [k, v] of Object.entries(s)) expect(full[k], `${s.code}.${k}`).toEqual(v);
+      for (const internal of ["id", "spoolId", "profileId", "createdAt", "updatedAt", "purchaseItemId"])
+        expect(s).not.toHaveProperty(internal);
+    }
+  });
+
+  it("the same id twice gives the same state twice, and nothing is written", () => {
+    const id = getDb().select({ id: schema.spools.id }).from(schema.spools).where(eq(schema.spools.code, codes.open!)).get()!.id;
+    const before = dump();
+    const states = spoolStatesOf([id, id]);
+    expect(states).toHaveLength(2);
+    expect(states[0]).toEqual(states[1]);
     expect(dump()).toBe(before);
   });
 });
