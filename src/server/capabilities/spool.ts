@@ -8,6 +8,7 @@ import {
   deleteSpool,
   patchSpool,
   planSpoolEventChange,
+  recordEventOnSpools,
   recordSpoolEvent,
   spoolIdByCode,
   type SpoolEventChange,
@@ -169,6 +170,34 @@ export const spoolCapabilities = [
       // append-only: the old keys stay, `spool` is the state after the call (for a review plan nothing was written, so it is the
       // unchanged state)
       return { ...recorded, spool: spoolStatesOf([id])[0] };
+    },
+  }),
+  defineCapability({
+    name: "spool_dry_batch",
+    description:
+      "Record one drying (temperature and hours) on 1 to 50 spools at once, by their codes, all or nothing: an unknown code, a bad " +
+      "value, or a spool that already has a later event (it needs spool_event_add and a review) refuses the whole batch and writes " +
+      "nothing. at defaults to today. Returns the new state of each spool, in the order of the codes.",
+    kind: "write",
+    actions: ["addSpoolEventAction"],
+    clientRef: true,
+    input: z.object({
+      spool_codes: z.array(spoolCode).min(1).max(50).describe("the spools that were dried together, each code once"),
+      dry_temp_c: z.number(),
+      dry_hours: z.number(),
+      at: z.string().optional().describe("a date or date-time; defaults to today"),
+      note: z.string().nullable().optional(),
+    }),
+    run: (a) => {
+      if (new Set(a.spool_codes).size !== a.spool_codes.length)
+        throw new ZodError([{ code: "custom", path: ["spool_codes"], message: "Each spool code may appear only once." }]);
+      // an unknown code is refused here, before anything is written
+      const ids = a.spool_codes.map((c) => spoolIdByCode(c));
+      recordEventOnSpools(
+        ids,
+        eventInputOf({ type: "dry", dry_temp_c: a.dry_temp_c, dry_hours: a.dry_hours, note: a.note }, a.at ?? todayIso()),
+      );
+      return { spools: spoolStatesOf(ids) };
     },
   }),
   defineCapability({

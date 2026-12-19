@@ -12,7 +12,7 @@ import { getDb, schema } from "@/db/client";
 import { execute, getCapability, type CapabilityContext } from "@/server/capabilities";
 import { createApiToken } from "@/server/api-tokens/store";
 import { setSetting } from "@/server/settings";
-import { addSpoolEvent, eventNeedsReview, recordSpoolEvent, spoolIdByCode } from "@/server/stock";
+import { addSpoolEvent, eventNeedsReview, recordEventOnSpools, recordSpoolEvent, spoolIdByCode } from "@/server/stock";
 import { changeText } from "@/server/spool-event-form";
 import { newProfile, newSpool, noSpool, spoolState } from "./capabilities-helpers";
 
@@ -435,6 +435,93 @@ describe("spool_event_add", () => {
 
   it("an unknown spool code is not_found", async () => {
     expect(errorOf(await call("spool_event_add", { spool_code: "FC-9999", type: "note", note: "x" })).code).toBe("not_found");
+  });
+});
+
+describe("spool_dry_batch", () => {
+  const addForm = (t: { a: { pid: number; id: number } }, f: Record<string, string>) =>
+    outcome(() => addSpoolEventAction(form({ profileId: String(t.a.pid), spoolId: String(t.a.id), ...f })));
+  const batch = (input: Record<string, unknown>) => call("spool_dry_batch", input);
+  type Batch = { spools: { code: string; moistureState: string | null; lastDryTempC: number | null; lastDryHours: number | null }[] };
+
+  it("stores on every spool what the drying event form stores, and answers with their states in the order of the codes", async () => {
+    const [t1, t2] = [twins(), twins()];
+    await addForm(t1, { type: "dry", at: "2026-04-02", dryTempC: "55", dryHours: "6", note: "dryer" });
+    await addForm(t2, { type: "dry", at: "2026-04-02", dryTempC: "55", dryHours: "6", note: "dryer" });
+    const r = value(
+      await batch({ spool_codes: [t2.b.code, t1.b.code], dry_temp_c: 55, dry_hours: 6, at: "2026-04-02", note: "dryer" }),
+    ) as Batch;
+    expect(spoolState(t1.b.id)).toEqual(spoolState(t1.a.id));
+    expect(spoolState(t2.b.id)).toEqual(spoolState(t2.a.id));
+    expect(r.spools.map((s) => s.code)).toEqual([t2.b.code, t1.b.code]);
+    expect(r.spools[0]).toMatchObject({ lastDryTempC: 55, lastDryHours: 6 });
+    for (const s of r.spools) expect(await call("spool_get", { spool_code: s.code }).then(value)).toMatchObject(s);
+  });
+
+  it("an event with no date is dated today, the note is optional", async () => {
+    const t = twins();
+    await batch({ spool_codes: [t.b.code], dry_temp_c: 50, dry_hours: 4 });
+    const events = spoolState(t.b.id).events;
+    expect(events).toHaveLength(1);
+    expect(events[0].at.slice(0, 10)).toBe(new Date().toISOString().slice(0, 10));
+  });
+
+  it("an unknown code anywhere in the list is not_found and NO spool is written", async () => {
+    const t = twins();
+    const before = spoolState(t.b.id);
+    expect(errorOf(await batch({ spool_codes: [t.b.code, "FC-9999"], dry_temp_c: 50, dry_hours: 4 })).code).toBe("not_found");
+    expect(spoolState(t.b.id)).toEqual(before);
+  });
+
+  it("a spool that already has a later event refuses the whole batch (preview_required), the spools before it stay unwritten", async () => {
+    const early = twins();
+    const late = twins([{ at: "2026-04-10", remainingG: 700 }]);
+    const [e0, l0] = [spoolState(early.b.id), spoolState(late.b.id)];
+    const err = errorOf(await batch({ spool_codes: [early.b.code, late.b.code], dry_temp_c: 50, dry_hours: 4, at: "2026-04-01" }));
+    expect(err.code).toBe("preview_required");
+    expect(spoolState(early.b.id)).toEqual(e0);
+    expect(spoolState(late.b.id)).toEqual(l0);
+  });
+
+  it("a value out of range, an empty list, more than 50 codes, a repeated code and an unknown field are invalid_input and write nothing", async () => {
+    const t = twins();
+    const before = spoolState(t.b.id);
+    const ok = { spool_codes: [t.b.code], dry_temp_c: 50, dry_hours: 4 };
+    const many = Array.from({ length: 51 }, (_, i) => `FC-${String(i + 1).padStart(4, "0")}`);
+    for (const bad of [
+      { ...ok, dry_temp_c: 500 },
+      { ...ok, dry_hours: -1 },
+      { ...ok, spool_codes: [] },
+      { ...ok, spool_codes: many },
+      { ...ok, spool_codes: [t.b.code, t.b.code] },
+      { ...ok, at: "not-a-date" },
+      { ...ok, dry_temp: 50 },
+      { spool_codes: [t.b.code], dry_hours: 4 },
+    ])
+      expect(errorOf(await batch(bad)).code).toBe("invalid_input");
+    expect(spoolState(t.b.id)).toEqual(before);
+  });
+
+  it("50 codes are accepted", async () => {
+    const codes = Array.from({ length: 50 }, () => newSpool().code);
+    const r = value(await batch({ spool_codes: codes, dry_temp_c: 45, dry_hours: 3 })) as Batch;
+    expect(r.spools).toHaveLength(50);
+  });
+
+  it("a repeated client_ref returns the stored answer and dries nothing twice", async () => {
+    const t = twins();
+    const mcp = { source: "mcp", actor: "agent-b", tokenId: createApiToken("agent-b").id } as const;
+    const input = { spool_codes: [t.b.code], dry_temp_c: 50, dry_hours: 4, at: "2026-04-01", client_ref: "dry-1" };
+    const first = await execute(getCapability("spool_dry_batch")!, input, mcp);
+    expect(first.ok).toBe(true);
+    expect(await execute(getCapability("spool_dry_batch")!, input, mcp)).toEqual(first);
+    expect(spoolState(t.b.id).events).toHaveLength(1);
+  });
+
+  it("the domain call undoes the earlier writes of the batch when a later spool fails", () => {
+    const s = newSpool();
+    expect(() => recordEventOnSpools([s.id, 987654], ev({ type: "dry", dryTempC: 50, dryHours: 4 }) as never)).toThrow();
+    expect(spoolState(s.id).events).toHaveLength(0);
   });
 });
 
