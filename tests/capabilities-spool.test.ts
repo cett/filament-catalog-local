@@ -9,6 +9,7 @@ import {
 } from "@/app/actions";
 import { getDb, schema } from "@/db/client";
 import { execute, getCapability, type CapabilityContext } from "@/server/capabilities";
+import { createApiToken } from "@/server/api-tokens/store";
 import { setSetting } from "@/server/settings";
 import { addSpoolEvent, eventNeedsReview, recordSpoolEvent, spoolIdByCode } from "@/server/stock";
 import { changeText } from "@/server/spool-event-form";
@@ -224,7 +225,7 @@ describe("spool_event_add", () => {
       { type: "dry", at: "2026-04-02", dry_temp_c: 55, dry_hours: 6 },
       { type: "status", at: "2026-04-03", new_status: "empty" },
     ])
-      expect(value(await call("spool_event_add", { spool_code: t.b.code, ...input }))).toEqual({ status: "written" });
+      expect(value(await call("spool_event_add", { spool_code: t.b.code, ...input }))).toMatchObject({ status: "written" });
     expect(spoolState(t.b.id)).toEqual(spoolState(t.a.id));
     expect(spoolState(t.b.id).events).toHaveLength(3);
     expect(spoolState(t.b.id).spool?.status).toBe("empty");
@@ -254,6 +255,31 @@ describe("spool_event_add", () => {
     await addForm(t, { type: "note", note: "checked" });
     value(await call("spool_event_add", { spool_code: t.b.code, type: "note", note: "checked" }));
     expect(spoolState(t.b.id)).toEqual(spoolState(t.a.id));
+  });
+
+  it("the answer keeps `status` and carries the state of the spool after the write, the same state spool_get shows", async () => {
+    const t = twins();
+    const r = value(await call("spool_event_add", { spool_code: t.b.code, type: "measure", at: "2026-04-01", remaining_g: 640 })) as {
+      status: string;
+      spool: { code: string; remainingG: number };
+    };
+    expect(r.status).toBe("written");
+    expect(r.spool).toMatchObject({ code: t.b.code, remainingG: 640 });
+    expect(value(await call("spool_get", { spool_code: t.b.code }))).toMatchObject(r.spool);
+    // the state has no database internals
+    expect(Object.keys(r.spool)).not.toContain("id");
+  });
+
+  it("a review answer carries the UNCHANGED state next to the plan, and the replay of a client_ref returns the stored answer", async () => {
+    const t = twins([{ at: "2026-04-10", remainingG: 700 }]);
+    const input = { spool_code: t.b.code, type: "measure", at: "2026-04-01", remaining_g: 900, client_ref: "review-1" };
+    const mcp = { source: "mcp", actor: "agent-a", tokenId: createApiToken("agent-a").id } as const;
+    const first = await execute(getCapability("spool_event_add")!, input, mcp);
+    const r = value(first) as { status: string; plan: unknown; spool: { remainingG: number } };
+    expect(r.status).toBe("review");
+    expect(r.plan).toBeTruthy();
+    expect(r.spool.remainingG).toBe(700);
+    expect(await execute(getCapability("spool_event_add")!, input, mcp)).toEqual(first);
   });
 
   it("an event dated before a stored one is NOT written: the form is sent to the summary, the capability returns the plan", async () => {

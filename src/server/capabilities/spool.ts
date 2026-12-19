@@ -11,6 +11,7 @@ import {
   spoolIdByCode,
   type SpoolEventChange,
 } from "../stock";
+import { spoolStatesOf } from "./spool-read";
 import { defineCapability } from "./types";
 
 // The spool and its events. The spool is named by its CODE (`FC-0001`, what the app shows), never by the database id. The
@@ -124,7 +125,13 @@ export const spoolCapabilities = [
     actions: ["addSpoolEventAction"],
     clientRef: true,
     input: z.object({ spool_code: spoolCode, ...eventFields }),
-    run: (a) => recordSpoolEvent(spoolIdByCode(a.spool_code), eventInputOf(a, a.at ?? todayIso())),
+    run: (a) => {
+      const id = spoolIdByCode(a.spool_code);
+      const recorded = recordSpoolEvent(id, eventInputOf(a, a.at ?? todayIso()));
+      // append-only: the old keys stay, `spool` is the state after the call (for a review plan nothing was written, so it is the
+      // unchanged state)
+      return { ...recorded, spool: spoolStatesOf([id])[0] };
+    },
   }),
   defineCapability({
     name: "spool_event_preview",
