@@ -25,6 +25,13 @@ const NO_STORE = { noStore: true } as const;
 /** An error answer: `{ error: code }` and the status, never cached. */
 const fail = (code: string, status: number, headers?: Record<string, string>) => json({ error: code }, { status, ...NO_STORE, headers });
 
+/** The answer to a fault of the server: a JSON-RPC internal error with no cause in it (the cause goes to the log under `mcp.endpoint`). */
+const internalFault = (e: unknown) => {
+  log.error("mcp.endpoint", errFields(e));
+  const fault: JsonRpcResponse = { jsonrpc: "2.0", id: null, error: { code: RPC_ERROR.internal, message: "Internal error." } };
+  return json(fault, { status: 500, ...NO_STORE });
+};
+
 /** The 401 of every authentication failure: one body, so the answer does not tell an unknown token from a revoked one. */
 const unauthorized = () => fail("unauthorized", 401, { "WWW-Authenticate": 'Bearer realm="filament-catalog"' });
 
@@ -74,7 +81,13 @@ export async function handleMcpRequest(req: Request): Promise<Response> {
   if (!originAllowed(req.headers.get("origin"), req.headers.get("host"))) return fail("forbidden_origin", 403);
 
   const token = parseBearer(req.headers.get("authorization"));
-  const who = token === null ? null : authenticateToken(token);
+  // the lookup reads the database: a fault of it is a fault of the server (500, logged), not a refusal of the token
+  let who: ReturnType<typeof authenticateToken>;
+  try {
+    who = token === null ? null : authenticateToken(token);
+  } catch (e) {
+    return internalFault(e);
+  }
   if (who === null) return unauthorized();
 
   const text = await readCapped(req, MCP_MAX_BODY_BYTES);
@@ -96,8 +109,6 @@ export async function handleMcpRequest(req: Request): Promise<Response> {
     return json(answer, { ...NO_STORE });
   } catch (e) {
     // handleMcpMessage answers its own faults; this is the last net, and the answer carries nothing of the fault
-    log.error("mcp.endpoint", errFields(e));
-    const fault: JsonRpcResponse = { jsonrpc: "2.0", id: null, error: { code: RPC_ERROR.internal, message: "Internal error." } };
-    return json(fault, { status: 500, ...NO_STORE });
+    return internalFault(e);
   }
 }

@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getSqlite } from "@/db/client";
 import { MCP_ENABLED_KEY } from "@/lib/app-settings";
-import { createApiToken, revokeApiToken } from "@/server/api-tokens/store";
+import { log } from "@/lib/log";
+import { newSpool } from "./capabilities-helpers";
+import { authenticateToken, createApiToken, revokeApiToken } from "@/server/api-tokens/store";
 import { saveMcpEnabled } from "@/server/app-settings";
 import { MCP_MAX_BODY_BYTES, handleMcpRequest, originAllowed } from "@/server/mcp/endpoint";
 import * as protocol from "@/server/mcp/protocol";
@@ -13,6 +15,11 @@ import * as protocol from "@/server/mcp/protocol";
 vi.mock("@/server/mcp/protocol", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/server/mcp/protocol")>();
   return { ...real, handleMcpMessage: vi.fn(real.handleMcpMessage) };
+});
+
+vi.mock("@/server/api-tokens/store", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/server/api-tokens/store")>();
+  return { ...real, authenticateToken: vi.fn(real.authenticateToken) };
 });
 
 const URL_ = "http://127.0.0.1:3210/api/mcp";
@@ -260,6 +267,93 @@ describe("a call that goes through", () => {
       result: { isError: boolean };
     };
     expect(r.result.isError).toBe(false);
+  });
+});
+
+describe("a write through the endpoint is logged as the token that made it", () => {
+  const rowsAfter = (id: number) =>
+    getSqlite().prepare("SELECT entity, action, source, actor FROM audit_events WHERE id > ?").all(id) as {
+      entity: string;
+      action: string;
+      source: string;
+      actor: string | null;
+    }[];
+  const lastId = () => (getSqlite().prepare("SELECT COALESCE(MAX(id), 0) AS id FROM audit_events").get() as { id: number }).id;
+  const callTool = (tok: string, name: string, args: unknown) =>
+    send({ token: tok, body: rpc("tools/call", 1, { name: `filament_${name}`, arguments: args }) }).then(async (r) => ({
+      status: r.status,
+      body: (await r.json()) as { result: { isError: boolean } },
+    }));
+
+  it("source is mcp and the actor is the NAME of the token, for each of two tokens", async () => {
+    const other = createApiToken("agent-b");
+    const spool = newSpool();
+    for (const [tok, name] of [
+      [token, "agent-a"],
+      [other.token, "agent-b"],
+    ] as const) {
+      const before = lastId();
+      const r = await callTool(tok, "spool_event_add", { spool_code: spool.code, type: "note", note: `by ${name}` });
+      expect(r.status).toBe(200);
+      expect(r.body.result.isError).toBe(false);
+      const rows = rowsAfter(before);
+      expect(rows.length).toBeGreaterThanOrEqual(1);
+      for (const row of rows) expect(row).toMatchObject({ source: "mcp", actor: name });
+    }
+  });
+
+  it("a write that is not exposed writes no row at all", async () => {
+    const spool = newSpool();
+    const before = lastId();
+    const r = await callTool(token, "spool_delete", { spool_code: spool.code, confirm: true });
+    expect(r.status).toBe(200);
+    expect(rowsAfter(before)).toHaveLength(0);
+  });
+});
+
+describe("a fault of the server never reaches the client", () => {
+  const SECRET = "SQLITE_BUSY in /data/secret-path/filament.db";
+  const faultBody = { jsonrpc: "2.0", id: null, error: { code: -32603, message: "Internal error." } };
+
+  it("a fault of the token lookup is a logged 500 with no cause in the answer, not a 401 and not an unhandled throw", async () => {
+    const logged = vi.spyOn(log, "error").mockImplementation(() => undefined);
+    vi.mocked(authenticateToken).mockImplementationOnce(() => {
+      throw new Error(SECRET);
+    });
+    const r = await send({ token });
+    const { status, text } = await bodyOf(r);
+    expect(status).toBe(500);
+    expect(JSON.parse(text)).toEqual(faultBody);
+    expect(text).not.toContain("SQLITE_BUSY");
+    expect(text).not.toContain("secret-path");
+    expect(r.headers.get("cache-control")).toBe("no-store");
+    expect(logged).toHaveBeenCalledTimes(1);
+    expect(logged.mock.calls[0]![0]).toBe("mcp.endpoint");
+    expect(JSON.stringify(logged.mock.calls[0]![1])).toContain("SQLITE_BUSY");
+    expect(protocol.handleMcpMessage).not.toHaveBeenCalled();
+    logged.mockRestore();
+  });
+
+  it("the request after the fault is answered normally", async () => {
+    vi.spyOn(log, "error").mockImplementation(() => undefined);
+    vi.mocked(authenticateToken).mockImplementationOnce(() => {
+      throw new Error(SECRET);
+    });
+    expect((await send({ token })).status).toBe(500);
+    expect((await send({ token })).status).toBe(200);
+    vi.mocked(log.error).mockRestore();
+  });
+
+  it("a fault of the protocol core is the same logged 500", async () => {
+    const logged = vi.spyOn(log, "error").mockImplementation(() => undefined);
+    vi.mocked(protocol.handleMcpMessage).mockRejectedValueOnce(new Error(SECRET));
+    const { status, text } = await bodyOf(await send({ token }));
+    expect(status).toBe(500);
+    expect(JSON.parse(text)).toEqual(faultBody);
+    expect(text).not.toContain("SQLITE_BUSY");
+    expect(logged).toHaveBeenCalledTimes(1);
+    expect(logged.mock.calls[0]![0]).toBe("mcp.endpoint");
+    logged.mockRestore();
   });
 });
 
