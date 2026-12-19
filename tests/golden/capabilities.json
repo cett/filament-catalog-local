@@ -13,7 +13,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "adcf0483cf18477d"
+      "input_fingerprint": "ce97b8eae939e4d6"
     },
     {
       "name": "spool_delete",
@@ -39,7 +39,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "64ee87c991b87eda"
+      "input_fingerprint": "9f1bc72632f88bc9"
     },
     {
       "name": "spool_event_preview",
@@ -104,7 +104,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "528e9b6a7b48f8e7"
+      "input_fingerprint": "b1d0e7a33379ba92"
     },
     {
       "name": "print_update",
@@ -195,7 +195,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "837c625eea4049e0"
+      "input_fingerprint": "9d6ebdcba8d8ee22"
     },
     {
       "name": "profile_create_from_catalog",
@@ -208,7 +208,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "e9497763d72d0c35"
+      "input_fingerprint": "d15b75d85bb56f5c"
     },
     {
       "name": "profile_update",
@@ -247,7 +247,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "23f7ec00b1ee5ffe"
+      "input_fingerprint": "bdcaadc41c0bf29c"
     },
     {
       "name": "profile_note_delete",
@@ -273,7 +273,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "3044352a656edbbb"
+      "input_fingerprint": "4b62b20a11611627"
     },
     {
       "name": "profile_source_delete",
@@ -299,7 +299,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "cd18327446c6e0b5"
+      "input_fingerprint": "0b150196bdabe601"
     },
     {
       "name": "profile_print_profile_update",
