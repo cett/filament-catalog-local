@@ -681,6 +681,22 @@ describe("spool_event_preview and spool_event_apply", () => {
     expect(events.map((e) => e.at)).toEqual(["2026-04-01", "2026-04-05", "2026-04-10"]);
   });
 
+  it("the apply answer keeps the plan keys and adds the state of the spool after the change, the same state spool_get shows", async () => {
+    const t = twins(history);
+    const input = { change: "delete", event_id: eventIds(t.b.id)[1] };
+    const plan = value(await call("spool_event_preview", { spool_code: t.b.code, ...input })) as { fingerprint: string; kind: string };
+    const r = value(await call("spool_event_apply", { spool_code: t.b.code, ...input, fingerprint: plan.fingerprint })) as {
+      kind: string;
+      fingerprint: string;
+      spool: { code: string; remainingG: number };
+    };
+    expect(r).toMatchObject({ kind: plan.kind, fingerprint: plan.fingerprint });
+    expect(r.spool.code).toBe(t.b.code);
+    // the state is the one AFTER the delete: it equals what spool_get shows now, with one event left
+    expect(value(await call("spool_get", { spool_code: t.b.code }))).toMatchObject(r.spool);
+    expect(spoolState(t.b.id).events).toHaveLength(1);
+  });
+
   it("a stale fingerprint is preview_stale with the message the form shows, and nothing is written", async () => {
     const t = twins(history);
     const [a1] = eventIds(t.a.id);

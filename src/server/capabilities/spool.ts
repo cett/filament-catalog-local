@@ -217,6 +217,11 @@ export const spoolCapabilities = [
     kind: "write",
     actions: ["applySpoolEventChangeAction"],
     input: z.object({ ...changeFields, fingerprint: z.string().min(1).describe("the fingerprint of the previewed plan") }),
-    run: (a) => applySpoolEventChange(spoolIdByCode(a.spool_code), changeOf(a), a.fingerprint),
+    run: (a) => {
+      const id = spoolIdByCode(a.spool_code);
+      const plan = applySpoolEventChange(id, changeOf(a), a.fingerprint);
+      // append-only: the plan keys stay, `spool` is the state of the spool after the change (what spool_get shows now)
+      return { ...plan, spool: spoolStatesOf([id])[0] };
+    },
   }),
 ];
