@@ -135,6 +135,22 @@ describe("print_list: the page's rows, one page at a time", () => {
     expect(itemsOf(last).map((i) => i.id)).toEqual([boltId]);
   });
 
+  it("the totals are those of all the rows the filters leave, not of the page: the same on every window", async () => {
+    const all = { count: 3, usedG: 170, failed: 1 };
+    // a page smaller than the list, the first, the last and one past the end: the totals never follow the page
+    for (const window of [{ limit: 1 }, { limit: 1, offset: 2 }, { limit: 2, offset: 1 }, { offset: 99 }]) {
+      const v = await okOf("print_list", window);
+      expect(v).toMatchObject({ total: 3, totals: all });
+    }
+    // with a filter they are the filtered rows' totals, again whatever the page is
+    for (const window of [{ limit: 1 }, { limit: 1, offset: 1 }]) {
+      expect(await okOf("print_list", { maker: "MakerX", ...window })).toMatchObject({
+        total: 2,
+        totals: { count: 2, usedG: 150, failed: 1 },
+      });
+    }
+  });
+
   it("sorted by grams used, most first", async () => {
     expect(itemsOf(await okOf("print_list", { sort: "used" })).map((i) => i.name)).toEqual(["Bolt", "Hinge", ""]);
   });

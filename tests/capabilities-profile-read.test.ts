@@ -204,6 +204,14 @@ describe("profile_field_values", () => {
   it("pages the values and refuses a field that is not offered", async () => {
     const v = await okOf<Page<string>>("profile_field_values", { field: "manufacturer", limit: 1 });
     expect(v).toMatchObject({ total: 2, limit: 1, has_more: true, items: ["Maker-A"] });
+    // the offset skips the most used ones: the next page, the last one and a page past the end
+    const second = await okOf<Page<string>>("profile_field_values", { field: "manufacturer", limit: 1, offset: 1 });
+    expect(second).toMatchObject({ total: 2, offset: 1, limit: 1, has_more: false, items: ["Maker-B"] });
+    const skipped = await okOf<Page<string>>("profile_field_values", { field: "manufacturer", offset: 1 });
+    expect(skipped).toMatchObject({ total: 2, offset: 1, has_more: false, items: ["Maker-B"] });
+    const past = await okOf<Page<string>>("profile_field_values", { field: "manufacturer", offset: 2 });
+    expect(past).toMatchObject({ total: 2, offset: 2, has_more: false, items: [] });
+    expect(await codeOf("profile_field_values", { field: "manufacturer", offset: -1 })).toBe("invalid_input");
     expect(await codeOf("profile_field_values", { field: "net_weight_g" })).toBe("invalid_input");
     expect(await codeOf("profile_field_values", { field: "nope" })).toBe("invalid_input");
     expect(await codeOf("profile_field_values", {})).toBe("invalid_input");

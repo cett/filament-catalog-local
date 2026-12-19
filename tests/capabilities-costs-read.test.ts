@@ -141,6 +141,27 @@ describe("the window and the filters", () => {
     expect(v).toMatchObject({ printCount: 1, grams: 100 });
   });
 
+  it("a window starts in the month of its first day and ends in the month of its last, both months inclusive", async () => {
+    // mid-month ends on both sides: the months are June, July and August, not July alone
+    const months = (v: Record<string, unknown>) => (v.months as { month: string }[]).map((m) => m.month);
+    const spend = await okOf("costs_spend", { from: "2024-06-20", to: "2024-08-05" });
+    expect(months(spend)).toEqual(["2024-06", "2024-07", "2024-08"]);
+    expect(spend).toMatchObject({ from: "2024-06", to: "2024-08" });
+    const summary = await okOf("costs_summary", { from: "2020-02-20", to: "2020-04-05" });
+    expect(months(summary)).toEqual(["2020-02", "2020-03", "2020-04"]);
+    // one day is one month, and the month before and after it are not in
+    expect(months(await okOf("costs_spend", { from: "2024-07-31", to: "2024-07-31" }))).toEqual(["2024-07"]);
+    expect(months(await okOf("costs_summary", { from: "2020-03-01", to: "2020-03-31" }))).toEqual(["2020-03"]);
+    // the first and the last month carry their own orders, not an empty cell: June (seller B) at the start, August (no seller) at the end
+    const row = (month: string) => (spend.months as { month: string; orders: number; spend: number }[]).find((m) => m.month === month);
+    expect(row("2024-06")).toMatchObject({ orders: 1, spend: 30000 });
+    expect(row("2024-07")).toMatchObject({ orders: 1, spend: 20000 });
+    expect(row("2024-08")).toMatchObject({ orders: 1, spend: 1000 });
+    // and a window that ends in July leaves August out, one that starts in July leaves June out
+    expect(months(await okOf("costs_spend", { from: "2024-06-20", to: "2024-07-05" }))).toEqual(["2024-06", "2024-07"]);
+    expect(months(await okOf("costs_spend", { from: "2024-07-05", to: "2024-08-05" }))).toEqual(["2024-07", "2024-08"]);
+  });
+
   it("a material, a maker or a colour that matches nothing gives no rows; the profile filter keeps the seeded profile", async () => {
     const window = { from: "2020-03-01", to: "2020-03-31" };
     expect(summaryOf(await okOf("costs_summary", { ...window, material: "NoSuchMaterial" })).rowCount).toBe(0);

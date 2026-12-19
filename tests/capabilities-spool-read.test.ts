@@ -35,13 +35,15 @@ beforeAll(async () => {
     codes[key] = s.code;
     return s;
   };
-  mk("sealed", aId, { status: "sealed", location: "Shelf 1" });
+  const sealed = mk("sealed", aId, { status: "sealed", location: "Shelf 1" });
   const open = mk("open", aId, { status: "open", remainingG: 400, remainingOrigin: "measured", location: "shelf 1" });
   mk("empty", bId, { status: "empty", remainingG: 0, remainingOrigin: "measured" });
   const demo = mk("demo", bId, { status: "sealed" });
   getDb().update(schema.spools).set({ isDemo: true }).where(eq(schema.spools.id, demo.id)).run();
   // events through the writer: a measurement and a drying, so the history has two rows with different dates
+  // the second spool has an event of its own (a drying with other figures), so a history that is not cut to its spool shows
   for (const input of [
+    { spool_code: sealed.code, type: "dry", at: "2026-08-03", dry_temp_c: 60, dry_hours: 8 },
     { spool_code: open.code, type: "measure", at: "2026-08-01", remaining_g: 450 },
     { spool_code: open.code, type: "dry", at: "2026-08-05", dry_temp_c: 50, dry_hours: 6 },
   ])
@@ -118,6 +120,21 @@ describe("spool_get", () => {
     ]);
     expect(v.events[0]).toMatchObject({ dryTempC: 50 });
     expect(v.events[1]).toMatchObject({ remainingG: 450 });
+  });
+
+  it("gives a spool its own events only: each spool's history is exactly its own rows", async () => {
+    type Ev = { type: string; at: string; dryTempC: number | null; dryHours: number | null };
+    const open = await okOf<{ events: Ev[] }>("spool_get", { spool_code: codes.open });
+    const sealed = await okOf<{ events: Ev[] }>("spool_get", { spool_code: codes.sealed });
+    const untouched = await okOf<{ events: Ev[] }>("spool_get", { spool_code: codes.empty });
+    // the sealed spool's drying (60 C, 8 h, 08-03) is not in the open spool's history, and the open spool's two rows are not in its
+    expect(open.events.map((e) => [e.type, e.at, e.dryTempC, e.dryHours])).toEqual([
+      ["dry", "2026-08-05", 50, 6],
+      ["measure", "2026-08-01", null, null],
+    ]);
+    expect(sealed.events.map((e) => [e.type, e.at, e.dryTempC, e.dryHours])).toEqual([["dry", "2026-08-03", 60, 8]]);
+    // a spool with no event has an empty history, not the events of the others
+    expect(untouched.events).toEqual([]);
   });
 
   it("names the spool by its code only: no id of the spool at the top or in an event row", async () => {
