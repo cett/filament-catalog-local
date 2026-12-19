@@ -25,9 +25,8 @@ const NO_STORE = { noStore: true } as const;
 /** An error answer: `{ error: code }` and the status, never cached. */
 const fail = (code: string, status: number, headers?: Record<string, string>) => json({ error: code }, { status, ...NO_STORE, headers });
 
-/** The answer to a fault of the server: a JSON-RPC internal error with no cause in it (the cause goes to the log under `mcp.endpoint`). */
-const internalFault = (e: unknown) => {
-  log.error("mcp.endpoint", errFields(e));
+/** The answer to a fault of the server: a JSON-RPC internal error with no cause in it. The caller logs the cause under `mcp.endpoint`. */
+const internalFault = () => {
   const fault: JsonRpcResponse = { jsonrpc: "2.0", id: null, error: { code: RPC_ERROR.internal, message: "Internal error." } };
   return json(fault, { status: 500, ...NO_STORE });
 };
@@ -86,7 +85,8 @@ export async function handleMcpRequest(req: Request): Promise<Response> {
   try {
     who = token === null ? null : authenticateToken(token);
   } catch (e) {
-    return internalFault(e);
+    log.error("mcp.endpoint", errFields(e));
+    return internalFault();
   }
   if (who === null) return unauthorized();
 
@@ -109,6 +109,7 @@ export async function handleMcpRequest(req: Request): Promise<Response> {
     return json(answer, { ...NO_STORE });
   } catch (e) {
     // handleMcpMessage answers its own faults; this is the last net, and the answer carries nothing of the fault
-    return internalFault(e);
+    log.error("mcp.endpoint", errFields(e));
+    return internalFault();
   }
 }
