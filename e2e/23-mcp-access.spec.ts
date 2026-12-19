@@ -1,4 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+
+type Lang = "en" | "hu";
+const LANGS: readonly Lang[] = ["en", "hu"];
+const WIDTHS = [375, 768] as const;
 
 // Journey 23: the MCP card on the settings page and the endpoint behind it. The endpoint is off by default (a 404 for everything);
 // the card makes a token (shown once), the switch opens the endpoint, a call with the token goes through, a wrong or revoked token
@@ -24,10 +28,13 @@ function watchErrors(page: Page): string[] {
  * the document stays as wide as the window. The wrapper must stay a scroll container that really scrolls (the fix must not clip the
  * table), which on a phone-wide window means its content is wider than its box.
  */
-async function expectNoSidewaysScroll(page: Page, width: number): Promise<void> {
+async function expectNoSidewaysScroll(page: Page, context: BrowserContext, width: number, lang: Lang): Promise<void> {
+  await context.addCookies([{ name: "fc_lang", value: lang, domain: "127.0.0.1", path: "/" }]);
   await page.setViewportSize({ width, height: 800 });
   await page.goto("/settings");
-  const row = page.getByTestId(`mcp-token-${NAME}`);
+  // both the short and the longest-named token are in the list (and the long one is what makes the table wider than a tablet column)
+  await expect(page.getByTestId(`mcp-token-${NAME}`)).toBeVisible();
+  const row = page.getByTestId(`mcp-token-${LONG_NAME}`);
   await expect(row).toBeVisible();
   const m = await row.evaluate((tr) => {
     const el = document.documentElement;
@@ -165,10 +172,15 @@ test.describe.serial("mcp access", () => {
     await expect(page.getByTestId(`mcp-token-${LONG_NAME}`)).toBeVisible();
   });
 
-  for (const width of [375, 768]) {
-    test(`with an active token in the list the settings page does not scroll sideways at ${width}px`, async ({ page }) => {
-      await expectNoSidewaysScroll(page, width);
-    });
+  for (const lang of LANGS) {
+    for (const width of WIDTHS) {
+      test(`with active tokens in the list (one with the longest name) the settings page does not scroll sideways at ${width}px in ${lang}`, async ({
+        page,
+        context,
+      }) => {
+        await expectNoSidewaysScroll(page, context, width, lang);
+      });
+    }
   }
 
   test("a revoke needs a confirmation; declining keeps the token, accepting stops it at once", async ({ page, request }) => {
@@ -204,10 +216,15 @@ test.describe.serial("mcp access", () => {
     await expect(row).toContainText("revoked");
   });
 
-  for (const width of [375, 768]) {
-    test(`with a revoked token in the list the settings page does not scroll sideways at ${width}px`, async ({ page }) => {
-      await expectNoSidewaysScroll(page, width);
-    });
+  for (const lang of LANGS) {
+    for (const width of WIDTHS) {
+      test(`with revoked tokens in the list (one with the longest name) the settings page does not scroll sideways at ${width}px in ${lang}`, async ({
+        page,
+        context,
+      }) => {
+        await expectNoSidewaysScroll(page, context, width, lang);
+      });
+    }
   }
 
   test("the switch is put back off, and the endpoint is a 404 again", async ({ page, request }) => {
