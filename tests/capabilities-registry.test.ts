@@ -63,7 +63,7 @@ describe("every registry entry", () => {
     }
   });
 
-  it("an idempotent write takes an optional client_ref of 1..128 characters, and no other entry does", () => {
+  it("an idempotent write takes an optional client_ref of 1..64 characters, and no other entry does", () => {
     for (const c of CAPABILITIES) {
       const schema = inputJsonSchema(c);
       const props = (schema.properties ?? {}) as Record<string, { type?: string; minLength?: number; maxLength?: number }>;

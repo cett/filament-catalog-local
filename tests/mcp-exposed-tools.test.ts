@@ -1,8 +1,10 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getDb, schema } from "@/db/client";
 import { createApiToken } from "@/server/api-tokens/store";
 import { CAPABILITIES } from "@/server/capabilities";
 import { DAILY_WRITE_TOOLS, exposedTools, handleMcpMessage, readTools, type McpContext } from "@/server/mcp/protocol";
+import { addSpoolEvent } from "@/server/stock";
 import { dump } from "./capabilities-read-helpers";
 import { newSpool } from "./capabilities-helpers";
 
@@ -10,7 +12,7 @@ import { newSpool } from "./capabilities-helpers";
 // without a commit that changes this test. A capability that is not exposed is not there at all: it answers like an unknown name
 // and writes nothing. A write that IS exposed reaches the executor with the token that makes the call (the idempotency needs it).
 
-const DAILY = ["print_add", "print_update", "spool_event_add", "profile_update"];
+const DAILY = ["print_add", "print_update", "spool_event_add", "spool_event_apply", "profile_update"];
 
 const token = createApiToken("agent-a");
 const ctx: McpContext = { source: "mcp", actor: "agent-a", tokenId: token.id, tools: exposedTools() };
@@ -75,8 +77,8 @@ describe("a capability that is not exposed", () => {
   it("answers like an unknown name, for every writer outside the list, and the database stays as it was", async () => {
     const unknown = rpcError(await call("no_such_tool"));
     const outside = CAPABILITIES.filter((c) => c.kind !== "read" && !DAILY.includes(c.name));
-    // the held writer and the destructive and bulk ones are among them
-    for (const held of ["spool_event_apply", "spool_delete", "profile_delete", "data_import", "purchase_delete"])
+    // the destructive and the bulk writers are among them
+    for (const held of ["spool_delete", "profile_delete", "data_import", "purchase_delete"])
       expect(outside.map((c) => c.name)).toContain(held);
     const before = dump();
     for (const cap of outside) {
@@ -84,6 +86,102 @@ describe("a capability that is not exposed", () => {
       expect(r).toEqual(unknown);
       expect(r.code).toBe(-32602);
     }
+    expect(dump()).toBe(before);
+  });
+});
+
+describe("spool_event_apply with change=delete: the fingerprint of a preview is the confirmation", () => {
+  const events = (spoolId: number) =>
+    getDb()
+      .select()
+      .from(schema.spoolEvents)
+      .where(eq(schema.spoolEvents.spoolId, spoolId))
+      .all()
+      .sort((a, b) => a.at.localeCompare(b.at) || a.id - b.id);
+  const remainingOf = (spoolId: number) => getDb().select().from(schema.spools).where(eq(schema.spools.id, spoolId)).get()!.remainingG;
+  const setup = () => {
+    const s = newSpool({ initialWeightG: 1000 });
+    for (const [at, g] of [
+      ["2026-04-01", 900],
+      ["2026-04-10", 700],
+    ] as const)
+      addSpoolEvent(s.id, {
+        type: "measure",
+        at,
+        remainingG: g,
+        usedG: null,
+        isEstimate: false,
+        dryTempC: null,
+        dryHours: null,
+        newStatus: null,
+        note: null,
+        printNote: null,
+        printFailed: false,
+      } as never);
+    const [first, last] = events(s.id);
+    return { ...s, first: first!, last: last! };
+  };
+  const preview = async (code: string, eventId: number) =>
+    (resultOf(await call("spool_event_preview", { spool_code: code, change: "delete", event_id: eventId })).body as { fingerprint: string })
+      .fingerprint;
+  const apply = async (code: string, eventId: number, fingerprint: string) =>
+    resultOf(await call("spool_event_apply", { spool_code: code, change: "delete", event_id: eventId, fingerprint }));
+
+  it("the description says that a delete removes the event and the spool is recalculated from the rest", () => {
+    const d = exposedTools().find((c) => c.name === "spool_event_apply")!.description;
+    expect(d).toMatch(/DELETED/);
+    expect(d).toMatch(/recalculated from the events that remain/);
+    expect(d).toMatch(/fingerprint/);
+  });
+
+  it("a false, an empty and a missing fingerprint are refused, and nothing is written (the whole database is as it was)", async () => {
+    const s = setup();
+    const before = dump();
+    const wrong = await apply(s.code, s.last.id, "0".repeat(64));
+    expect(wrong.isError).toBe(true);
+    expect((wrong.body.error as { code: string }).code).toBe("preview_stale");
+    const empty = await apply(s.code, s.last.id, "");
+    expect((empty.body.error as { code: string }).code).toBe("invalid_input");
+    const missing = resultOf(await call("spool_event_apply", { spool_code: s.code, change: "delete", event_id: s.last.id }));
+    expect((missing.body.error as { code: string }).code).toBe("invalid_input");
+    expect(dump()).toBe(before);
+  });
+
+  it("the fingerprint of a plan the data has moved away from is refused, and nothing is written", async () => {
+    const s = setup();
+    const stale = await preview(s.code, s.last.id);
+    // the data changes after the preview: an event is added
+    resultOf(await call("spool_event_add", { spool_code: s.code, type: "note", note: "moved on", at: "2026-04-12" }, 2));
+    const before = dump();
+    const r = await apply(s.code, s.last.id, stale);
+    expect((r.body.error as { code: string }).code).toBe("preview_stale");
+    expect(dump()).toBe(before);
+  });
+
+  it("a fingerprint of the preview of ANOTHER event does not delete this one", async () => {
+    const s = setup();
+    const other = await preview(s.code, s.first.id);
+    const before = dump();
+    const r = await apply(s.code, s.last.id, other);
+    expect(r.isError).toBe(true);
+    expect(dump()).toBe(before);
+  });
+
+  it("with the fingerprint of its own preview it deletes the event, recalculates the spool, and the log says mcp and the token", async () => {
+    const s = setup();
+    expect(remainingOf(s.id)).toBe(700);
+    const fp = await preview(s.code, s.last.id);
+    const mark = getDb().select().from(schema.auditEvents).all().length;
+    const r = await apply(s.code, s.last.id, fp);
+    expect(r.isError).toBe(false);
+    expect(events(s.id).map((e) => e.id)).toEqual([s.first.id]);
+    expect(remainingOf(s.id)).toBe(900);
+    const rows = getDb().select().from(schema.auditEvents).all().slice(mark);
+    expect(rows.length).toBeGreaterThanOrEqual(1);
+    for (const row of rows) expect(row).toMatchObject({ source: "mcp", actor: "agent-a" });
+    // the same fingerprint again changes nothing: the event is gone
+    const before = dump();
+    expect((await apply(s.code, s.last.id, fp)).isError).toBe(true);
     expect(dump()).toBe(before);
   });
 });

@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { getDb, schema } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 import { createApiToken } from "@/server/api-tokens/store";
-import { CLIENT_REF_MAX, inputHashOf, runWithClientRef } from "@/server/api-tokens/client-refs";
+import { inputHashOf, runWithClientRef } from "@/server/api-tokens/client-refs";
 import { errorCodeOf } from "@/server/error-codes";
 
 // The idempotency store of the agent's writes: the same reference with the same call gives the stored answer and does not run the write
@@ -113,8 +113,8 @@ describe("the hash and the table", () => {
     const row = (clientRef: string, tokenId = tokenA) =>
       getDb().insert(schema.apiClientRefs).values({ tokenId, clientRef, capability: "c", inputHash: "h", resultJson: "null" }).run();
     expect(() => row("")).toThrow();
-    expect(() => row("x".repeat(CLIENT_REF_MAX + 1))).toThrow();
-    expect(() => row("x".repeat(CLIENT_REF_MAX))).not.toThrow();
+    expect(() => row("x".repeat(129))).toThrow();
+    expect(() => row("x".repeat(128))).not.toThrow();
     expect(() => row("no-token", 999999)).toThrow();
   });
 });

@@ -153,7 +153,7 @@ describe("every exposed writer leaves at least one row, labelled mcp, with the t
     await run("profile_update", { profile_id: newProfile(), color_name: "Red" });
   });
 
-  it("the four above are the whole daily list", () => {
-    expect([...DAILY_WRITE_TOOLS].sort()).toEqual(["print_add", "print_update", "profile_update", "spool_event_add"]);
+  it("the five of the list are all covered by this block or the print and event blocks", () => {
+    expect([...DAILY_WRITE_TOOLS].sort()).toEqual(["print_add", "print_update", "profile_update", "spool_event_add", "spool_event_apply"]);
   });
 });

@@ -137,7 +137,9 @@ export const spoolCapabilities = [
   defineCapability({
     name: "spool_event_apply",
     description:
-      "Carry out a change that spool_event_preview showed, with the fingerprint of that plan. Refused when the data changed since.",
+      "Carry out a change that spool_event_preview showed, with the fingerprint of that plan. Refused when the data changed since, " +
+      "and refused without a fingerprint of a preview. With change=delete the event is DELETED and the spool is recalculated " +
+      "from the events that remain.",
     kind: "write",
     actions: ["applySpoolEventChangeAction"],
     input: z.object({ ...changeFields, fingerprint: z.string().min(1).describe("the fingerprint of the previewed plan") }),

@@ -11,8 +11,8 @@ import { AppError } from "@/i18n/errors";
 // (better-sqlite3 nests them), so a write that fails leaves no reference behind and the same call can be repeated, and two calls
 // cannot both find the reference free: the whole section is synchronous, with no await between the lookup and the insert.
 
-/** The longest reference, in characters. The table checks it too. */
-export const CLIENT_REF_MAX = 128;
+/** The longest reference, in characters. The table accepts up to 128 (a wider net than this limit, which the input enforces). */
+export const CLIENT_REF_MAX = 64;
 
 /** JSON with the keys sorted at every depth, so the same input in another key order is the same text. */
 function canonical(v: unknown): string {

@@ -36,10 +36,11 @@ export const readTools = (): readonly Capability[] => CAPABILITIES.filter((c) =>
  * The daily writes an agent may do, by capability name: the ONE list of what the endpoint exposes besides the reads. Nothing that
  * deletes, imports, loads demo data or changes a setting is on it (those are a later, separate decision), and a write is added here
  * only by a commit that also changes the test that pins this list.
- * Held back for now: `spool_event_apply` (its `delete` change removes an event: waiting for the decision), and the two new
- * spool writes of the next slice.
+ * `spool_event_apply` is on it although its `delete` change removes one event: the fingerprint of a preview (no preview, no
+ * apply; changed data, refused) is a stronger confirmation than a flag, and a spool is only ever recalculated, never removed.
+ * The two new spool writes of the next slice join it there.
  */
-export const DAILY_WRITE_TOOLS: readonly string[] = ["print_add", "print_update", "spool_event_add", "profile_update"];
+export const DAILY_WRITE_TOOLS: readonly string[] = ["print_add", "print_update", "spool_event_add", "spool_event_apply", "profile_update"];
 
 /** The capabilities the endpoint exposes: every read and the daily writes. Anything else is not there at all (-32602, nothing runs). */
 export const exposedTools = (): readonly Capability[] => {
