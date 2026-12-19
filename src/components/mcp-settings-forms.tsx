@@ -87,6 +87,13 @@ export function McpTokenCreateForm() {
             aria-describedby="settings-mcp-token-name-hint"
           />
         </Field>
+        <p
+          role="note"
+          data-testid="mcp-write-warning"
+          className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-sm leading-relaxed text-warn"
+        >
+          {t("settings.mcp.writes.warn")}
+        </p>
         <button type="submit" className="btn btn-primary" disabled={pending}>
           {t("settings.mcp.create")}
         </button>

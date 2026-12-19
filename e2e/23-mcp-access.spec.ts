@@ -48,6 +48,14 @@ async function expectNoSidewaysScroll(page: Page, context: BrowserContext, width
     };
   });
   expect(m.scroll, `document scrollWidth ${m.scroll} vs clientWidth ${m.client} at ${width}px`).toBeLessThanOrEqual(m.client);
+  // the write warning next to Create token and the scope line are on the card, in the language of the page, and inside the window
+  for (const id of ["mcp-write-warning", "mcp-scope"]) {
+    const el = page.getByTestId(id);
+    await expect(el).toBeVisible();
+    await expect(el).toContainText(lang === "en" ? /write/i : /ír/i);
+    const box = await el.boundingBox();
+    expect(box && box.x >= 0 && box.x + box.width <= m.client, `${id} inside the window at ${width}px`).toBe(true);
+  }
   expect(m.wrapOverflowX).toBe("auto");
   if (width <= 400) expect(m.wrapScroll).toBeGreaterThan(m.wrapClient);
 }
@@ -127,6 +135,19 @@ test.describe.serial("mcp access", () => {
     const names = ((await ok.json()) as { result: { tools: { name: string }[] } }).result.tools.map((t) => t.name);
     expect(names).toContain("filament_describe");
     expect(names).not.toContain("filament_profile_create");
+    // the daily writes are exposed, a destructive tool is not (and a call to it answers like an unknown name)
+    for (const w of ["print_add", "print_update", "spool_event_add", "profile_update"]) expect(names).toContain(`filament_${w}`);
+    expect(names).not.toContain("filament_spool_delete");
+    const gone = await request.post("/api/mcp", {
+      headers: auth,
+      data: {
+        jsonrpc: "2.0",
+        id: 3,
+        method: "tools/call",
+        params: { name: "filament_spool_delete", arguments: { spool_code: "FC-0001", confirm: true } },
+      },
+    });
+    expect(((await gone.json()) as { error: { code: number } }).error.code).toBe(-32602);
 
     const read = await request.post("/api/mcp", {
       headers: auth,
