@@ -5,6 +5,7 @@
   "purchases": 3
  },
  "counts": {
+  "api_client_refs": 0,
   "api_tokens": 0,
   "audit_events": 17,
   "documents": 0,
@@ -26,6 +27,7 @@
   "technical_specs": 8
  },
  "tables": {
+  "api_client_refs": [],
   "api_tokens": [],
   "audit_events": [
    {

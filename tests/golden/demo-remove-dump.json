@@ -1,5 +1,6 @@
 {
  "counts": {
+  "api_client_refs": 0,
   "api_tokens": 0,
   "audit_events": 28,
   "documents": 0,
@@ -21,6 +22,7 @@
   "technical_specs": 0
  },
  "tables": {
+  "api_client_refs": [],
   "api_tokens": [],
   "audit_events": [
    {
