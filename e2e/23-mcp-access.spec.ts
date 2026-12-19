@@ -6,6 +6,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 const card = (page: Page) => page.locator("section").filter({ has: page.locator("#settings-mcp-enabled") });
 const NAME = "e2e-agent";
+// the longest name a token may have (64 characters, no space to wrap at): it makes the token table wider than a tablet column
+const LONG_NAME = "e2e-agent-with-the-longest-name-a-token-may-have-0123456789-abcd";
 
 /** Collects the console errors and the uncaught page errors of the page from now on. */
 function watchErrors(page: Page): string[] {
@@ -15,6 +17,32 @@ function watchErrors(page: Page): string[] {
   });
   page.on("pageerror", (e) => seen.push(`pageerror: ${e.message}`));
   return seen;
+}
+
+/**
+ * The page must not scroll sideways: the token table sits in its own scroll wrapper, so a wide table scrolls inside the card and
+ * the document stays as wide as the window. The wrapper must stay a scroll container that really scrolls (the fix must not clip the
+ * table), which on a phone-wide window means its content is wider than its box.
+ */
+async function expectNoSidewaysScroll(page: Page, width: number): Promise<void> {
+  await page.setViewportSize({ width, height: 800 });
+  await page.goto("/settings");
+  const row = page.getByTestId(`mcp-token-${NAME}`);
+  await expect(row).toBeVisible();
+  const m = await row.evaluate((tr) => {
+    const el = document.documentElement;
+    const wrap = tr.closest("div.overflow-x-auto") as HTMLElement | null;
+    return {
+      scroll: el.scrollWidth,
+      client: el.clientWidth,
+      wrapOverflowX: wrap ? getComputedStyle(wrap).overflowX : null,
+      wrapScroll: wrap?.scrollWidth ?? 0,
+      wrapClient: wrap?.clientWidth ?? 0,
+    };
+  });
+  expect(m.scroll, `document scrollWidth ${m.scroll} vs clientWidth ${m.client} at ${width}px`).toBeLessThanOrEqual(m.client);
+  expect(m.wrapOverflowX).toBe("auto");
+  if (width <= 400) expect(m.wrapScroll).toBeGreaterThan(m.wrapClient);
 }
 
 let token = "";
@@ -128,6 +156,21 @@ test.describe.serial("mcp access", () => {
     await expect(created).toContainText("token-create");
   });
 
+  test("a token with the longest name is made (it widens the token table for the layout journeys that follow)", async ({ page }) => {
+    expect(LONG_NAME).toHaveLength(64);
+    await page.goto("/settings");
+    await card(page).getByLabel("Token name").fill(LONG_NAME);
+    await card(page).getByRole("button", { name: "Create token" }).click();
+    await expect(page.getByTestId("mcp-new-token")).toContainText(`Token created: ${LONG_NAME}`);
+    await expect(page.getByTestId(`mcp-token-${LONG_NAME}`)).toBeVisible();
+  });
+
+  for (const width of [375, 768]) {
+    test(`with an active token in the list the settings page does not scroll sideways at ${width}px`, async ({ page }) => {
+      await expectNoSidewaysScroll(page, width);
+    });
+  }
+
   test("a revoke needs a confirmation; declining keeps the token, accepting stops it at once", async ({ page, request }) => {
     await page.goto("/settings");
     const row = page.getByTestId(`mcp-token-${NAME}`);
@@ -150,6 +193,22 @@ test.describe.serial("mcp access", () => {
       ).status(),
     ).toBe(401);
   });
+
+  test("the token with the longest name is revoked too, so the layout journeys below see the revoked state of the widest row", async ({
+    page,
+  }) => {
+    await page.goto("/settings");
+    const row = page.getByTestId(`mcp-token-${LONG_NAME}`);
+    page.once("dialog", (d) => d.accept());
+    await row.getByRole("button", { name: "Revoke" }).click();
+    await expect(row).toContainText("revoked");
+  });
+
+  for (const width of [375, 768]) {
+    test(`with a revoked token in the list the settings page does not scroll sideways at ${width}px`, async ({ page }) => {
+      await expectNoSidewaysScroll(page, width);
+    });
+  }
 
   test("the switch is put back off, and the endpoint is a 404 again", async ({ page, request }) => {
     await page.goto("/settings");
