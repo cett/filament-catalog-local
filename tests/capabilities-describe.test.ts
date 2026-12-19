@@ -6,7 +6,7 @@ import { handleMcpMessage, readTools, type McpContext } from "@/server/mcp/proto
 // and callable on the MCP endpoint (it is a read), it lists itself, and its answer holds no secret: no token, no environment
 // value, no path.
 
-const ctx: McpContext = { source: "mcp", actor: "agent-a", clientRef: null, tools: readTools() };
+const ctx: McpContext = { source: "mcp", actor: "agent-a", tools: readTools() };
 const call = (msg: unknown) => handleMcpMessage(msg, ctx);
 
 describe("filament_describe", () => {

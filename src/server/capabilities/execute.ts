@@ -2,6 +2,7 @@ import { ZodError } from "zod";
 import { tFor } from "@/i18n/core";
 import { AppError, translateError } from "@/i18n/errors";
 import { errFields, log } from "@/lib/log";
+import { runWithClientRef } from "../api-tokens/client-refs";
 import { errorCodeOf, type ErrorCode } from "../error-codes";
 import { runWithRequestContext } from "../request-context";
 import type { Capability, CapabilityContext } from "./types";
@@ -10,7 +11,7 @@ import type { Capability, CapabilityContext } from "./types";
 // it throws into a stable code. The server actions do NOT go through it (they read a form and keep their own flash and redirect
 // flow); the MCP and REST transports of later slices do, and nothing else may call a capability's `run`.
 // The executor writes no audit row of its own. It sets the request context (`source`, `actor`) around the call, and the domain
-// functions label the rows they write through `audit()`. `clientRef` is carried to the domain call for the slice that stores it.
+// functions label the rows they write through `audit()`. A `client_ref` makes the call idempotent per token (api-tokens/client-refs.ts).
 
 export type ExecuteResult = { ok: true; value: unknown } | { ok: false; error: { code: ErrorCode; message: string; details?: unknown } };
 
@@ -36,14 +37,24 @@ function refusal(e: ZodError | AppError): ExecuteResult {
 export async function execute(cap: Capability, rawInput: unknown, ctx: CapabilityContext): Promise<ExecuteResult> {
   const parsed = cap.input.safeParse(rawInput ?? {});
   if (!parsed.success) return fail("invalid_input", "The input is not valid.", issueDetails(parsed.error));
-  const { confirm, ...input } = parsed.data as Record<string, unknown> & { confirm?: boolean };
+  // `confirm` and `client_ref` are the transport's fields: they never reach the domain call and are not part of the input hash
+  const { confirm, client_ref: clientRef, ...input } = parsed.data as Record<string, unknown> & { confirm?: boolean; client_ref?: string };
   if (cap.kind === "destructive" && confirm !== true) {
     const what = cap.confirmText?.(input as never) ?? "This call removes data.";
     return fail("confirm_required", `${what} Repeat the call with confirm: true to carry it out.`);
   }
+  // the references are kept per token: a call that does not come from one (the interface itself) has nowhere to keep it
+  const tokenId = ctx.tokenId;
+  if (clientRef !== undefined && typeof tokenId !== "number")
+    return fail("invalid_input", "client_ref is only available to an access token.");
   try {
     // the context is set around the whole call, so every audit row the domain writes carries the surface and the actor
-    const value = await runWithRequestContext({ source: ctx.source, actor: ctx.actor }, () => cap.run(input as never, ctx));
+    const value = await runWithRequestContext({ source: ctx.source, actor: ctx.actor }, () =>
+      clientRef === undefined || typeof tokenId !== "number"
+        ? cap.run(input as never, ctx)
+        : // a repeated reference answers from the store and does not reach `run`, so a replay writes no audit row
+          runWithClientRef({ tokenId, clientRef, capability: cap.name, input, run: () => cap.run(input as never, ctx) }),
+    );
     return { ok: true, value };
   } catch (e) {
     if (e instanceof ZodError || e instanceof AppError) return refusal(e);

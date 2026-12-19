@@ -90,7 +90,7 @@ export async function handleMcpRequest(req: Request): Promise<Response> {
   }
 
   try {
-    const answer = await handleMcpMessage(message, { source: "mcp", actor: who.name, tools: readTools() });
+    const answer = await handleMcpMessage(message, { source: "mcp", actor: who.name, tokenId: who.id, tools: readTools() });
     // a notification gets no body: 202 Accepted, as the streamable HTTP transport asks
     if (answer === null) return new Response(null, { status: 202, headers: { "Cache-Control": "no-store" } });
     return json(answer, { ...NO_STORE });

@@ -23,7 +23,7 @@ export const RPC_ERROR = {
 } as const;
 
 /**
- * Where a call came in. `source` is always "mcp"; `actor` is the agent that holds the token, `clientRef` the caller's reference.
+ * Where a call came in. `source` is always "mcp"; `actor` is the agent that holds the token, `tokenId` the token that makes the call.
  * `tools` is the set of capabilities this endpoint EXPOSES: the list and the calls work only from it. A capability outside it is
  * not there at all: it is not listed, and a call to it gets the same answer as a name that does not exist.
  */
@@ -78,7 +78,7 @@ async function callTool(params: Record<string, unknown> | undefined, ctx: McpCon
   const r = await execute(cap, args, {
     source: "mcp",
     actor: ctx.actor,
-    clientRef: ctx.clientRef ?? null,
+    tokenId: ctx.tokenId ?? null,
     exposed: ctx.tools,
     toolPrefix: TOOL_PREFIX,
   });

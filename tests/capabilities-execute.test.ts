@@ -1,7 +1,9 @@
 import { z } from "zod";
+import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getDb, schema } from "@/db/client";
 import { AppError, appMsg } from "@/i18n/errors";
+import { createApiToken } from "@/server/api-tokens/store";
 import { describeCapabilities, execute, getCapability } from "@/server/capabilities";
 import { defineCapability, type CapabilityContext } from "@/server/capabilities/types";
 import { newSpool } from "./capabilities-helpers";
@@ -11,7 +13,7 @@ import { profile } from "./helpers";
 // The shared executor: validation, the confirm gate, and the mapping of a thrown value to a stable code. Synthetic capabilities
 // drive each branch; the last block runs real ones against the database.
 
-const ctx: CapabilityContext = { source: "mcp", actor: "agent-a", clientRef: "ref-1" };
+const ctx: CapabilityContext = { source: "mcp", actor: "agent-a" };
 
 /** A capability whose run is a spy, so a test can see whether it was reached and with what. */
 function probe(
@@ -234,5 +236,118 @@ describe("against the real registry and database", () => {
     const r = await execute(getCapability("spool_add")!, { profile_id: 987654 }, ctx);
     expect(r.ok).toBe(false);
     expect(!r.ok && r.error.code).toBe("not_found");
+  });
+});
+
+describe("client_ref: an idempotent write per access token", () => {
+  // The write leaves one audit row each time it really runs, so "it ran" and "it wrote" are the same visible fact.
+  const marks = () => getDb().select().from(schema.auditEvents).where(eq(schema.auditEvents.entity, "exec-ref-test")).all();
+  function refProbe(run?: (input: { n: number }) => unknown) {
+    const spy = vi.fn(
+      run ??
+        ((input: { n: number }) => {
+          getDb()
+            .insert(schema.auditEvents)
+            .values({ entity: "exec-ref-test", action: "x", summary: `n=${input.n}`, source: "mcp", actor: "agent-a" })
+            .run();
+          return { n: input.n, rows: marks().length };
+        }),
+    );
+    const cap = defineCapability({
+      name: "ref_probe",
+      description: "A probe capability that takes a client_ref.",
+      kind: "write",
+      actions: [],
+      clientRef: true,
+      input: z.object({ n: z.number() }),
+      run: spy,
+    });
+    return { cap, spy };
+  }
+  const tokens = { a: createApiToken("agent-a").id, b: createApiToken("agent-b").id };
+  const as = (tokenId: number): CapabilityContext => ({ source: "mcp", actor: "agent-a", tokenId });
+
+  it("a repeated reference gives the stored answer, runs nothing and writes no audit row", async () => {
+    const { cap, spy } = refProbe();
+    const first = await execute(cap, { n: 1, client_ref: "r-1" }, as(tokens.a));
+    const rows = marks().length;
+    const again = await execute(cap, { n: 1, client_ref: "r-1" }, as(tokens.a));
+    expect(first.ok && again.ok).toBe(true);
+    expect(again).toEqual(first);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(marks().length).toBe(rows);
+  });
+
+  it("the domain call gets the input without client_ref and confirm", async () => {
+    const { cap, spy } = refProbe();
+    await execute(cap, { n: 2, client_ref: "r-shape" }, as(tokens.a));
+    expect(spy.mock.calls[0]?.[0]).toEqual({ n: 2 });
+  });
+
+  it("the same reference with another input is client_ref_conflict and writes nothing", async () => {
+    const { cap, spy } = refProbe();
+    await execute(cap, { n: 3, client_ref: "r-conflict" }, as(tokens.a));
+    const rows = marks().length;
+    const r = await execute(cap, { n: 4, client_ref: "r-conflict" }, as(tokens.a));
+    expect(!r.ok && r.error.code).toBe("client_ref_conflict");
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(marks().length).toBe(rows);
+  });
+
+  it("the same reference and input on another capability is client_ref_conflict", async () => {
+    const one = refProbe();
+    const two = refProbe();
+    const other = defineCapability({ ...two.cap, name: "ref_probe_other", input: z.object({ n: z.number() }), run: two.spy });
+    await execute(one.cap, { n: 10, client_ref: "r-cap" }, as(tokens.a));
+    const r = await execute(other, { n: 10, client_ref: "r-cap" }, as(tokens.a));
+    expect(!r.ok && r.error.code).toBe("client_ref_conflict");
+    expect(two.spy).not.toHaveBeenCalled();
+  });
+
+  it("two tokens do not share a reference", async () => {
+    const { cap, spy } = refProbe();
+    await execute(cap, { n: 5, client_ref: "r-shared" }, as(tokens.a));
+    const r = await execute(cap, { n: 5, client_ref: "r-shared" }, as(tokens.b));
+    expect(r.ok).toBe(true);
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it("a call without a reference runs every time", async () => {
+    const { cap, spy } = refProbe();
+    await execute(cap, { n: 6 }, as(tokens.a));
+    await execute(cap, { n: 6 }, as(tokens.a));
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it("a call with no token (the interface) is refused when it carries a reference, and nothing runs", async () => {
+    const { cap, spy } = refProbe();
+    for (const noToken of [ctx, { ...ctx, tokenId: null }]) {
+      const r = await execute(cap, { n: 7, client_ref: "r-ui" }, noToken);
+      expect(!r.ok && r.error.code).toBe("invalid_input");
+      expect(!r.ok && r.error.message).toContain("access token");
+    }
+    expect(spy).not.toHaveBeenCalled();
+    // and the same call without a reference still works for it
+    expect((await execute(cap, { n: 7 }, ctx)).ok).toBe(true);
+  });
+
+  it("a write that fails leaves no reference behind: the same call can be repeated", async () => {
+    let fail = true;
+    const { cap, spy } = refProbe((input) => {
+      if (fail) throw new AppError("stock.error.spoolNotFound");
+      return { n: input.n };
+    });
+    const bad = await execute(cap, { n: 8, client_ref: "r-fail" }, as(tokens.a));
+    expect(bad.ok).toBe(false);
+    fail = false;
+    const good = await execute(cap, { n: 8, client_ref: "r-fail" }, as(tokens.a));
+    expect(good).toEqual({ ok: true, value: { n: 8 } });
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it("an asynchronous write is an internal fault, not a stored promise", async () => {
+    const { cap } = refProbe(async (input) => ({ n: input.n }));
+    const r = await execute(cap, { n: 9, client_ref: "r-async" }, as(tokens.a));
+    expect(!r.ok && r.error.code).toBe("internal");
   });
 });

@@ -15,13 +15,13 @@ export type CapabilitySource = "ui" | "mcp" | "rest";
 
 /**
  * The context of one call. `source` and `actor` are the prepared interface for the audit log (the actor is the name of the
- * agent that holds the token, `null` for the interface itself). `clientRef` is the caller's idempotency reference: the
- * lookup table behind it comes with the transports, this slice only carries the value.
+ * agent that holds the token, `null` for the interface itself). `tokenId` is the access token that makes the call: the
+ * idempotency references (`client_ref`) are kept per token, so a call with no token (the interface) cannot carry one.
  */
 export interface CapabilityContext {
   source: CapabilitySource;
   actor: string | null;
-  clientRef?: string | null;
+  tokenId?: number | null;
   /**
    * The capabilities this endpoint exposes. The describe read lists from it; when it is absent the describe takes the reads of the
    * registry (never the whole registry), so a context that does not say what it exposes shows no writer.
