@@ -82,6 +82,15 @@ describe("every registry entry", () => {
     expect(plain.input.safeParse({ n: 1, client_ref: "r1" }).success).toBe(false);
   });
 
+  it("a write is idempotent by hint when it says so or takes a client_ref, and not otherwise", () => {
+    const hint = (extra: object) => defineCapability({ ...base, name: "x_add", kind: "write", input: z.object({}), ...extra }).annotations;
+    expect(hint({}).idempotentHint).toBe(false);
+    expect(hint({ idempotent: true }).idempotentHint).toBe(true);
+    expect(hint({ clientRef: true }).idempotentHint).toBe(true);
+    expect(hint({ clientRef: true }).readOnlyHint).toBe(false);
+    expect(hint({ clientRef: true }).destructiveHint).toBe(false);
+  });
+
   it("refuses an unknown field at every level: every object in an input schema is closed", () => {
     const closed = (schema: unknown): boolean => {
       if (Array.isArray(schema)) return schema.every(closed);

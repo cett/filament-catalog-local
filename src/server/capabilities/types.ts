@@ -123,6 +123,7 @@ export function defineCapability<I extends CapabilityInput>(def: CapabilityDef<I
     ...def,
     input,
     method: def.kind === "read" && !def.body ? "GET" : "POST",
-    annotations: annotationsOf(def.kind, def.idempotent ?? false),
+    // a write that takes a client_ref can be repeated safely (the repeat answers from the store), so it is idempotent as well
+    annotations: annotationsOf(def.kind, (def.idempotent ?? false) || def.clientRef === true),
   } as unknown as Capability;
 }
