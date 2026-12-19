@@ -326,13 +326,11 @@ describe("the machine description", () => {
 const ACTION_FILES = ["src/app/actions.ts", "src/app/settings-actions.ts", "src/app/equipment-actions.ts"];
 
 /**
- * The actions that have NO capability yet: the entities of the next slice (profile, purchase, document and import, settings,
- * equipment). This list is explicit and exact: the slice that gives an action its capability removes it from here, and the
- * last of them leaves the list empty.
+ * The actions that have NO capability yet. This list is explicit and exact: the slice that gives an action its capability removes
+ * it from here. It is empty now (the last one, updateSpoolAction, got spool_update); an action added later without a capability
+ * has to be named here, with the reason, or the guards below fail.
  */
-const PENDING_ACTIONS = [
-  "updateSpoolAction", // PR 4: it brings the spool update as a partial one; the whole-record replace would clash with it on one name
-];
+const PENDING_ACTIONS: string[] = [];
 
 /**
  * The actions that must NEVER have a capability: the ones that manage the access to the MCP endpoint itself (the switch, the making and
@@ -372,8 +370,8 @@ describe("the coverage guard: every server action has a capability or is on the 
 
   it("every action except the pending one and the UI only ones is covered", () => {
     expect([...covered].sort()).toEqual(actions.filter((a) => !PENDING_ACTIONS.includes(a) && !UI_ONLY_ACTIONS.includes(a)).sort());
-    expect(covered.size).toBe(37);
-    expect(PENDING_ACTIONS).toHaveLength(1);
+    expect(covered.size).toBe(38);
+    expect(PENDING_ACTIONS).toHaveLength(0);
     expect(UI_ONLY_ACTIONS).toHaveLength(3);
   });
 

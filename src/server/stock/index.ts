@@ -5,6 +5,7 @@ export {
   eventGoesLast,
   mergeListedPrints,
   nextSpoolCode,
+  patchSpool,
   spoolEventInput,
   spoolInput,
   syncSpoolDrying,

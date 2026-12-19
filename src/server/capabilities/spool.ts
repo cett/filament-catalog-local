@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z, ZodError } from "zod";
 import { AppError } from "@/i18n/errors";
 import { SPOOL_EVENT_TYPES, SPOOL_STATUSES } from "@/lib/fields";
 import { todayIso } from "@/lib/format";
@@ -6,6 +6,7 @@ import {
   addSpool,
   applySpoolEventChange,
   deleteSpool,
+  patchSpool,
   planSpoolEventChange,
   recordSpoolEvent,
   spoolIdByCode,
@@ -34,6 +35,21 @@ const spoolFields = {
   notes: z.string().nullable().optional(),
 };
 type SpoolFields = { [K in keyof typeof spoolFields]?: z.output<(typeof spoolFields)[K]> };
+
+/**
+ * The same fields for a partial update. A text is never empty here: "" would be read as "clear it" by the domain, and clearing is
+ * what null says, so the empty text is refused instead of guessed. status is not nullable.
+ */
+const text = () => z.string().trim().min(1).nullable().optional();
+const patchFields = {
+  ...spoolFields,
+  received_at: text().describe("a date, YYYY-MM-DD"),
+  opened_at: text().describe("a date, YYYY-MM-DD"),
+  location: text(),
+  storage_method: text(),
+  moisture_state: text(),
+  notes: text(),
+};
 
 const spoolInputOf = (a: SpoolFields) => ({
   status: a.status,
@@ -105,6 +121,28 @@ export const spoolCapabilities = [
     clientRef: true,
     input: z.object({ profile_id: z.number().int().positive(), ...spoolFields }),
     run: (a) => addSpool(a.profile_id, spoolInputOf(a)),
+  }),
+  defineCapability({
+    name: "spool_update",
+    description:
+      "Change fields of a spool, by its code. Only the fields you send change: a field you leave out keeps its value, null clears " +
+      "it (status cannot be cleared) and an empty text is refused. A new remaining_g without remaining_origin is an estimate. " +
+      "Send at least one field. Returns the new state of the spool.",
+    kind: "write",
+    actions: ["updateSpoolAction"],
+    // the same patch twice leaves the same spool, so no client_ref is needed
+    idempotent: true,
+    input: z.object({ spool_code: spoolCode, ...patchFields }),
+    run: (a) => {
+      const { spool_code: code, ...fields } = a;
+      const id = spoolIdByCode(code);
+      const patch = spoolInputOf(fields);
+      // a call that changes nothing is a mistake of the caller (a misspelt field is refused already), not a silent success
+      if (Object.values(patch).every((v) => v === undefined))
+        throw new ZodError([{ code: "custom", path: [], message: "Send at least one field to change." }]);
+      patchSpool(id, patch);
+      return spoolStatesOf([id])[0];
+    },
   }),
   defineCapability({
     name: "spool_delete",
