@@ -1,5 +1,5 @@
 import { getDb, schema, type DBX } from "@/db/client";
-import { currentRequestContext } from "./request-context";
+import { currentRequestContext, noteAuditRow } from "./request-context";
 
 /**
  * Writes one audit row. The source (ui, mcp or rest) and the actor come from the request context: a capability call sets it, so
@@ -10,4 +10,5 @@ export function audit(entity: string, entityId: number | null, action: string, s
   db.insert(schema.auditEvents)
     .values({ entity, entityId, action, summary: summary.slice(0, 500), source, actor })
     .run();
+  noteAuditRow();
 }
