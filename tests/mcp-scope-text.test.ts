@@ -1,0 +1,65 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { exposedTools } from "@/server/mcp/protocol";
+
+// What the card and the docs tell the user about an agent's reach must agree with what the endpoint exposes. The card says the agent
+// can delete one event of a spool and nothing else: so the only exposed capability that may remove anything is spool_event_apply.
+// If the exposed list gains another one that deletes, this test fails until the texts and this list are changed together.
+
+const ROOT = path.resolve(__dirname, "..");
+const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+const lang = (l: "en" | "hu") => JSON.parse(read(`src/i18n/${l}.json`)) as Record<string, string>;
+
+/** The exposed capabilities that remove something, a read never does, so only writers count: judged by kind and by their own description. */
+const removers = () => exposedTools().filter((c) => c.kind !== "read" && (c.kind === "destructive" || /delet|remov/i.test(c.description)));
+
+describe("the card and the docs say what the endpoint exposes", () => {
+  it("the only exposed capability that removes anything is spool_event_apply", () => {
+    expect(removers().map((c) => c.name)).toEqual(["spool_event_apply"]);
+  });
+
+  it("the card says in both languages that an event can be deleted after a preview, and that a spool, a profile and a print cannot be", () => {
+    const en = lang("en")["settings.mcp.scope"]!;
+    expect(en).toMatch(/correct or delete one event of a spool/);
+    expect(en).toMatch(/after a preview/);
+    expect(en).toMatch(/cannot delete a spool, a profile or a print/);
+    const hu = lang("hu")["settings.mcp.scope"]!;
+    expect(hu).toMatch(/egy eseményét javíthatja vagy törölheti/);
+    expect(hu).toMatch(/előnézete után/);
+    expect(hu).toMatch(/tekercset, profilt vagy nyomtatást törölni/);
+  });
+
+  it("no text claims that the agent cannot delete anything at all", () => {
+    const texts = [
+      lang("en")["settings.mcp.scope"]!,
+      lang("en")["settings.mcp.sub"]!,
+      lang("hu")["settings.mcp.scope"]!,
+      lang("hu")["settings.mcp.sub"]!,
+      read("docs/en/2-features.md"),
+      read("docs/hu/2-features.md"),
+      read("docs/en/3-operations.md"),
+      read("docs/hu/3-operations.md"),
+    ];
+    for (const t of texts) {
+      expect(t).not.toMatch(/cannot delete anything|can only read|nem tud semmit törölni|csak olvasni tud/i);
+    }
+  });
+
+  it("the docs of the features say the same as the card, in both languages", () => {
+    const en = read("docs/en/2-features.md");
+    expect(en).toMatch(/correct or delete one event of a spool, but only after a preview/);
+    expect(en).toMatch(/cannot delete a spool, a profile or a print/);
+    const hu = read("docs/hu/2-features.md");
+    expect(hu).toMatch(/egy eseményét javíthatja vagy törölheti, de csak az adott változtatás előnézete után/);
+    expect(hu).toMatch(/tekercset, profilt vagy nyomtatást törölni/);
+  });
+
+  it("the operations docs name spool_event_apply and its delete in both languages", () => {
+    for (const rel of ["docs/en/3-operations.md", "docs/hu/3-operations.md"]) {
+      const t = read(rel);
+      expect(t).toContain("`spool_event_apply`");
+      expect(t).toContain("`delete`");
+    }
+  });
+});
