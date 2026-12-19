@@ -38,7 +38,7 @@ export const readTools = (): readonly Capability[] => CAPABILITIES.filter((c) =>
  * only by a commit that also changes the test that pins this list.
  * `spool_event_apply` is on it although its `delete` change removes one event: the fingerprint of a preview (no preview, no
  * apply; changed data, refused) is a stronger confirmation than a flag, and a spool is only ever recalculated, never removed.
- * The two new spool writes of the next slice join it there.
+ * `spool_update` and `spool_dry_batch` change fields of a spool and record a drying; neither removes anything.
  */
 export const DAILY_WRITE_TOOLS: readonly string[] = [
   "print_add",
