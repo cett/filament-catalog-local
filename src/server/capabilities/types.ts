@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CLIENT_REF_MAX } from "../api-tokens/client-refs";
 import { isFlatInput, isPlainDescription, toInputJsonSchema } from "./json-schema";
 
 // The capability layer: one entry per thing the app can DO, described once (name, kind, input and output schema, the domain
@@ -40,7 +41,7 @@ export interface CapabilityAnnotations {
 
 export type CapabilityInput = z.ZodObject;
 
-/** What an author writes. `confirm` is added to the input of a destructive capability by `defineCapability`, not written here. */
+/** What an author writes. `confirm` (destructive) and `client_ref` (clientRef) are added to the input by `defineCapability`, not written here. */
 export interface CapabilityDef<I extends CapabilityInput> {
   /** snake_case, no prefix; the MCP tool is `filament_<name>` and the REST path `/api/v1/<name>` */
   name: string;
@@ -104,11 +105,20 @@ export function defineCapability<I extends CapabilityInput>(def: CapabilityDef<I
   if (def.output && !isPlainDescription(def.output)) throw new Error(`the output schema of "${def.name}" is not a plain description`);
   // strict: an unknown field is refused, not dropped. A misspelt field of a write ("remaning_g") would otherwise be ignored and
   // the call would succeed with the value missing.
-  const input = (
-    def.kind === "destructive"
-      ? def.input.extend({ confirm: z.boolean().optional().describe("must be true: the call removes or overwrites data") })
-      : def.input
-  ).strict();
+  let shape: z.ZodObject = def.input;
+  if (def.kind === "destructive")
+    shape = shape.extend({ confirm: z.boolean().optional().describe("must be true: the call removes or overwrites data") });
+  // an idempotent write takes the caller's reference (the lookup is in api-tokens/client-refs.ts, the executor splits it off)
+  if (def.clientRef)
+    shape = shape.extend({
+      client_ref: z
+        .string()
+        .min(1)
+        .max(CLIENT_REF_MAX)
+        .optional()
+        .describe("your own reference for this write: repeating the call with the same reference and input does not write twice"),
+    });
+  const input = shape.strict();
   return {
     ...def,
     input,
