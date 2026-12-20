@@ -33,6 +33,7 @@
   "audit.settings.dryingReset": "Szárítási küszöbök visszaállítva az alapértékre",
   "audit.settings.lowStock": "Alacsony készlet küszöb beállítva: {g} g",
   "audit.settings.mcp": "MCP végpont {state}",
+  "audit.settings.rest": "REST végpont {state}",
   "audit.settings.off": "kikapcsolva",
   "audit.settings.on": "bekapcsolva",
   "audit.entity.token": "API-token",

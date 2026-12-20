@@ -33,6 +33,7 @@
   "audit.settings.dryingReset": "Drying thresholds reset to the defaults",
   "audit.settings.lowStock": "Low-stock limit set to {g} g",
   "audit.settings.mcp": "MCP endpoint {state}",
+  "audit.settings.rest": "REST endpoint {state}",
   "audit.settings.off": "off",
   "audit.settings.on": "on",
   "audit.entity.token": "API token",

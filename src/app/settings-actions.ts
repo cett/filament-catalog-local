@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { ADVANCED_FIELDS, type AdvancedKey } from "@/lib/app-settings";
 import type { FormState } from "@/lib/form-state";
 import { createApiToken, revokeApiToken } from "@/server/api-tokens/store";
-import { saveAdvancedValues, saveCatalogSettings, saveLowStockG, saveMcpEnabled } from "@/server/app-settings";
+import { saveAdvancedValues, saveCatalogSettings, saveLowStockG, saveMcpEnabled, saveRestEnabled } from "@/server/app-settings";
 import { setSystemCurrency } from "@/server/system-currency";
 import { runForm } from "@/server/action";
 import { formString } from "@/server/form-data";
@@ -35,6 +35,15 @@ export async function saveCatalogSettingsAction(_prev: FormState, fd: FormData):
 export async function saveMcpEnabledAction(_prev: FormState, fd: FormData): Promise<FormState> {
   const values = { mcp_enabled: formString(fd, "mcp_enabled") };
   const r = await runForm(() => saveMcpEnabled(values.mcp_enabled === "on"), values);
+  if (r.failed) return { ok: false, ...r.failed };
+  revalidatePath("/", "layout");
+  return { ok: true, errors: [] };
+}
+
+// The REST switch, a form of its own like the MCP one (an unchecked box sends no field, which reads as "off").
+export async function saveRestEnabledAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const values = { rest_enabled: formString(fd, "rest_enabled") };
+  const r = await runForm(() => saveRestEnabled(values.rest_enabled === "on"), values);
   if (r.failed) return { ok: false, ...r.failed };
   revalidatePath("/", "layout");
   return { ok: true, errors: [] };
