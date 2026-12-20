@@ -42,6 +42,8 @@ const bodyOf = async (r: Response) => ({ status: r.status, text: await r.text() 
 let token: string;
 let tokenId: number;
 beforeEach(() => {
+  // the stored references point at their token, so they go first
+  getSqlite().prepare("DELETE FROM api_client_refs").run();
   getSqlite().prepare("DELETE FROM api_tokens").run();
   getSqlite().prepare("DELETE FROM audit_events WHERE entity IN ('token', 'settings')").run();
   saveMcpEnabled(true);
@@ -300,6 +302,53 @@ describe("a write through the endpoint is logged as the token that made it", () 
       expect(rows.length).toBeGreaterThanOrEqual(1);
       for (const row of rows) expect(row).toMatchObject({ source: "mcp", actor: name });
     }
+  });
+
+  describe("a client_ref belongs to the authenticated token", () => {
+    const printCount = () => (getSqlite().prepare("SELECT COUNT(*) AS n FROM prints").get() as { n: number }).n;
+    const printArgs = (spoolCode: string, clientRef: string, name = "Bracket") => ({
+      name,
+      at: "2026-01-02",
+      lines: [{ spool_code: spoolCode, used_g: 5 }],
+      client_ref: clientRef,
+    });
+
+    it("two tokens with the SAME client_ref and the same input each write once, and neither is answered from the other's store", async () => {
+      const other = createApiToken("agent-b");
+      const spool = newSpool();
+      const start = printCount();
+      const args = printArgs(spool.code, "shared-ref");
+      const a = await callTool(token, "print_add", args);
+      expect(a.body.result.isError).toBe(false);
+      expect(printCount()).toBe(start + 1);
+      // the second token's call is its own first call: it writes, it is not a replay of the first token's answer
+      const b = await callTool(other.token, "print_add", args);
+      expect(b.body.result.isError).toBe(false);
+      expect(printCount()).toBe(start + 2);
+      expect(JSON.stringify(b.body)).not.toBe(JSON.stringify(a.body));
+    });
+
+    it("the same client_ref with another input is a conflict only for the token that used it first", async () => {
+      const other = createApiToken("agent-b");
+      const spool = newSpool();
+      expect((await callTool(token, "print_add", printArgs(spool.code, "ref-conflict-own"))).body.result.isError).toBe(false);
+      // the other token has never used this reference: a different input is just its first call
+      expect((await callTool(other.token, "print_add", printArgs(spool.code, "ref-conflict-own", "Other"))).body.result.isError).toBe(
+        false,
+      );
+      // the first token with another input under the same reference is refused
+      expect((await callTool(token, "print_add", printArgs(spool.code, "ref-conflict-own", "Changed"))).body.result.isError).toBe(true);
+    });
+
+    it("the same token repeating its call writes nothing more and gets the first answer", async () => {
+      const spool = newSpool();
+      const args = printArgs(spool.code, "own-ref");
+      const first = await callTool(token, "print_add", args);
+      const mark = printCount();
+      const again = await callTool(token, "print_add", args);
+      expect(printCount()).toBe(mark);
+      expect(again.body).toEqual(first.body);
+    });
   });
 
   it("a write that is not exposed writes no row at all", async () => {
