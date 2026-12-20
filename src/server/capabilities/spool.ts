@@ -12,6 +12,7 @@ import {
   recordSpoolEvent,
   spoolIdByCode,
   type SpoolEventChange,
+  type SpoolEventPlan,
 } from "../stock";
 import { spoolStatesOf } from "./spool-read";
 import { defineCapability } from "./types";
@@ -113,6 +114,13 @@ const changeOf = (a: { change: "add" | "edit" | "delete"; event_id?: number } & 
   return { kind: "edit", eventId: a.event_id, input: eventInputOf(a, a.at ?? "") };
 };
 
+/**
+ * The plan of an event change as an agent sees it. The domain plan names its spool by the database id (the form and the fingerprint
+ * need it), and that id must not leave the server: `spool` becomes the spool as spool_get shows it, which carries the code. The event
+ * ids stay (edit and delete are asked by them) and so does the fingerprint (the server computed it from the internal plan).
+ */
+const planView = (plan: SpoolEventPlan) => ({ ...plan, spool: spoolStatesOf([plan.spool.id])[0] });
+
 export const spoolCapabilities = [
   defineCapability({
     name: "spool_add",
@@ -168,8 +176,9 @@ export const spoolCapabilities = [
       const id = spoolIdByCode(a.spool_code);
       const recorded = recordSpoolEvent(id, eventInputOf(a, a.at ?? todayIso()));
       // append-only: the old keys stay, `spool` is the state after the call (for a review plan nothing was written, so it is the
-      // unchanged state)
-      return { ...recorded, spool: spoolStatesOf([id])[0] };
+      // unchanged state); the plan of a review names its spool by the code, not by the id
+      const answer = recorded.status === "review" ? { ...recorded, plan: planView(recorded.plan) } : recorded;
+      return { ...answer, spool: spoolStatesOf([id])[0] };
     },
   }),
   defineCapability({
@@ -206,7 +215,7 @@ export const spoolCapabilities = [
     kind: "read",
     actions: ["previewSpoolEventChangeAction"],
     input: z.object(changeFields),
-    run: (a) => planSpoolEventChange(spoolIdByCode(a.spool_code), changeOf(a)),
+    run: (a) => planView(planSpoolEventChange(spoolIdByCode(a.spool_code), changeOf(a))),
   }),
   defineCapability({
     name: "spool_event_apply",
@@ -221,7 +230,7 @@ export const spoolCapabilities = [
       const id = spoolIdByCode(a.spool_code);
       const plan = applySpoolEventChange(id, changeOf(a), a.fingerprint);
       // append-only: the plan keys stay, `spool` is the state of the spool after the change (what spool_get shows now)
-      return { ...plan, spool: spoolStatesOf([id])[0] };
+      return planView(plan);
     },
   }),
 ];

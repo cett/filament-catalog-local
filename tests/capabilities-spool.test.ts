@@ -70,6 +70,18 @@ const planOf = (p: unknown) => {
   return rest;
 };
 
+/**
+ * The plan an agent gets is the plan the form shows, except for `spool`: the form's names the spool by its database id and code, the
+ * agent's is the spool as spool_get shows it (the code, no id). Everything else, the event ids and the later events included, is equal.
+ */
+const expectAgentPlanLikeForm = (agent: unknown, form: unknown) => {
+  const mine = planOf(agent) as { spool: Record<string, unknown> };
+  const theirs = planOf(form) as { spool: { id: number; code: string } };
+  expect(mine.spool).not.toHaveProperty("id");
+  expect(mine.spool.code).toBe(theirs.spool.code);
+  expect({ ...mine, spool: undefined }).toEqual({ ...theirs, spool: undefined });
+};
+
 /** A full event input, empty: a test names only what it needs. */
 const ev = (over: Record<string, unknown>) => ({
   type: "measure",
@@ -584,7 +596,7 @@ describe("spool_event_preview and spool_event_apply", () => {
         remaining_g: 650,
       }),
     );
-    expect(planOf(plan)).toEqual(planOf((state as { review: { plan: unknown } }).review.plan));
+    expectAgentPlanLikeForm(plan, (state as { review: { plan: unknown } }).review.plan);
     expect((plan as { laterEvents: unknown[] }).laterEvents.length).toBeGreaterThan(0);
     expect(spoolState(t.a.id)).toEqual(before);
   });
@@ -593,20 +605,20 @@ describe("spool_event_preview and spool_event_apply", () => {
     const t = twins(history);
     const [e1] = eventIds(t.a.id);
     const del = await previewSpoolEventChangeAction({ errors: [] }, form({ spoolId: String(t.a.id), kind: "delete", eventId: String(e1) }));
-    expect(planOf(value(await call("spool_event_preview", { spool_code: t.a.code, change: "delete", event_id: e1 })))).toEqual(
-      planOf((del as { review: { plan: unknown } }).review.plan),
+    expectAgentPlanLikeForm(
+      value(await call("spool_event_preview", { spool_code: t.a.code, change: "delete", event_id: e1 })),
+      (del as { review: { plan: unknown } }).review.plan,
     );
     const add = await previewSpoolEventChangeAction(
       { errors: [] },
       form({ spoolId: String(t.a.id), kind: "add", ...rawEdit, at: "2026-04-05" }),
     );
-    expect(
-      planOf(
-        value(
-          await call("spool_event_preview", { spool_code: t.a.code, change: "add", type: "measure", at: "2026-04-05", remaining_g: 650 }),
-        ),
+    expectAgentPlanLikeForm(
+      value(
+        await call("spool_event_preview", { spool_code: t.a.code, change: "add", type: "measure", at: "2026-04-05", remaining_g: 650 }),
       ),
-    ).toEqual(planOf((add as { review: { plan: unknown } }).review.plan));
+      (add as { review: { plan: unknown } }).review.plan,
+    );
   });
 
   it("edit and delete need the event id, an edit needs its date (it must not re-date silently), an unknown event is not_found", async () => {
