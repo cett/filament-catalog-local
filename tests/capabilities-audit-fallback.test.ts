@@ -7,7 +7,7 @@ import { getDb, schema } from "@/db/client";
 import { createApiToken } from "@/server/api-tokens/store";
 import { audit } from "@/server/audit";
 import { execute, getCapability } from "@/server/capabilities";
-import { AUDIT_ENTITIES, auditEntityOf } from "@/server/capabilities/execute";
+import { AUDIT_ENTITIES, auditEntityOf, targetOf } from "@/server/capabilities/execute";
 import { defineCapability, type CapabilityContext } from "@/server/capabilities/types";
 import { DAILY_WRITE_TOOLS } from "@/server/mcp/protocol";
 import { newProfile, newSpool } from "./capabilities-helpers";
@@ -122,6 +122,59 @@ describe("the fallback row", () => {
     for (const name of DAILY_WRITE_TOOLS) expect(AUDIT_ENTITIES as readonly string[]).toContain(auditEntityOf(name));
     expect(auditEntityOf("no_such")).toBe("system");
     expect(auditEntityOf("")).toBe("system");
+  });
+});
+
+describe("the fallback row names its target", () => {
+  const fallbackRows = (since: number) => rowsSince(since).filter((r) => r.action === "call");
+
+  it("spool_update says which spool, spool_dry_batch which spools, in the order of the call; the row carries no entity id", async () => {
+    const [a, b] = [newSpool(), newSpool()];
+    const mark = lastId();
+    expect((await execute(getCapability("spool_update")!, { spool_code: a.code, location: "Shelf Z" }, ctx)).ok).toBe(true);
+    expect(
+      (await execute(getCapability("spool_dry_batch")!, { spool_codes: [b.code, a.code], dry_temp_c: 50, dry_hours: 4 }, ctx)).ok,
+    ).toBe(true);
+    const rows = fallbackRows(mark);
+    expect(rows.map((r) => r.summary)).toEqual([`spool_update ${a.code}`, `spool_dry_batch ${b.code}, ${a.code}`]);
+    // the id of a spool is not shown anywhere, and the row is about the spool entity by the first word of the name
+    for (const r of rows) expect(r).toMatchObject({ entity: "spool", entityId: null, source: "mcp", actor: "agent-a" });
+  });
+
+  it("a write with no target in its input keeps the bare capability name", async () => {
+    const mark = lastId();
+    await execute(
+      probe("spool_probe_plain", () => null),
+      {},
+      ctx,
+    );
+    expect(fallbackRows(mark).map((r) => r.summary)).toEqual(["spool_probe_plain"]);
+  });
+
+  it("targetOf: nothing, one code, a list in order, a print id; a value of another type is ignored", () => {
+    expect(targetOf({})).toBe("");
+    expect(targetOf({ spool_code: "FC-0001" })).toBe("FC-0001");
+    expect(targetOf({ spool_codes: ["FC-0002", "FC-0001"] })).toBe("FC-0002, FC-0001");
+    expect(targetOf({ print_id: 12 })).toBe("12");
+    expect(targetOf({ spool_code: 5, spool_codes: "FC-0001", print_id: "12" })).toBe("");
+    expect(targetOf({ spool_codes: ["FC-0001", 7, null] })).toBe("FC-0001");
+  });
+
+  it("targetOf: 20 codes are shown whole, the 21st and the rest become (+N)", () => {
+    const codes = Array.from({ length: 50 }, (_, i) => `C${i}`);
+    expect(targetOf({ spool_codes: codes.slice(0, 20) })).toBe(codes.slice(0, 20).join(", "));
+    expect(targetOf({ spool_codes: codes.slice(0, 21) })).toBe(`${codes.slice(0, 20).join(", ")}, ... (+1)`);
+    expect(targetOf({ spool_codes: codes })).toBe(`${codes.slice(0, 20).join(", ")}, ... (+30)`);
+  });
+
+  it("targetOf: a list longer than 200 characters is cut at a whole code, and a single huge code is cut to 200", () => {
+    const long = Array.from({ length: 10 }, (_, i) => `${String(i).repeat(30)}`);
+    const out = targetOf({ spool_codes: long });
+    // 6 codes of 30 characters and 5 separators = 190; the 7th would pass 200
+    expect(out).toBe(`${long.slice(0, 6).join(", ")}, ... (+4)`);
+    expect(out.split(", ... ")[0]!.length).toBeLessThanOrEqual(200);
+    const huge = targetOf({ spool_code: "X".repeat(5000) });
+    expect(huge).toBe("X".repeat(200));
   });
 });
 
