@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
 // Journey 24: the REST switch on the agent access card and the endpoint behind it. The REST endpoint is off by default (a 404 under
 // /api/v1/ for everything); the card makes a token, the REST switch opens the endpoint, a GET with the token goes through, a call
@@ -14,6 +14,22 @@ const NAME = "e2e-rest-agent";
 
 let token = "";
 
+// The framework layer, in front of the handler (the docs say it in the sentence on the switch off): a trailing slash is redirected to the
+// address without it, and a path that is not `/api/v1/<name>` gets the framework's own 404, not the JSON error shape of the endpoint.
+// Only the status and the Location target are pinned, not the exact headers or page of the framework. The redirect is NOT followed.
+// The same in both switch states and with or without a token: it is the framework that answers, not the handler.
+const frameworkLayer = async (request: APIRequestContext, headers: Record<string, string>) => {
+  const slash = await request.get("/api/v1/spool_list/", { headers, maxRedirects: 0 });
+  expect(slash.status(), "trailing slash").toBe(308);
+  expect(new URL(slash.headers().location ?? "", "http://app.invalid").pathname).toBe("/api/v1/spool_list");
+  for (const path of ["/api/v1/a/b", "/api/v1"]) {
+    const r = await request.get(path, { headers, maxRedirects: 0 });
+    expect(r.status(), path).toBe(404);
+    // not the endpoint's answer: its body would carry the error code `not_found` in the one JSON error shape
+    expect(await r.text(), path).not.toContain('"not_found"');
+  }
+};
+
 test.describe.serial("rest access", () => {
   test("the endpoint is a 404 until it is switched on, and the card shows the REST switch off with its address", async ({
     page,
@@ -28,6 +44,7 @@ test.describe.serial("rest access", () => {
       expect(r.status(), path).toBe(404);
       expect(((await r.json()) as { error: { code: string } }).error.code).toBe("not_found");
     }
+    await frameworkLayer(request, {});
   });
 
   test("a token is made on the card, and with the switch off it still gets the 404", async ({ page, request }) => {
@@ -39,6 +56,7 @@ test.describe.serial("rest access", () => {
     token = await shown.getByLabel("The new token").inputValue();
     expect(token).toMatch(/^fil_[A-Za-z0-9_-]{43}$/);
     expect((await request.get("/api/v1/spool_list", { headers: { authorization: `Bearer ${token}` } })).status()).toBe(404);
+    await frameworkLayer(request, { authorization: `Bearer ${token}` });
   });
 
   test("the REST switch is saved, and a read goes through with the token, the rest is refused as designed", async ({ page, request }) => {
@@ -78,6 +96,10 @@ test.describe.serial("rest access", () => {
     const wrongMethod = await request.delete("/api/v1/spool_list", { headers: auth });
     expect(wrongMethod.status()).toBe(405);
     expect(wrongMethod.headers().allow).toBe("GET");
+
+    // the framework layer is the same with the switch on, with the token and without
+    await frameworkLayer(request, auth);
+    await frameworkLayer(request, {});
   });
 
   test("the REST switch is its own: MCP stays a 404 while REST is on", async ({ request }) => {
