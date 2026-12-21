@@ -319,6 +319,38 @@ describe("a POST", () => {
     expect(auditRows()).toHaveLength(0);
   });
 
+  it("the refusal names the body as the place of the input, and the token is in no log line or audit row either", async () => {
+    const lines: string[] = [];
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((level) =>
+      vi.spyOn(console, level).mockImplementation((...a: unknown[]) => void lines.push(JSON.stringify(a))),
+    );
+    const s = newSpool();
+    const r = await send("print_add", { method: "POST", token, body: printBody(s.code), query: `?access_token=${token}&x=1` });
+    spies.forEach((spy) => spy.mockRestore());
+    expect(r.status).toBe(400);
+    const e = await errorOf(r);
+    expect(e.error.code).toBe("invalid_input");
+    // one detail per parameter name, each saying that a POST takes its input in the body
+    expect(e.error.details).toEqual([
+      { path: "access_token", message: expect.stringMatching(/in the body/) },
+      { path: "x", message: expect.stringMatching(/in the body/) },
+    ]);
+    expect(JSON.stringify(e)).not.toContain(token);
+    expect(lines.filter((l) => l.includes(token))).toEqual([]);
+    expect(JSON.stringify(getSqlite().prepare("SELECT * FROM audit_events").all())).not.toContain(token);
+  });
+
+  it("an empty query string (a bare ?) is no query: the POST goes through", async () => {
+    const s = newSpool();
+    const r = await send("spool_update", {
+      method: "POST",
+      token,
+      body: JSON.stringify({ spool_code: s.code, location: "Shelf Q" }),
+      query: "?",
+    });
+    expect(r.status).toBe(200);
+  });
+
   it("one byte over the cap is 413, by the stream and by the declared length; the cap itself is read", async () => {
     const pad = (n: number) => "{" + " ".repeat(n - 2) + "}";
     const atCap = await send("print_add", { method: "POST", token, body: pad(MAX_BODY_BYTES) });
