@@ -13,7 +13,10 @@ import { newSpool } from "./capabilities-helpers";
 const token = createApiToken("agent-a");
 const ctx: McpContext = { source: "mcp", actor: "agent-a", tokenId: token.id, tools: exposedTools() };
 let rpcId = 0;
+/** The tools the sweep really called: the coverage guard below compares it with the exposed set. */
+const called = new Set<string>();
 const call = async (name: string, args: unknown = {}) => {
+  called.add(name);
   const r = await handleMcpMessage(
     { jsonrpc: "2.0", id: ++rpcId, method: "tools/call", params: { name: `filament_${name}`, arguments: args } },
     ctx,
@@ -138,11 +141,123 @@ describe("no exposed tool shows the id of a spool", () => {
     // the recalculation had lines with a spool, so the finder had something to look at
     expect((recalc.body as { lines: unknown[] }).lines.length).toBeGreaterThan(0);
 
+    // the purchase tools, over a purchase with two spools: a plan that DELETES one and a plan that MOVES both (real plans, not an
+    // empty one, so the views have spools to hide), then the apply with the explicit yes, and the readers that list or show a purchase
+    const bought = await call("purchase_create", {
+      purchased_at: "2026-05-01",
+      seller: "Shop A",
+      items: [{ profile_id: s.pid, quantity: 2, unit_price: 20 }],
+    });
+    answers.push(bought);
+    const purchaseId = (bought.body as { purchaseId: number }).purchaseId;
+    const item = getDb().select().from(schema.purchaseItems).where(eq(schema.purchaseItems.purchaseId, purchaseId)).get()!;
+    const replace = (profileId: number, quantity: number) => ({
+      purchase_id: purchaseId,
+      purchased_at: "2026-05-01",
+      seller: "Shop A",
+      seller_url: null,
+      order_reference: null,
+      shipping_total: null,
+      discount_total: null,
+      order_total: null,
+      notes: null,
+      received_at: null,
+      location: null,
+      items: [
+        {
+          id: item.id,
+          profile_id: profileId,
+          variant: null,
+          quantity,
+          unit_price: 20,
+          shipping_share: null,
+          discount_share: null,
+        },
+      ],
+    });
+    const movePlan = await call("purchase_update_preview", replace(newSpool().pid, 2));
+    answers.push(movePlan);
+    expect((movePlan.body as { spoolsToMove: unknown[] }).spoolsToMove).toHaveLength(2);
+    const deletePlan = await call("purchase_update_preview", replace(s.pid, 1));
+    answers.push(deletePlan);
+    expect((deletePlan.body as { spoolsToDelete: unknown[] }).spoolsToDelete).toHaveLength(1);
+    const refused = await call("purchase_update_apply", {
+      ...replace(s.pid, 1),
+      fingerprint: (deletePlan.body as { fingerprint: string }).fingerprint,
+    });
+    // the refusal names the spool by code, and its text and details carry no id key either
+    expect(refused.isError).toBe(true);
+    expect(spoolIdLeaks(refused.body), "the confirm_required answer shows the id of a spool").toEqual([]);
+    answers.push({ ...refused, isError: false });
+    answers.push(
+      await call("purchase_update_apply", {
+        ...replace(s.pid, 1),
+        fingerprint: (deletePlan.body as { fingerprint: string }).fingerprint,
+        confirm_removal: true,
+      }),
+    );
+    answers.push(await call("purchase_get", { purchase_id: purchaseId }));
+    answers.push(await call("purchase_list", {}));
+    answers.push(await call("print_list", {}));
+    answers.push(await call("print_update", { print_id: printId, name: "Bracket 2", note: null, failed: false }));
+    answers.push(await call("costs_stock", {}));
+    answers.push(await call("audit_list", {}));
+
     for (const a of answers) {
       expect(a.isError, `${a.name} answered an error: ${a.text}`).toBe(false);
       expect(spoolIdLeaks(a.body), `${a.name} shows the id of a spool`).toEqual([]);
     }
-    // not vacuous: the answers carry the spool's code, so the key rule had spool objects to look at
-    expect(answers.filter((a) => a.text.includes(s.code)).length).toBeGreaterThanOrEqual(answers.length - 1);
+    // not vacuous: the answers about this spool carry its code, so the key rule had spool objects to look at (the purchase calls are
+    // about two other spools, whose codes the plans and the refusal carry: the plans were checked above to hold spools to delete / move)
+    expect(answers.filter((a) => a.text.includes(s.code)).length).toBeGreaterThanOrEqual(17);
+  });
+});
+
+/**
+ * The exposed tools the sweep above does NOT call, each with the reason that no spool can be in its answer. A tool that is neither
+ * called by the sweep nor named here fails the guard: a new exposed tool forces the decision "does it touch a spool?" with a real
+ * call or with a written reason. (This guard was missing when two previews that show spools were exposed and nobody swept them.)
+ */
+const NO_SPOOL_IN_ANSWER: Readonly<Record<string, string>> = {
+  describe: "the machine description of the tools: names and schemas, no stored row",
+  profile_list: "lists material profiles; a profile row carries no spool",
+  profile_field_values: "the distinct values of one profile field",
+  purchase_suggestions: "suggests profiles and sellers for a new purchase, from profile and purchase text",
+  costs_summary: "aggregate amounts",
+  costs_spend: "aggregate amounts by period",
+  costs_suppliers: "aggregate amounts by seller",
+  equipment_get: "the printer and the dryer profile",
+  profile_create: "answers with the new profile",
+  profile_create_from_catalog: "answers with the new profile",
+  profile_update: "answers with the profile",
+  profile_note_add: "answers {added}",
+  profile_source_add: "answers {added}",
+  profile_print_profile_add: "answers the new print profile",
+  profile_print_profile_update: "answers the print profile",
+  equipment_printer_save: "answers the printer profile",
+  equipment_dryer_save: "answers the dryer profile",
+  equipment_drying_thresholds_save: "answers the four thresholds",
+  settings_low_stock_save: "answers the stored value",
+  settings_system_currency_save: "answers the stored value",
+  settings_advanced_save: "answers the stored values",
+  document_upload: "answers the document id of a profile",
+  demo_load: "answers the counts of the demo data",
+  backup_create: "answers the file name, the size, the time and the count of the copies",
+};
+
+describe("every exposed tool is swept with a real call or named with a reason", () => {
+  it("no exposed tool is in neither list, none is in both, and the exemption list holds no stale name", () => {
+    const exposed = exposedTools().map((c) => c.name);
+    const uncovered = exposed.filter((n) => !called.has(n) && !(n in NO_SPOOL_IN_ANSWER));
+    expect(uncovered, "an exposed tool the sweep does not call and no reason covers").toEqual([]);
+    expect(
+      Object.keys(NO_SPOOL_IN_ANSWER).filter((n) => called.has(n)),
+      "named as exempt but swept: drop it from the list",
+    ).toEqual([]);
+    expect(
+      Object.keys(NO_SPOOL_IN_ANSWER).filter((n) => !exposed.includes(n)),
+      "named but not an exposed tool",
+    ).toEqual([]);
+    for (const [name, why] of Object.entries(NO_SPOOL_IN_ANSWER)) expect(why.length, name).toBeGreaterThan(10);
   });
 });
