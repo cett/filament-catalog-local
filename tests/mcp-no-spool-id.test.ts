@@ -5,6 +5,7 @@ import { createApiToken } from "@/server/api-tokens/store";
 import { exposedTools, handleMcpMessage, type McpContext } from "@/server/mcp/protocol";
 import { addSpoolEvent } from "@/server/stock";
 import { newSpool } from "./capabilities-helpers";
+import { spoolIdLeaks } from "./spool-id-leaks";
 
 // The database id of a spool never leaves the server: an agent names a spool by its CODE. This sweeps EVERY exposed tool that
 // touches a spool, not only the two places that leaked once (the plan of a preview and of a review answer), and looks at the KEYS of
@@ -23,24 +24,7 @@ const call = async (name: string, args: unknown = {}) => {
   return { name, isError: res.isError, text: res.content[0]!.text, body: JSON.parse(res.content[0]!.text) as unknown };
 };
 
-const SPOOL_KEYS = new Set(["spool", "spools"]);
-
-/**
- * Paths where a spool object carries an `id` key, or where any key says spool id. An object is a spool when it sits under a `spool` or
- * `spools` key, or when its `code` is a spool code. The profile inside a spool is not one (its id is public: it is an input).
- */
-function spoolIdLeaks(value: unknown, path = "$", asSpool = false): string[] {
-  if (Array.isArray(value)) return value.flatMap((v, i) => spoolIdLeaks(v, `${path}[${i}]`, asSpool));
-  if (value === null || typeof value !== "object") return [];
-  const obj = value as Record<string, unknown>;
-  const isSpool = asSpool || (typeof obj.code === "string" && /^FC-/.test(obj.code));
-  const found: string[] = [];
-  for (const [k, v] of Object.entries(obj)) {
-    if ((isSpool && k === "id") || k === "spoolId" || k === "spool_id") found.push(`${path}.${k}`);
-    found.push(...spoolIdLeaks(v, `${path}.${k}`, SPOOL_KEYS.has(k)));
-  }
-  return found;
-}
+// the finder moved to a helper, so the REST sweep (rest-no-spool-id.test.ts) uses the SAME one
 
 describe("the leak finder itself", () => {
   it("finds an id key on a spool under spool / spools, on a coded object, and a spool_id key anywhere", () => {
