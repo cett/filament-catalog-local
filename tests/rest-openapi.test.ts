@@ -7,7 +7,7 @@ import { toInputJsonSchema } from "@/server/capabilities/json-schema";
 import { ERROR_CODES } from "@/server/error-codes";
 import { exposedTools, handleMcpMessage } from "@/server/mcp/protocol";
 import { handleRestRequest } from "@/server/rest/endpoint";
-import { buildOpenApi, embed, tagOf } from "@/server/rest/openapi";
+import { buildOpenApi, embed, errorResponseName, tagOf } from "@/server/rest/openapi";
 
 // GET /api/v1/openapi.json and the describe of the REST channel. The file is generated from the EXPOSED set: the structural checks
 // below read it back against the registry by hand (they do not trust the generator), the handler checks pin who may read it, and the
@@ -129,8 +129,14 @@ describe("the generated file", () => {
       const expected = ["200", ...statuses.filter((s) => !(s === "413" && cap.method === "GET"))];
       expect(Object.keys(op.responses).sort(), cap.name).toEqual(expected.sort());
       for (const s of statuses.filter((s) => s !== "413" || cap.method !== "GET")) {
-        const text = op.responses[s].description as string;
-        for (const [code, status] of Object.entries(ERROR_CODES)) if (String(status) === s) expect(text).toContain(code);
+        // the status points at the shared response of the components, which names its codes and the one Error shape
+        expect(op.responses[s]).toEqual({ $ref: `#/components/responses/${errorResponseName(Number(s))}` });
+        const shared = d.components.responses[`Error${s}`] as Json;
+        expect(shared.content["application/json"].schema).toEqual({ $ref: "#/components/schemas/Error" });
+        for (const [code, status] of Object.entries(ERROR_CODES)) {
+          if (String(status) === s) expect(shared.description, `${code} under ${s}`).toContain(code);
+          else expect(shared.description, `${code} not under ${s}`).not.toContain(code);
+        }
       }
     }
   });

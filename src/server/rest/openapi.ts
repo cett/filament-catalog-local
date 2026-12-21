@@ -47,6 +47,9 @@ const codesByStatus = (): Map<number, string[]> => {
   return by;
 };
 
+/** The name of the shared response of an error status (`Error404`). */
+export const errorResponseName = (status: number): string => `Error${status}`;
+
 const ERROR_SCHEMA: Json = {
   type: "object",
   required: ["error"],
@@ -87,13 +90,10 @@ export function buildOpenApi(capabilities: readonly Capability[], schemaVersion:
         content: { "application/json": { schema: cap.output ? embed(toOutputJsonSchema(cap.output), `${cap.name}_out`, defs) : {} } },
       },
     };
-    for (const [status, codes] of statuses) {
+    for (const status of statuses.keys()) {
       // a GET has no body, so it cannot be too large
       if (status === 413 && cap.method === "GET") continue;
-      responses[String(status)] = {
-        description: `Error: ${codes.join(", ")}.`,
-        content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
-      };
+      responses[String(status)] = { $ref: `#/components/responses/${errorResponseName(status)}` };
     }
 
     const operation: Json = {
@@ -123,6 +123,16 @@ export function buildOpenApi(capabilities: readonly Capability[], schemaVersion:
     components: {
       securitySchemes: { bearer: { type: "http", scheme: "bearer" } },
       schemas: { Error: ERROR_SCHEMA, ...defs },
+      // one shared response per status of the error table: the codes that travel under it are named in its description
+      responses: Object.fromEntries(
+        [...statuses].map(([status, codes]) => [
+          errorResponseName(status),
+          {
+            description: `Error: ${codes.join(", ")}.`,
+            content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+          },
+        ]),
+      ),
     },
   };
 }
