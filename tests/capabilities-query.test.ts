@@ -82,6 +82,8 @@ describe("what the typing leaves to the executor", () => {
   };
 
   it("an unknown parameter is passed on as text and refused by the strict input, a token in the query included", async () => {
+    // Function level only: a name that reaches queryToInput is refused. What a running server does with a
+    // `__proto__` key before the handler is the framework's business and is not asserted here.
     for (const name of ["access_token", "token", "api_key", "authorization", "nope", "constructor", "__proto__", "toString"]) {
       const r = await run("spool_list", `${name}=x`);
       expect(r.result, name).toMatchObject({ ok: false, error: { code: "invalid_input" } });

@@ -70,6 +70,8 @@ export function queryToInput(cap: Capability, params: URLSearchParams): QueryRes
       });
     else entries.push([key, value]);
   }
-  // fromEntries makes own properties, so a parameter named __proto__ stays a key that the strict input refuses
+  // fromEntries makes own properties, so a parameter named __proto__ that reaches this function stays a key
+  // that the strict input refuses. On a running server the framework drops that one key before any handler
+  // sees it (harmless: the call behaves as if it had not been sent); this function claims nothing about that.
   return details.length > 0 ? { ok: false, details } : { ok: true, input: Object.fromEntries(entries) };
 }
