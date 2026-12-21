@@ -5,8 +5,9 @@ import { parseBearer } from "@/server/api-tokens/token";
 import { getRestEnabled } from "@/server/app-settings";
 import { SCHEMA_VERSION, execute } from "@/server/capabilities";
 import { queryToInput } from "@/server/capabilities/query";
+import { bodyLimitOf } from "@/server/capabilities/types";
 import { ERROR_CODES, type ErrorCode } from "@/server/error-codes";
-import { BEARER_CHALLENGE, MAX_BODY_BYTES, NO_STORE, originAllowed, readCapped } from "@/server/http-guard";
+import { BEARER_CHALLENGE, NO_STORE, originAllowed, readCapped } from "@/server/http-guard";
 import { exposedTools } from "@/server/mcp/protocol";
 import { buildOpenApi } from "./openapi";
 
@@ -106,7 +107,9 @@ export async function handleRestRequest(req: Request, capabilityName: string): P
           "The input is not valid.",
           [...new Set(query)].map((path) => ({ path, message: "This call takes its input in the body, not in the query." })),
         );
-      const text = await readCapped(req, MAX_BODY_BYTES);
+      // the cap of THIS capability (the name is known from the path, the token is already good): a file tool may carry a file, the rest
+      // keep the 1 MiB; the read stops at the cap, so the body is never held in memory past it
+      const text = await readCapped(req, bodyLimitOf(cap));
       if (text === null) return fail("payload_too_large", "The body is too large.");
       const body = bodyInput(text);
       if (!body.ok) return fail("invalid_input", "The body must be a JSON object.");

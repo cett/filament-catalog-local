@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { tFor } from "@/i18n/core";
 import { AppError } from "@/i18n/errors";
+import { getUploadMaxBytes } from "@/server/app-settings";
 import { loadDemo, removeDemo } from "@/server/demo";
 import { importSummary } from "@/server/export";
-import { importDataFile } from "@/server/export/import-file";
+import { IMPORT_MAX_BYTES, importDataFile } from "@/server/export/import-file";
 import { deleteDocument, DOC_KINDS, saveUploadBytes } from "@/server/uploads";
 import { dataImportText, demoRemoveText, documentDeleteText } from "./confirm-text";
 import { defineCapability } from "./types";
@@ -29,6 +30,9 @@ export const documentCapabilities = [
       file_name: z.string().min(1).describe("the name the file is shown with"),
       content_base64: z.string().min(1).describe("the file, base64 encoded"),
     }),
+    // base64 is 4 bytes of text for 3 of file: the body may be the upload limit of the settings (read per call) times 4/3, and a
+    // little more for the JSON around it. Over REST only; over MCP the global 1 MiB cap holds (see maxBodyBytes in types.ts).
+    maxBodyBytes: () => Math.ceil((getUploadMaxBytes() * 4) / 3) + 4 * 1024,
     run: async (a) => {
       const r = await saveUploadBytes(a.profile_id, a.file_name, Buffer.from(a.content_base64, "base64"), a.kind);
       if (!r.ok) throw r.error;
@@ -56,6 +60,9 @@ export const documentCapabilities = [
       content: z.string().describe("the text of the file, up to 20 MiB"),
     }),
     confirmText: dataImportText,
+    // the file is text inside a JSON string, and the escape of a quote, a backslash or a newline is two characters for one: twice the
+    // limit of the file is the worst case of a file that is within it; the domain checks the real 20 MiB (data.import.tooLarge)
+    maxBodyBytes: () => 2 * IMPORT_MAX_BYTES + 64 * 1024,
     run: (a) => {
       const t = tFor("en");
       const r = importDataFile(a.file_name, Buffer.from(a.content, "utf8"), t);

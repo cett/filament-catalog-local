@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CLIENT_REF_MAX } from "../api-tokens/client-refs";
+import { MAX_BODY_BYTES } from "../http-guard";
 import { isFlatInput, isPlainDescription, toInputJsonSchema } from "./json-schema";
 
 // The capability layer: one entry per thing the app can DO, described once (name, kind, input and output schema, the domain
@@ -62,6 +63,13 @@ export interface CapabilityDef<I extends CapabilityInput> {
   body?: boolean;
   /** true when calling it twice with the same input leaves the same state */
   idempotent?: boolean;
+  /**
+   * The largest request body, in bytes, a REST call of this capability may carry; read per call (a limit that follows a setting is
+   * a function). Default: MAX_BODY_BYTES (1 MiB), which every short JSON call fits. Only a capability whose input is a file sets it.
+   * The MCP endpoint cannot know the tool before it has read the body, so it keeps the global cap: over MCP a file bigger than that
+   * is `payload_too_large` (the transport's limit, not a rule of the write).
+   */
+  maxBodyBytes?: () => number;
   /** destructive only: says what the call would remove, for the `confirm_required` answer */
   confirmText?: (input: z.output<I>) => string;
   /** the domain call; it may throw AppError / ZodError, the executor turns that into a code */
@@ -73,6 +81,9 @@ export interface Capability<I extends CapabilityInput = CapabilityInput> extends
   method: "GET" | "POST";
   annotations: CapabilityAnnotations;
 }
+
+/** The request body cap of a capability, in bytes: its own limit, or the shared default. */
+export const bodyLimitOf = (cap: Pick<CapabilityDef<CapabilityInput>, "maxBodyBytes">): number => cap.maxBodyBytes?.() ?? MAX_BODY_BYTES;
 
 /** A name is lower-case words joined by `_` (it becomes a tool name and a URL segment). */
 export const CAPABILITY_NAME = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/;
