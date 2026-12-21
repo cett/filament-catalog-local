@@ -47,6 +47,12 @@ export function parseMcpEnabled(value: string | null | undefined): boolean {
   return value === "1";
 }
 
+/** The REST endpoint switch (`/api/v1/*`), separate from the MCP one. Off by default: only the stored value "1" turns it on. */
+export const REST_ENABLED_KEY = "rest_enabled";
+export function parseRestEnabled(value: string | null | undefined): boolean {
+  return value === "1";
+}
+
 /** The stored switch: "0" is off; a missing or any other value is on (the search is on by default). */
 export function parseCatalogEnabled(value: string | null | undefined): boolean {
   return value !== "0";

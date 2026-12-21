@@ -66,7 +66,7 @@ test.describe.serial("mcp access", () => {
   test("the endpoint is a 404 until it is switched on, and the card starts with the switch off and no token", async ({ page, request }) => {
     const errors = watchErrors(page);
     await page.goto("/settings");
-    await expect(card(page).getByRole("heading", { name: "AI agent access (MCP)" })).toBeVisible();
+    await expect(card(page).getByRole("heading", { name: "AI agent access" })).toBeVisible();
     await expect(card(page).locator("#settings-mcp-enabled")).not.toBeChecked();
     await expect(page.getByTestId("mcp-no-tokens")).toBeVisible();
     await expect(card(page).getByText("/api/mcp")).toBeVisible();
@@ -266,8 +266,8 @@ test.describe.serial("mcp access", () => {
   });
 
   for (const { lang, title } of [
-    { lang: "en", title: "AI agent access (MCP)" },
-    { lang: "hu", title: "AI-ügynök hozzáférés (MCP)" },
+    { lang: "en", title: "AI agent access" },
+    { lang: "hu", title: "AI-ügynök hozzáférés" },
   ] as const) {
     test(`the settings page with the card, with a token in the list, loads without console errors in ${lang}`, async ({
       page,

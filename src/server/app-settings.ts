@@ -10,12 +10,14 @@ import {
   LOW_STOCK_MAX_G,
   LOW_STOCK_MIN_G,
   MCP_ENABLED_KEY,
+  REST_ENABLED_KEY,
   advancedField,
   parseAdvancedValue,
   parseCatalogAddress,
   parseCatalogEnabled,
   parseLowStockG,
   parseMcpEnabled,
+  parseRestEnabled,
   parseLowStockText,
   parseWholeInRange,
   type AdvancedKey,
@@ -112,6 +114,24 @@ export function saveMcpEnabled(on: boolean, db: DBX = getDb()): void {
     if (was === on) return;
     const st = storedT(tx);
     audit("settings", null, "mcp", st("audit.settings.mcp", { state: st(on ? "audit.settings.on" : "audit.settings.off") }), tx);
+  };
+  if ("rollback" in db) run(db);
+  else db.transaction((tx) => run(tx));
+}
+
+/** Whether the REST endpoint answers. OFF by default; read on every call, so a switch takes effect at the next request. */
+export function getRestEnabled(db: DBX = getDb()): boolean {
+  return parseRestEnabled(getSetting(REST_ENABLED_KEY, db));
+}
+
+/** Turns the REST endpoint on or off. One audit row, and only when the state changed (saving the same state again is quiet). */
+export function saveRestEnabled(on: boolean, db: DBX = getDb()): void {
+  const run = (tx: DBX) => {
+    const was = getRestEnabled(tx);
+    setSetting(REST_ENABLED_KEY, on ? "1" : "0", tx);
+    if (was === on) return;
+    const st = storedT(tx);
+    audit("settings", null, "rest", st("audit.settings.rest", { state: st(on ? "audit.settings.on" : "audit.settings.off") }), tx);
   };
   if ("rollback" in db) run(db);
   else db.transaction((tx) => run(tx));

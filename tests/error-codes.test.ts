@@ -100,6 +100,19 @@ describe("the codes", () => {
     }
   });
 
+  it("every code an agent endpoint answers with at the transport level is in the table, with its HTTP status", () => {
+    // the MCP endpoint says these words in `{ error: code }`, the REST endpoint in `{ error: { code } }`; a client reads the same table
+    const transport = {
+      unauthorized: 401,
+      forbidden_origin: 403,
+      not_found: 404,
+      method_not_allowed: 405,
+      payload_too_large: 413,
+      internal: 500,
+    } as const;
+    for (const [code, status] of Object.entries(transport)) expect(ERROR_CODES[code as keyof typeof ERROR_CODES], code).toBe(status);
+  });
+
   it("the table and the status list are pinned: a code or a row changes only on purpose", () => {
     const file = path.join(ROOT, "tests/golden/error-codes.json");
     const actual = { codes: ERROR_CODES, keys: ERROR_CODE_BY_KEY };

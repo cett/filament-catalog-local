@@ -785,6 +785,7 @@
   ],
   "error_codes": {
     "unauthorized": 401,
+    "forbidden_origin": 403,
     "not_found": 404,
     "method_not_allowed": 405,
     "invalid_input": 400,

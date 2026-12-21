@@ -337,7 +337,7 @@ const PENDING_ACTIONS: string[] = [];
  * the revoking of a token). If an agent could make a token, a stolen read token would become a way to mint new ones, and an agent
  * could keep its access after the owner revoked it. The owner does these on the Settings page. Explicit and exact, like the pending list.
  */
-const UI_ONLY_ACTIONS = ["saveMcpEnabledAction", "createApiTokenAction", "revokeApiTokenAction"];
+const UI_ONLY_ACTIONS = ["saveMcpEnabledAction", "saveRestEnabledAction", "createApiTokenAction", "revokeApiTokenAction"];
 
 const exportedActions = (): string[] =>
   ACTION_FILES.flatMap((f) => [...fs.readFileSync(path.join(ROOT, f), "utf8").matchAll(/^export async function (\w+)/gm)].map((m) => m[1]));
@@ -346,9 +346,9 @@ describe("the coverage guard: every server action has a capability or is on the 
   const actions = exportedActions();
   const covered = new Set(CAPABILITIES.flatMap((c) => c.actions));
 
-  it("finds the 41 actions of the three files", () => {
-    expect(actions).toHaveLength(41);
-    expect(new Set(actions).size).toBe(41);
+  it("finds the 42 actions of the three files", () => {
+    expect(actions).toHaveLength(42);
+    expect(new Set(actions).size).toBe(42);
   });
 
   it("an action is covered, pending or UI only, never two of them, never none", () => {
@@ -372,7 +372,7 @@ describe("the coverage guard: every server action has a capability or is on the 
     expect([...covered].sort()).toEqual(actions.filter((a) => !PENDING_ACTIONS.includes(a) && !UI_ONLY_ACTIONS.includes(a)).sort());
     expect(covered.size).toBe(38);
     expect(PENDING_ACTIONS).toHaveLength(0);
-    expect(UI_ONLY_ACTIONS).toHaveLength(3);
+    expect(UI_ONLY_ACTIONS).toHaveLength(4);
   });
 
   it("no capability names a UI only action, so no agent tool can manage the access", () => {
