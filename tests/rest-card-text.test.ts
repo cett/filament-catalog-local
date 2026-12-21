@@ -217,7 +217,12 @@ describe("the operations docs say what the endpoint does, in both languages", ()
 
   it("lists every code of the error table under its own status, and no code under another", () => {
     // from the bullet that lists them (an earlier bullet names the 405 and its Allow header on its own)
-    const answers = (t: string, marker: string) => t.slice(t.indexOf(marker));
+    // and only to the end of that bullet: a later bullet may name a code of its own (the origin rule names `forbidden_origin`)
+    const answers = (t: string, marker: string) => {
+      const from = t.slice(t.indexOf(marker));
+      const end = from.indexOf("\n- **");
+      return end === -1 ? from : from.slice(0, end);
+    };
     for (const t of [answers(en(), "**The answers.**"), answers(hu(), "**A válaszok.**")]) {
       const byStatus = new Map<number, string[]>();
       for (const [code, status] of Object.entries(ERROR_CODES)) byStatus.set(status, [...(byStatus.get(status) ?? []), code]);
