@@ -5,7 +5,7 @@ import { createApiToken } from "@/server/api-tokens/store";
 import { exposedTools, handleMcpMessage, type McpContext } from "@/server/mcp/protocol";
 import { addSpoolEvent } from "@/server/stock";
 import { newSpool } from "./capabilities-helpers";
-import { spoolIdLeaks } from "./spool-id-leaks";
+import { NO_SPOOL_IN_ANSWER, spoolIdLeaks } from "./spool-id-leaks";
 
 // The database id of a spool never leaves the server: an agent names a spool by its CODE. This sweeps EVERY exposed tool that
 // touches a spool, not only the two places that leaked once (the plan of a preview and of a review answer), and looks at the KEYS of
@@ -197,38 +197,7 @@ describe("no exposed tool shows the id of a spool", () => {
   });
 });
 
-/**
- * The exposed tools the sweep above does NOT call, each with the reason that no spool can be in its answer. A tool that is neither
- * called by the sweep nor named here fails the guard: a new exposed tool forces the decision "does it touch a spool?" with a real
- * call or with a written reason. (This guard was missing when two previews that show spools were exposed and nobody swept them.)
- */
-const NO_SPOOL_IN_ANSWER: Readonly<Record<string, string>> = {
-  describe: "the machine description of the tools: names and schemas, no stored row",
-  profile_list: "lists material profiles; a profile row carries no spool",
-  profile_field_values: "the distinct values of one profile field",
-  purchase_suggestions: "suggests profiles and sellers for a new purchase, from profile and purchase text",
-  costs_summary: "aggregate amounts",
-  costs_spend: "aggregate amounts by period",
-  costs_suppliers: "aggregate amounts by seller",
-  equipment_get: "the printer and the dryer profile",
-  profile_create: "answers with the new profile",
-  profile_create_from_catalog: "answers with the new profile",
-  profile_update: "answers with the profile",
-  profile_note_add: "answers {added}",
-  profile_source_add: "answers {added}",
-  profile_print_profile_add: "answers the new print profile",
-  profile_print_profile_update: "answers the print profile",
-  equipment_printer_save: "answers the printer profile",
-  equipment_dryer_save: "answers the dryer profile",
-  equipment_drying_thresholds_save: "answers the four thresholds",
-  settings_low_stock_save: "answers the stored value",
-  settings_system_currency_save: "answers the stored value",
-  settings_advanced_save: "answers the stored values",
-  document_upload: "answers the document id of a profile",
-  demo_load: "answers the counts of the demo data",
-  backup_create: "answers the file name, the size, the time and the count of the copies",
-};
-
+// the tools the sweep does not call are named, with a reason, in NO_SPOOL_IN_ANSWER (spool-id-leaks.ts, one list for both channels)
 describe("every exposed tool is swept with a real call or named with a reason", () => {
   it("no exposed tool is in neither list, none is in both, and the exemption list holds no stale name", () => {
     const exposed = exposedTools().map((c) => c.name);
