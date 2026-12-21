@@ -13,7 +13,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "53bab464abef8b89"
+      "input_fingerprint": "54e51f27e24e672c"
     },
     {
       "name": "spool_update",
@@ -52,7 +52,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "bc4e0936728a6cca"
+      "input_fingerprint": "84d2179c5161de07"
     },
     {
       "name": "spool_dry_batch",
@@ -65,7 +65,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "6726cf0b214274b0"
+      "input_fingerprint": "5f8a911954f050e8"
     },
     {
       "name": "spool_event_preview",
@@ -130,7 +130,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "fc386f5e4c5f6957"
+      "input_fingerprint": "c58325e13289eb52"
     },
     {
       "name": "print_update",
@@ -221,7 +221,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "419d5ea6f4bc8ef6"
+      "input_fingerprint": "a5ea29af1ea7cbb8"
     },
     {
       "name": "profile_create_from_catalog",
@@ -234,7 +234,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "69184a5043e2dabc"
+      "input_fingerprint": "12dc516ec0568e77"
     },
     {
       "name": "profile_update",
@@ -273,7 +273,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "0b5ff523feaa10de"
+      "input_fingerprint": "d28a9dca8b80ed38"
     },
     {
       "name": "profile_note_delete",
@@ -299,7 +299,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "f330fdca08ab226f"
+      "input_fingerprint": "4e455511e9ef186f"
     },
     {
       "name": "profile_source_delete",
@@ -325,7 +325,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "a6c66afeaf0c3d39"
+      "input_fingerprint": "238c6c452a23b800"
     },
     {
       "name": "profile_print_profile_update",
@@ -403,7 +403,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "703dd12e00842cdb"
+      "input_fingerprint": "3e0331e7c686cf2b"
     },
     {
       "name": "purchase_update_preview",

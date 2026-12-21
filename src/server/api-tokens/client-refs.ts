@@ -15,6 +15,16 @@ import { AppError } from "@/i18n/errors";
 export const CLIENT_REF_MAX = 64;
 
 /**
+ * The ONE rule of a reference, for the `client_ref` of the body (the input schema of MCP and REST), the `Idempotency-Key` header and
+ * the OpenAPI description: 1 to CLIENT_REF_MAX characters from \x21 to \x7e (the visible ASCII range: no space, no control character,
+ * nothing outside ASCII). A reference is a text an agent chooses; one rule keeps the body and the header the same reference.
+ */
+export const CLIENT_REF_PATTERN = "^[\\x21-\\x7e]+$";
+export const CLIENT_REF_RE = new RegExp(CLIENT_REF_PATTERN);
+/** Whether a text is a valid reference (the length and the characters). */
+export const isClientRef = (v: string): boolean => v.length >= 1 && v.length <= CLIENT_REF_MAX && CLIENT_REF_RE.test(v);
+
+/**
  * How long a stored answer is kept, in hours, counted from the moment it was stored. The same call after this long is a new write.
  * Expired rows are removed in the same transaction as the write, for every token (table upkeep, not a token operation).
  */

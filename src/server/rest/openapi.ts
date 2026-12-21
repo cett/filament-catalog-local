@@ -1,4 +1,4 @@
-import { CLIENT_REF_MAX } from "../api-tokens/client-refs";
+import { CLIENT_REF_MAX, CLIENT_REF_PATTERN } from "../api-tokens/client-refs";
 import { ERROR_CODES } from "../error-codes";
 import { toInputJsonSchema, toOutputJsonSchema } from "../capabilities/json-schema";
 import type { Capability } from "../capabilities/types";
@@ -119,7 +119,7 @@ export function buildOpenApi(capabilities: readonly Capability[], schemaVersion:
             required: false,
             description:
               "The same reference as the client_ref of the body: repeating the call with it and the same input does not write twice.",
-            schema: { type: "string", minLength: 1, maxLength: CLIENT_REF_MAX },
+            schema: { type: "string", minLength: 1, maxLength: CLIENT_REF_MAX, pattern: CLIENT_REF_PATTERN },
           },
         ];
     }

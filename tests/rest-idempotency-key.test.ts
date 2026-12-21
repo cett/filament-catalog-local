@@ -186,7 +186,7 @@ describe("Idempotency-Key on a REST POST", () => {
   it("a value that is empty, too long or not printable ASCII is refused, and nothing is written", async () => {
     const s = newSpool();
     const before = count("prints");
-    for (const bad of ["", "x".repeat(CLIENT_REF_MAX + 1), "caf\u00e9"]) {
+    for (const bad of ["", "x".repeat(CLIENT_REF_MAX + 1), "caf\u00e9", "a b"]) {
       const r = await post("print_add", printArgs(s.code), bad);
       expect(r.status, JSON.stringify(bad)).toBe(400);
       expect(paths(r)).toEqual(["Idempotency-Key"]);
@@ -196,6 +196,29 @@ describe("Idempotency-Key on a REST POST", () => {
     expect(count("prints")).toBe(before);
     // the longest reference is fine
     expect((await post("print_add", printArgs(s.code), "x".repeat(CLIENT_REF_MAX))).status).toBe(200);
+  });
+
+  it("one rule for every place: a client_ref of the body with a space, a control character or a character outside ASCII is refused on both channels", async () => {
+    const s = newSpool();
+    const before = count("prints");
+    const bad = ["a b", " ab", "ab ", "caf\u00e9", "a\tb", "a\u0000b", "\u00fc", "x".repeat(CLIENT_REF_MAX + 1), ""];
+    for (const ref of bad) {
+      const rest = await post("print_add", printArgs(s.code, { client_ref: ref }), null);
+      expect(rest.status, `REST ${JSON.stringify(ref)}`).toBe(400);
+      expect(rest.json().error?.code).toBe("invalid_input");
+      // (an empty text breaks two rules of the same field)
+      expect([...new Set(paths(rest))]).toEqual(["client_ref"]);
+      const mcp = await viaMcp("print_add", printArgs(s.code, { client_ref: ref }));
+      expect(mcp.isError, `MCP ${JSON.stringify(ref)}`).toBe(true);
+      expect(mcp.text).toContain("invalid_input");
+    }
+    expect(count("prints")).toBe(before);
+    expect(count("api_client_refs")).toBe(0);
+    // the visible ASCII range is the whole rule: every printable character but the space is a valid reference, on both channels
+    const visible = Array.from({ length: 0x7e - 0x21 + 1 }, (_, i) => String.fromCharCode(0x21 + i)).join("");
+    expect((await post("print_add", printArgs(s.code, { client_ref: visible.slice(0, CLIENT_REF_MAX) }), null)).status).toBe(200);
+    expect((await viaMcp("print_add", printArgs(s.code, { client_ref: visible.slice(0, 30) }))).isError).toBe(false);
+    expect((await post("print_add", printArgs(s.code), visible.slice(5, 40))).status).toBe(200);
   });
 
   it("a GET ignores the header, whatever it holds", async () => {

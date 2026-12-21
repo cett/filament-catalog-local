@@ -2409,7 +2409,8 @@
                     "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "pattern": "^[\\x21-\\x7e]+$"
                   }
                 },
                 "required": [
@@ -2431,7 +2432,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 64
+              "maxLength": 64,
+              "pattern": "^[\\x21-\\x7e]+$"
             }
           }
         ]
@@ -2683,7 +2685,8 @@
                     "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "pattern": "^[\\x21-\\x7e]+$"
                   }
                 },
                 "required": [
@@ -2704,7 +2707,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 64
+              "maxLength": 64,
+              "pattern": "^[\\x21-\\x7e]+$"
             }
           }
         ]
@@ -5645,7 +5649,8 @@
                     "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "pattern": "^[\\x21-\\x7e]+$"
                   }
                 },
                 "required": [
@@ -5667,7 +5672,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 64
+              "maxLength": 64,
+              "pattern": "^[\\x21-\\x7e]+$"
             }
           }
         ]
@@ -5816,7 +5822,8 @@
                     "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "pattern": "^[\\x21-\\x7e]+$"
                   }
                 },
                 "required": [
@@ -5836,7 +5843,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 64
+              "maxLength": 64,
+              "pattern": "^[\\x21-\\x7e]+$"
             }
           }
         ]
@@ -7769,7 +7777,8 @@
                     "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "pattern": "^[\\x21-\\x7e]+$"
                   }
                 },
                 "required": [
@@ -7791,7 +7800,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 64
+              "maxLength": 64,
+              "pattern": "^[\\x21-\\x7e]+$"
             }
           }
         ]
@@ -9739,7 +9749,8 @@
                     "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "pattern": "^[\\x21-\\x7e]+$"
                   }
                 },
                 "required": [
@@ -9762,7 +9773,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 64
+              "maxLength": 64,
+              "pattern": "^[\\x21-\\x7e]+$"
             }
           }
         ]
@@ -9846,7 +9858,8 @@
                     "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "pattern": "^[\\x21-\\x7e]+$"
                   }
                 },
                 "required": [
@@ -9867,7 +9880,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 64
+              "maxLength": 64,
+              "pattern": "^[\\x21-\\x7e]+$"
             }
           }
         ]
@@ -10001,7 +10015,8 @@
                     "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "pattern": "^[\\x21-\\x7e]+$"
                   }
                 },
                 "required": [
@@ -10023,7 +10038,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 64
+              "maxLength": 64,
+              "pattern": "^[\\x21-\\x7e]+$"
             }
           }
         ]
@@ -10213,7 +10229,8 @@
                     "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "pattern": "^[\\x21-\\x7e]+$"
                   }
                 },
                 "required": [
@@ -10234,7 +10251,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 64
+              "maxLength": 64,
+              "pattern": "^[\\x21-\\x7e]+$"
             }
           }
         ]
@@ -10634,7 +10652,8 @@
                     "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "pattern": "^[\\x21-\\x7e]+$"
                   }
                 },
                 "required": [
@@ -10654,7 +10673,8 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 64
+              "maxLength": 64,
+              "pattern": "^[\\x21-\\x7e]+$"
             }
           }
         ]

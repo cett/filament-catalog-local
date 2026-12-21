@@ -5,7 +5,7 @@ import { parseBearer } from "@/server/api-tokens/token";
 import { getRestEnabled } from "@/server/app-settings";
 import { SCHEMA_VERSION, execute } from "@/server/capabilities";
 import { queryToInput } from "@/server/capabilities/query";
-import { CLIENT_REF_MAX } from "@/server/api-tokens/client-refs";
+import { CLIENT_REF_MAX, isClientRef } from "@/server/api-tokens/client-refs";
 import { bodyLimitOf, type Capability } from "@/server/capabilities/types";
 import { ERROR_CODES, type ErrorCode } from "@/server/error-codes";
 import { BEARER_CHALLENGE, NO_STORE, originAllowed, readCapped } from "@/server/http-guard";
@@ -57,9 +57,6 @@ const isPlainObject = (v: unknown): v is Record<string, unknown> => typeof v ===
 /** The name of the header that carries the `client_ref` of a POST. */
 export const IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
 
-/** A header is bytes, not text: only the printable ASCII range is one thing in the header and the same thing in a body. */
-const PRINTABLE_ASCII = /^[\x20-\x7e]+$/;
-
 /**
  * The `Idempotency-Key` of a POST: the same reference as the `client_ref` of the body (same length, same store, same per-token scope),
  * for a client that sends it as a header. Absent is `null`. A capability that takes no `client_ref` REFUSES the header instead of
@@ -75,8 +72,8 @@ function idempotencyKeyOf(req: Request, cap: Capability): { ok: true; key: strin
       response: fail("invalid_input", "The input is not valid.", [{ path: IDEMPOTENCY_KEY_HEADER, message }]),
     }) as const;
   if (!cap.clientRef) return refuse("This call does not take a reference, so it cannot be repeated safely. Send it without this header.");
-  if (raw.length > CLIENT_REF_MAX || !PRINTABLE_ASCII.test(raw))
-    return refuse(`The value is 1 to ${CLIENT_REF_MAX} printable ASCII characters.`);
+  // the one rule of a reference (api-tokens/client-refs.ts), the same as the client_ref of the body
+  if (!isClientRef(raw)) return refuse(`The value is 1 to ${CLIENT_REF_MAX} visible ASCII characters (no space).`);
   return { ok: true, key: raw };
 }
 

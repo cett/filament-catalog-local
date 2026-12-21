@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CLIENT_REF_MAX } from "../api-tokens/client-refs";
+import { CLIENT_REF_MAX, CLIENT_REF_RE } from "../api-tokens/client-refs";
 import { MAX_BODY_BYTES } from "../http-guard";
 import { isFlatInput, isPlainDescription, toInputJsonSchema } from "./json-schema";
 
@@ -126,6 +126,7 @@ export function defineCapability<I extends CapabilityInput>(def: CapabilityDef<I
         .string()
         .min(1)
         .max(CLIENT_REF_MAX)
+        .regex(CLIENT_REF_RE)
         .optional()
         .describe("your own reference for this write: repeating the call with the same reference and input does not write twice"),
     });
