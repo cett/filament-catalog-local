@@ -17,7 +17,10 @@ export const OPENAPI_NAME = "openapi.json";
 // so it can be tested without a server. The route file hands every method of the path to it.
 //
 // The order of the checks is the contract, and each step answers the same way whatever follows it:
-//   1. the switch (rest_enabled) is off      -> 404 not_found, for EVERY method and every path under /api/v1/: nothing says it exists
+//   1. the switch (rest_enabled) is off      -> 404 not_found, for EVERY method and every name that reaches this function: nothing says it exists.
+//      What the framework answers before this function is not ours: a trailing-slash address (/api/v1/<name>/) is first redirected with 308
+//      to the one without (the same with and without a token), and a path this route does not match (/api/v1/a/b) gets the framework's own
+//      404 page, not the JSON shape. A foreign Host gets the proxy's plain 403 first.
 //   2. a browser Origin that is not ours     -> 403 forbidden_origin (no Origin passes)
 //   3. no token, malformed, unknown, revoked -> the SAME 401 unauthorized (the body never tells which)
 //   4. the name `openapi.json` answers the OpenAPI file (GET only, a token like everything else); a name that is unknown OR not exposed  -> the SAME 404 not_found, byte for byte (the token holder cannot tell them apart)
@@ -25,8 +28,10 @@ export const OPENAPI_NAME = "openapi.json";
 //   6. the input: a GET reads the typed query, a POST reads the body (capped, read only after the token is good)
 //   7. the executor carries the call out with the token's NAME as the actor (the token never travels further).
 // The exposed set is the one list of the MCP endpoint (exposedTools), so the two channels cannot drift apart.
-// Every answer is JSON, never cached, and carries no CORS header: a browser page cannot read an answer.
-// An error is always `{ "error": { "code", "message" [, "details"] } }`, the transport errors included: one error shape.
+// Every answer of this function is JSON, never cached, and carries no CORS header: a browser page cannot read an answer.
+// An error of this function is always `{ "error": { "code", "message" [, "details"] } }`, the transport errors included: one error shape.
+// Two things are outside it: the answers the framework or the proxy gives before the handler (see step 1), and a fault of the switch read
+// itself (getRestEnabled below runs outside any try, like getMcpEnabled in the MCP endpoint), which the framework answers with its own 500.
 
 /** An error answer: the one error shape and the status of the code. */
 const fail = (code: ErrorCode, message: string, details?: unknown, headers?: Record<string, string>) =>

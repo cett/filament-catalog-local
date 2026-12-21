@@ -187,6 +187,8 @@ describe("the token", () => {
 });
 
 describe("the name", () => {
+  // Function level: these are names handed straight to the handler. "spool_list/" is a case the real HTTP path does not deliver (the
+  // framework redirects a trailing slash with 308 first), so it pins the handler's own answer to that name, not the running server's.
   it("an unknown name and a registry entry that is not exposed are the same 404 to the byte, and nothing is written", async () => {
     const before = getSqlite().prepare("SELECT COUNT(*) AS n FROM audit_events").get() as { n: number };
     const exposed = new Set(exposedTools().map((c) => c.name));
