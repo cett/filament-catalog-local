@@ -127,6 +127,16 @@ describe("no exposed tool shows the id of a spool", () => {
     answers.push(await call("spool_list", {}));
     answers.push(await call("profile_get", { profile_id: s.pid }));
     answers.push(await call("print_get", { print_id: (print.body as { id: number }).id }));
+    // the writer that adds a spool, and the cost recalculation of the print above (its lines name a spool)
+    answers.push(await call("spool_add", { profile_id: s.pid }));
+    const printId = (print.body as { id: number }).id;
+    const recalc = await call("print_cost_recalc_preview", { print_id: printId });
+    answers.push(recalc);
+    answers.push(
+      await call("print_cost_recalc_apply", { print_id: printId, fingerprint: (recalc.body as { fingerprint: string }).fingerprint }),
+    );
+    // the recalculation had lines with a spool, so the finder had something to look at
+    expect((recalc.body as { lines: unknown[] }).lines.length).toBeGreaterThan(0);
 
     for (const a of answers) {
       expect(a.isError, `${a.name} answered an error: ${a.text}`).toBe(false);

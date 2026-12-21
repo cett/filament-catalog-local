@@ -124,12 +124,19 @@ const planView = (plan: SpoolEventPlan) => ({ ...plan, spool: spoolStatesOf([pla
 export const spoolCapabilities = [
   defineCapability({
     name: "spool_add",
-    description: "Add a spool of an existing material profile to the stock. Returns the new spool id and code.",
+    description:
+      "Add a spool of an existing material profile to the stock; a field left out is empty. Returns the new state of the spool " +
+      "(its code is how you name it from now on).",
     kind: "write",
     actions: ["addSpoolAction"],
     clientRef: true,
     input: z.object({ profile_id: z.number().int().positive(), ...spoolFields }),
-    run: (a) => addSpool(a.profile_id, spoolInputOf(a)),
+    run: (a) => {
+      const { profile_id: profileId, ...fields } = a;
+      // the database id of the new spool stays on the server: the answer is the state spool_get shows, which names it by its code
+      const { id } = addSpool(profileId, spoolInputOf(fields));
+      return spoolStatesOf([id])[0];
+    },
   }),
   defineCapability({
     name: "spool_update",

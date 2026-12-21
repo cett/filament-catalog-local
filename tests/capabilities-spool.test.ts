@@ -152,26 +152,28 @@ describe("spool_add", () => {
         moisture_state: "dry",
         notes: "first",
       }),
-    ) as { id: number; code: string };
+    ) as { code: string; status: string; remainingG: number };
     const a = spoolsOf(pa)[0];
     expect(a.remainingG).toBe(812.5);
     expect(a.status).toBe("open");
-    expect(spoolState(r.id)).toEqual(spoolState(a.id));
+    expect(spoolState(spoolIdByCode(r.code))).toEqual(spoolState(a.id));
     expect(r.code).toMatch(/^FC-\d{4}$/);
-    expect(spoolIdByCode(r.code)).toBe(r.id);
+    // the answer is the state of the new spool as spool_get shows it, and it carries no database id
+    expect(r).toMatchObject({ status: "open", remainingG: 812.5, location: "Shelf A" });
+    expect(Object.keys(r)).not.toContain("id");
   });
 
   it("applies the same defaults when only the profile is given (sealed, no weights, remaining origin empty)", async () => {
     const [pa, pb] = [newProfile(), newProfile()];
     await outcome(() => addSpoolAction(form({ profileId: String(pa) })));
-    const r = value(await call("spool_add", { profile_id: pb })) as { id: number };
+    const r = value(await call("spool_add", { profile_id: pb })) as { code: string };
     expect(spoolsOf(pa)[0].status).toBe("sealed");
-    expect(spoolState(r.id)).toEqual(spoolState(spoolsOf(pa)[0].id));
+    expect(spoolState(spoolIdByCode(r.code))).toEqual(spoolState(spoolsOf(pa)[0].id));
   });
 
   it("a remaining weight with no origin is an estimate, as on the form", async () => {
-    const r = value(await call("spool_add", { profile_id: newProfile(), remaining_g: 400 })) as { id: number };
-    expect(spoolState(r.id).spool?.remainingOrigin).toBe("estimate");
+    const r = value(await call("spool_add", { profile_id: newProfile(), remaining_g: 400 })) as { code: string };
+    expect(spoolState(spoolIdByCode(r.code)).spool?.remainingOrigin).toBe("estimate");
   });
 
   it("refuses an out-of-range weight with the same text the form shows, and stores nothing", async () => {

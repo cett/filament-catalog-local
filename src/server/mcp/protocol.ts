@@ -33,16 +33,15 @@ export type McpContext = Omit<CapabilityContext, "source"> & { source: "mcp"; to
 export const readTools = (): readonly Capability[] => CAPABILITIES.filter((c) => c.kind === "read");
 
 /**
- * The daily writes an agent may do, by capability name: the ONE list of what the endpoint exposes besides the reads. Nothing that
- * deletes, imports, loads demo data or changes a setting is on it (those are a later, separate decision), and a write is added here
+ * The writes an agent may do, by capability name: the ONE list of what the endpoint exposes besides the reads. A write is added here
  * only by a commit that also changes the test that pins this list.
- * `spool_event_apply` is on it although its `delete` change removes one event. The fingerprint of a preview is a staleness guard,
- * not a confirmation of intent: with no preview there is no apply, and if the data changed since the preview it is refused, so
- * the agent only ever carries out a change it has just seen. Letting an agent delete an event at all is the owner's decision, and a
- * spool is only ever recalculated, never removed.
- * `spool_update` and `spool_dry_batch` change fields of a spool and record a drying; neither removes anything.
+ * `spool_event_apply`, `purchase_update_apply` and `print_cost_recalc_apply` are on it although the first can delete one event and
+ * the second can remove the spools of a line the owner shrinks. The fingerprint of a preview is a staleness guard, not a
+ * confirmation of intent: with no preview there is no apply, and if the data changed since the preview it is refused, so the agent
+ * only ever carries out a change it has just seen.
+ * The settings writers, `document_upload` and `demo_load` write only (a refused value stores nothing); none removes anything.
  */
-export const DAILY_WRITE_TOOLS: readonly string[] = [
+export const EXPOSED_WRITE_TOOLS: readonly string[] = [
   "print_add",
   "print_update",
   "spool_event_add",
@@ -50,17 +49,35 @@ export const DAILY_WRITE_TOOLS: readonly string[] = [
   "profile_update",
   "spool_update",
   "spool_dry_batch",
+  "spool_add",
+  "profile_create",
+  "profile_create_from_catalog",
+  "profile_note_add",
+  "profile_source_add",
+  "profile_print_profile_add",
+  "profile_print_profile_update",
+  "purchase_update_apply",
+  "print_cost_recalc_apply",
+  "equipment_printer_save",
+  "equipment_dryer_save",
+  "equipment_drying_thresholds_save",
+  "settings_low_stock_save",
+  "settings_catalog_save",
+  "settings_system_currency_save",
+  "settings_advanced_save",
+  "document_upload",
+  "demo_load",
 ];
 
-/** The capabilities the endpoint exposes: every read and the daily writes. Anything else is not there at all (-32602, nothing runs). */
+/** The capabilities the endpoint exposes: every read and the listed writes. Anything else is not there at all (-32602, nothing runs). */
 export const exposedTools = (): readonly Capability[] => {
-  const daily = DAILY_WRITE_TOOLS.map((name) => {
+  const writers = EXPOSED_WRITE_TOOLS.map((name) => {
     const cap = CAPABILITIES.find((c) => c.name === name);
     // a typo in the list must not silently expose nothing
-    if (!cap || cap.kind !== "write") throw new Error(`DAILY_WRITE_TOOLS names "${name}", which is not a write capability`);
+    if (!cap || cap.kind !== "write") throw new Error(`EXPOSED_WRITE_TOOLS names "${name}", which is not a write capability`);
     return cap;
   });
-  return [...readTools(), ...daily];
+  return [...readTools(), ...writers];
 };
 
 export type JsonRpcId = string | number | null;

@@ -239,14 +239,15 @@ describe("a call that goes through", () => {
     expect(typeof ctx.tokenId).toBe("number");
     expect(JSON.stringify(ctx)).not.toContain(token);
     expect(ctx.tools.length).toBeGreaterThan(0);
-    expect(ctx.tools.filter((c) => c.kind !== "read").map((c) => c.name)).toEqual([...protocol.DAILY_WRITE_TOOLS]);
+    expect(ctx.tools.filter((c) => c.kind !== "read").map((c) => c.name)).toEqual([...protocol.EXPOSED_WRITE_TOOLS]);
     expect(ctx.tools.map((c) => c.name)).toEqual(protocol.exposedTools().map((c) => c.name));
   });
 
-  it("lists no write and no destructive tool, and refuses to call one like an unknown name", async () => {
+  it("lists no destructive tool, and refuses to call one like an unknown name", async () => {
     const list = (await (await send({ token, body: rpc("tools/list") })).json()) as { result: { tools: { name: string }[] } };
     const names = list.result.tools.map((t) => t.name);
-    for (const w of ["filament_profile_create", "filament_data_import", "filament_purchase_delete"]) expect(names).not.toContain(w);
+    for (const w of ["filament_data_import", "filament_purchase_delete"]) expect(names).not.toContain(w);
+    expect(names).toContain("filament_profile_create");
     const hit = (await (
       await send({ token, body: rpc("tools/call", 2, { name: "filament_purchase_delete", arguments: { purchase_id: 1 } }) })
     ).json()) as {

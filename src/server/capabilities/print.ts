@@ -2,6 +2,7 @@ import { z } from "zod";
 import { addPrintEntry } from "../stock/print-entry";
 import { updateListedPrintFacts } from "../stock/prints";
 import { applyPrintCostRecalc, mergeSelectedPrints, planPrintCostRecalc, spoolIdByCode } from "../stock";
+import { printRecalcView } from "./plan-views";
 import { spoolStatesOf } from "./spool-read";
 import { defineCapability } from "./types";
 
@@ -84,15 +85,16 @@ export const printCapabilities = [
     kind: "read",
     actions: ["recalcPrintCostAction"],
     input: z.object({ print_id: printId }),
-    run: (a) => planPrintCostRecalc(a.print_id),
+    run: (a) => printRecalcView(planPrintCostRecalc(a.print_id)),
   }),
   defineCapability({
     name: "print_cost_recalc_apply",
     description:
-      "Store the recalculated cost that print_cost_recalc_preview showed, with its fingerprint. Refused when the data changed since.",
+      "Store the recalculated cost that print_cost_recalc_preview showed, with its fingerprint. The fingerprint guards against stale " +
+      "data (it is not a confirmation of intent). Refused when the data changed since. A deliberate repricing: call it only when the owner asks.",
     kind: "write",
     actions: ["recalcPrintCostAction"],
     input: z.object({ print_id: printId, fingerprint: z.string().min(1) }),
-    run: (a) => applyPrintCostRecalc(a.print_id, a.fingerprint),
+    run: (a) => printRecalcView(applyPrintCostRecalc(a.print_id, a.fingerprint)),
   }),
 ];

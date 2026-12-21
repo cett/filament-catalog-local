@@ -3,16 +3,42 @@ import { describe, expect, it } from "vitest";
 import { getDb, schema } from "@/db/client";
 import { createApiToken } from "@/server/api-tokens/store";
 import { CAPABILITIES } from "@/server/capabilities";
-import { DAILY_WRITE_TOOLS, exposedTools, handleMcpMessage, readTools, type McpContext } from "@/server/mcp/protocol";
+import { EXPOSED_WRITE_TOOLS, exposedTools, handleMcpMessage, readTools, type McpContext } from "@/server/mcp/protocol";
 import { addSpoolEvent } from "@/server/stock";
 import { dump } from "./capabilities-read-helpers";
 import { newSpool } from "./capabilities-helpers";
 
-// What the MCP endpoint exposes: every read and exactly the daily writes. The list is pinned here by name, so a write cannot join it
+// What the MCP endpoint exposes: every read and exactly the listed writes. The list is pinned here by name, so a write cannot join it
 // without a commit that changes this test. A capability that is not exposed is not there at all: it answers like an unknown name
 // and writes nothing. A write that IS exposed reaches the executor with the token that makes the call (the idempotency needs it).
 
-const DAILY = ["print_add", "print_update", "spool_event_add", "spool_event_apply", "profile_update", "spool_update", "spool_dry_batch"];
+const EXPOSED = [
+  "print_add",
+  "print_update",
+  "spool_event_add",
+  "spool_event_apply",
+  "profile_update",
+  "spool_update",
+  "spool_dry_batch",
+  "spool_add",
+  "profile_create",
+  "profile_create_from_catalog",
+  "profile_note_add",
+  "profile_source_add",
+  "profile_print_profile_add",
+  "profile_print_profile_update",
+  "purchase_update_apply",
+  "print_cost_recalc_apply",
+  "equipment_printer_save",
+  "equipment_dryer_save",
+  "equipment_drying_thresholds_save",
+  "settings_low_stock_save",
+  "settings_catalog_save",
+  "settings_system_currency_save",
+  "settings_advanced_save",
+  "document_upload",
+  "demo_load",
+];
 
 const token = createApiToken("agent-a");
 const ctx: McpContext = { source: "mcp", actor: "agent-a", tokenId: token.id, tools: exposedTools() };
@@ -30,22 +56,22 @@ const resultOf = (r: Awaited<ReturnType<typeof call>>) => {
 };
 
 describe("the exposed set", () => {
-  it("is every read and exactly the daily writes, by name", () => {
-    expect([...DAILY_WRITE_TOOLS]).toEqual(DAILY);
+  it("is every read and exactly the listed writes, by name", () => {
+    expect([...EXPOSED_WRITE_TOOLS]).toEqual(EXPOSED);
     const names = exposedTools().map((c) => c.name);
-    expect(names).toEqual([...readTools().map((c) => c.name), ...DAILY]);
+    expect(names).toEqual([...readTools().map((c) => c.name), ...EXPOSED]);
     expect(new Set(names).size).toBe(names.length);
   });
 
   it("no destructive capability and no capability outside the list is exposed as a writer", () => {
     for (const c of exposedTools()) {
       expect(c.kind === "destructive").toBe(false);
-      if (c.kind !== "read") expect(DAILY).toContain(c.name);
+      if (c.kind !== "read") expect(EXPOSED).toContain(c.name);
     }
   });
 
   it("the writers say what they are: not read-only, not destructive, idempotent only where a repeat leaves the same state", () => {
-    for (const name of DAILY) {
+    for (const name of EXPOSED) {
       const cap = exposedTools().find((c) => c.name === name)!;
       expect(cap.annotations.readOnlyHint).toBe(false);
       expect(cap.annotations.destructiveHint).toBe(false);
@@ -76,7 +102,7 @@ describe("the exposed set", () => {
 describe("a capability that is not exposed", () => {
   it("answers like an unknown name, for every writer outside the list, and the database stays as it was", async () => {
     const unknown = rpcError(await call("no_such_tool"));
-    const outside = CAPABILITIES.filter((c) => c.kind !== "read" && !DAILY.includes(c.name));
+    const outside = CAPABILITIES.filter((c) => c.kind !== "read" && !EXPOSED.includes(c.name));
     // the destructive and the bulk writers are among them
     for (const held of ["spool_delete", "profile_delete", "data_import", "purchase_delete"])
       expect(outside.map((c) => c.name)).toContain(held);

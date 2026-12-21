@@ -29,8 +29,20 @@ const withRef = () =>
     .sort();
 
 describe("the operations chapter lists the write tools that take a client_ref", () => {
-  it("the code side is what the chapter was written for: three writers take one", () => {
-    expect(withRef()).toEqual(["print_add", "spool_dry_batch", "spool_event_add"]);
+  it("the code side is what the chapter was written for: nine writers take one", () => {
+    expect(withRef()).toEqual(
+      [
+        "print_add",
+        "profile_create",
+        "profile_create_from_catalog",
+        "profile_note_add",
+        "profile_print_profile_add",
+        "profile_source_add",
+        "spool_add",
+        "spool_dry_batch",
+        "spool_event_add",
+      ].sort(),
+    );
   });
 
   for (const [lang, title] of [

@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { addPrintEntryAction, mergePrintsAction, recalcPrintCostAction, updatePrintAction } from "@/app/actions";
 import { getDb, schema } from "@/db/client";
 import { execute, getCapability, type CapabilityContext } from "@/server/capabilities";
+import { printRecalcView } from "@/server/capabilities/plan-views";
 import { savePrinter } from "@/server/equipment";
 import { setSetting } from "@/server/settings";
 import { addSpoolEvent, createPurchase, mergeSelectedPrints, planPrintCostRecalc } from "@/server/stock";
@@ -391,12 +392,24 @@ describe("print_cost_recalc_preview and print_cost_recalc_apply", () => {
   }
   const cost = (printId: number) => eventsOfPrint(printId).map((e) => [e.costAmount, e.costCurrency]);
 
-  it("the preview is the domain plan, and writes nothing", async () => {
+  it("the preview is the domain plan with each spool named by its code, and writes nothing", async () => {
     const p = priced(10000, 12000);
     const before = cost(p.printId);
-    const plan = ok(await call("print_cost_recalc_preview", { print_id: p.printId }));
-    expect(plan).toEqual(planPrintCostRecalc(p.printId));
-    expect((plan as { changes: number }).changes).toBe(1);
+    const plan = ok(await call("print_cost_recalc_preview", { print_id: p.printId })) as {
+      changes: number;
+      fingerprint: string;
+      lines: Record<string, unknown>[];
+    };
+    const domain = planPrintCostRecalc(p.printId);
+    // the same plan, line for line, except that the database id of the spool is replaced by its code
+    expect(plan).toEqual(printRecalcView(domain));
+    expect(plan.fingerprint).toBe(domain.fingerprint);
+    expect(plan.lines).toHaveLength(domain.lines.length);
+    expect(plan.changes).toBe(1);
+    for (const l of plan.lines) {
+      expect(Object.keys(l)).not.toContain("spoolId");
+      expect(l.spoolCode).toBe(getDb().select().from(schema.spools).where(eq(schema.spools.id, p.spoolId)).get()!.code);
+    }
     expect(cost(p.printId)).toEqual(before);
   });
 

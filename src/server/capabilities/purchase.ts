@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { applyPurchaseUpdate, createPurchase, deletePurchase, previewPurchaseUpdate } from "../stock";
 import { getSystemCurrency } from "../system-currency";
+import { purchasePlanView } from "./plan-views";
+import { spoolStatesOf } from "./spool-read";
 import { defineCapability } from "./types";
 
 // The purchases: one purchase is a header (the seller, the dates, the totals) and its items (a filament profile, a quantity, the
@@ -97,11 +99,16 @@ export const purchaseCapabilities = [
     name: "purchase_create",
     description:
       "Record one purchase of filament: its header and one line per filament profile, each unit becomes a sealed spool. " +
-      "Written in the system currency, with the manual source.",
+      "Written in the system currency, with the manual source. Returns the purchase id, the ids of its lines and the new spools " +
+      "(by code, as spool_get shows them).",
     kind: "write",
     actions: ["createPurchaseAction"],
     input: purchaseForm,
-    run: (a) => createPurchase({ ...toForm(a), sourceKind: "manual", sourceReference: null }),
+    run: (a) => {
+      const made = createPurchase({ ...toForm(a), sourceKind: "manual", sourceReference: null });
+      // the database ids of the new spools stay on the server: the answer carries the state of each spool, which names it by its code
+      return { purchaseId: made.purchaseId, purchaseItemIds: made.purchaseItemIds, spools: spoolStatesOf(made.spoolIds) };
+    },
   }),
   defineCapability({
     name: "purchase_update_preview",
@@ -114,13 +121,16 @@ export const purchaseCapabilities = [
     body: true,
     actions: ["previewPurchaseUpdateAction"],
     input: replaceForm.extend({ purchase_id: purchaseId }),
-    run: (a) => previewPurchaseUpdate(a.purchase_id, toForm(a)).plan,
+    run: (a) => purchasePlanView(previewPurchaseUpdate(a.purchase_id, toForm(a)).plan),
   }),
   defineCapability({
     name: "purchase_update_apply",
     description:
-      "Carry out the replacement that purchase_update_preview showed: the same input and its fingerprint. " +
-      "Refused when the plan changed since the preview, or when it has a block. A purchase in another currency needs confirm_currency.",
+      "Carry out the replacement that purchase_update_preview showed: the same input and its fingerprint. The fingerprint guards " +
+      "against stale data (it is not a confirmation of intent). Refused when the plan changed since the preview, or when it has a " +
+      "block. A purchase in another currency needs confirm_currency. A line with a lower quantity, or a line left out, REMOVES the " +
+      "sealed, unused spools it no longer needs (the plan lists them: spoolsToDelete); a spool that was opened, used or edited blocks " +
+      "the plan instead. Returns the plan that was carried out.",
     kind: "write",
     actions: ["applyPurchaseUpdateAction"],
     input: replaceForm.extend({
@@ -129,12 +139,14 @@ export const purchaseCapabilities = [
       confirm_currency: z.boolean().optional(),
     }),
     run: (a) =>
-      applyPurchaseUpdate(
-        a.purchase_id,
-        previewPurchaseUpdate(a.purchase_id, toForm(a)).input,
-        a.fingerprint,
-        undefined,
-        a.confirm_currency ?? false,
+      purchasePlanView(
+        applyPurchaseUpdate(
+          a.purchase_id,
+          previewPurchaseUpdate(a.purchase_id, toForm(a)).input,
+          a.fingerprint,
+          undefined,
+          a.confirm_currency ?? false,
+        ),
       ),
   }),
   defineCapability({

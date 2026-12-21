@@ -9,7 +9,7 @@ import { audit } from "@/server/audit";
 import { execute, getCapability } from "@/server/capabilities";
 import { AUDIT_ENTITIES, auditEntityOf, targetOf } from "@/server/capabilities/execute";
 import { defineCapability, type CapabilityContext } from "@/server/capabilities/types";
-import { DAILY_WRITE_TOOLS } from "@/server/mcp/protocol";
+import { EXPOSED_WRITE_TOOLS } from "@/server/mcp/protocol";
 import { newProfile, newSpool } from "./capabilities-helpers";
 
 // The log is never blind to an agent's write: a write that finished and left no audit row gets one from the executor, with the surface
@@ -119,7 +119,7 @@ describe("the fallback row", () => {
       const keys = JSON.parse(fs.readFileSync(path.join(root, "src/i18n", `${lang}.json`), "utf8")) as Record<string, string>;
       for (const e of AUDIT_ENTITIES) expect(keys[`audit.entity.${e}`], `${lang} ${e}`).toBeTruthy();
     }
-    for (const name of DAILY_WRITE_TOOLS) expect(AUDIT_ENTITIES as readonly string[]).toContain(auditEntityOf(name));
+    for (const name of EXPOSED_WRITE_TOOLS) expect(AUDIT_ENTITIES as readonly string[]).toContain(auditEntityOf(name));
     expect(auditEntityOf("no_such")).toBe("system");
     expect(auditEntityOf("")).toBe("system");
   });
@@ -216,15 +216,9 @@ describe("every exposed writer leaves at least one row, labelled mcp, with the t
     await run("spool_dry_batch", { spool_codes: [s.code], dry_temp_c: 50, dry_hours: 4 });
   });
 
-  it("the seven of the list are all covered by this block or the print and event blocks", () => {
-    expect([...DAILY_WRITE_TOOLS].sort()).toEqual([
-      "print_add",
-      "print_update",
-      "profile_update",
-      "spool_dry_batch",
-      "spool_event_add",
-      "spool_event_apply",
-      "spool_update",
-    ]);
+  it("the first seven of the list are covered by this block or the print and event blocks, the rest by mcp-remaining-writers.test.ts", () => {
+    const here = ["print_add", "print_update", "profile_update", "spool_dry_batch", "spool_event_add", "spool_event_apply", "spool_update"];
+    // the others are not named here: that file pins the complete list against the exposed one, and runs each of them with a token
+    expect([...EXPOSED_WRITE_TOOLS].filter((n) => here.includes(n)).sort()).toEqual(here);
   });
 });

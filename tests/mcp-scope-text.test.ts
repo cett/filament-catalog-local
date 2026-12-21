@@ -4,19 +4,37 @@ import { describe, expect, it } from "vitest";
 import { exposedTools } from "@/server/mcp/protocol";
 
 // What the card and the docs tell the user about an agent's reach must agree with what the endpoint exposes. The card says the agent
-// can delete one event of a spool and nothing else: so the only exposed capability that may remove anything is spool_event_apply.
+// can delete one event of a spool and nothing else: so the only exposed capabilities that may remove an entity are spool_event_apply
+// (one event) and purchase_update_apply (the spools of a line whose quantity the owner lowers or whose line is removed, after a preview).
 // If the exposed list gains another one that deletes, this test fails until the texts and this list are changed together.
 
 const ROOT = path.resolve(__dirname, "..");
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 const lang = (l: "en" | "hu") => JSON.parse(read(`src/i18n/${l}.json`)) as Record<string, string>;
 
+/**
+ * Writers whose description says "remove" about a VALUE, not an entity: a slicer setting key given as null leaves the print profile,
+ * and the equipment saves name the clear tool that removes the whole profile (which they do not). Nothing of these removes a row.
+ */
+const REMOVES_ONLY_A_VALUE = ["profile_print_profile_update", "equipment_printer_save", "equipment_dryer_save"];
+
 /** The exposed capabilities that remove something, a read never does, so only writers count: judged by kind and by their own description. */
-const removers = () => exposedTools().filter((c) => c.kind !== "read" && (c.kind === "destructive" || /delet|remov/i.test(c.description)));
+const removers = () =>
+  exposedTools().filter(
+    (c) => c.kind !== "read" && !REMOVES_ONLY_A_VALUE.includes(c.name) && (c.kind === "destructive" || /delet|remov/i.test(c.description)),
+  );
 
 describe("the card and the docs say what the endpoint exposes", () => {
-  it("the only exposed capability that removes anything is spool_event_apply", () => {
-    expect(removers().map((c) => c.name)).toEqual(["spool_event_apply"]);
+  it("the only exposed capabilities that remove an entity are spool_event_apply and purchase_update_apply", () => {
+    expect(removers().map((c) => c.name)).toEqual(["spool_event_apply", "purchase_update_apply"]);
+  });
+
+  it("the value-only exceptions really are exposed writers with no removal of an entity in their input", () => {
+    for (const name of REMOVES_ONLY_A_VALUE) {
+      const cap = exposedTools().find((c) => c.name === name)!;
+      expect(cap.kind).toBe("write");
+      expect(cap.annotations.destructiveHint).toBe(false);
+    }
   });
 
   it("the card says in both languages that an event can be deleted after a preview, and that a spool, a profile and a print cannot be", () => {
