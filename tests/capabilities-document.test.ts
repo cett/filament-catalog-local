@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { deleteDocumentAction, importFileAction, loadDemoAction, removeDemoAction, uploadAction } from "@/app/actions";
-import { getDb, schema } from "@/db/client";
+import { getDb, getSqlite, schema } from "@/db/client";
 import { tFor } from "@/i18n/core";
 import { hasDemo } from "@/server/demo";
 import { IMPORT_MAX_BYTES, importDataFile } from "@/server/export/import-file";
@@ -182,6 +182,40 @@ describe("demo_load and demo_remove", () => {
     expect(hasDemo()).toBe(true);
     const done = await call("demo_remove", { confirm: true });
     expect(done.ok).toBe(true);
+    expect(hasDemo()).toBe(false);
+  });
+
+  it("a second demo_load is ok and loads nothing: no new profile, spool or purchase, and the log has only the row of the call (the docs say a repeat is harmless)", async () => {
+    expect((await call("demo_remove", { confirm: true })).ok).toBe(true);
+    const sqlite = getSqlite();
+    const count = (t: string) => (sqlite.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get() as { n: number }).n;
+    // the data of the demo: what a repeat must not add again
+    const rows = () => ["material_profiles", "spools", "purchases", "purchase_items", "print_profiles", "sources"].map(count);
+    const empty = rows();
+
+    const first = (await call("demo_load", {})) as { ok: true; value: { profiles: number } | null };
+    expect(first.ok).toBe(true);
+    expect(first.value?.profiles).toBeGreaterThan(0);
+    const loaded = rows();
+    expect(loaded[0]).toBe(empty[0]! + first.value!.profiles);
+
+    const second = (await call("demo_load", {})) as { ok: true; value: unknown };
+    expect(second.ok).toBe(true);
+    // nothing was loaded: the answer is null and every count is the one after the first call
+    expect(second.value).toBeNull();
+    expect(rows()).toEqual(loaded);
+    // the log: the executor leaves one row for any write that was called (here the repeat), and no demo-load row of a second load
+    const logBefore = count("audit_events");
+    expect((await call("demo_load", {})).ok).toBe(true);
+    expect(rows()).toEqual(loaded);
+    expect(count("audit_events")).toBe(logBefore + 1);
+    const last = sqlite.prepare("SELECT action, summary FROM audit_events ORDER BY id DESC LIMIT 1").get() as {
+      action: string;
+      summary: string;
+    };
+    expect(last).toEqual({ action: "call", summary: "demo_load" });
+
+    expect((await call("demo_remove", { confirm: true })).ok).toBe(true);
     expect(hasDemo()).toBe(false);
   });
 });
