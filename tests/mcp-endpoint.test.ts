@@ -259,17 +259,28 @@ describe("a call that goes through", () => {
     expect(typeof ctx.tokenId).toBe("number");
     expect(JSON.stringify(ctx)).not.toContain(token);
     expect(ctx.tools.length).toBeGreaterThan(0);
-    expect(ctx.tools.filter((c) => c.kind !== "read").map((c) => c.name)).toEqual([...protocol.EXPOSED_WRITE_TOOLS]);
+    expect(ctx.tools.filter((c) => c.kind !== "read").map((c) => c.name)).toEqual([
+      ...protocol.EXPOSED_WRITE_TOOLS,
+      ...protocol.EXPOSED_DESTRUCTIVE_TOOLS,
+    ]);
     expect(ctx.tools.map((c) => c.name)).toEqual(protocol.exposedTools().map((c) => c.name));
   });
 
-  it("lists no destructive tool, and refuses to call one like an unknown name", async () => {
+  it("lists the destructive tools, and refuses a tool that is not exposed like an unknown name", async () => {
     const list = (await (await send({ token, body: rpc("tools/list") })).json()) as { result: { tools: { name: string }[] } };
     const names = list.result.tools.map((t) => t.name);
-    for (const w of ["filament_data_import", "filament_purchase_delete"]) expect(names).not.toContain(w);
+    for (const w of ["filament_data_import", "filament_purchase_delete"]) expect(names).toContain(w);
     expect(names).toContain("filament_profile_create");
+    // the one capability that stays on the interface is neither listed nor callable
+    expect(names).not.toContain("filament_settings_catalog_save");
     const hit = (await (
-      await send({ token, body: rpc("tools/call", 2, { name: "filament_purchase_delete", arguments: { purchase_id: 1 } }) })
+      await send({
+        token,
+        body: rpc("tools/call", 2, {
+          name: "filament_settings_catalog_save",
+          arguments: { catalog_address: "https://catalog.example", catalog_enabled: true },
+        }),
+      })
     ).json()) as {
       error: { code: number };
     };
@@ -373,10 +384,11 @@ describe("a write through the endpoint is logged as the token that made it", () 
   });
 
   it("a write that is not exposed writes no row at all", async () => {
-    const spool = newSpool();
+    // settings_catalog_save is the one write that stays on the interface (NOT_EXPOSED_TOOLS): the call is an unknown name
     const before = lastId();
-    const r = await callTool(token, "spool_delete", { spool_code: spool.code, confirm: true });
+    const r = await callTool(token, "settings_catalog_save", { catalog_address: "https://catalog.example", catalog_enabled: true });
     expect(r.status).toBe(200);
+    expect(r.body).toHaveProperty("error");
     expect(rowsAfter(before)).toHaveLength(0);
   });
 });

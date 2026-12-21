@@ -13,20 +13,11 @@ import { newSpool } from "./capabilities-helpers";
 
 // Every code of the error table reaches the client through a REAL path of the endpoint, with the HTTP status of the table and the one
 // error shape. A code with no case here fails the test, so a new code cannot be added to the table without a path that proves it.
-// Two codes cannot be provoked by an exposed capability today (confirm_required and conflict need a destructive one, and none is
-// exposed before the later slice): they are provoked through a capability that is added to the exposed set for this file only.
-
-let extraExposed: string[] = [];
-vi.mock("@/server/mcp/protocol", async (importOriginal) => {
-  const real = await importOriginal<typeof import("@/server/mcp/protocol")>();
-  const { CAPABILITIES: all } = await import("@/server/capabilities");
-  return { ...real, exposedTools: () => [...real.exposedTools(), ...extraExposed.map((n) => all.find((c) => c.name === n)!)] };
-});
+// confirm_required and conflict are provoked through the destructive profile_delete, which is exposed like the rest of the registry.
 
 const HOST = "127.0.0.1:3210";
 let token: string;
 beforeEach(() => {
-  extraExposed = [];
   getSqlite().prepare("DELETE FROM api_client_refs").run();
   getSqlite().prepare("DELETE FROM api_tokens").run();
   saveRestEnabled(true);
@@ -120,9 +111,8 @@ const CASES: Record<keyof typeof ERROR_CODES, () => Promise<Response>> = {
     });
     return rest("spool_list").finally(() => run.mockRestore());
   },
-  // the destructive profile_delete is exposed for this file only, and called without confirm
+  // the destructive profile_delete, called without confirm
   confirm_required: () => {
-    extraExposed = ["profile_delete"];
     const s = newSpool();
     return rest("profile_delete", { body: { profile_id: s.pid } });
   },
@@ -133,7 +123,6 @@ const CASES: Record<keyof typeof ERROR_CODES, () => Promise<Response>> = {
   },
   // the same capability with confirm, on a profile that still has stock
   conflict: () => {
-    extraExposed = ["profile_delete"];
     const s = newSpool();
     return rest("profile_delete", { body: { profile_id: s.pid, confirm: true } });
   },
@@ -177,9 +166,9 @@ describe("every code of the error table has a real path on the endpoint", () => 
     spy.mockRestore();
   });
 
-  it("a capability that is not exposed stays a 404 although the registry has it (the extra exposure is only this file's)", async () => {
-    expect(CAPABILITIES.some((c) => c.name === "profile_delete")).toBe(true);
-    const r = await rest("profile_delete", { body: { profile_id: 1 } });
+  it("a capability that is not exposed stays a 404 although the registry has it", async () => {
+    expect(CAPABILITIES.some((c) => c.name === "settings_catalog_save")).toBe(true);
+    const r = await rest("settings_catalog_save", { body: { catalog_address: "https://catalog.example", catalog_enabled: true } });
     expect(r.status).toBe(404);
   });
 });

@@ -74,6 +74,28 @@ export const EXPOSED_WRITE_TOOLS: readonly string[] = [
 ];
 
 /**
+ * The destructive capabilities an agent may call, by name: all of them. Each takes `confirm: true`; without it (or with `confirm: false`)
+ * the executor answers `confirm_required` with the text of what the call would remove (confirm-text.ts) and writes nothing, not even a
+ * log row. The `*_clear` and `*_reset` ones set a profile back to its defaults and remove no entity, and stay `destructive` in the
+ * registry all the same. A destructive capability is added here only by a commit that also changes the test that pins this list.
+ */
+export const EXPOSED_DESTRUCTIVE_TOOLS: readonly string[] = [
+  "document_delete",
+  "data_import",
+  "demo_remove",
+  "print_merge",
+  "profile_delete",
+  "profile_note_delete",
+  "profile_source_delete",
+  "profile_print_profile_delete",
+  "purchase_delete",
+  "spool_delete",
+  "equipment_printer_clear",
+  "equipment_dryer_clear",
+  "equipment_drying_thresholds_reset",
+];
+
+/**
  * The capabilities that stay on the interface ONLY, by name, each with the reason. A capability that is neither exposed nor here is a
  * decision nobody made (the coverage test of the registry says so). An agent must not steer its own reach: what it could point the
  * SERVER at (a network address) or the switches of its own access belong to the owner.
@@ -84,15 +106,23 @@ export const NOT_EXPOSED_TOOLS: Readonly<Record<string, string>> = {
     "server's network reach; the on/off switch is saved in the same action and stays with it",
 };
 
-/** The capabilities the endpoint exposes: every read and the listed writes. Anything else is not there at all (-32602, nothing runs). */
+/**
+ * The capabilities the endpoint exposes: every read, the listed writes and the listed destructive ones, in that order. Anything else is
+ * not there at all (-32602, nothing runs).
+ */
 export const exposedTools = (): readonly Capability[] => {
-  const writers = EXPOSED_WRITE_TOOLS.map((name) => {
-    const cap = CAPABILITIES.find((c) => c.name === name);
-    // a typo in the list must not silently expose nothing
-    if (!cap || cap.kind !== "write") throw new Error(`EXPOSED_WRITE_TOOLS names "${name}", which is not a write capability`);
-    return cap;
-  });
-  return [...readTools(), ...writers];
+  const named = (list: readonly string[], listName: string, kind: "write" | "destructive") =>
+    list.map((name) => {
+      const cap = CAPABILITIES.find((c) => c.name === name);
+      // a typo in a list must not silently expose nothing, and a capability on the wrong list must not skip its kind's rules
+      if (!cap || cap.kind !== kind) throw new Error(`${listName} names "${name}", which is not a ${kind} capability`);
+      return cap;
+    });
+  return [
+    ...readTools(),
+    ...named(EXPOSED_WRITE_TOOLS, "EXPOSED_WRITE_TOOLS", "write"),
+    ...named(EXPOSED_DESTRUCTIVE_TOOLS, "EXPOSED_DESTRUCTIVE_TOOLS", "destructive"),
+  ];
 };
 
 export type JsonRpcId = string | number | null;

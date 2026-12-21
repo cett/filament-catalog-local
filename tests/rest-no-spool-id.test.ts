@@ -173,6 +173,24 @@ describe("no REST answer shows the id of a spool", () => {
     answers.push(await call("costs_stock"));
     answers.push(await call("audit_list"));
 
+    // the destructive tools that touch a spool: the refusal without confirm (it names what goes, by code and count) and the carried-out call
+    const askAndDo = async (name: string, args: Record<string, unknown>) => {
+      const ask = await call(name, args);
+      expect(ask.status, `${name} was carried out without confirm`).toBe(ERROR_CODES.confirm_required);
+      expect(spoolIdLeaks(ask.body), `the confirm_required answer of ${name} shows the id of a spool`).toEqual([]);
+      answers.push({ ...ask, status: 200 });
+      answers.push(await call(name, { ...args, confirm: true }));
+    };
+    await askAndDo("spool_delete", { spool_code: newSpool({}, s.pid).code });
+    const merge = [await call("print_add", { name: "M1", at: "2026-06-03", lines: [{ spool_code: s.code, used_g: 1 }] })];
+    merge.push(await call("print_add", { name: "M2", at: "2026-06-04", lines: [{ spool_code: s.code, used_g: 1 }] }));
+    answers.push(...merge);
+    await askAndDo("print_merge", {
+      target_print_id: (merge[0]!.body as { id: number }).id,
+      source_print_ids: [(merge[1]!.body as { id: number }).id],
+    });
+    await askAndDo("purchase_delete", { purchase_id: purchaseId });
+
     for (const a of answers) {
       expect(a.status, `${a.name} answered ${a.status}: ${a.text}`).toBe(200);
       expect(spoolIdLeaks(a.body), `${a.name} shows the id of a spool`).toEqual([]);

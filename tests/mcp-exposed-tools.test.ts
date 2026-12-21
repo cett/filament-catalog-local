@@ -3,7 +3,14 @@ import { describe, expect, it } from "vitest";
 import { getDb, schema } from "@/db/client";
 import { createApiToken } from "@/server/api-tokens/store";
 import { CAPABILITIES } from "@/server/capabilities";
-import { EXPOSED_WRITE_TOOLS, exposedTools, handleMcpMessage, readTools, type McpContext } from "@/server/mcp/protocol";
+import {
+  EXPOSED_DESTRUCTIVE_TOOLS,
+  EXPOSED_WRITE_TOOLS,
+  exposedTools,
+  handleMcpMessage,
+  readTools,
+  type McpContext,
+} from "@/server/mcp/protocol";
 import { addSpoolEvent } from "@/server/stock";
 import { dump } from "./capabilities-read-helpers";
 import { newSpool } from "./capabilities-helpers";
@@ -41,6 +48,23 @@ const EXPOSED = [
   "backup_create",
 ];
 
+// the 13 destructive tools, each takes `confirm: true` (destructive-tools.test.ts runs every one of them on both channels)
+const EXPOSED_DESTRUCTIVE = [
+  "document_delete",
+  "data_import",
+  "demo_remove",
+  "print_merge",
+  "profile_delete",
+  "profile_note_delete",
+  "profile_source_delete",
+  "profile_print_profile_delete",
+  "purchase_delete",
+  "spool_delete",
+  "equipment_printer_clear",
+  "equipment_dryer_clear",
+  "equipment_drying_thresholds_reset",
+];
+
 const token = createApiToken("agent-a");
 const ctx: McpContext = { source: "mcp", actor: "agent-a", tokenId: token.id, tools: exposedTools() };
 const call = (name: string, args: unknown = {}, id = 1) =>
@@ -57,18 +81,21 @@ const resultOf = (r: Awaited<ReturnType<typeof call>>) => {
 };
 
 describe("the exposed set", () => {
-  it("is every read and exactly the listed writes, by name", () => {
+  it("is every read, exactly the listed writes and exactly the listed destructive tools, by name", () => {
     expect([...EXPOSED_WRITE_TOOLS]).toEqual(EXPOSED);
+    expect([...EXPOSED_DESTRUCTIVE_TOOLS]).toEqual(EXPOSED_DESTRUCTIVE);
     const names = exposedTools().map((c) => c.name);
-    expect(names).toEqual([...readTools().map((c) => c.name), ...EXPOSED]);
+    expect(names).toEqual([...readTools().map((c) => c.name), ...EXPOSED, ...EXPOSED_DESTRUCTIVE]);
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it("no destructive capability and no capability outside the list is exposed as a writer", () => {
+  it("a destructive capability is exposed only from its own list, and no capability outside the two lists is exposed as a writer", () => {
     for (const c of exposedTools()) {
-      expect(c.kind === "destructive").toBe(false);
-      if (c.kind !== "read") expect(EXPOSED).toContain(c.name);
+      if (c.kind === "destructive") expect(EXPOSED_DESTRUCTIVE).toContain(c.name);
+      if (c.kind === "write") expect(EXPOSED).toContain(c.name);
     }
+    // a name on the wrong list is refused at load, not silently skipped
+    expect(() => exposedTools()).not.toThrow();
   });
 
   it("the writers say what they are: not read-only, not destructive, idempotent only where a repeat leaves the same state", () => {
@@ -103,10 +130,9 @@ describe("the exposed set", () => {
 describe("a capability that is not exposed", () => {
   it("answers like an unknown name, for every writer outside the list, and the database stays as it was", async () => {
     const unknown = rpcError(await call("no_such_tool"));
-    const outside = CAPABILITIES.filter((c) => c.kind !== "read" && !EXPOSED.includes(c.name));
-    // the destructive and the bulk writers are among them
-    for (const held of ["spool_delete", "profile_delete", "data_import", "purchase_delete"])
-      expect(outside.map((c) => c.name)).toContain(held);
+    const outside = CAPABILITIES.filter((c) => c.kind !== "read" && !EXPOSED.includes(c.name) && !EXPOSED_DESTRUCTIVE.includes(c.name));
+    // the one write that stays on the interface is outside (NOT_EXPOSED_TOOLS), and nothing else is
+    expect(outside.map((c) => c.name)).toEqual(["settings_catalog_save"]);
     const before = dump();
     for (const cap of outside) {
       const r = rpcError(await call(cap.name, { confirm: true }));

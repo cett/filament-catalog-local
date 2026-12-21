@@ -222,8 +222,9 @@ describe("describe over REST", () => {
     // the registry holds writers that are not exposed: a describe that fell back to the reads only would hide them too, so the
     // exposed daily writers must be there, and the hidden ones must not
     for (const w of ["print_add", "spool_update", "spool_dry_batch"]) expect(names, w).toContain(w);
-    // settings_catalog_save stays hidden for good (NOT_EXPOSED_TOOLS); the destructive ones until they are exposed
-    for (const w of ["profile_delete", "spool_delete", "settings_catalog_save", "data_import"]) expect(names, w).not.toContain(w);
+    // the destructive ones are exposed; settings_catalog_save stays hidden for good (NOT_EXPOSED_TOOLS)
+    for (const w of ["profile_delete", "spool_delete", "data_import"]) expect(names, w).toContain(w);
+    expect(names).not.toContain("settings_catalog_save");
   });
 });
 

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { exposedTools } from "@/server/mcp/protocol";
+import { EXPOSED_DESTRUCTIVE_TOOLS, exposedTools } from "@/server/mcp/protocol";
 
 // What the card and the docs tell the user about an agent's reach must agree with what the endpoint exposes. The card says the agent
 // can delete one event of a spool and nothing else: so the only exposed capabilities that may remove an entity are spool_event_apply
@@ -28,8 +28,10 @@ const removers = () =>
   );
 
 describe("the card and the docs say what the endpoint exposes", () => {
-  it("the only exposed capabilities that remove an entity are spool_event_apply and purchase_update_apply", () => {
-    expect(removers().map((c) => c.name)).toEqual(["spool_event_apply", "purchase_update_apply"]);
+  it("the exposed capabilities that remove an entity are spool_event_apply, purchase_update_apply and the destructive tools, which need confirm", () => {
+    expect(removers().map((c) => c.name)).toEqual(["spool_event_apply", "purchase_update_apply", ...EXPOSED_DESTRUCTIVE_TOOLS]);
+    // every one of the destructive tools refuses to run without `confirm: true`: that is what makes its removal the agent's explicit act
+    for (const c of removers().filter((r) => r.kind === "destructive")) expect(c.annotations.destructiveHint, c.name).toBe(true);
   });
 
   it("the value-only exceptions really are exposed writers with no removal of an entity in their input", () => {

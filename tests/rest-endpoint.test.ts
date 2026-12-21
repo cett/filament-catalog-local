@@ -214,8 +214,8 @@ describe("the name", () => {
   it("the handler answers an unknown name and a registry entry that is not exposed with the same 404 to the byte, and nothing is written", async () => {
     const before = getSqlite().prepare("SELECT COUNT(*) AS n FROM audit_events").get() as { n: number };
     const exposed = new Set(exposedTools().map((c) => c.name));
-    // settings_catalog_save stays hidden for good (NOT_EXPOSED_TOOLS); the destructive ones are hidden until they are exposed
-    const hidden = ["settings_catalog_save", "profile_delete", "spool_delete", "data_import"];
+    // the one capability that stays on the interface for good (NOT_EXPOSED_TOOLS)
+    const hidden = ["settings_catalog_save"];
     for (const name of hidden) expect(exposed.has(name), name).toBe(false);
     for (const method of ["GET", "POST"]) {
       const answers = await Promise.all(
