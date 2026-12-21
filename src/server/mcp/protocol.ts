@@ -39,7 +39,9 @@ export const readTools = (): readonly Capability[] => CAPABILITIES.filter((c) =>
  * the second can remove the spools of a line the owner shrinks. The fingerprint of a preview is a staleness guard, not a
  * confirmation of intent: with no preview there is no apply, and if the data changed since the preview it is refused, so the agent
  * only ever carries out a change it has just seen.
- * `purchase_create` takes a client_ref (a repeated purchase would double the spools). The settings writers, `document_upload` and `demo_load` write only (a refused value stores nothing); none removes anything.
+ * `purchase_update_apply` needs `confirm_removal: true` when its plan deletes spools. `purchase_create` takes a client_ref (a repeated
+ * purchase would double the spools). `document_upload` takes none: a repeat stores the document again (its description and the docs say
+ * so). The settings writers, `document_upload` and `demo_load` write only (a refused value stores nothing); none removes anything.
  * `backup_create` writes one file in the backups folder and, after the tenth copy, removes the oldest copy of its own (nothing else).
  */
 export const EXPOSED_WRITE_TOOLS: readonly string[] = [
@@ -64,13 +66,23 @@ export const EXPOSED_WRITE_TOOLS: readonly string[] = [
   "equipment_dryer_save",
   "equipment_drying_thresholds_save",
   "settings_low_stock_save",
-  "settings_catalog_save",
   "settings_system_currency_save",
   "settings_advanced_save",
   "document_upload",
   "demo_load",
   "backup_create",
 ];
+
+/**
+ * The capabilities that stay on the interface ONLY, by name, each with the reason. A capability that is neither exposed nor here is a
+ * decision nobody made (the coverage test of the registry says so). An agent must not steer its own reach: what it could point the
+ * SERVER at (a network address) or the switches of its own access belong to the owner.
+ */
+export const NOT_EXPOSED_TOOLS: Readonly<Record<string, string>> = {
+  settings_catalog_save:
+    "the catalogue address is the target of a request the SERVER makes (https to any host, no DNS check): a leaked token would aim the " +
+    "server's network reach; the on/off switch is saved in the same action and stays with it",
+};
 
 /** The capabilities the endpoint exposes: every read and the listed writes. Anything else is not there at all (-32602, nothing runs). */
 export const exposedTools = (): readonly Capability[] => {

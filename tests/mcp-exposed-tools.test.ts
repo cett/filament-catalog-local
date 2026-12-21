@@ -34,11 +34,11 @@ const EXPOSED = [
   "equipment_dryer_save",
   "equipment_drying_thresholds_save",
   "settings_low_stock_save",
-  "settings_catalog_save",
   "settings_system_currency_save",
   "settings_advanced_save",
   "document_upload",
   "demo_load",
+  "backup_create",
 ];
 
 const token = createApiToken("agent-a");

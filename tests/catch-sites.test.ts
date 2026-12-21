@@ -114,6 +114,8 @@ const EXPECTED: Record<string, number> = {
   "src/server/catalogdb/state.ts|catch": 1,
   "src/server/action.ts|catch": 2,
   "src/server/capabilities/execute.ts|catch": 1,
+  "src/server/capabilities/confirm-text.ts|catch": 1,
+  "src/server/backup.ts|catch": 1,
   "src/server/export/import-file.ts|catch": 1,
   "src/server/export/import-json.ts|catch": 1,
   "src/server/mcp/endpoint.ts|catch": 4,

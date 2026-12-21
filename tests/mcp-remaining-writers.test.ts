@@ -1,8 +1,11 @@
+import fs from "node:fs";
+import path from "node:path";
 import { eq, gt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getDb, schema } from "@/db/client";
 import { createApiToken } from "@/server/api-tokens/store";
-import { EXPOSED_WRITE_TOOLS, exposedTools, handleMcpMessage, type McpContext } from "@/server/mcp/protocol";
+import { CAPABILITIES } from "@/server/capabilities";
+import { EXPOSED_WRITE_TOOLS, NOT_EXPOSED_TOOLS, exposedTools, handleMcpMessage, type McpContext } from "@/server/mcp/protocol";
 import { getEquipment } from "@/server/equipment";
 import { getCatalogAddress, getCatalogEnabled, getLowStockG } from "@/server/app-settings";
 import { addSpoolEvent } from "@/server/stock";
@@ -181,7 +184,6 @@ const CALLS: Record<string, () => Promise<unknown>> = {
   equipment_dryer_save: async () => DRYER,
   equipment_drying_thresholds_save: async () => ({ low: 25, medium: 35, high: 45, very_high: 55 }),
   settings_low_stock_save: async () => ({ low_stock_g: 650 }),
-  settings_catalog_save: async () => ({ catalog_address: "https://catalog.example.org/filaments.json", catalog_enabled: true }),
   // the currency in force: it cannot change once a purchase exists, and this file buys things
   settings_system_currency_save: async () => ({ system_currency: getSystemCurrency() }),
   settings_advanced_save: async () => ({ cache_ttl_hours: 6, fit_reserve_c: 4, fit_hard_ease: 2, upload_max_mib: 7 }),
@@ -381,33 +383,37 @@ describe("the write rule: a field that is not in the call never changes", () => 
   });
 });
 
-describe("settings_catalog_save: what the address check lets an agent set", () => {
-  const set = (catalog_address: string, catalog_enabled = true) => call("settings_catalog_save", { catalog_address, catalog_enabled });
-
-  it("accepts an https address and the loopback over plain http, nothing else", async () => {
-    expect((await set("https://catalog.example.org/a.json")).isError).toBe(false);
-    expect(getCatalogAddress()).toBe("https://catalog.example.org/a.json");
-    expect((await set("http://127.0.0.1:8080/list.json", false)).isError).toBe(false);
-    expect(getCatalogAddress()).toBe("http://127.0.0.1:8080/list.json");
-    expect(getCatalogEnabled()).toBe(false);
+describe("settings_catalog_save stays on the interface: an agent cannot aim the server's network reach", () => {
+  it("is in the registry, on the named not-exposed list with a reason, and not exposed", () => {
+    expect(CAPABILITIES.some((c) => c.name === "settings_catalog_save")).toBe(true);
+    expect(Object.keys(NOT_EXPOSED_TOOLS)).toEqual(["settings_catalog_save"]);
+    expect(NOT_EXPOSED_TOOLS.settings_catalog_save).toMatch(/SERVER makes/);
+    expect(EXPOSED_WRITE_TOOLS).not.toContain("settings_catalog_save");
+    expect(exposedTools().map((c) => c.name)).not.toContain("settings_catalog_save");
   });
 
-  it.each([
-    ["plain http to another host", "http://catalog.example.org/a.json"],
-    ["a scheme that is not http", "file:///etc/passwd"],
-    ["credentials in the address", "https://user:secret@catalog.example.org/a.json"],
-    ["the link-local metadata address", "https://169.254.169.254/latest/meta-data"],
-    ["the unspecified address", "https://0.0.0.0/a.json"],
-    ["an address that is not one", "not a url"],
-  ])("refuses %s, stores nothing, and the switch is not saved either", async (_label, address) => {
-    await set("https://catalog.example.org/keep.json", true);
-    const before = dump();
-    const r = await set(address, false);
-    expect(r.isError).toBe(true);
-    expect(codeOf(r)).toBe("invalid_input");
-    expect(dump()).toBe(before);
-    expect(getCatalogAddress()).toBe("https://catalog.example.org/keep.json");
-    expect(getCatalogEnabled()).toBe(true);
+  it("is not listed, and a call answers like a name that does not exist, with the address and the switch untouched", async () => {
+    const list = (await handleMcpMessage({ jsonrpc: "2.0", id: 9001, method: "tools/list" }, ctx)) as {
+      result: { tools: { name: string }[] };
+    };
+    expect(list.result.tools.map((t) => t.name)).not.toContain("filament_settings_catalog_save");
+    const address = getCatalogAddress();
+    const enabled = getCatalogEnabled();
+    const r = await handleMcpMessage(
+      {
+        jsonrpc: "2.0",
+        id: 9002,
+        method: "tools/call",
+        params: {
+          name: "filament_settings_catalog_save",
+          arguments: { catalog_address: "https://catalog.example.org/a.json", catalog_enabled: true },
+        },
+      },
+      ctx,
+    );
+    expect(r).toMatchObject({ error: { code: -32602, message: "Unknown tool." } });
+    expect(getCatalogAddress()).toBe(address);
+    expect(getCatalogEnabled()).toBe(enabled);
   });
 });
 
@@ -582,6 +588,24 @@ describe("the plans an agent sees carry no database id of a spool", () => {
 });
 
 describe("what the docs say about repeating", () => {
+  it("document_upload says it is not idempotent and takes no client_ref, in its description and in the docs of both languages", async () => {
+    const cap = exposedTools().find((c) => c.name === "document_upload")!;
+    expect(cap.clientRef).not.toBe(true);
+    expect(cap.annotations.idempotentHint).toBe(false);
+    expect(cap.description).toMatch(/Not idempotent/);
+    expect(cap.description).toMatch(/stores the document again/);
+    expect(cap.description).toMatch(/profile_get/);
+    // the reader it names really lists the documents of a profile
+    expect(CAPABILITIES.find((c) => c.name === "profile_get")?.description).toMatch(/documents/);
+    const root = path.resolve(import.meta.dirname, "..");
+    expect(fs.readFileSync(path.join(root, "docs/en/3-operations.md"), "utf8")).toMatch(
+      /repeated `document_upload` stores the document again/,
+    );
+    expect(fs.readFileSync(path.join(root, "docs/hu/3-operations.md"), "utf8")).toMatch(
+      /ismételt `document_upload` viszont újra eltárolja/,
+    );
+  });
+
   it("a repeated demo_load loads nothing more, a repeated document_upload stores the document again", async () => {
     await ok("demo_load", {});
     const rows = () =>

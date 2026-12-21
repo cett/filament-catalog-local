@@ -35,6 +35,8 @@ const text = (plain: string, read: () => string | null): string => {
   try {
     return read() ?? plain;
   } catch {
+    // by design: a reader that cannot read (a file that is not an export, a fault of the database) must not break the confirmation
+    // gate; the plain text names the ids of the input as before, and the call still asks for confirm
     return plain;
   }
 };

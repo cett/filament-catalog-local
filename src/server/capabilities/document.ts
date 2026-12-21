@@ -19,7 +19,8 @@ export const documentCapabilities = [
     name: "document_upload",
     description:
       "Store one document (a photo, a technical or a safety data sheet) on a filament profile. The type is read from the content: " +
-      "jpg, png, webp or pdf, up to the upload limit of the settings.",
+      "jpg, png, webp or pdf, up to the upload limit of the settings. Not idempotent: it takes no client_ref and a repeated call " +
+      "stores the document again, so read the documents of the profile with profile_get before repeating a call that timed out.",
     kind: "write",
     actions: ["uploadAction"],
     input: z.object({
