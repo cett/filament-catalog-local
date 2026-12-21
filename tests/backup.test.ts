@@ -5,7 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb, resolveDbFile, schema } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 import { createApiToken } from "@/server/api-tokens/store";
-import { BACKUP_DIR_NAME, BACKUP_KEEP, BACKUP_MIN_INTERVAL_S, backupFileName, backupTimeOf, createBackup } from "@/server/backup";
+import {
+  BACKUP_DIR_NAME,
+  BACKUP_KEEP,
+  BACKUP_MIN_INTERVAL_S,
+  BACKUP_RUNNING_RETRY_S,
+  backupFileName,
+  backupTimeOf,
+  createBackup,
+} from "@/server/backup";
 import * as databaseOps from "@/server/database-ops";
 import { exposedTools, handleMcpMessage, type McpContext } from "@/server/mcp/protocol";
 import { newProfile } from "./capabilities-helpers";
@@ -164,7 +172,9 @@ describe("createBackup", () => {
       const [a, b] = await Promise.allSettled([createBackup(T0), createBackup(T0)]);
       expect([a.status, b.status].sort()).toEqual(["fulfilled", "rejected"]);
       const lost = (a.status === "rejected" ? a : b) as PromiseRejectedResult;
-      expect(lost.reason).toMatchObject({ key: "backupCopy.error.rateLimited" });
+      // its own refusal with a short, honest wait: a copy takes seconds, not the ten minutes of the interval
+      expect(lost.reason).toMatchObject({ key: "backupCopy.error.running", params: { seconds: BACKUP_RUNNING_RETRY_S } });
+      expect(BACKUP_RUNNING_RETRY_S).toBeLessThan(BACKUP_MIN_INTERVAL_S / 10);
       expect(listing()).toHaveLength(1);
       // the flag is released: the next call works once the interval is over
       await expect(createBackup(at(600))).resolves.toBeDefined();
@@ -318,6 +328,29 @@ describe("the backup_create tool, as an agent calls it", () => {
     for (const r of backups) expect(r).toMatchObject({ entity: "system", source: "mcp", actor: "agent-a" });
     // the call's own audit row replaced the fallback row: no "call" row for the capability
     expect(rows.filter((r) => r.action === "call" && r.summary.startsWith("backup_create"))).toEqual([]);
+  });
+
+  it("a call that finds a copy being made is rate_limited with the short wait of 5 seconds, not the 600 of the interval", async () => {
+    const first = call();
+    const second = await call();
+    expect(second.isError).toBe(true);
+    expect(second.body.error).toMatchObject({
+      code: "rate_limited",
+      details: { key: "backupCopy.error.running", retry_after_seconds: 5 },
+      message: "A backup is being made right now. Try again in 5 seconds.",
+    });
+    expect((await first).isError).toBe(false);
+  });
+
+  it("says in the description and in both docs that the copy holds the token hashes, so a restore brings revoked tokens back", () => {
+    const cap = exposedTools().find((c) => c.name === "backup_create")!;
+    expect(cap.description).toMatch(/hashes of the access tokens/);
+    expect(cap.description).toMatch(/revoked since/);
+    const root = path.resolve(import.meta.dirname, "..");
+    const en = fs.readFileSync(path.join(root, "docs/en/3-operations.md"), "utf8");
+    const hu = fs.readFileSync(path.join(root, "docs/hu/3-operations.md"), "utf8");
+    expect(en).toMatch(/holds the hashes of the access tokens: restoring an old copy brings back the tokens that were revoked since/);
+    expect(hu).toMatch(/tokenek hash-eit is tartalmazza: egy régi másolat visszaállítása a közben visszavont tokeneket is visszahozza/);
   });
 
   it("takes no field (an unknown one is refused and nothing is written)", async () => {

@@ -35,6 +35,7 @@ export type ErrorCode = keyof typeof ERROR_CODES;
  */
 export const ERROR_CODE_BY_KEY: Record<string, ErrorCode> = {
   "backupCopy.error.rateLimited": "rate_limited",
+  "backupCopy.error.running": "rate_limited",
   "clientRef.error.conflict": "client_ref_conflict",
   "catalogFill.error.alreadyExists": "conflict",
   "common.noFile": "invalid_input",

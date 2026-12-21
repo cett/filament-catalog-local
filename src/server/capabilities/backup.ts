@@ -13,7 +13,7 @@ export const backupCapabilities = [
       "Make a consistent copy of the database in the backups folder of the data folder, for example before a delete or an import. " +
       `At most ${BACKUP_KEEP} copies stay (a new one removes the oldest) and two calls must be ${BACKUP_MIN_INTERVAL_S / 60} minutes apart: ` +
       "a call that comes sooner is refused with rate_limited and the seconds to wait. The uploaded documents are NOT in the copy, " +
-      "and restoring one is done by hand. The answer is the file name, the size, the time and the number of copies kept, never a path.",
+      "and restoring one is done by hand. The copy also holds the hashes of the access tokens, so restoring an old one brings back the tokens revoked since. The answer is the file name, the size, the time and the number of copies kept, never a path.",
     kind: "write",
     actions: [],
     input: z.object({}),

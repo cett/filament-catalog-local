@@ -24,6 +24,9 @@ export const BACKUP_KEEP = 10;
 /** The least time between two copies, in seconds. */
 export const BACKUP_MIN_INTERVAL_S = 600;
 
+/** What a call that finds another copy being made is told to wait, in seconds. */
+export const BACKUP_RUNNING_RETRY_S = 5;
+
 /** The folder name inside the data folder. */
 export const BACKUP_DIR_NAME = "backups";
 
@@ -80,7 +83,8 @@ let running = false;
  * capability layer answers `internal` without a cause, and no path reaches the log or the answer).
  */
 export async function createBackup(now: Date = new Date()): Promise<BackupResult> {
-  if (running) throw new AppError("backupCopy.error.rateLimited", { minutes: BACKUP_MIN_INTERVAL_S / 60, seconds: BACKUP_MIN_INTERVAL_S });
+  // its own refusal with a short wait: a copy takes seconds, and saying "ten minutes" would be a false wait
+  if (running) throw new AppError("backupCopy.error.running", { seconds: BACKUP_RUNNING_RETRY_S });
   running = true;
   const dbFile = resolveDbFile();
   const dir = path.join(path.dirname(dbFile), BACKUP_DIR_NAME);

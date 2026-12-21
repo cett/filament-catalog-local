@@ -1288,6 +1288,7 @@
   "stock.error.eventChangeBlocked": "A módosítás nem menthető: a tekercs egy eseménye által beállított állapot ismeretlen, ezért a tekercs nem számolható újra",
   "stock.error.eventNotFound": "Az esemény nem található",
   "stock.error.eventPlanChanged": "Az adatok időközben változtak, nézd át újra az összegzést",
+  "backupCopy.error.running": "Éppen készül egy mentés. Próbáld újra {seconds} másodperc múlva.",
   "backupCopy.error.rateLimited": "Kevesebb mint {minutes} perce készült mentés. Próbáld újra {seconds} másodperc múlva.",
   "clientRef.error.conflict": "Ezt a client_ref értéket már másik híváshoz vagy más bemenethez használták. Új híváshoz adj új client_ref értéket.",
   "stock.error.spoolNotFound": "A tekercs nem található",
