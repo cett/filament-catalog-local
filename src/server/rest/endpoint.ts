@@ -123,6 +123,9 @@ export async function handleRestRequest(req: Request, capabilityName: string): P
     if (capabilityName === OPENAPI_NAME) {
       if (req.method !== "GET") return fail("method_not_allowed", "Use GET for this call.", undefined, { Allow: "GET" });
       if ([...new URL(req.url).searchParams.keys()].length > 0) return fail("invalid_input", "This call takes no parameters.");
+      // built on every call, on purpose: measured at 3.7 to 4.8 ms (median of 200 builds, 59 exposed tools, 162 KB) and 4.8 to 7.7 ms for
+      // the whole call with the token and the JSON text, on a loaded machine. Under 10 ms is not worth a cache that has to be reset
+      // between tests and that could serve a stale document; measure again before adding one.
       return json(buildOpenApi(exposed, SCHEMA_VERSION), { ...NO_STORE });
     }
     const cap = exposed.find((c) => c.name === capabilityName);
