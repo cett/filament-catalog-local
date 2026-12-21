@@ -1296,6 +1296,7 @@
   "stock.error.unknownProfile": "Ismeretlen anyagprofil: {id}",
   "stock.error.unknownPurchase": "Ismeretlen vásárlás: {id}",
   "stock.error.updateBlocked": "A módosítás nem hajtható végre: használatban lévő tekercset érint",
+  "stock.error.removalUnconfirmed": "A módosítás {count} tekercset törölne: {codes}. Nem történt írás. A végrehajtáshoz ismételd a hívást confirm_removal: true értékkel.",
   "stock.error.currencyUnconfirmed": "A vásárlás {from} pénznemben van; {to} pénznemben mentve az összegek nincsenek átváltva. Erősítsd meg a változtatást, és mentsd újra; a vásárlás nem változott.",
   "stock.explain": "Mennyit érnek a polcon lévő tekercsek, és meddig elég a készlet. A készlet nem függ az időszaktól: az időszak, a nyomtató és az eredmény szűrője nem hat rá, csak az anyag szűrője. Az érték a mostani adatokból számolódik, ezért egy módosított vásárlás azonnal látszik.",
   "stock.lost.checked": "Kiszámolt tekercs",

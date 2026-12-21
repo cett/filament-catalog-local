@@ -131,14 +131,19 @@ export const purchaseCapabilities = [
       "Carry out the replacement that purchase_update_preview showed: the same input and its fingerprint. The fingerprint guards " +
       "against stale data (it is not a confirmation of intent). Refused when the plan changed since the preview, or when it has a " +
       "block. A purchase in another currency needs confirm_currency. A line with a lower quantity, or a line left out, REMOVES the " +
-      "sealed, unused spools it no longer needs (the plan lists them: spoolsToDelete); a spool that was opened, used or edited blocks " +
-      "the plan instead. Returns the plan that was carried out.",
+      "sealed, unused spools it no longer needs (the plan lists them: spoolsToDelete) and needs confirm_removal: true, otherwise the " +
+      "answer is confirm_required with the codes and the count of the spools, and nothing is written; a spool that was opened, used " +
+      "or edited blocks the plan instead. Returns the plan that was carried out.",
     kind: "write",
     actions: ["applyPurchaseUpdateAction"],
     input: replaceForm.extend({
       purchase_id: purchaseId,
       fingerprint: z.string().min(1),
       confirm_currency: z.boolean().optional(),
+      confirm_removal: z
+        .boolean()
+        .optional()
+        .describe("must be true when the plan deletes spools (spoolsToDelete is not empty); without it nothing is written"),
     }),
     run: (a) =>
       purchasePlanView(
@@ -148,6 +153,7 @@ export const purchaseCapabilities = [
           a.fingerprint,
           undefined,
           a.confirm_currency ?? false,
+          { confirmed: a.confirm_removal === true },
         ),
       ),
   }),

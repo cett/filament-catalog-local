@@ -1296,6 +1296,7 @@
   "stock.error.unknownProfile": "Unknown material profile: {id}",
   "stock.error.unknownPurchase": "Unknown purchase: {id}",
   "stock.error.updateBlocked": "The change cannot be carried out: it affects a spool that is in use",
+  "stock.error.removalUnconfirmed": "This update would delete {count} spools: {codes}. Nothing was written. Repeat the call with confirm_removal: true to carry it out.",
   "stock.error.currencyUnconfirmed": "The purchase is in {from}; saving it in {to} does not convert the amounts. Confirm the change and save again; the purchase has not changed.",
   "stock.explain": "What the spools on the shelf are worth, and how long the stock lasts. The stock does not depend on the period: the period, printer and outcome filters do not apply, only the material filter does. The value is worked out from today's data, so an edited purchase shows at once.",
   "stock.lost.checked": "Spools worked out",

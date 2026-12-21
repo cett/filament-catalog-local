@@ -17,6 +17,9 @@ const lang = (l: "en" | "hu") => JSON.parse(read(`src/i18n/${l}.json`)) as Recor
  * and the equipment saves name the clear tool that removes the whole profile (which they do not). Nothing of these removes a row.
  */
 const REMOVES_ONLY_A_VALUE = ["profile_print_profile_update", "equipment_printer_save", "equipment_dryer_save"];
+// `backup_create` is the one writer that removes a FILE: after the tenth copy it drops the oldest backup of its own folder. A backup
+// copy is not an entity of the stock (no profile, spool or print is touched), so it is not an entity removal either.
+REMOVES_ONLY_A_VALUE.push("backup_create");
 
 /** The exposed capabilities that remove something, a read never does, so only writers count: judged by kind and by their own description. */
 const removers = () =>

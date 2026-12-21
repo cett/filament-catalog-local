@@ -10,7 +10,9 @@ import type { PrintCostRecalc } from "../stock/print-recalc";
 
 /**
  * The purchase plan without the database id of any spool: the lists of spools keep their code and the rest of their fields. The
- * fields are named one by one (not "everything but id"), so a field that a later change adds to the domain plan is not shown by default.
+ * fields OF THOSE TWO LISTS are named one by one (not "everything but id"), so a field that a later change adds to a spool entry is not
+ * shown by default. The top level is `...plan`: a field added to the plan itself IS shown, so a new top-level field must be checked
+ * for an id (tests/mcp-no-spool-id.test.ts sweeps the preview over a plan that deletes and moves spools).
  */
 export function purchasePlanView(plan: PurchasePlan) {
   return {

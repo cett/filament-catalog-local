@@ -169,7 +169,8 @@ const CALLS: Record<string, () => Promise<unknown>> = {
     const p = await purchaseOfTwo();
     const body = replaceOf(p.purchaseId, [itemOf(p.itemId, p.profileId, 1)]);
     const plan = (await ok("purchase_update_preview", body)) as { fingerprint: string };
-    return { ...body, fingerprint: plan.fingerprint };
+    // the plan deletes the second spool, so the call needs the explicit yes (the refusal is tested below)
+    return { ...body, fingerprint: plan.fingerprint, confirm_removal: true };
   },
   print_cost_recalc_apply: async () => {
     const p = await pricedPrint();
@@ -432,7 +433,7 @@ describe("the plans an agent sees carry no database id of a spool", () => {
     // the newest untouched spool goes first
     expect(preview.spoolsToDelete[0]).toEqual({ code: p.codes[1], itemId: p.itemId });
     expect(keysDeep(preview)).not.toContain("spoolId");
-    const applied = (await ok("purchase_update_apply", { ...body, fingerprint: preview.fingerprint })) as {
+    const applied = (await ok("purchase_update_apply", { ...body, fingerprint: preview.fingerprint, confirm_removal: true })) as {
       spoolsToDelete: Record<string, unknown>[];
     };
     expect(applied.spoolsToDelete).toEqual([{ code: p.codes[1], itemId: p.itemId }]);
@@ -457,11 +458,94 @@ describe("the plans an agent sees carry no database id of a spool", () => {
     const p = await purchaseOfTwo();
     const body = replaceOf(p.purchaseId, [itemOf(p.itemId, p.profileId, 1)]);
     const preview = (await ok("purchase_update_preview", body)) as { fingerprint: string };
-    await ok("purchase_update_apply", { ...body, fingerprint: preview.fingerprint });
+    await ok("purchase_update_apply", { ...body, fingerprint: preview.fingerprint, confirm_removal: true });
     const before = dump();
-    const again = await call("purchase_update_apply", { ...body, fingerprint: preview.fingerprint });
+    const again = await call("purchase_update_apply", { ...body, fingerprint: preview.fingerprint, confirm_removal: true });
     expect(again.isError).toBe(true);
     expect(dump()).toBe(before);
+  });
+
+  describe("purchase_update_apply deletes spools only with confirm_removal", () => {
+    const setup = async () => {
+      const p = await purchaseOfTwo();
+      const body = replaceOf(p.purchaseId, [itemOf(p.itemId, p.profileId, 1)]);
+      const preview = (await ok("purchase_update_preview", body)) as { fingerprint: string };
+      return { p, body, fingerprint: preview.fingerprint };
+    };
+
+    it.each([
+      ["missing", undefined],
+      ["false", false],
+    ] as const)("confirm_removal %s: confirm_required with the codes and the count, no write and no audit row", async (_label, value) => {
+      const { p, body, fingerprint } = await setup();
+      const before = dump();
+      const mark = lastAuditId();
+      const r = await call("purchase_update_apply", { ...body, fingerprint, ...(value === undefined ? {} : { confirm_removal: value }) });
+      expect(r.isError).toBe(true);
+      expect(codeOf(r)).toBe("confirm_required");
+      const message = (r.body.error as { message: string }).message;
+      // the code of the spool that would go (the newest untouched one) and the count; never a database id
+      expect(message).toContain(p.codes[1]);
+      expect(message).not.toContain(p.codes[0]);
+      expect(message).toContain("delete 1 spools");
+      expect(message).toContain("confirm_removal: true");
+      expect(dump()).toBe(before);
+      expect(auditSince(mark)).toEqual([]);
+    });
+
+    it("confirm_removal: true carries it out and the log names the surface and the token", async () => {
+      const { p, body, fingerprint } = await setup();
+      const mark = lastAuditId();
+      await ok("purchase_update_apply", { ...body, fingerprint, confirm_removal: true });
+      const left = getDb().select().from(schema.spools).where(eq(schema.spools.purchaseItemId, p.itemId)).all();
+      expect(left.map((s) => s.code)).toEqual([p.codes[0]]);
+      const rows = auditSince(mark);
+      expect(rows.length).toBeGreaterThanOrEqual(1);
+      for (const row of rows) expect(row).toMatchObject({ source: "mcp", actor: "agent-a" });
+      expect(rows.some((row) => row.entity === "spool" && row.action === "delete")).toBe(true);
+    });
+
+    it("an update that deletes nothing needs no confirmation, and the field changes nothing there", async () => {
+      const p = await purchaseOfTwo();
+      const body = { ...replaceOf(p.purchaseId, [itemOf(p.itemId, p.profileId, 2)]), seller: "Shop B" };
+      const preview = (await ok("purchase_update_preview", body)) as { fingerprint: string; spoolsToDelete: unknown[] };
+      expect(preview.spoolsToDelete).toEqual([]);
+      await ok("purchase_update_apply", { ...body, fingerprint: preview.fingerprint });
+      expect(getDb().select().from(schema.purchases).where(eq(schema.purchases.id, p.purchaseId)).get()?.seller).toBe("Shop B");
+    });
+
+    it("the fingerprint is checked BEFORE the confirmation: a stale plan answers preview_stale, not confirm_required", async () => {
+      const { p, body } = await setup();
+      const r = await call("purchase_update_apply", { ...body, fingerprint: "0".repeat(64) });
+      expect(r.isError).toBe(true);
+      expect(codeOf(r)).toBe("preview_stale");
+      // the plan really deletes: with the right fingerprint the same call asks for the confirmation
+      const preview = (await ok("purchase_update_preview", body)) as { fingerprint: string };
+      expect(codeOf(await call("purchase_update_apply", { ...body, fingerprint: preview.fingerprint }))).toBe("confirm_required");
+      expect(p.codes).toHaveLength(2);
+    });
+
+    it("names ten codes and counts the rest when many spools would go", async () => {
+      const p = await purchaseOfTwo();
+      const many = await (async () => {
+        const { execute, getCapability } = await import("@/server/capabilities");
+        const r = await execute(
+          getCapability("purchase_create")!,
+          { purchased_at: "2026-05-01", seller: "Shop A", items: [{ profile_id: p.profileId, quantity: 13, unit_price: 20 }] },
+          { source: "mcp", actor: "agent-a", tokenId: token.id },
+        );
+        if (!r.ok) throw new Error("setup");
+        const id = (r.value as { purchaseId: number }).purchaseId;
+        return { id, itemId: getDb().select().from(schema.purchaseItems).where(eq(schema.purchaseItems.purchaseId, id)).get()!.id };
+      })();
+      const body = replaceOf(many.id, [itemOf(many.itemId, p.profileId, 1)]);
+      const preview = (await ok("purchase_update_preview", body)) as { fingerprint: string };
+      const r = await call("purchase_update_apply", { ...body, fingerprint: preview.fingerprint });
+      const message = (r.body.error as { message: string }).message;
+      expect(message).toContain("delete 12 spools");
+      expect(message).toContain("and 2 more");
+      expect(message.match(/FC-\d+/g)).toHaveLength(10);
+    });
   });
 
   it("the cost recalculation names each line's spool by its code, the apply stores the cost once, and a repeat is refused", async () => {

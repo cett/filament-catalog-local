@@ -71,6 +71,7 @@ export const ERROR_CODE_BY_KEY: Record<string, ErrorCode> = {
   "settings.mcp.tokenName.invalid": "invalid_input",
   "settings.mcp.tokenName.taken": "conflict",
   "stock.error.currencyUnconfirmed": "rule_violation",
+  "stock.error.removalUnconfirmed": "confirm_required",
   "stock.error.eventBackdated": "preview_required",
   "stock.error.eventChangeBlocked": "rule_violation",
   "stock.error.eventNotFound": "not_found",
