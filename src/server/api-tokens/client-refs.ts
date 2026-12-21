@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, lt } from "drizzle-orm";
 import { getDb, schema } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 
@@ -13,6 +13,12 @@ import { AppError } from "@/i18n/errors";
 
 /** The longest reference, in characters. The table accepts up to 128 (a wider net than this limit, which the input enforces). */
 export const CLIENT_REF_MAX = 64;
+
+/**
+ * How long a stored answer is kept, in hours, counted from the moment it was stored. The same call after this long is a new write.
+ * Expired rows are removed in the same transaction as the write, for every token (table upkeep, not a token operation).
+ */
+export const CLIENT_REF_TTL_HOURS = 24;
 
 /** JSON with the keys sorted at every depth, so the same input in another key order is the same text. */
 function canonical(v: unknown): string {
@@ -45,9 +51,15 @@ export function runWithClientRef(opts: {
   capability: string;
   input: unknown;
   run: () => unknown;
+  /** The clock of the expiry check. Defaults to the current time; a test passes its own. */
+  now?: Date;
 }): unknown {
   const inputHash = inputHashOf(opts.capability, opts.input);
+  // created_at is UTC text in the form of toISOString(), so comparing the text compares the times
+  const cutoff = new Date((opts.now ?? new Date()).getTime() - CLIENT_REF_TTL_HOURS * 3_600_000).toISOString();
   return getDb().transaction((tx) => {
+    // the expired references go first, so an expired one is not an answer; a failed write rolls this removal back with it
+    tx.delete(schema.apiClientRefs).where(lt(schema.apiClientRefs.createdAt, cutoff)).run();
     const found = tx
       .select()
       .from(schema.apiClientRefs)
