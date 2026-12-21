@@ -1,4 +1,4 @@
-import { errFields, log } from "@/lib/log";
+import { errFields, errKind, log } from "@/lib/log";
 import { json } from "@/server/api-response";
 import { authenticateToken } from "@/server/api-tokens/store";
 import { parseBearer } from "@/server/api-tokens/token";
@@ -11,6 +11,7 @@ import { RPC_ERROR, exposedTools, handleMcpMessage, type JsonRpcResponse } from 
 //
 // The order of the checks is the contract, and each step answers the same way whatever follows it:
 //   1. the switch (mcp_enabled) is off     -> 404 not_found, for EVERY method and body: nothing says the path exists
+//      (a fault of reading the switch is the same JSON-RPC internal error as any fault of the server, with no cause in the answer)
 //   2. any method but POST                 -> 405 method_not_allowed (stateless: no GET stream, no session)
 //   3. a browser Origin that is not ours   -> 403 forbidden_origin (DNS rebinding and cross-site pages; no Origin passes)
 //   4. no token, malformed, unknown, revoked -> the SAME 401 unauthorized (the body never tells which)
@@ -37,7 +38,16 @@ const internalFault = () => {
 const unauthorized = () => fail("unauthorized", 401, { "WWW-Authenticate": BEARER_CHALLENGE });
 
 export async function handleMcpRequest(req: Request): Promise<Response> {
-  if (!getMcpEnabled()) return fail("not_found", 404);
+  // the switch is read from the database: a fault of that read is a fault of the server (500, logged), never the framework's own error
+  // page. The log carries the kind of the error (its name and code), not its message: a database message can quote a path or a query.
+  let enabled: boolean;
+  try {
+    enabled = getMcpEnabled();
+  } catch (e) {
+    log.error("mcp.endpoint", errKind(e));
+    return internalFault();
+  }
+  if (!enabled) return fail("not_found", 404);
   if (req.method !== "POST") return fail("method_not_allowed", 405, { Allow: "POST" });
   if (!originAllowed(req.headers.get("origin"), req.headers.get("host"))) return fail("forbidden_origin", 403);
 

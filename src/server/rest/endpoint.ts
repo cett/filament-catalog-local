@@ -1,4 +1,4 @@
-import { errFields, log } from "@/lib/log";
+import { errFields, errKind, log } from "@/lib/log";
 import { json } from "@/server/api-response";
 import { authenticateToken } from "@/server/api-tokens/store";
 import { parseBearer } from "@/server/api-tokens/token";
@@ -31,8 +31,8 @@ export const OPENAPI_NAME = "openapi.json";
 // The exposed set is the one list of the MCP endpoint (exposedTools), so the two channels cannot drift apart.
 // Every answer of this function is JSON, never cached, and carries no CORS header: a browser page cannot read an answer.
 // An error of this function is always `{ "error": { "code", "message" [, "details"] } }`, the transport errors included: one error shape.
-// Two things are outside it: the answers the framework or the proxy gives before the handler (see step 1), and a fault of the switch read
-// itself (getRestEnabled below runs outside any try, like getMcpEnabled in the MCP endpoint), which the framework answers with its own 500.
+// One thing is outside it: the answers the framework or the proxy gives before the handler (see step 1). A fault of the switch read itself
+// (the database) is inside it: the one 500 `internal`, with nothing of the cause in the answer and only the kind of the error in the log.
 
 /** An error answer: the one error shape and the status of the code. */
 const fail = (code: ErrorCode, message: string, details?: unknown, headers?: Record<string, string>) =>
@@ -66,7 +66,16 @@ function bodyInput(text: string): { ok: true; input: Record<string, unknown> } |
 }
 
 export async function handleRestRequest(req: Request, capabilityName: string): Promise<Response> {
-  if (!getRestEnabled()) return notFound();
+  // the switch is read from the database: a fault of that read is a fault of the server (500, logged), never the framework's own error
+  // page. The log carries the kind of the error (its name and code), not its message: a database message can quote a path or a query.
+  let enabled: boolean;
+  try {
+    enabled = getRestEnabled();
+  } catch (e) {
+    log.error("rest.endpoint", errKind(e));
+    return internalFault();
+  }
+  if (!enabled) return notFound();
   if (!originAllowed(req.headers.get("origin"), req.headers.get("host"))) return fail("forbidden_origin", "This origin is not allowed.");
 
   const token = parseBearer(req.headers.get("authorization"));
