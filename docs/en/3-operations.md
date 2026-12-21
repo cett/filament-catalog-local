@@ -75,6 +75,7 @@ The same capabilities are also served as plain HTTP and JSON, for an agent or a 
 - **What it can do.** Exactly the capabilities MCP offers, the reads and the seven daily writes. `GET /api/v1/describe` lists them. `GET /api/v1/openapi.json` is the OpenAPI 3.1 description of the same set; it needs a token like every other address, and its schemas are advisory: the server checks every call again with the full rules.
 - **Every token can write,** over REST as over MCP: a token that leaks is write access to your stock. A write over REST is in the change log on the **Data** page with the **Source** `REST` and the name of the token; a read writes nothing to the log.
 - **Repeating a write safely.** `print_add`, `spool_event_add` and `spool_dry_batch` take the optional `client_ref` in the JSON body, with the same rules as over MCP. The references are kept per token for both endpoints together: a write sent over MCP and repeated over REST with the same token, the same `client_ref` and the same input is written once and gets the same answer.
+
 ## Backup
 
 ### Quick backup

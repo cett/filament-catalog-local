@@ -75,6 +75,7 @@ Ugyanezeket a képességeket sima HTTP-n és JSON-ban is kiszolgáljuk, olyan ü
 - **Mit tud.** Pontosan azokat a képességeket, amelyeket az MCP kínál: az olvasásokat és a hét napi írást. A `GET /api/v1/describe` felsorolja őket. A `GET /api/v1/openapi.json` ugyanennek a készletnek az OpenAPI 3.1 leírása; token kell hozzá, mint minden más címhez, és a sémái tájékoztatók: a szerver minden hívást újra ellenőriz a teljes szabályokkal.
 - **Minden token írhat,** REST-en át is, mint MCP-n: a kiszivárgott token írási jog a készletedhez. A REST-en át végzett írás ott van az **Adatok** oldal változásnaplójában a **Forrás** `REST` jelöléssel és a token nevével; az olvasás nem ír a naplóba.
 - **Írás biztonságos ismétlése.** A `print_add`, a `spool_event_add` és a `spool_dry_batch` fogadja az opcionális `client_ref`-et a JSON törzsben, ugyanazokkal a szabályokkal, mint MCP-n. A hivatkozásokat tokenenként tároljuk, a két végponthoz együtt: az MCP-n elküldött, majd REST-en ugyanazzal a tokennel, ugyanazzal a `client_ref`-fel és bemenettel megismételt írás egyszer íródik, és ugyanazt a választ kapja.
+
 ## Mentés
 
 ### Gyors mentés
