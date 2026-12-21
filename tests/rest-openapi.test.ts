@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getSqlite } from "@/db/client";
 import { createApiToken } from "@/server/api-tokens/store";
@@ -221,5 +223,14 @@ describe("describe over REST", () => {
     // exposed daily writers must be there, and the hidden ones must not
     for (const w of ["print_add", "spool_update", "spool_dry_batch"]) expect(names, w).toContain(w);
     for (const w of ["profile_delete", "spool_delete", "demo_load", "data_import"]) expect(names, w).not.toContain(w);
+  });
+});
+
+describe("the pinned file", () => {
+  it("is pinned: the whole OpenAPI document changes only on purpose (UPDATE_GOLDEN=1 regenerates it, in its own commit)", () => {
+    const file = path.join(path.resolve(__dirname, ".."), "tests/golden/openapi.json");
+    const actual = JSON.stringify(doc(), null, 2) + "\n";
+    if (process.env.UPDATE_GOLDEN === "1") fs.writeFileSync(file, actual);
+    expect(actual).toBe(fs.readFileSync(file, "utf8"));
   });
 });

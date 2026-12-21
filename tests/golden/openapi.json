@@ -1,0 +1,5687 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Filament catalog REST API",
+    "version": "1.0",
+    "description": "The REST projection of the capabilities an access token may call: GET for a read, POST for everything else, the input of a POST as a JSON object. The schemas here are ADVISORY (validation: advisory): they show the shape to send, and the server checks every call again with the full rules, so a call that fits a schema can still be refused. Every error is {\"error\":{\"code\",\"message\"}}; the HTTP status is the one of the code. A token is required for every call, this file included."
+  },
+  "x-schema-version": "1.0",
+  "security": [
+    {
+      "bearer": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "spool"
+    },
+    {
+      "name": "print"
+    },
+    {
+      "name": "profile"
+    },
+    {
+      "name": "purchase"
+    },
+    {
+      "name": "audit"
+    },
+    {
+      "name": "costs"
+    },
+    {
+      "name": "equipment"
+    },
+    {
+      "name": "describe"
+    }
+  ],
+  "paths": {
+    "/api/v1/spool_event_preview": {
+      "get": {
+        "operationId": "spool_event_preview",
+        "summary": "Show what adding, editing or deleting an event would change (the later events and the spool). Writes nothing.",
+        "tags": [
+          "spool"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "spool_code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "the spool code, for example FC-0001"
+            }
+          },
+          {
+            "name": "change",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "add",
+                "edit",
+                "delete"
+              ],
+              "description": "what to do with the event list"
+            }
+          },
+          {
+            "name": "event_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "edit and delete: the event to change",
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "measure",
+                "dry",
+                "print_use",
+                "status",
+                "note"
+              ],
+              "description": "measure needs remaining_g, print_use needs used_g and note, status needs new_status"
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "a date or date-time; a new event defaults to today, an edit must give it",
+              "type": "string"
+            }
+          },
+          {
+            "name": "remaining_g",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "used_g",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "is_estimate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "dry_temp_c",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "dry_hours",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "new_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "sealed",
+                    "open",
+                    "empty",
+                    "discarded"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "note",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "for a print_use event: the name of the print",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "print_note",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "print_failed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/spool_list": {
+      "get": {
+        "operationId": "spool_list",
+        "summary": "The spools of the stock, ordered by code: each with its material profile (id, maker, product, colour), status, the stock in grams (stockG) and where that number comes from (stockBasis: measured, estimate, nominal or unknown), location, dates, purchase date and seller, and the cost of a spool. Filter by status, location (exact, case blind), profile_id, or hide the demo spools. limit is 1 to 200 (default 50), offset the rows to skip; the answer carries the total and has_more. Writes nothing.",
+        "tags": [
+          "spool"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sealed",
+                "open",
+                "empty",
+                "discarded"
+              ]
+            }
+          },
+          {
+            "name": "location",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "the storage place, compared case blind",
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "profile_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "only the spools of this material profile",
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "hide_demo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "true: leave the demo spools out",
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "rows to return, 1 to 200; default 50",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "rows to skip; default 0",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/spool_get": {
+      "get": {
+        "operationId": "spool_get",
+        "summary": "One spool by its code (for example FC-0001): the fields of the spool list plus the event history, newest first (type: measure, dry, print_use, status or note; date, change and remaining grams, whether the figure is an estimate, drying temperature and hours, the note, the print it belongs to and the cost of the used grams). An unknown code is not_found. Writes nothing.",
+        "tags": [
+          "spool"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "spool_code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "the spool code, for example FC-0001"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/print_cost_recalc_preview": {
+      "get": {
+        "operationId": "print_cost_recalc_preview",
+        "summary": "Show the cost of a print recalculated from today's prices, line by line, with a fingerprint. Writes nothing. A deliberate repricing: call it only when the owner asks.",
+        "tags": [
+          "print"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "print_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/print_list": {
+      "get": {
+        "operationId": "print_list",
+        "summary": "The prints, latest date first by default: label, note, failed flag, date, grams used, event and spool counts, the spools (by code), the printer and the material cost (null when unknown). Filter by a name search, failed only, a date range, a material, a maker, a spool code, or unknown cost. limit is 1 to 200 (default 50), offset the rows to skip; the answer carries the total, has_more and the totals of all rows the filters leave. Writes nothing.",
+        "tags": [
+          "print"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "a part of a name, case and accent blind; unnamed prints are not matched",
+              "type": "string"
+            }
+          },
+          {
+            "name": "failed_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "only the failed prints",
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "recent (default), name (A to Z) or used (most grams first)",
+              "type": "string",
+              "enum": [
+                "recent",
+                "name",
+                "used"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "the print's date (its latest event), YYYY-MM-DD; both ends inclusive",
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "the print's date (its latest event), YYYY-MM-DD; both ends inclusive",
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "material",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "a material family, e.g. PLA",
+              "type": "string"
+            }
+          },
+          {
+            "name": "maker",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "a manufacturer",
+              "type": "string"
+            }
+          },
+          {
+            "name": "spool_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "only the prints with an event on this spool; the code is the spool's code, as spool_list and spool_get give it",
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "cost_unknown",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "only the prints whose material cost is unknown",
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "rows to return, 1 to 200; default 50",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "rows to skip; default 0",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/print_get": {
+      "get": {
+        "operationId": "print_get",
+        "summary": "One print the way its edit page shows it: name, note, failed flag, printer profile id, the spools by code, and the material cost (null when unknown). An unknown id is not_found. Writes nothing.",
+        "tags": [
+          "print"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "print_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/profile_list": {
+      "get": {
+        "operationId": "profile_list",
+        "summary": "The material profiles of the catalogue with their stock, like the catalogue page: the profile's main fields, the number of spools per status, the stock in grams, the last purchase date and the sellers. Filter by a search text, maker, material family, colour, diameter, spool status (sealed, open, empty, discarded, none or low), seller, location, effect, tags, a temperature fit, or hide the demo profiles. sort is updated (default; relevance when q is given), name, material, color, stock_desc, stock_asc, purchased or nozzle. limit is 1 to 200 (default 50), offset the rows to skip; the answer carries the total and has_more. Writes nothing.",
+        "tags": [
+          "profile"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "a search text over the profile's names, case and accent blind",
+              "type": "string"
+            }
+          },
+          {
+            "name": "manufacturer",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "family",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "a material family, e.g. PLA",
+              "type": "string"
+            }
+          },
+          {
+            "name": "color",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "diameter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "the filament diameter in mm, e.g. 1.75",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "profiles that have a spool in this status; none: no spool at all; low: running low",
+              "type": "string",
+              "enum": [
+                "sealed",
+                "open",
+                "empty",
+                "discarded",
+                "none",
+                "low"
+              ]
+            }
+          },
+          {
+            "name": "seller",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "location",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "effect",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tags",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "one tag, or several separated by commas; the profile must carry all of them",
+              "type": "string"
+            }
+          },
+          {
+            "name": "nozzle_min",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "the nozzle temperature range contains this temperature, degrees Celsius",
+              "type": "number",
+              "minimum": -50,
+              "maximum": 1000
+            }
+          },
+          {
+            "name": "bed_max",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "the bed temperature is at most this, degrees Celsius",
+              "type": "number",
+              "minimum": -50,
+              "maximum": 1000
+            }
+          },
+          {
+            "name": "dry_max",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "the drying temperature is at most this, degrees Celsius",
+              "type": "number",
+              "minimum": -50,
+              "maximum": 1000
+            }
+          },
+          {
+            "name": "chamber",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "needs a heated chamber",
+              "type": "string",
+              "enum": [
+                "yes",
+                "no"
+              ]
+            }
+          },
+          {
+            "name": "abrasive",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "yes",
+                "no"
+              ]
+            }
+          },
+          {
+            "name": "hide_demo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "true: leave the demo profiles out",
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "relevance",
+                "updated",
+                "name",
+                "material",
+                "color",
+                "stock_desc",
+                "stock_asc",
+                "purchased",
+                "nozzle"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "rows to return, 1 to 200; default 50",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "rows to skip; default 0",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/profile_get": {
+      "get": {
+        "operationId": "profile_get",
+        "summary": "One material profile the way its page shows it: every field of the profile form by its snake_case name (fields) with the origin of each filled one (origins), the technical data, the sources, the notes, the print profiles, the documents (name, kind, type and size, not the file), the spools (code and status; a spool is named by its code), the purchases it appears in, and the last 30 events of its change log. An unknown id is not_found. Writes nothing.",
+        "tags": [
+          "profile"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "profile_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/profile_field_values": {
+      "get": {
+        "operationId": "profile_field_values",
+        "summary": "The values the profile forms offer for a text field: what the owner's own profiles already hold (demo profiles left out), the most used first, spellings that differ only in case or at the ends counted as one. At most 100 values per field exist. field is the snake_case name of the field, e.g. manufacturer or color_name. limit is 1 to 200 (default 50), offset the rows to skip; the answer carries the total and has_more. Writes nothing.",
+        "tags": [
+          "profile"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "field",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "manufacturer",
+                "brand",
+                "product_type",
+                "material_name_raw",
+                "color_name",
+                "transparency",
+                "finish",
+                "effect",
+                "spool_material",
+                "spool_dimensions",
+                "nozzle_requirement",
+                "build_plate",
+                "adhesive",
+                "enclosure"
+              ],
+              "description": "the field whose earlier values are wanted"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "rows to return, 1 to 200; default 50",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "rows to skip; default 0",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/purchase_update_preview": {
+      "post": {
+        "operationId": "purchase_update_preview",
+        "summary": "Show what replacing the header and the items of a purchase would do, line by line, with a fingerprint. Writes nothing. Every header field is required (null empties it), and the items are the complete list. Refused when the purchase is unknown or a change is blocked (a spool of the line is in use).",
+        "tags": [
+          "purchase"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "purchased_at": {
+                    "description": "a date, e.g. 2026-05-01; null empties it",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "seller": {
+                    "description": "null empties it",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "seller_url": {
+                    "description": "an http(s) link to the shop; null empties it",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "order_reference": {
+                    "description": "null empties it",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "shipping_total": {
+                    "description": "null empties it",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "discount_total": {
+                    "description": "null empties it",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "order_total": {
+                    "description": "null empties it",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "notes": {
+                    "description": "null empties it",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "received_at": {
+                    "description": "null empties it",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "location": {
+                    "description": "null empties it",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "items": {
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "the stored line this one is; null: a new line"
+                        },
+                        "profile_id": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991,
+                          "description": "the filament profile of the line"
+                        },
+                        "variant": {
+                          "description": "the variant of the profile, e.g. a colour; null empties it",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 200,
+                          "description": "how many units (each one becomes a sealed spool)"
+                        },
+                        "unit_price": {
+                          "description": "the price of one unit; null empties it",
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "shipping_share": {
+                          "description": "the part of the shipping cost that falls on one unit; null empties it",
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "discount_share": {
+                          "description": "the part of the discount that falls on one unit; null empties it",
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "profile_id",
+                        "variant",
+                        "quantity",
+                        "unit_price",
+                        "shipping_share",
+                        "discount_share"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "the complete list of the lines of the purchase"
+                  },
+                  "purchase_id": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "purchased_at",
+                  "seller",
+                  "seller_url",
+                  "order_reference",
+                  "shipping_total",
+                  "discount_total",
+                  "order_total",
+                  "notes",
+                  "received_at",
+                  "location",
+                  "items",
+                  "purchase_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchase_list": {
+      "get": {
+        "operationId": "purchase_list",
+        "summary": "The purchases, newest first, like the Purchases page: the header (date, seller, shop address, order reference, currency, shipping, discount and order total, source, notes) and the lines (profile id, variant, quantity, unit price, shares, the effective price of a spool). Money is in the purchase's own currency, never converted. limit is 1 to 200 (default 50), offset the rows to skip; the answer carries the total and has_more. Writes nothing.",
+        "tags": [
+          "purchase"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "rows to return, 1 to 200; default 50",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "rows to skip; default 0",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/purchase_get": {
+      "get": {
+        "operationId": "purchase_get",
+        "summary": "One purchase the way its edit page loads it: the header and the lines, and for each line the codes of the spools that are in use or hold their own data (touchedCodes: they block a product change and a removal), the lowest quantity the line can be reduced to (minQuantity) and all its spools (code and status). An unknown id is not_found. Writes nothing.",
+        "tags": [
+          "purchase"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "purchase_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/purchase_suggestions": {
+      "get": {
+        "operationId": "purchase_suggestions",
+        "summary": "What the purchase form offers from the owner's own data (demo data left out), most used first: kind sellers gives the seller names, each with the shop address of that seller's latest purchase that has one (shopUrl, or null); kind locations gives the spool locations. Spellings that differ only in case or at the ends are one value. At most 200 values exist per kind. limit is 1 to 200 (default 50), offset the rows to skip; the answer carries the total and has_more. Writes nothing.",
+        "tags": [
+          "purchase"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sellers",
+                "locations"
+              ],
+              "description": "which list is wanted"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "rows to return, 1 to 200; default 50",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "rows to skip; default 0",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/audit_list": {
+      "get": {
+        "operationId": "audit_list",
+        "summary": "The audit trail, newest first: the row id (stable, the log sequence number), when, which surface wrote it (ui, mcp or rest), the token name of the actor (null for the interface), the entity and its id (null for a spool: a spool is named by its code, which the summary holds), the action and the summary. Filter by source or actor. limit is 1 to 200 (default 50), offset is the number of rows to skip; the answer carries the total and has_more. Writes nothing.",
+        "tags": [
+          "audit"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "only the rows written from this surface; omitted: all",
+              "type": "string",
+              "enum": [
+                "ui",
+                "mcp",
+                "rest"
+              ]
+            }
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "only the rows of this token name; omitted: all",
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "rows to return, 1 to 200; default 50",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "rows to skip; default 0",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/costs_summary": {
+      "get": {
+        "operationId": "costs_summary",
+        "summary": "The cost statistics of the prints for a window and filters: the totals, the months, the material and colour lines, the most expensive prints (with their labels) and the failed prints. Money is in the system currency; an unknown cost is null, not zero. Writes nothing.",
+        "tags": [
+          "costs"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "the last N months with this one (3, 6, 12) or all time; default 12",
+              "type": "string",
+              "enum": [
+                "3",
+                "6",
+                "12",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "first or last day, YYYY-MM-DD; when either is given, the period does not apply",
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "first or last day, YYYY-MM-DD; when either is given, the period does not apply",
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "material",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "material family, e.g. PLA; empty or omitted: all",
+              "type": "string"
+            }
+          },
+          {
+            "name": "maker",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "manufacturer; empty or omitted: all",
+              "type": "string"
+            }
+          },
+          {
+            "name": "printer_profile_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "only prints made on this printer profile",
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "profile_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "only this filament profile",
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "color",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "colour name; empty or omitted: all",
+              "type": "string"
+            }
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "all prints, only the successful ones, or only the failed ones; default all",
+              "type": "string",
+              "enum": [
+                "all",
+                "ok",
+                "failed"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "materials to return, 1 to 200; default 50",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "materials to skip; default 0",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/costs_stock": {
+      "get": {
+        "operationId": "costs_stock",
+        "summary": "The filament on the shelf for a material (all when omitted): the known grams and value per material, the price of each profile, and the forecast of the use with its replacement prices. The forecast is null when no active spool exists. Writes nothing.",
+        "tags": [
+          "costs"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "material",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "material family, e.g. PLA; empty or omitted: all",
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/costs_spend": {
+      "get": {
+        "operationId": "costs_spend",
+        "summary": "The money spent on filament per month for a window: the monthly rows with a total, the orders with no date, the summary, the purchase price per kg over time and the purchase against the usage per material. Not paged: the price points are one per material and month, so the window bounds them (at most 600 months), and the gaps are one per material. Writes nothing.",
+        "tags": [
+          "costs"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "the last N months with this one (3, 6, 12) or all time; default 12",
+              "type": "string",
+              "enum": [
+                "3",
+                "6",
+                "12",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "first or last day, YYYY-MM-DD; when either is given, the period does not apply",
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "first or last day, YYYY-MM-DD; when either is given, the period does not apply",
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/costs_suppliers": {
+      "get": {
+        "operationId": "costs_suppliers",
+        "summary": "The sellers of the filament for a window, in the order of the page: the ranked sellers (spend descending), the sellers with too few orders to rank (group few), then the orders with no seller (group unknown). The comparison per material is the second list. Both lists are paged: limit 1 to 200 (default 50) and offset, with total and has_more; comparison_limit and comparison_offset page the comparison the same way. Money is in the system currency. Writes nothing.",
+        "tags": [
+          "costs"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "the last N months with this one (3, 6, 12) or all time; default 12",
+              "type": "string",
+              "enum": [
+                "3",
+                "6",
+                "12",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "first or last day, YYYY-MM-DD; when either is given, the period does not apply",
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "first or last day, YYYY-MM-DD; when either is given, the period does not apply",
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "sellers to return, 1 to 200; default 50",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "sellers to skip; default 0",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "comparison_limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "comparison rows to return, 1 to 200; default 50",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "comparison_offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "comparison rows to skip; default 0",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/equipment_get": {
+      "get": {
+        "operationId": "equipment_get",
+        "summary": "Read the printer, the dryer and the drying thresholds of the owner. Writes nothing.",
+        "tags": [
+          "equipment"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/v1/describe": {
+      "get": {
+        "operationId": "describe",
+        "summary": "Describe every capability of this endpoint: its name, kind, input schema (JSON Schema), hints and the error codes. Call it first. It writes nothing.",
+        "tags": [
+          "describe"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/v1/print_add": {
+      "post": {
+        "operationId": "print_add",
+        "summary": "Record one print on one or more spools, all or nothing. The cost is stored at the price in force now. A line dated before a stored event of its spool is refused.",
+        "tags": [
+          "print"
+        ],
+        "x-annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "what was printed"
+                  },
+                  "at": {
+                    "type": "string",
+                    "description": "a date or date-time"
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "failed": {
+                    "type": "boolean"
+                  },
+                  "printer_profile_id": {
+                    "description": "the printer profile the print was made on; omitted or null: no printer",
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "spool_code": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "used_g": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "spool_code",
+                        "used_g"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "one line per spool the print used; used_g is the grams taken from it"
+                  },
+                  "client_ref": {
+                    "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "name",
+                  "at",
+                  "lines"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/print_update": {
+      "post": {
+        "operationId": "print_update",
+        "summary": "Replace the name, the note and the failed flag of a print: send all three, a missing one is not kept. An empty name is the unnamed print. Leave printer_profile_id out to keep the printer, send null for none.",
+        "tags": [
+          "print"
+        ],
+        "x-annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "print_id": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "failed": {
+                    "type": "boolean"
+                  },
+                  "printer_profile_id": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "print_id",
+                  "name",
+                  "note",
+                  "failed"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/spool_event_add": {
+      "post": {
+        "operationId": "spool_event_add",
+        "summary": "Record an event on a spool (measure, dry, print_use, status or note). An event dated before a stored one is not written: the answer is a review plan, to be applied with spool_event_apply and the plan's fingerprint.",
+        "tags": [
+          "spool"
+        ],
+        "x-annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "spool_code": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "the spool code, for example FC-0001"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "measure",
+                      "dry",
+                      "print_use",
+                      "status",
+                      "note"
+                    ],
+                    "description": "measure needs remaining_g, print_use needs used_g and note, status needs new_status"
+                  },
+                  "at": {
+                    "description": "a date or date-time; a new event defaults to today, an edit must give it",
+                    "type": "string"
+                  },
+                  "remaining_g": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "used_g": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "is_estimate": {
+                    "type": "boolean"
+                  },
+                  "dry_temp_c": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "dry_hours": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "new_status": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "sealed",
+                          "open",
+                          "empty",
+                          "discarded"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "note": {
+                    "description": "for a print_use event: the name of the print",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "print_note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "print_failed": {
+                    "type": "boolean"
+                  },
+                  "client_ref": {
+                    "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "spool_code",
+                  "type"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/spool_event_apply": {
+      "post": {
+        "operationId": "spool_event_apply",
+        "summary": "Carry out a change that spool_event_preview showed, with the fingerprint of that plan. Refused when the data changed since, and refused without a fingerprint of a preview. With change=delete the event is DELETED and the spool is recalculated from the events that remain.",
+        "tags": [
+          "spool"
+        ],
+        "x-annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": false,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "spool_code": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "the spool code, for example FC-0001"
+                  },
+                  "change": {
+                    "type": "string",
+                    "enum": [
+                      "add",
+                      "edit",
+                      "delete"
+                    ],
+                    "description": "what to do with the event list"
+                  },
+                  "event_id": {
+                    "description": "edit and delete: the event to change",
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "measure",
+                      "dry",
+                      "print_use",
+                      "status",
+                      "note"
+                    ],
+                    "description": "measure needs remaining_g, print_use needs used_g and note, status needs new_status"
+                  },
+                  "at": {
+                    "description": "a date or date-time; a new event defaults to today, an edit must give it",
+                    "type": "string"
+                  },
+                  "remaining_g": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "used_g": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "is_estimate": {
+                    "type": "boolean"
+                  },
+                  "dry_temp_c": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "dry_hours": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "new_status": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "sealed",
+                          "open",
+                          "empty",
+                          "discarded"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "note": {
+                    "description": "for a print_use event: the name of the print",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "print_note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "print_failed": {
+                    "type": "boolean"
+                  },
+                  "fingerprint": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "the fingerprint of the previewed plan"
+                  }
+                },
+                "required": [
+                  "spool_code",
+                  "change",
+                  "fingerprint"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/profile_update": {
+      "post": {
+        "operationId": "profile_update",
+        "summary": "Change fields of a material profile. Only the fields in the call change: every other field and its origin stay as stored. A field is emptied by sending null (a required field cannot be emptied). specs, when given, replaces the technical-data list.",
+        "tags": [
+          "profile"
+        ],
+        "x-annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "profile_id": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "manufacturer": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "brand": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "product_name": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "product_type": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "sku": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "material_family": {
+                    "type": "string",
+                    "enum": [
+                      "PLA",
+                      "PLA+",
+                      "PETG",
+                      "PCTG",
+                      "ABS",
+                      "ASA",
+                      "TPU",
+                      "TPE",
+                      "PA/Nylon",
+                      "PC",
+                      "PP",
+                      "PVA",
+                      "HIPS",
+                      "PVB",
+                      "PET",
+                      "PPS",
+                      "Kompozit",
+                      "Egyéb"
+                    ]
+                  },
+                  "material_name_raw": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "color_name": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "color_code": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "color_hex": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20,
+                        "description": "a hex colour, #RGB or #RRGGBB"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "color_description": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "transparency": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "finish": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "effect": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "diameter_mm": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 3.5,
+                        "description": "in mm"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "diameter_tolerance_mm": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 0.5,
+                        "description": "in mm"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "net_weight_g": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 20000,
+                        "description": "in g"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "gross_weight_g": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 25000,
+                        "description": "in g"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "spool_empty_weight_g": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 5000,
+                        "description": "in g"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "spool_material": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "spool_dimensions": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "spool_recyclable": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "description": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "features": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "use_cases": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "recommended_uses": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "not_recommended_uses": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "mechanical_props": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "thermal_props": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "chemical_props": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "uv_outdoor_props": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "flexibility": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "shrinkage": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "impact_resistance": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "layer_adhesion": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "surface_quality": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "nozzle_requirement": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "abrasive": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "build_plate": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "adhesive": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "enclosure": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "ventilation_notes": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "nozzle_temp_min_c": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 500,
+                        "description": "in °C"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "nozzle_temp_max_c": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 500,
+                        "description": "in °C"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "bed_temp_min_c": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 200,
+                        "description": "in °C"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "bed_temp_max_c": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 200,
+                        "description": "in °C"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "chamber_temp_min_c": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 150,
+                        "description": "in °C"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "chamber_temp_max_c": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 150,
+                        "description": "in °C"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "print_speed_min_mms": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 2000,
+                        "description": "in mm/s"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "print_speed_max_mms": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 2000,
+                        "description": "in mm/s"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "flow_ratio": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0.5,
+                        "maximum": 1.5
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "fan_min_pct": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "description": "in %"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "fan_max_pct": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "description": "in %"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "retract_direct_mm": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 20,
+                        "description": "in mm"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "retract_bowden_mm": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 20,
+                        "description": "in mm"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "retract_speed_mms": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 200,
+                        "description": "in mm/s"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "max_volumetric_flow_mm3s": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "description": "in mm³/s"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "layer_height_min_mm": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0.02,
+                        "maximum": 2,
+                        "description": "in mm"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "layer_height_max_mm": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0.02,
+                        "maximum": 2,
+                        "description": "in mm"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "slicer_notes": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "drying_temp_c": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 20,
+                        "maximum": 200,
+                        "description": "in °C"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "drying_time_h": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 72,
+                        "description": "in h"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "storage_notes": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "compatibility": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "datasheet_url": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "description": "an http(s) address"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "tds_url": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "description": "an http(s) address"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "sds_url": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "description": "an http(s) address"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "color_hexes": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "description": "a comma separated list, as the form takes it"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "multi_color_direction": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "coaxial",
+                          "longitudinal"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "finish_kind": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "matte",
+                          "glossy"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "pattern": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "marble",
+                          "sparkle"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "translucent": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "glow": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "transmission_distance_mm": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 100,
+                        "description": "in mm"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "country_of_origin": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "description": "a comma separated list, as the form takes it"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "eans": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "description": "a comma separated list, as the form takes it"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "eans_refill": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "description": "a comma separated list, as the form takes it"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "is_refill": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "tags": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "description": "a comma separated list, as the form takes it"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "origins": {
+                    "type": "object",
+                    "properties": {
+                      "manufacturer": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "brand": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "product_name": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "product_type": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "sku": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "material_family": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "material_name_raw": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "color_name": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "color_code": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "color_hex": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "color_description": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "transparency": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "finish": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "effect": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "diameter_mm": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "diameter_tolerance_mm": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "net_weight_g": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "gross_weight_g": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "spool_empty_weight_g": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "spool_material": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "spool_dimensions": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "spool_recyclable": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "description": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "features": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "use_cases": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "recommended_uses": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "not_recommended_uses": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "mechanical_props": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "thermal_props": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "chemical_props": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "uv_outdoor_props": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "flexibility": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "shrinkage": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "impact_resistance": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "layer_adhesion": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "surface_quality": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "nozzle_requirement": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "abrasive": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "build_plate": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "adhesive": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "enclosure": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ventilation_notes": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "nozzle_temp_min_c": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "nozzle_temp_max_c": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "bed_temp_min_c": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "bed_temp_max_c": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "chamber_temp_min_c": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "chamber_temp_max_c": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "print_speed_min_mms": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "print_speed_max_mms": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "flow_ratio": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "fan_min_pct": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "fan_max_pct": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "retract_direct_mm": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "retract_bowden_mm": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "retract_speed_mms": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "max_volumetric_flow_mm3s": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "layer_height_min_mm": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "layer_height_max_mm": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "slicer_notes": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "drying_temp_c": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "drying_time_h": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "storage_notes": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "compatibility": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "datasheet_url": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "tds_url": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "sds_url": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "color_hexes": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "multi_color_direction": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "finish_kind": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "pattern": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "translucent": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "glow": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "transmission_distance_mm": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "country_of_origin": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "eans": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "eans_refill": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "is_refill": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "tags": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "manufacturer",
+                              "seller",
+                              "email",
+                              "secondary",
+                              "own",
+                              "estimate"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "specs": {
+                    "maxItems": 80,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string",
+                          "maxLength": 80
+                        },
+                        "label": {
+                          "type": "string",
+                          "maxLength": 120
+                        },
+                        "value": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
+                        "unit": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 40
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "test_method": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "origin": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "manufacturer",
+                                "seller",
+                                "email",
+                                "secondary",
+                                "own",
+                                "estimate"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "label",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "profile_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/spool_update": {
+      "post": {
+        "operationId": "spool_update",
+        "summary": "Change fields of a spool, by its code. Only the fields you send change: a field you leave out keeps its value, null clears it (status cannot be cleared) and an empty text is refused. A new remaining_g without remaining_origin is an estimate. Send at least one field. Returns the new state of the spool.",
+        "tags": [
+          "spool"
+        ],
+        "x-annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "spool_code": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "the spool code, for example FC-0001"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "sealed",
+                      "open",
+                      "empty",
+                      "discarded"
+                    ]
+                  },
+                  "initial_weight_g": {
+                    "description": "weight of the full spool in grams, with the filament only",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "remaining_g": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "remaining_origin": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "measured",
+                          "estimate"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "received_at": {
+                    "description": "a date, YYYY-MM-DD",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "opened_at": {
+                    "description": "a date, YYYY-MM-DD",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "location": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "storage_method": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "moisture_state": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "notes": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "spool_code"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/spool_dry_batch": {
+      "post": {
+        "operationId": "spool_dry_batch",
+        "summary": "Record one drying (temperature and hours) on 1 to 50 spools at once, by their codes, all or nothing: an unknown code, a bad value, or a spool that already has a later event (it needs spool_event_add and a review) refuses the whole batch and writes nothing. at defaults to today. Returns the new state of each spool, in the order of the codes.",
+        "tags": [
+          "spool"
+        ],
+        "x-annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "spool_codes": {
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "the spool code, for example FC-0001"
+                    },
+                    "description": "the spools that were dried together, each code once"
+                  },
+                  "dry_temp_c": {
+                    "type": "number"
+                  },
+                  "dry_hours": {
+                    "type": "number"
+                  },
+                  "at": {
+                    "description": "a date or date-time; defaults to today",
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "client_ref": {
+                    "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "spool_codes",
+                  "dry_temp_c",
+                  "dry_hours"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "unauthorized",
+                  "forbidden_origin",
+                  "not_found",
+                  "method_not_allowed",
+                  "invalid_input",
+                  "confirm_required",
+                  "preview_required",
+                  "preview_stale",
+                  "conflict",
+                  "client_ref_conflict",
+                  "rule_violation",
+                  "payload_too_large",
+                  "internal"
+                ]
+              },
+              "message": {
+                "type": "string",
+                "description": "English text for a person; not a contract, branch on the code."
+              },
+              "details": {
+                "description": "Present on invalid_input: the problems by field, as { path, message } objects."
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "Error401": {
+        "description": "Error: unauthorized.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error403": {
+        "description": "Error: forbidden_origin.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error404": {
+        "description": "Error: not_found.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error405": {
+        "description": "Error: method_not_allowed.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error400": {
+        "description": "Error: invalid_input, confirm_required.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error409": {
+        "description": "Error: preview_required, preview_stale, conflict, client_ref_conflict.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error422": {
+        "description": "Error: rule_violation.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error413": {
+        "description": "Error: payload_too_large.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error500": {
+        "description": "Error: internal.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  }
+}
