@@ -88,7 +88,9 @@ export function deleteDocument(profileId: number, id: number) {
     .from(schema.documents)
     .where(and(eq(schema.documents.id, id), eq(schema.documents.profileId, profileId)))
     .get();
-  if (!doc) return;
+  // a document that is not there (or belongs to another profile) is an error, not a silent success: nothing is deleted and no row is
+  // written to the log (the interface and the agent channels both get it, like the spool, the profile and the other deleters)
+  if (!doc) throw new AppError("upload.error.documentNotFound");
   db.delete(schema.documents).where(eq(schema.documents.id, id)).run();
   if (/^[0-9a-f]{32}\.(jpg|png|webp|pdf)$/.test(doc.storedName))
     fs.rmSync(path.join(/*turbopackIgnore: true*/ resolveUploadDir(), doc.storedName), { force: true });

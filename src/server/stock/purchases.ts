@@ -166,8 +166,12 @@ export function createPurchase(
 
 export function deletePurchase(id: number, db: DBX = getDb()) {
   const S = schema;
-  const items = db.select().from(S.purchaseItems).where(eq(S.purchaseItems.purchaseId, id)).all();
   const run = (tx: DBX) => {
+    // a purchase that is not there is an error, not a silent success: nothing is deleted and no row is written to the log
+    // (the interface and the agent channels both get it, like the spool, the profile and the other deleters)
+    if (!tx.select({ id: S.purchases.id }).from(S.purchases).where(eq(S.purchases.id, id)).get())
+      throw new AppError("stock.error.unknownPurchase", { id });
+    const items = tx.select().from(S.purchaseItems).where(eq(S.purchaseItems.purchaseId, id)).all();
     if (items.length)
       tx.delete(S.spools)
         .where(
