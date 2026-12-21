@@ -8,6 +8,8 @@ import { saveMcpEnabled, saveRestEnabled } from "@/server/app-settings";
 import { getCapability } from "@/server/capabilities";
 import { countAuditEvents, listAuditEvents } from "@/server/data-overview";
 import { exposedTools, handleMcpMessage } from "@/server/mcp/protocol";
+import { ERROR_CODES } from "@/server/error-codes";
+import { MAX_BODY_BYTES } from "@/server/http-guard";
 import { handleRestRequest } from "@/server/rest/endpoint";
 import { newSpool } from "./capabilities-helpers";
 
@@ -179,5 +181,101 @@ describe("what the card claims about REST is what the endpoint does", () => {
     const made = createApiToken("agent-b");
     expect(made.token.length).toBeGreaterThan(20);
     expect(revokeApiToken(made.id)).toBe(true);
+  });
+});
+
+describe("the operations docs say what the endpoint does, in both languages", () => {
+  /** The REST section of a chapter: from its heading to the next `## ` heading. */
+  const section = (rel: string, heading: string) => {
+    const text = read(rel);
+    const start = text.indexOf(heading);
+    expect(start, `${rel} has ${heading}`).toBeGreaterThan(-1);
+    const rest = text.slice(start + heading.length);
+    const end = rest.search(/\n## /);
+    return end === -1 ? rest : rest.slice(0, end);
+  };
+  const en = () => section("docs/en/3-operations.md", "### The REST endpoint");
+  const hu = () => section("docs/hu/3-operations.md", "### A REST végpont");
+
+  it("names the address, the switch, the shared token, the header and the capability name rule", () => {
+    for (const [t, sw, prefix] of [
+      [en(), "Allow REST access", "`filament_` prefix of MCP"],
+      [hu(), "REST hozzáférés engedélyezése", "`filament_` előtagja nélkül"],
+    ] as const) {
+      expect(t).toContain("`/api/v1/<name>`".replace("<name>", t === en() ? "<name>" : "<név>"));
+      expect(t).toContain(sw);
+      expect(t).toContain(prefix);
+      expect(t).toContain("`Authorization: Bearer <token>`");
+      expect(t).toContain("`GET /api/v1/describe`");
+      expect(t).toContain("`GET /api/v1/openapi.json`");
+      expect(t).toContain("OpenAPI 3.1");
+    }
+    // the switch the docs name is the one the card has
+    expect(lang("en")["settings.rest.enabled"]).toBe("Allow REST access");
+    expect(lang("hu")["settings.rest.enabled"]).toBe("REST hozzáférés engedélyezése");
+  });
+
+  it("lists every code of the error table under its own status, and no code under another", () => {
+    // from the bullet that lists them (an earlier bullet names the 405 and its Allow header on its own)
+    const answers = (t: string, marker: string) => t.slice(t.indexOf(marker));
+    for (const t of [answers(en(), "**The answers.**"), answers(hu(), "**A válaszok.**")]) {
+      const byStatus = new Map<number, string[]>();
+      for (const [code, status] of Object.entries(ERROR_CODES)) byStatus.set(status, [...(byStatus.get(status) ?? []), code]);
+      for (const [status, codes] of byStatus) {
+        const at = t.indexOf(`\`${status}\` \``);
+        expect(at, `status ${status} is in the docs`).toBeGreaterThan(-1);
+        const after = t.slice(at + 1);
+        const next = after.search(/`\d{3}` `/);
+        const segment = next === -1 ? after : after.slice(0, next);
+        for (const code of codes) expect(segment, `${code} under ${status}`).toContain(`\`${code}\``);
+        for (const [other, otherCodes] of byStatus)
+          if (other !== status) for (const code of otherCodes) expect(segment, `${code} not under ${status}`).not.toContain(`\`${code}\``);
+      }
+    }
+  });
+
+  it("states the limits the endpoint enforces: 1 MiB, the Allow header, 404 while off, a query string on a POST", async () => {
+    for (const t of [en(), hu()]) {
+      expect(t).toContain("1 MiB");
+      expect(t).toContain("`Allow`");
+      expect(t).toContain("`404`");
+      expect(t).toContain("`/api/v1/`");
+      expect(t).toContain("`{}`");
+    }
+    expect(MAX_BODY_BYTES).toBe(1024 * 1024);
+    // a query string on a POST is a 400, as the docs say; an empty body is {} (the input rules decide, not a parse error)
+    saveRestEnabled(true);
+    const s = newSpool();
+    const q = await handleRestRequest(
+      new Request(`http://${HOST}/api/v1/spool_update?spool_code=${s.code}`, {
+        method: "POST",
+        headers: { host: HOST, authorization: `Bearer ${token}` },
+        body: "{}",
+      }),
+      "spool_update",
+    );
+    expect(q.status).toBe(400);
+    const empty = await handleRestRequest(
+      new Request(`http://${HOST}/api/v1/spool_update`, { method: "POST", headers: { host: HOST, authorization: `Bearer ${token}` } }),
+      "spool_update",
+    );
+    expect(JSON.parse(await empty.text()).error.code).toBe("invalid_input");
+  });
+
+  it("says that the references are shared by both channels and that the log says REST with the token name", () => {
+    for (const t of [en(), hu()]) {
+      expect(t).toContain("`client_ref`");
+      expect(t).toContain("`print_add`");
+      expect(t).toContain("`REST`");
+    }
+    expect(en()).toContain("written once and gets the same answer");
+    expect(hu()).toContain("egyszer íródik, és ugyanazt a választ kapja");
+  });
+
+  it("is a sub-section of the MCP chapter in both languages (the heading structure stays the same)", () => {
+    expect(read("docs/en/3-operations.md")).toMatch(
+      /## The MCP endpoint and AI agents[\s\S]*?\n### The REST endpoint\n[\s\S]*?\n## Backup/,
+    );
+    expect(read("docs/hu/3-operations.md")).toMatch(/## Az MCP végpont és az AI-ügynökök[\s\S]*?\n### A REST végpont\n[\s\S]*?\n## Mentés/);
   });
 });
