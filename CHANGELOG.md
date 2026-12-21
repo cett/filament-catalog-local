@@ -55,12 +55,12 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 - The status line after an import is red only when nothing at all was imported (no profile, no purchase, no spool) and there is an error line. With something imported, the error lines are shown as a warning on a neutral line; before, a restore into a database that already had the profiles turned red as soon as it had one error line. (#37)
   HU: Az importálás utáni állapotsor csak akkor piros, ha egyáltalán semmi nem került be (se profil, se vásárlás, se tekercs), és van hibasor. Ha valami bekerült, a hibasorok figyelmeztetésként, semleges sorban jelennek meg; korábban a már meglévő profilokat tartalmazó adatbázisba való visszaállítás egyetlen hibasortól is piros lett.
 - A `client_ref` is now one rule everywhere: 1 to 64 visible ASCII characters, no space, no control character, nothing outside ASCII. The body (MCP and REST), the `Idempotency-Key` header and the OpenAPI description say the same, so a reference with a space or an accented letter is refused before anything is written. The header used to allow the space. (#54)
-  HU: A `client_ref` mostantól mindenhol egy szabály: 1 és 64 közötti számú látható ASCII karakter, szóköz, vezérlőkarakter és ASCII-n kívüli karakter nélkül. A törzs (MCP és REST), az `Idempotency-Key` fejléc és az OpenAPI leírás ugyanazt mondja, ezért a szóközt vagy ékezetes betűt tartalmazó hivatkozást az app elutasítja, mielőtt bármit írna. A fejléc eddig megengedte a szóközt.
+  HU: A `client_ref` mostantól mindenhol egy szabály: 1 és 64 közötti számú látható ASCII karakter, szóköz, vezérlőkarakter és ASCII-n kívüli karakter nélkül. A törzs (MCP és REST), az `Idempotency-Key` fejléc és az OpenAPI leírás ugyanazt mondja, ezért a szóközt vagy ékezetes betűt tartalmazó hivatkozást az app elutasítja, mielőtt bármit írna. A fejléc eddig megengedte a szóközt. (#54)
 
 ### Fixed
 
 - A database fault while the MCP or the REST endpoint reads its switch is now one logged `500` (the JSON-RPC internal error on MCP) with nothing of the cause in the answer, instead of the error page of the framework. (#54)
-  HU: Ha az MCP vagy a REST végpont a kapcsolója olvasásakor adatbázis-hibát kap, az mostantól egy naplózott `500` (MCP-n a JSON-RPC belső hiba), a válaszban az ok semmilyen nyoma nélkül, a keretrendszer hibaoldala helyett.
+  HU: Ha az MCP vagy a REST végpont a kapcsolója olvasásakor adatbázis-hibát kap, az mostantól egy naplózott `500` (MCP-n a JSON-RPC belső hiba), a válaszban az ok semmilyen nyoma nélkül, a keretrendszer hibaoldala helyett. (#54)
 
 ## [0.5.0] - 2026-12-16
 
