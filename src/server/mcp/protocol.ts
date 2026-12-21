@@ -40,6 +40,7 @@ export const readTools = (): readonly Capability[] => CAPABILITIES.filter((c) =>
  * confirmation of intent: with no preview there is no apply, and if the data changed since the preview it is refused, so the agent
  * only ever carries out a change it has just seen.
  * `purchase_create` takes a client_ref (a repeated purchase would double the spools). The settings writers, `document_upload` and `demo_load` write only (a refused value stores nothing); none removes anything.
+ * `backup_create` writes one file in the backups folder and, after the tenth copy, removes the oldest copy of its own (nothing else).
  */
 export const EXPOSED_WRITE_TOOLS: readonly string[] = [
   "print_add",
@@ -68,6 +69,7 @@ export const EXPOSED_WRITE_TOOLS: readonly string[] = [
   "settings_advanced_save",
   "document_upload",
   "demo_load",
+  "backup_create",
 ];
 
 /** The capabilities the endpoint exposes: every read and the listed writes. Anything else is not there at all (-32602, nothing runs). */

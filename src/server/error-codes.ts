@@ -22,6 +22,8 @@ export const ERROR_CODES = {
   client_ref_conflict: 409,
   rule_violation: 422,
   payload_too_large: 413,
+  // a call that came too soon after the last one of its kind: details.retry_after_seconds says how long to wait
+  rate_limited: 429,
   internal: 500,
 } as const;
 
@@ -32,6 +34,7 @@ export type ErrorCode = keyof typeof ERROR_CODES;
  * `invalid_input`; a key that a service throws as an AppError decides its own code.
  */
 export const ERROR_CODE_BY_KEY: Record<string, ErrorCode> = {
+  "backupCopy.error.rateLimited": "rate_limited",
   "clientRef.error.conflict": "client_ref_conflict",
   "catalogFill.error.alreadyExists": "conflict",
   "common.noFile": "invalid_input",

@@ -186,6 +186,8 @@ const CALLS: Record<string, () => Promise<unknown>> = {
   settings_advanced_save: async () => ({ cache_ttl_hours: 6, fit_reserve_c: 4, fit_hard_ease: 2, upload_max_mib: 7 }),
   document_upload: async () => ({ profile_id: newProfile(), kind: "tds", file_name: "datasheet.pdf", content_base64: PDF_B64 }),
   demo_load: async () => ({}),
+  // one copy in the data folder of the test; the interval, the rotation and the failures are in tests/backup.test.ts
+  backup_create: async () => ({}),
 };
 
 describe("the writers of this list", () => {

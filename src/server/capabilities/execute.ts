@@ -32,7 +32,11 @@ function issueDetails(e: ZodError): { path: string; message: string }[] {
 /** A thrown value the services use to say no: a bad input or an AppError, each with its code. */
 function refusal(e: ZodError | AppError): ExecuteResult {
   if (e instanceof ZodError) return fail("invalid_input", "The input is not valid.", issueDetails(e));
-  return fail(errorCodeOf(e), t(e.key, e.params), { key: e.key });
+  const code = errorCodeOf(e);
+  // a rate-limited call says how long to wait, as a number a client can act on (the REST transport turns it into Retry-After)
+  const wait = e.params?.seconds;
+  if (code === "rate_limited" && typeof wait === "number") return fail(code, t(e.key, e.params), { key: e.key, retry_after_seconds: wait });
+  return fail(code, t(e.key, e.params), { key: e.key });
 }
 
 /** The entities the data page has a label for (audit.entity.* in the language files). */

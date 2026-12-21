@@ -757,6 +757,19 @@
       "input_fingerprint": "6c0b858e21f3693d"
     },
     {
+      "name": "backup_create",
+      "kind": "write",
+      "method": "POST",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "25c7d85c859a6f78"
+    },
+    {
       "name": "describe",
       "kind": "read",
       "method": "GET",
@@ -782,6 +795,7 @@
     "client_ref_conflict": 409,
     "rule_violation": 422,
     "payload_too_large": 413,
+    "rate_limited": 429,
     "internal": 500
   }
 }

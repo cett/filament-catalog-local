@@ -11,9 +11,11 @@
     "client_ref_conflict": 409,
     "rule_violation": 422,
     "payload_too_large": 413,
+    "rate_limited": 429,
     "internal": 500
   },
   "keys": {
+    "backupCopy.error.rateLimited": "rate_limited",
     "clientRef.error.conflict": "client_ref_conflict",
     "catalogFill.error.alreadyExists": "conflict",
     "common.noFile": "invalid_input",

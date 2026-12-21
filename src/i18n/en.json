@@ -1288,6 +1288,7 @@
   "stock.error.eventChangeBlocked": "The change cannot be saved: the status that an event of this spool set is unknown, so the spool cannot be recalculated",
   "stock.error.eventNotFound": "Event not found",
   "stock.error.eventPlanChanged": "The data changed in the meantime, please review the summary again",
+  "backupCopy.error.rateLimited": "A backup was made less than {minutes} minutes ago. Try again in {seconds} seconds.",
   "clientRef.error.conflict": "This client_ref was already used for another call or another input. Use a new client_ref for a new call.",
   "stock.error.spoolNotFound": "Spool not found",
   "stock.error.planChanged": "The data changed in the meantime, please review the summary again",
