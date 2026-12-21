@@ -3,11 +3,15 @@ import { json } from "@/server/api-response";
 import { authenticateToken } from "@/server/api-tokens/store";
 import { parseBearer } from "@/server/api-tokens/token";
 import { getRestEnabled } from "@/server/app-settings";
-import { execute } from "@/server/capabilities";
+import { SCHEMA_VERSION, execute } from "@/server/capabilities";
 import { queryToInput } from "@/server/capabilities/query";
 import { ERROR_CODES, type ErrorCode } from "@/server/error-codes";
 import { BEARER_CHALLENGE, MAX_BODY_BYTES, NO_STORE, originAllowed, readCapped } from "@/server/http-guard";
 import { exposedTools } from "@/server/mcp/protocol";
+import { buildOpenApi } from "./openapi";
+
+/** The path segment that answers with the OpenAPI file instead of a capability. */
+export const OPENAPI_NAME = "openapi.json";
 
 // The HTTP side of the REST projection (GET|POST /api/v1/<capability>), as one function from a Request and a path name to a Response
 // so it can be tested without a server. The route file hands every method of the path to it.
@@ -16,7 +20,7 @@ import { exposedTools } from "@/server/mcp/protocol";
 //   1. the switch (rest_enabled) is off      -> 404 not_found, for EVERY method and every path under /api/v1/: nothing says it exists
 //   2. a browser Origin that is not ours     -> 403 forbidden_origin (no Origin passes)
 //   3. no token, malformed, unknown, revoked -> the SAME 401 unauthorized (the body never tells which)
-//   4. a name that is unknown OR not exposed  -> the SAME 404 not_found, byte for byte (the token holder cannot tell them apart)
+//   4. the name `openapi.json` answers the OpenAPI file (GET only, a token like everything else); a name that is unknown OR not exposed  -> the SAME 404 not_found, byte for byte (the token holder cannot tell them apart)
 //   5. a method that is not the capability's  -> 405 method_not_allowed with Allow (GET or POST)
 //   6. the input: a GET reads the typed query, a POST reads the body (capped, read only after the token is good)
 //   7. the executor carries the call out with the token's NAME as the actor (the token never travels further).
@@ -72,6 +76,12 @@ export async function handleRestRequest(req: Request, capabilityName: string): P
 
   try {
     const exposed = exposedTools();
+    // the OpenAPI file is a branch of this handler (one switch check, one order); a capability name has no dot, so there is no clash
+    if (capabilityName === OPENAPI_NAME) {
+      if (req.method !== "GET") return fail("method_not_allowed", "Use GET for this call.", undefined, { Allow: "GET" });
+      if ([...new URL(req.url).searchParams.keys()].length > 0) return fail("invalid_input", "This call takes no parameters.");
+      return json(buildOpenApi(exposed, SCHEMA_VERSION), { ...NO_STORE });
+    }
     const cap = exposed.find((c) => c.name === capabilityName);
     if (!cap) return notFound();
     if (req.method !== cap.method) return fail("method_not_allowed", `Use ${cap.method} for this call.`, undefined, { Allow: cap.method });
