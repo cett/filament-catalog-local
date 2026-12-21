@@ -19,6 +19,7 @@ import {
   type ProvenanceMap,
   type SpecInput,
 } from "../profiles";
+import { printProfileDeleteText, profileDeleteText, profileNoteDeleteText, profileSourceDeleteText } from "./confirm-text";
 import { defineCapability } from "./types";
 
 // The material profile and what hangs off it: notes, sources and print profiles. Field names are snake_case (the form's
@@ -232,7 +233,7 @@ export const profileCapabilities = [
     kind: "destructive",
     actions: ["deleteProfileAction"],
     input: z.object({ profile_id: profileId }),
-    confirmText: (a) => `Deletes material profile ${a.profile_id} with its notes, sources and print profiles.`,
+    confirmText: profileDeleteText,
     run: (a) => {
       const r = deleteProfile(a.profile_id);
       if (!r.ok) throw r.error ?? new AppError("profile.error.notDeletable");
@@ -261,7 +262,7 @@ export const profileCapabilities = [
     kind: "destructive",
     actions: ["deleteNoteAction"],
     input: z.object({ profile_id: profileId, note_id: z.number().int().positive() }),
-    confirmText: (a) => `Deletes note ${a.note_id} of material profile ${a.profile_id}.`,
+    confirmText: profileNoteDeleteText,
     run: (a) => {
       if (!deleteNote(a.profile_id, a.note_id)) throw new AppError("profile.error.noteNotFound");
       return { deleted: true };
@@ -291,7 +292,7 @@ export const profileCapabilities = [
     kind: "destructive",
     actions: ["deleteSourceAction"],
     input: z.object({ profile_id: profileId, source_id: z.number().int().positive() }),
-    confirmText: (a) => `Deletes source ${a.source_id} of material profile ${a.profile_id}.`,
+    confirmText: profileSourceDeleteText,
     run: (a) => {
       if (!deleteSource(a.profile_id, a.source_id)) throw new AppError("profile.error.sourceNotFound");
       return { deleted: true };
@@ -343,7 +344,7 @@ export const profileCapabilities = [
     kind: "destructive",
     actions: ["deletePrintProfileAction"],
     input: z.object({ profile_id: profileId, print_profile_id: z.number().int().positive() }),
-    confirmText: (a) => `Deletes print profile ${a.print_profile_id} of material profile ${a.profile_id}.`,
+    confirmText: printProfileDeleteText,
     run: (a) => {
       if (!deletePrintProfile(a.profile_id, a.print_profile_id)) throw new AppError("profile.error.printProfileNotFound");
       return { deleted: true };

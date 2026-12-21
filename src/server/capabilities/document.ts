@@ -5,6 +5,7 @@ import { loadDemo, removeDemo } from "@/server/demo";
 import { importSummary } from "@/server/export";
 import { importDataFile } from "@/server/export/import-file";
 import { deleteDocument, DOC_KINDS, saveUploadBytes } from "@/server/uploads";
+import { dataImportText, demoRemoveText, documentDeleteText } from "./confirm-text";
 import { defineCapability } from "./types";
 
 // The documents (photos and data sheets of a filament profile), the data import (a CSV or the JSON export) and the DEMO data. The
@@ -39,7 +40,7 @@ export const documentCapabilities = [
     kind: "destructive",
     actions: ["deleteDocumentAction"],
     input: z.object({ profile_id: profileId, document_id: documentId }),
-    confirmText: (a) => `Deletes document ${a.document_id} of profile ${a.profile_id} with its file.`,
+    confirmText: documentDeleteText,
     run: (a) => deleteDocument(a.profile_id, a.document_id),
   }),
   defineCapability({
@@ -53,7 +54,7 @@ export const documentCapabilities = [
       file_name: z.string().min(1).describe("the file name; a name ending in .csv is read as CSV, anything else as JSON"),
       content: z.string().describe("the text of the file, up to 20 MiB"),
     }),
-    confirmText: (a) => `Imports ${a.file_name} into the stock; the rows that match a stored profile are skipped.`,
+    confirmText: dataImportText,
     run: (a) => {
       const t = tFor("en");
       const r = importDataFile(a.file_name, Buffer.from(a.content, "utf8"), t);
@@ -79,7 +80,7 @@ export const documentCapabilities = [
     kind: "destructive",
     actions: ["removeDemoAction"],
     input: z.object({}),
-    confirmText: () => "Removes every DEMO item; your own data stays.",
+    confirmText: demoRemoveText,
     run: () => removeDemo(),
   }),
 ];

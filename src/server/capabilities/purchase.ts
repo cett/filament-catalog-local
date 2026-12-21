@@ -2,6 +2,7 @@ import { z } from "zod";
 import { applyPurchaseUpdate, createPurchase, deletePurchase, previewPurchaseUpdate } from "../stock";
 import { getSystemCurrency } from "../system-currency";
 import { purchasePlanView } from "./plan-views";
+import { purchaseDeleteText } from "./confirm-text";
 import { defineCapability } from "./types";
 
 // The purchases: one purchase is a header (the seller, the dates, the totals) and its items (a filament profile, a quantity, the
@@ -156,7 +157,7 @@ export const purchaseCapabilities = [
     kind: "destructive",
     actions: ["deletePurchaseAction"],
     input: z.object({ purchase_id: purchaseId }),
-    confirmText: (a) => `Deletes purchase ${a.purchase_id} with its spools and their events.`,
+    confirmText: purchaseDeleteText,
     run: (a) => deletePurchase(a.purchase_id),
   }),
 ];

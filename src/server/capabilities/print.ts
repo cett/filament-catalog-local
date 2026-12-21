@@ -4,6 +4,7 @@ import { updateListedPrintFacts } from "../stock/prints";
 import { applyPrintCostRecalc, mergeSelectedPrints, planPrintCostRecalc, spoolIdByCode } from "../stock";
 import { printRecalcView } from "./plan-views";
 import { spoolStatesOf } from "./spool-read";
+import { printMergeText } from "./confirm-text";
 import { defineCapability } from "./types";
 
 // The prints: one print is a name, a note, a failed flag and the spool lines it used filament from.
@@ -74,7 +75,7 @@ export const printCapabilities = [
     kind: "destructive",
     actions: ["mergePrintsAction"],
     input: z.object({ target_print_id: printId, source_print_ids: z.array(printId).min(1) }),
-    confirmText: (a) => `Merges prints ${a.source_print_ids.join(", ")} into print ${a.target_print_id}; the source prints are removed.`,
+    confirmText: printMergeText,
     run: (a) => mergeSelectedPrints(a.target_print_id, a.source_print_ids),
   }),
   defineCapability({

@@ -15,6 +15,7 @@ import {
   type SpoolEventPlan,
 } from "../stock";
 import { spoolStatesOf } from "./spool-read";
+import { spoolDeleteText } from "./confirm-text";
 import { defineCapability } from "./types";
 
 // The spool and its events. The spool is named by its CODE (`FC-0001`, what the app shows), never by the database id. The
@@ -167,7 +168,7 @@ export const spoolCapabilities = [
     actions: ["deleteSpoolAction"],
     idempotent: true,
     input: z.object({ spool_code: spoolCode }),
-    confirmText: (a) => `Deletes spool ${a.spool_code} with all of its events.`,
+    confirmText: spoolDeleteText,
     run: (a) => deleteSpool(spoolIdByCode(a.spool_code)),
   }),
   defineCapability({
