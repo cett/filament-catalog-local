@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { EXPOSED_DESTRUCTIVE_TOOLS, exposedTools } from "@/server/mcp/protocol";
+import { getCapability } from "@/server/capabilities";
+import { inputJsonSchema } from "@/server/capabilities/describe";
+import { EXPOSED_DESTRUCTIVE_TOOLS, NOT_EXPOSED_TOOLS, exposedTools } from "@/server/mcp/protocol";
 
 // What the card and the docs tell the user about an agent's reach must agree with what the endpoint exposes. The card says the agent
 // can delete one event of a spool and nothing else: so the only exposed capabilities that may remove an entity are spool_event_apply
@@ -42,15 +44,43 @@ describe("the card and the docs say what the endpoint exposes", () => {
     }
   });
 
-  it("the card says in both languages that an event can be deleted after a preview, and that a spool, a profile and a print cannot be", () => {
+  it("the card says in both languages that an event is corrected or deleted after a preview, and that a deletion of a spool, a profile and the rest needs the agent's explicit yes", () => {
     const en = lang("en")["settings.mcp.scope"]!;
-    expect(en).toMatch(/correct or delete one event of a spool/);
+    expect(en).toMatch(/A correction or deletion of one event of a spool/);
     expect(en).toMatch(/after a preview/);
-    expect(en).toMatch(/cannot delete a spool, a profile or a print/);
+    expect(en).toMatch(/It can also delete: a spool, a purchase, a profile/);
     const hu = lang("hu")["settings.mcp.scope"]!;
-    expect(hu).toMatch(/egy eseményét javíthatja vagy törölheti/);
     expect(hu).toMatch(/előnézete után/);
-    expect(hu).toMatch(/tekercset, profilt vagy nyomtatást törölni/);
+    expect(hu).toMatch(/Törölni is tud: tekercset, beszerzést, profilt/);
+  });
+
+  it("the card and the docs name the confirm of a deletion and the confirm_removal of a purchase, and the fields exist", () => {
+    for (const text of [
+      lang("en")["settings.mcp.scope"]!,
+      lang("hu")["settings.mcp.scope"]!,
+      read("docs/en/2-features.md"),
+      read("docs/hu/2-features.md"),
+    ]) {
+      expect(text).toContain("confirm: true");
+      expect(text).toContain("confirm_removal: true");
+    }
+    // the words are about real input fields: every destructive tool has `confirm`, and the purchase update has `confirm_removal`
+    for (const name of EXPOSED_DESTRUCTIVE_TOOLS)
+      expect((inputJsonSchema(getCapability(name)!).properties ?? {}) as object, name).toHaveProperty("confirm");
+    expect((inputJsonSchema(getCapability("purchase_update_apply")!).properties ?? {}) as object).toHaveProperty("confirm_removal");
+  });
+
+  it("the card and the docs say that the catalogue address, the switches, the tokens, the language and the end of the app stay on the interface", () => {
+    expect(lang("en")["settings.mcp.scope"]!).toMatch(
+      /It cannot change the catalogue address, the two switches, the tokens or the language, or stop the app\./,
+    );
+    expect(lang("hu")["settings.mcp.scope"]!).toMatch(
+      /A katalógus címét, a két kapcsolót, a tokeneket és a nyelvet nem módosíthatja, és az alkalmazást sem tudja leállítani\./,
+    );
+    // what is named is true: the address is the one capability on the not-exposed list, and exposure-coverage.test.ts pins the rest
+    expect(Object.keys(NOT_EXPOSED_TOOLS)).toEqual(["settings_catalog_save"]);
+    expect(read("docs/en/3-operations.md")).toContain("`settings_catalog_save`");
+    expect(read("docs/hu/3-operations.md")).toContain("`settings_catalog_save`");
   });
 
   it("no text claims that the agent cannot delete anything at all", () => {
@@ -71,11 +101,11 @@ describe("the card and the docs say what the endpoint exposes", () => {
 
   it("the docs of the features say the same as the card, in both languages", () => {
     const en = read("docs/en/2-features.md");
-    expect(en).toMatch(/correct or delete one event of a spool, but only after a preview/);
-    expect(en).toMatch(/cannot delete a spool, a profile or a print/);
+    expect(en).toMatch(/only after a preview of that change, with the fingerprint of the preview/);
+    expect(en).toMatch(/It can also delete: a spool, a purchase, a profile/);
     const hu = read("docs/hu/2-features.md");
-    expect(hu).toMatch(/egy eseményét javíthatja vagy törölheti, de csak az adott változtatás előnézete után/);
-    expect(hu).toMatch(/tekercset, profilt vagy nyomtatást törölni/);
+    expect(hu).toMatch(/csak az adott változtatás előnézete után hajtódik végre, az előnézet ujjlenyomatával/);
+    expect(hu).toMatch(/Törölni is tud: tekercset, beszerzést, profilt/);
   });
 
   it("the operations docs name spool_event_apply and its delete in both languages", () => {
