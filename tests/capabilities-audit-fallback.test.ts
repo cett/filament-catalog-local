@@ -160,6 +160,30 @@ describe("the fallback row names its target", () => {
     expect(targetOf({ spool_codes: ["FC-0001", 7, null] })).toBe("FC-0001");
   });
 
+  it("targetOf: a profile and a purchase are named by the number the agent gave, a value of another type is ignored", () => {
+    expect(targetOf({ profile_id: 7 })).toBe("profile 7");
+    expect(targetOf({ purchase_id: 12 })).toBe("purchase 12");
+    expect(targetOf({ spool_code: "FC-0001", profile_id: 7 })).toBe("FC-0001, profile 7");
+    expect(targetOf({ profile_id: "7", purchase_id: null })).toBe("");
+  });
+
+  it("a write on a profile says which profile in its fallback row, and the row carries no entity id", async () => {
+    const profile_id = newProfile();
+    const mark = lastId();
+    // a probe that logs nothing itself, called with a profile number
+    const cap = defineCapability({
+      name: "profile_probe_quiet",
+      description: "A probe capability for the audit fallback tests.",
+      kind: "write",
+      actions: [],
+      input: z.object({ profile_id: z.number() }),
+      run: () => null,
+    });
+    expect((await execute(cap, { profile_id }, ctx)).ok).toBe(true);
+    expect(fallbackRows(mark).map((r) => r.summary)).toEqual([`profile_probe_quiet profile ${profile_id}`]);
+    expect(fallbackRows(mark)[0]).toMatchObject({ entity: "profile", entityId: null });
+  });
+
   it("targetOf: 20 codes are shown whole, the 21st and the rest become (+N)", () => {
     const codes = Array.from({ length: 50 }, (_, i) => `C${i}`);
     expect(targetOf({ spool_codes: codes.slice(0, 20) })).toBe(codes.slice(0, 20).join(", "));
