@@ -2,7 +2,6 @@ import { z } from "zod";
 import { applyPurchaseUpdate, createPurchase, deletePurchase, previewPurchaseUpdate } from "../stock";
 import { getSystemCurrency } from "../system-currency";
 import { purchasePlanView } from "./plan-views";
-import { spoolStatesOf } from "./spool-read";
 import { defineCapability } from "./types";
 
 // The purchases: one purchase is a header (the seller, the dates, the totals) and its items (a filament profile, a quantity, the
@@ -99,15 +98,17 @@ export const purchaseCapabilities = [
     name: "purchase_create",
     description:
       "Record one purchase of filament: its header and one line per filament profile, each unit becomes a sealed spool. " +
-      "Written in the system currency, with the manual source. Returns the purchase id, the ids of its lines and the new spools " +
-      "(by code, as spool_get shows them).",
+      "Written in the system currency, with the manual source. Returns the purchase id and the codes of the new spools. " +
+      "Send a client_ref so that a repeated call (after a lost answer) records the purchase once.",
     kind: "write",
     actions: ["createPurchaseAction"],
+    clientRef: true,
     input: purchaseForm,
     run: (a) => {
       const made = createPurchase({ ...toForm(a), sourceKind: "manual", sourceReference: null });
-      // the database ids of the new spools stay on the server: the answer carries the state of each spool, which names it by its code
-      return { purchaseId: made.purchaseId, purchaseItemIds: made.purchaseItemIds, spools: spoolStatesOf(made.spoolIds) };
+      // Only the purchase number and the spool CODES leave the server: the database ids of the spools and of the lines stay inside. This
+      // value is also what the client_ref store keeps for a replay, so nothing internal is stored there either.
+      return { purchaseId: made.purchaseId, spoolCodes: made.spoolCodes };
     },
   }),
   defineCapability({

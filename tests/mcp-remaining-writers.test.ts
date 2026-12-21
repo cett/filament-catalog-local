@@ -43,7 +43,7 @@ const lastAuditId = () =>
     .reduce((m, r) => Math.max(m, r.id), 0);
 const auditSince = (id: number) => getDb().select().from(schema.auditEvents).where(gt(schema.auditEvents.id, id)).all();
 
-/** A purchase of two sealed spools of one profile, through the registry (the purchase_create capability is not exposed). */
+/** A purchase of two sealed spools of one profile, through the registry. */
 async function purchaseOfTwo(profileId = newProfile()) {
   const { execute, getCapability } = await import("@/server/capabilities");
   const r = await execute(
@@ -56,8 +56,10 @@ async function purchaseOfTwo(profileId = newProfile()) {
     { source: "mcp", actor: "agent-a", tokenId: token.id },
   );
   if (!r.ok) throw new Error(`setup: ${JSON.stringify(r.error)}`);
-  const v = r.value as { purchaseId: number; purchaseItemIds: number[]; spools: { code: string }[] };
-  return { profileId, purchaseId: v.purchaseId, itemId: v.purchaseItemIds[0]!, codes: v.spools.map((s) => s.code) };
+  const v = r.value as { purchaseId: number; spoolCodes: string[] };
+  // the line id is internal and not in the answer: the setup reads it from the table
+  const item = getDb().select().from(schema.purchaseItems).where(eq(schema.purchaseItems.purchaseId, v.purchaseId)).get()!;
+  return { profileId, purchaseId: v.purchaseId, itemId: item.id, codes: v.spoolCodes };
 }
 
 /** The replacement of a purchase as the preview and the apply take it: every header field, the complete item list. */
@@ -142,6 +144,11 @@ const FIRST_SEVEN = [
 ];
 const CALLS: Record<string, () => Promise<unknown>> = {
   spool_add: async () => ({ profile_id: newProfile() }),
+  purchase_create: async () => ({
+    purchased_at: "2026-05-01",
+    seller: "Shop A",
+    items: [{ profile_id: newProfile(), quantity: 2, unit_price: 20 }],
+  }),
   profile_create: async () => ({ manufacturer: "Maker A", product_name: "Prime", material_family: "PLA" }),
   profile_create_from_catalog: async () => ({
     manufacturer: "Maker B",
@@ -210,6 +217,7 @@ describe("the writers of this list", () => {
 describe("a repeated client_ref writes once", () => {
   const WITH_REF = [
     "spool_add",
+    "purchase_create",
     "profile_create",
     "profile_create_from_catalog",
     "profile_note_add",
@@ -238,7 +246,12 @@ describe("a repeated client_ref writes once", () => {
       expect(dump()).toBe(afterFirst);
       // a different input under the same reference is a conflict, and nothing is written
       const other = name === "spool_add" ? { profile_id: newProfile() } : { ...args, profile_id: newProfile() };
-      const changed = name === "profile_create" || name === "profile_create_from_catalog" ? { ...args, product_name: "Other" } : other;
+      const changed =
+        name === "profile_create" || name === "profile_create_from_catalog"
+          ? { ...args, product_name: "Other" }
+          : name === "purchase_create"
+            ? { ...args, seller: "Shop B" }
+            : other;
       const before = dump();
       const conflict = await call(name, { ...changed, client_ref: `ref-${name}` });
       expect(conflict.isError).toBe(true);
@@ -246,6 +259,65 @@ describe("a repeated client_ref writes once", () => {
       expect(dump()).toBe(before);
     },
   );
+});
+
+describe("purchase_create with a client_ref", () => {
+  const form = () => ({
+    purchased_at: "2026-05-01",
+    seller: "Shop A",
+    items: [
+      { profile_id: newProfile(), quantity: 2, unit_price: 20 },
+      { profile_id: newProfile(), quantity: 3, unit_price: 25 },
+    ],
+  });
+  const count = (t: typeof schema.purchases | typeof schema.spools | typeof schema.purchaseItems) => getDb().select().from(t).all().length;
+  /** A key that names a database id: the id of a line, or of a spool (a coded object with an id key). */
+  const idKeys = (v: unknown, path = "$"): string[] => {
+    if (Array.isArray(v)) return v.flatMap((x, i) => idKeys(x, `${path}[${i}]`));
+    if (v === null || typeof v !== "object") return [];
+    return Object.entries(v).flatMap(([k, x]) =>
+      /^(spoolIds?|spool_ids?|purchaseItemIds?|itemIds?|id)$/.test(k) ? [`${path}.${k}`] : idKeys(x, `${path}.${k}`),
+    );
+  };
+
+  it("a repeat is one purchase and the sum of the quantities in spools; the answer and the stored result carry codes, no id", async () => {
+    const args = { ...form(), client_ref: "ref-purchase-once" };
+    const [p0, s0, i0] = [count(schema.purchases), count(schema.spools), count(schema.purchaseItems)];
+    const first = await call("purchase_create", args);
+    expect(first.isError).toBe(false);
+    const again = await call("purchase_create", args);
+    expect(again).toEqual(first);
+    expect([count(schema.purchases) - p0, count(schema.spools) - s0, count(schema.purchaseItems) - i0]).toEqual([1, 5, 2]);
+
+    const body = first.body as { purchaseId: number; spoolCodes: string[] };
+    expect(Object.keys(body).sort()).toEqual(["purchaseId", "spoolCodes"]);
+    expect(body.spoolCodes).toHaveLength(5);
+    expect(body.spoolCodes.every((c) => /^FC-\d{4}$/.test(c))).toBe(true);
+    expect(idKeys(body)).toEqual([]);
+
+    // what the store keeps for a replay is the same value, so the internal ids are not kept there either
+    const stored = getDb().select().from(schema.apiClientRefs).where(eq(schema.apiClientRefs.clientRef, "ref-purchase-once")).get()!;
+    expect(JSON.parse(stored.resultJson)).toEqual(body);
+    expect(idKeys(JSON.parse(stored.resultJson))).toEqual([]);
+  });
+
+  it("the same reference with another input is client_ref_conflict and writes nothing", async () => {
+    const args = { ...form(), client_ref: "ref-purchase-conflict" };
+    await ok("purchase_create", args);
+    const before = dump();
+    const r = await call("purchase_create", { ...args, seller: "Shop B" });
+    expect(r.isError).toBe(true);
+    expect(codeOf(r)).toBe("client_ref_conflict");
+    expect(dump()).toBe(before);
+  });
+
+  it("without a reference two identical calls are two purchases (the reference is what makes a repeat safe)", async () => {
+    const args = form();
+    const p0 = count(schema.purchases);
+    await ok("purchase_create", args);
+    await ok("purchase_create", args);
+    expect(count(schema.purchases) - p0).toBe(2);
+  });
 });
 
 describe("the write rule: a field that is not in the call never changes", () => {

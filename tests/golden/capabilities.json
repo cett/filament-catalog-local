@@ -399,11 +399,11 @@
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
-        "idempotentHint": false,
+        "idempotentHint": true,
         "openWorldHint": false
       },
-      "client_ref": false,
-      "input_fingerprint": "46719ad2a9d64c89"
+      "client_ref": true,
+      "input_fingerprint": "703dd12e00842cdb"
     },
     {
       "name": "purchase_update_preview",

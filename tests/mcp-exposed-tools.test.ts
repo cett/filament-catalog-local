@@ -27,6 +27,7 @@ const EXPOSED = [
   "profile_source_add",
   "profile_print_profile_add",
   "profile_print_profile_update",
+  "purchase_create",
   "purchase_update_apply",
   "print_cost_recalc_apply",
   "equipment_printer_save",

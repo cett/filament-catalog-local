@@ -39,7 +39,7 @@ export const readTools = (): readonly Capability[] => CAPABILITIES.filter((c) =>
  * the second can remove the spools of a line the owner shrinks. The fingerprint of a preview is a staleness guard, not a
  * confirmation of intent: with no preview there is no apply, and if the data changed since the preview it is refused, so the agent
  * only ever carries out a change it has just seen.
- * The settings writers, `document_upload` and `demo_load` write only (a refused value stores nothing); none removes anything.
+ * `purchase_create` takes a client_ref (a repeated purchase would double the spools). The settings writers, `document_upload` and `demo_load` write only (a refused value stores nothing); none removes anything.
  */
 export const EXPOSED_WRITE_TOOLS: readonly string[] = [
   "print_add",
@@ -56,6 +56,7 @@ export const EXPOSED_WRITE_TOOLS: readonly string[] = [
   "profile_source_add",
   "profile_print_profile_add",
   "profile_print_profile_update",
+  "purchase_create",
   "purchase_update_apply",
   "print_cost_recalc_apply",
   "equipment_printer_save",
