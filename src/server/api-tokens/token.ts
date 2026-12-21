@@ -4,10 +4,13 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 // verifyToken. Nothing here touches the database, the environment or a log. The raw token is returned by generateToken ONLY;
 // everything else keeps the hash, the prefix or the redacted form.
 //
-// A token is "fil_" followed by 32 random bytes in base64url (43 characters). Its entropy is high, so a plain SHA-256 is the
+// A token is "fcm_" followed by 32 random bytes in base64url (43 characters). Its entropy is high, so a plain SHA-256 is the
 // right hash: a slow key-derivation function would buy nothing here.
+//
+// The prefix was "fil_" until this change. The shape check below is the only place that reads it, so a token of the old shape is
+// no bearer token any more: parseBearer says null and both endpoints answer their one 401, whatever the stored hash is.
 
-export const TOKEN_PREFIX = "fil_";
+export const TOKEN_PREFIX = "fcm_";
 
 /** 32 random bytes in base64url without padding is 43 characters. */
 const BODY = "[A-Za-z0-9_-]{43}";
@@ -18,7 +21,7 @@ const HASH = /^[0-9a-f]{64}$/;
 /** The SHA-256 of a token, in hex. The only form of a token that is kept. */
 export const hashToken = (token: string): string => createHash("sha256").update(token, "utf8").digest("hex");
 
-/** A new token: the raw value (to show once), its prefix for a list ("fil_" and 8 characters) and its hash (to store). */
+/** A new token: the raw value (to show once), its prefix for a list ("fcm_" and 8 characters) and its hash (to store). */
 export function generateToken(): { token: string; prefix: string; hash: string } {
   const token = TOKEN_PREFIX + randomBytes(32).toString("base64url");
   return { token, prefix: token.slice(0, TOKEN_PREFIX.length + 8), hash: hashToken(token) };

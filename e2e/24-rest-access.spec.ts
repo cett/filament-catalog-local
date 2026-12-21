@@ -54,7 +54,7 @@ test.describe.serial("rest access", () => {
     const shown = page.getByTestId("mcp-new-token");
     await expect(shown).toBeVisible();
     token = await shown.getByLabel("The new token").inputValue();
-    expect(token).toMatch(/^fil_[A-Za-z0-9_-]{43}$/);
+    expect(token).toMatch(/^fcm_[A-Za-z0-9_-]{43}$/);
     expect((await request.get("/api/v1/spool_list", { headers: { authorization: `Bearer ${token}` } })).status()).toBe(404);
     await frameworkLayer(request, { authorization: `Bearer ${token}` });
   });
@@ -87,7 +87,7 @@ test.describe.serial("rest access", () => {
 
     // no token, a wrong token and the token in the query: refused, and the 401 is the same text
     const none = await request.get("/api/v1/spool_list");
-    const wrong = await request.get("/api/v1/spool_list", { headers: { authorization: `Bearer fil_${"A".repeat(43)}` } });
+    const wrong = await request.get("/api/v1/spool_list", { headers: { authorization: `Bearer fcm_${"A".repeat(43)}` } });
     expect([none.status(), wrong.status()]).toEqual([401, 401]);
     expect(await none.text()).toBe(await wrong.text());
     expect((await request.get(`/api/v1/spool_list?access_token=${token}`, { headers: auth })).status()).toBe(400);

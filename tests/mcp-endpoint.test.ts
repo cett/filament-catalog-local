@@ -4,6 +4,7 @@ import { MCP_ENABLED_KEY } from "@/lib/app-settings";
 import { log } from "@/lib/log";
 import { newSpool } from "./capabilities-helpers";
 import { authenticateToken, createApiToken, revokeApiToken } from "@/server/api-tokens/store";
+import { hashToken } from "@/server/api-tokens/token";
 import { saveMcpEnabled } from "@/server/app-settings";
 import { MCP_MAX_BODY_BYTES, handleMcpRequest, originAllowed } from "@/server/mcp/endpoint";
 import * as protocol from "@/server/mcp/protocol";
@@ -147,11 +148,30 @@ describe("the token", () => {
       send({ auth: "Bearer" }).then(bodyOf),
       send({ auth: "Bearer not-a-token" }).then(bodyOf),
       send({ auth: `Bearer  ${token}` }).then(bodyOf),
-      send({ token: "fil_" + "A".repeat(43) }).then(bodyOf),
+      send({ token: "fcm_" + "A".repeat(43) }).then(bodyOf),
       send({ token }).then(bodyOf),
     ]);
     for (const a of answers) expect(a).toEqual(UNAUTHORIZED);
     expect(protocol.handleMcpMessage).not.toHaveBeenCalled();
+  });
+
+  it("a token of the old prefix fil_ that is still stored is the same 401, is not looked up, and its last use is not written", async () => {
+    const legacy = "fil_" + "Qz9_-".repeat(8) + "Qz9";
+    getSqlite()
+      .prepare("INSERT INTO api_tokens (name, prefix, hash) VALUES (?, ?, ?)")
+      .run("agent-legacy", legacy.slice(0, 12), hashToken(legacy));
+    vi.mocked(authenticateToken).mockClear();
+    const answer = await send({ token: legacy }).then(bodyOf);
+    expect(answer).toEqual(UNAUTHORIZED);
+    // the shape check refuses it before the store is asked, so the stored hash cannot let it in
+    expect(authenticateToken).not.toHaveBeenCalled();
+    expect(protocol.handleMcpMessage).not.toHaveBeenCalled();
+    const row = getSqlite().prepare("SELECT last_used_at AS used FROM api_tokens WHERE name = 'agent-legacy'").get() as {
+      used: string | null;
+    };
+    expect(row.used).toBeNull();
+    // the new prefix with the same body is just an unknown token: the same answer to the byte
+    expect(await send({ token: "fcm_" + legacy.slice(4) }).then(bodyOf)).toEqual(answer);
   });
 
   it("the 401 names the scheme and is never cached", async () => {

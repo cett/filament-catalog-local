@@ -90,7 +90,7 @@ test.describe.serial("mcp access", () => {
     await expect(shown).toBeVisible();
     await expect(shown).toContainText(`Token created: ${NAME}`);
     token = await shown.getByLabel("The new token").inputValue();
-    expect(token).toMatch(/^fil_[A-Za-z0-9_-]{43}$/);
+    expect(token).toMatch(/^fcm_[A-Za-z0-9_-]{43}$/);
     const row = page.getByTestId(`mcp-token-${NAME}`);
     await expect(row).toContainText("active");
     await expect(row).toContainText("never");
@@ -166,7 +166,7 @@ test.describe.serial("mcp access", () => {
 
     const none = await request.post("/api/mcp", { data: { jsonrpc: "2.0", id: 1, method: "ping" } });
     const wrong = await request.post("/api/mcp", {
-      headers: { authorization: `Bearer fil_${"A".repeat(43)}` },
+      headers: { authorization: `Bearer fcm_${"A".repeat(43)}` },
       data: { jsonrpc: "2.0", id: 1, method: "ping" },
     });
     expect([none.status(), wrong.status()]).toEqual([401, 401]);

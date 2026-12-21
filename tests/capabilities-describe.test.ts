@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { TOKEN_PREFIX } from "@/server/api-tokens/token";
 import { CAPABILITIES, SCHEMA_VERSION, execute, getCapability } from "@/server/capabilities";
 import { handleMcpMessage, readTools, type McpContext } from "@/server/mcp/protocol";
 
@@ -58,7 +59,9 @@ describe("filament_describe", () => {
   it("the answer holds no secret: no token, no environment value and no path", async () => {
     const r = await call({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "filament_describe" } });
     const text = (r as { result: { content: { text: string }[] } }).result.content[0]!.text;
-    expect(text).not.toMatch(/fil_[A-Za-z0-9_-]{43}/);
+    // built from the prefix the server really uses, so a renamed prefix cannot leave this check looking for the old one; the old
+    // shape stays in the list, a token of it must not show either
+    for (const prefix of [TOKEN_PREFIX, "fil_"]) expect(text).not.toMatch(new RegExp(`${prefix}[A-Za-z0-9_-]{43}`));
     expect(text).not.toMatch(/Bearer /i);
     expect(text).not.toMatch(/process\.env|\/Users\/|\/home\//);
   });
