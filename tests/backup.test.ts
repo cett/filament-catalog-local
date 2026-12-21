@@ -194,6 +194,19 @@ describe("createBackup", () => {
       expect(left).toContain(r.file_name);
     });
 
+    it("the log line names every copy the rotation deleted, by file name only, and names none when nothing was deleted", async () => {
+      const names = Array.from({ length: 12 }, (_, i) => seed(at(-(13 - i) * 3600)));
+      const before = getDb().select().from(schema.auditEvents).all().length;
+      const r = await createBackup(T0);
+      const rows = getDb().select().from(schema.auditEvents).all().slice(before);
+      expect(rows).toHaveLength(1);
+      // 12 + the new one = 13: the three oldest went, in that order
+      expect(rows[0]!.summary).toBe(`backup ${r.file_name}, removed ${names[0]}, ${names[1]}, ${names[2]}`);
+      expect(rows[0]!.summary).not.toContain(dir);
+      expect(rows[0]!.summary).not.toContain(path.sep);
+      for (const gone of names.slice(0, 3)) expect(listing()).not.toContain(gone);
+    });
+
     it("trims a folder that is over the limit (copies from an older setting) down to ten, oldest first", async () => {
       const names = Array.from({ length: 13 }, (_, i) => seed(at(-(14 - i) * 3600)));
       const r = await createBackup(T0);
@@ -351,6 +364,14 @@ describe("the backup_create tool, as an agent calls it", () => {
     const hu = fs.readFileSync(path.join(root, "docs/hu/3-operations.md"), "utf8");
     expect(en).toMatch(/holds the hashes of the access tokens: restoring an old copy brings back the tokens that were revoked since/);
     expect(hu).toMatch(/tokenek hash-eit is tartalmazza: egy régi másolat visszaállítása a közben visszavont tokeneket is visszahozza/);
+    // the copies are on the machine: ten calls push the old ones out, and only a copy of the folder kept elsewhere is durable
+    expect(en).toMatch(/same machine as the data\. Whoever holds a token can push the old copies out with ten calls, ten minutes apart/);
+    expect(en).toMatch(/only a copy of the `backups` folder that you keep outside this machine/);
+    expect(hu).toMatch(/ugyanazon a gépen vannak, mint az adat\. Egy token birtokosa tíz hívással, tíz percenként kiforgathatja/);
+    expect(hu).toMatch(/csak a `backups` mappa gépen kívül őrzött másolata/);
+    // and what the sentence says is the code: ten stay, ten minutes apart
+    expect(BACKUP_KEEP).toBe(10);
+    expect(BACKUP_MIN_INTERVAL_S).toBe(600);
   });
 
   it("takes no field (an unknown one is refused and nothing is written)", async () => {

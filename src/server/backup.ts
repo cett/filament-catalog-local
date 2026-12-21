@@ -120,12 +120,18 @@ export async function createBackup(now: Date = new Date()): Promise<BackupResult
     // which would make it the "oldest"), and only names that passed listBackups are removed.
     const all = listBackups(dir);
     const surplus = all.length - BACKUP_KEEP;
+    const removed: string[] = [];
     if (surplus > 0) {
-      for (const old of all.filter((b) => b.name !== name).slice(0, surplus)) fs.rmSync(path.join(dir, old.name), { force: true });
+      for (const old of all.filter((b) => b.name !== name).slice(0, surplus)) {
+        fs.rmSync(path.join(dir, old.name), { force: true });
+        removed.push(old.name);
+      }
     }
 
     const size = fs.statSync(final).size;
-    audit("system", null, "backup", `backup ${name}`);
+    // the log line names the new copy AND every copy the rotation deleted (file names only, never a path), so a deletion of an old
+    // backup is never silent: whoever calls ten times in a row to push the old copies out leaves the names of the lost ones here
+    audit("system", null, "backup", removed.length > 0 ? `backup ${name}, removed ${removed.join(", ")}` : `backup ${name}`);
     return { file_name: name, size_bytes: size, created_at: now.toISOString(), kept: listBackups(dir).length };
   } catch (e) {
     if (e instanceof AppError) throw e;
