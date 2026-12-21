@@ -18,6 +18,7 @@ import {
   deletePurchaseAction,
 } from "@/app/actions";
 import { createProfile } from "@/server/profiles";
+import { createPurchase } from "@/server/stock";
 import { profile } from "./helpers";
 
 vi.mock("next/navigation", () => ({
@@ -153,8 +154,33 @@ describe("purchase form", () => {
   });
 
   it("deletes a purchase by id and redirects to the purchases list", async () => {
-    const to = await redirectOf(deletePurchaseAction(form({ id: "999999" })));
+    const pid = createProfile(profile());
+    const bought = createPurchase({
+      purchasedAt: "2026-04-01",
+      seller: "Shop",
+      orderReference: null,
+      currency: "HUF",
+      shippingTotal: null,
+      discountTotal: null,
+      orderTotal: null,
+      sourceKind: "manual",
+      sourceReference: null,
+      notes: null,
+      receivedAt: null,
+      location: null,
+      items: [{ profileId: pid, variant: null, quantity: 1, unitPrice: 1000, shippingShare: 0, discountShare: 0 }],
+    });
+    const to = await redirectOf(deletePurchaseAction(form({ id: String(bought.purchaseId) })));
     expect(to.startsWith("/purchases?ok=")).toBe(true);
+    expect(getDb().select().from(schema.purchases).where(eq(schema.purchases.id, bought.purchaseId)).all()).toHaveLength(0);
+  });
+
+  it("a purchase that is not there is an error flash, not a success, and writes no log line", async () => {
+    const logged = () => getDb().select().from(schema.auditEvents).all().length;
+    const before = logged();
+    const to = await redirectOf(deletePurchaseAction(form({ id: "999999" })));
+    expect(to.startsWith("/purchases?err=")).toBe(true);
+    expect(logged()).toBe(before);
   });
 });
 

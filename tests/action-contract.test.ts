@@ -28,6 +28,7 @@ import { AppError } from "@/i18n/errors";
 import { DRYER_FIELDS, PRINTER_FIELDS } from "@/lib/equipment";
 import { exportJson } from "@/server/export";
 import { createProfile } from "@/server/profiles";
+import { createPurchase } from "@/server/stock";
 import { setSetting } from "@/server/settings";
 import { profile } from "./helpers";
 
@@ -104,6 +105,32 @@ async function fx() {
     sourceId: db.select().from(schema.sources).where(eq(schema.sources.profileId, pid)).get()!.id,
     ppId: db.select().from(schema.printProfiles).where(eq(schema.printProfiles.profileId, pid)).get()!.id,
     spoolId: db.select().from(schema.spools).where(eq(schema.spools.profileId, pid)).get()!.id,
+    // a purchase that exists: deleting one that does not is an error now, so the delete row needs a real one
+    purchaseId: createPurchase({
+      purchasedAt: "2026-04-01",
+      seller: "Shop",
+      orderReference: null,
+      currency: "HUF",
+      shippingTotal: null,
+      discountTotal: null,
+      orderTotal: null,
+      sourceKind: "manual",
+      sourceReference: null,
+      notes: null,
+      receivedAt: null,
+      location: null,
+      // on a profile of its own: the profile of the other rows must keep its one spool and no purchase item
+      items: [
+        {
+          profileId: createProfile(profile({ sku: `CONTRACT-BUY-${++seq}` })),
+          variant: null,
+          quantity: 1,
+          unitPrice: 1000,
+          shippingShare: 0,
+          discountShare: 0,
+        },
+      ],
+    }).purchaseId,
   };
 }
 type Fx = Awaited<ReturnType<typeof fx>>;
@@ -248,7 +275,7 @@ const GUARD_ROWS: Row[] = [
   },
   {
     name: "deletePurchase",
-    run: () => deletePurchaseAction(form({ id: "999999" })),
+    run: (f) => deletePurchaseAction(form({ id: String(f.purchaseId) })),
     base: (_f, kind) => `/purchases?${kind}=`,
     hash: "",
     okKey: "purchase.deleted",

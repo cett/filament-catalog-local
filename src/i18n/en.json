@@ -1508,6 +1508,7 @@
   "upload.defaultName": "upload",
   "upload.done": "Uploaded",
   "upload.error.badType": "Only JPEG, PNG or WebP images and PDF files can be uploaded",
+  "upload.error.documentNotFound": "Document not found",
   "upload.error.empty": "Empty file",
   "upload.error.invalidKind": "Invalid document type",
   "upload.error.tooLarge": "The file can be at most {max} MB",

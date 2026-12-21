@@ -281,7 +281,7 @@ for (const [channel, call] of [
 // is no entity to find (a purchase that is gone, a demo set, a profile of the equipment, an import that skips what it has) it answers
 // without an error and the database holds what the first call left. The operations chapter says exactly this, so it is pinned here.
 const REPEAT: Record<string, string> = {
-  document_delete: "ok",
+  document_delete: "not_found",
   data_import: "ok",
   demo_remove: "ok",
   print_merge: "not_found",
@@ -289,7 +289,7 @@ const REPEAT: Record<string, string> = {
   profile_note_delete: "not_found",
   profile_source_delete: "not_found",
   profile_print_profile_delete: "not_found",
-  purchase_delete: "ok",
+  purchase_delete: "not_found",
   spool_delete: "not_found",
   equipment_printer_clear: "ok",
   equipment_dryer_clear: "ok",
@@ -326,3 +326,76 @@ describe("a repeated call with confirm true removes nothing more", () => {
     });
   }
 });
+
+// A MISSING ID. A destructive tool that names an entity by an id answers `not_found` for an id that is not there, even with confirm: true:
+// nothing is deleted and not one row is written to the change log (a success with a log line about a deletion that never happened would
+// be a false record). The guard is drawn from the registry: every destructive tool is either in the table below, with calls that really
+// name a missing id, or among the exceptions with the reason it has no id to miss. A destructive tool that is new is in neither, and the
+// first test fails; a tool among the exceptions that takes an id fails the second.
+const GONE = 987_654;
+const ofProfile = (field: string) => () => [
+  { profile_id: GONE, [field]: GONE },
+  { profile_id: mkProfile(), [field]: GONE },
+];
+const MISSING_ID: Record<string, () => Record<string, unknown>[]> = {
+  spool_delete: () => [{ spool_code: "FC-9999" }],
+  purchase_delete: () => [{ purchase_id: GONE }],
+  profile_delete: () => [{ profile_id: GONE }],
+  profile_note_delete: ofProfile("note_id"),
+  profile_source_delete: ofProfile("source_id"),
+  profile_print_profile_delete: ofProfile("print_profile_id"),
+  // a document of another profile is not found either: the profile id is part of the address
+  document_delete: ofProfile("document_id"),
+  print_merge: () => [{ target_print_id: GONE, source_print_ids: [GONE + 1] }],
+};
+const NO_ID: Record<string, string> = {
+  data_import: "takes the text of a file, not an id: there is no entity to miss",
+  demo_remove: "takes no id: it removes the demo set, and with none loaded there is nothing to remove",
+  equipment_printer_clear: "takes no id: it puts the one printer setting back to its default",
+  equipment_dryer_clear: "takes no id: it puts the one dryer setting back to its default",
+  equipment_drying_thresholds_reset: "takes no id: it puts the drying thresholds back to their defaults",
+};
+/**
+ * Every table of the dump but the search index: the index is derived from the data and rebuilt by a delete of the profile family even
+ * when it removed nothing, so its internal tables move while no entity and no log line does. The change log IS in the comparison.
+ */
+const withoutIndex = (d: string) => JSON.stringify((JSON.parse(d) as [string, unknown][]).filter(([t]) => !t.startsWith("search_index")));
+/** A field that names an entity: an id, a list of ids or a code. */
+const addressFields = (name: string) =>
+  Object.keys((inputJsonSchema(getCapability(name)!).properties ?? {}) as Record<string, unknown>).filter((k) =>
+    /(_id|_ids|_code)$/.test(k),
+  );
+
+describe("a missing id is not_found and writes nothing: the guard over the registry", () => {
+  it("every destructive tool of the registry is in the table of missing ids or among the exceptions, once", () => {
+    const listed = [...Object.keys(MISSING_ID), ...Object.keys(NO_ID)];
+    expect(new Set(listed).size, "a tool is listed twice").toBe(listed.length);
+    expect([...listed].sort()).toEqual([...registry].sort());
+    expect(registry).toHaveLength(13);
+  });
+
+  it("the tools of the table take an address, and the exceptions take none (a tool with an id cannot hide among them)", () => {
+    for (const name of Object.keys(MISSING_ID)) expect(addressFields(name), `${name} has no id field`).not.toEqual([]);
+    for (const name of Object.keys(NO_ID)) expect(addressFields(name), `${name} takes an id: it belongs in the table`).toEqual([]);
+  });
+});
+
+for (const [channel, call] of [
+  ["MCP", overMcp],
+  ["REST", overRest],
+] as const) {
+  describe(`${channel}: a destructive tool with confirm true and an id that is not there`, () => {
+    for (const name of Object.keys(MISSING_ID)) {
+      it(`${name}: not_found, and the database (the change log too) is byte for byte what it was`, async () => {
+        for (const args of MISSING_ID[name]!()) {
+          const before = withoutIndex(dump());
+          const r = await call(name, { ...args, confirm: true });
+          expect(r.ok, `${name} ${JSON.stringify(args)} was carried out: ${r.text}`).toBe(false);
+          expect(r.code, name).toBe("not_found");
+          if ("status" in r) expect(r.status).toBe(ERROR_CODES.not_found);
+          expect(withoutIndex(dump()), `${name} ${JSON.stringify(args)} wrote something`).toBe(before);
+        }
+      });
+    }
+  });
+}

@@ -1508,6 +1508,7 @@
   "upload.defaultName": "feltoltes",
   "upload.done": "Feltöltve",
   "upload.error.badType": "Csak JPEG, PNG, WebP kép vagy PDF tölthető fel",
+  "upload.error.documentNotFound": "A dokumentum nem található",
   "upload.error.empty": "Üres fájl",
   "upload.error.invalidKind": "Érvénytelen dokumentumtípus",
   "upload.error.tooLarge": "A fájl legfeljebb {max} MB lehet",

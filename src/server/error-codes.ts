@@ -89,6 +89,7 @@ export const ERROR_CODE_BY_KEY: Record<string, ErrorCode> = {
   "system_currency.locked": "conflict",
   "system_currency.purchase_mismatch": "conflict",
   "upload.error.badType": "invalid_input",
+  "upload.error.documentNotFound": "not_found",
   "upload.error.empty": "invalid_input",
   "upload.error.invalidKind": "invalid_input",
   "upload.error.tooLarge": "payload_too_large",
