@@ -65,7 +65,7 @@ export const printReadCapabilities = [
         to: a.to,
         material: a.material?.trim() || undefined,
         maker: a.maker?.trim() || undefined,
-        // The domain filters by id: the code is resolved here, and an unknown code is stock.error.spoolNotFound (not_found).
+        // The domain filters by id: the code is resolved here, and an unknown code is refused there (not_found).
         spoolId: a.spool_code === undefined ? undefined : spoolIdByCode(a.spool_code),
         costUnknown: a.cost_unknown ?? false,
       });

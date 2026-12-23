@@ -147,7 +147,8 @@ describe("spool_get", () => {
 
   it("is not_found for an unknown code and invalid_input for a missing or empty one", async () => {
     expect(await codeOf("spool_get", { spool_code: "FC-9999" })).toBe("not_found");
-    expect(await keyOf("spool_get", { spool_code: "FC-9999" })).toBe("stock.error.spoolNotFound");
+    // the shelf may hold spools or not, the two have their own text
+    expect(await keyOf("spool_get", { spool_code: "FC-9999" })).toMatch(/^stock\.error\.spoolCodeNotFound/);
     for (const bad of [{}, { spool_code: "" }, { spool_code: 5 }, { spool_id: 1 }])
       expect(await codeOf("spool_get", bad)).toBe("invalid_input");
   });

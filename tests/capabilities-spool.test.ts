@@ -563,7 +563,7 @@ describe("the decision of a new event (domain)", () => {
   });
 
   it("spoolIdByCode refuses an unknown code", () => {
-    expect(() => spoolIdByCode("FC-0000")).toThrow(/spoolNotFound/);
+    expect(() => spoolIdByCode("FC-0000")).toThrow(/spoolCodeNotFound/);
   });
 });
 
