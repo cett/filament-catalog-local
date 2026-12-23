@@ -10,7 +10,8 @@ import { tk } from "@/i18n/core";
 import { appMsg } from "@/i18n/errors";
 import { DEFAULT_DRYING_THRESHOLDS, HYGROSCOPIC_LEVELS, type DryingThresholds, type HygroscopicLevel } from "@/lib/drying";
 import { DRYING_FIELDS, DRYING_MAX_DAYS, DRYING_MIN_DAYS, DRYING_SETTING_KEYS, parseDryingDaysText } from "@/lib/drying-thresholds";
-import { clearSetting, getSetting, setSetting } from "@/server/settings";
+import { audit } from "@/server/audit";
+import { clearSetting, getSetting, setSetting, storedT } from "@/server/settings";
 
 export { DRYING_SETTING_KEYS };
 
@@ -81,6 +82,7 @@ export function saveDryingThresholds(input: DryingThresholdsInput, db: DBX = get
       if (days === null) clearSetting(f.key, tx);
       else setSetting(f.key, String(days), tx);
     }
+    audit("settings", null, "drying", storedT(tx)("audit.settings.drying"), tx);
   };
   if ("rollback" in db) run(db);
   else db.transaction((tx) => run(tx));
@@ -90,6 +92,7 @@ export function saveDryingThresholds(input: DryingThresholdsInput, db: DBX = get
 export function clearDryingThresholds(db: DBX = getDb()): void {
   const run = (tx: DBX) => {
     for (const f of DRYING_FIELDS) clearSetting(f.key, tx);
+    audit("settings", null, "drying", storedT(tx)("audit.settings.dryingReset"), tx);
   };
   if ("rollback" in db) run(db);
   else db.transaction((tx) => run(tx));

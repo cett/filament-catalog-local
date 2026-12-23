@@ -6,6 +6,8 @@ import { getDb, schema, type DBX } from "@/db/client";
 import { tk } from "@/i18n/core";
 import { appMsg } from "@/i18n/errors";
 import { emptyToNull, optionalDecimal } from "@/lib/parse";
+import { audit } from "./audit";
+import { storedT } from "./settings";
 import {
   DRYER_FIELDS,
   PRINTER_FIELDS,
@@ -74,15 +76,21 @@ export function savePrinter(input: PrinterInput, db: DBX = getDb()): PrinterProf
     return null;
   }
   const cur = db.select({ id: T.id }).from(T).where(eq(T.active, true)).get();
-  if (cur)
+  let id: number;
+  if (cur) {
+    id = cur.id;
     db.update(T)
       .set({ ...v, updatedAt: new Date().toISOString() })
       .where(eq(T.id, cur.id))
       .run();
-  else
-    db.insert(T)
+  } else {
+    id = db
+      .insert(T)
       .values({ ...v, active: true })
-      .run();
+      .returning({ id: T.id })
+      .get().id;
+  }
+  audit("equipment", id, "printer-save", storedT(db)("audit.equipment.printerSave"), db);
   return v;
 }
 
@@ -95,15 +103,21 @@ export function saveDryer(input: DryerInput, db: DBX = getDb()): DryerProfile | 
     return null;
   }
   const cur = db.select({ id: T.id }).from(T).where(eq(T.active, true)).get();
-  if (cur)
+  let id: number;
+  if (cur) {
+    id = cur.id;
     db.update(T)
       .set({ ...v, updatedAt: new Date().toISOString() })
       .where(eq(T.id, cur.id))
       .run();
-  else
-    db.insert(T)
+  } else {
+    id = db
+      .insert(T)
       .values({ ...v, active: true })
-      .run();
+      .returning({ id: T.id })
+      .get().id;
+  }
+  audit("equipment", id, "dryer-save", storedT(db)("audit.equipment.dryerSave"), db);
   return v;
 }
 
@@ -133,9 +147,19 @@ export function patchDryer(patch: DryerInput, db: DBX = getDb()): DryerProfile |
   return saveDryer(merged, db);
 }
 
+/** Removes the active printer profile and logs it; nothing is logged when there was none. */
 export function clearPrinter(db: DBX = getDb()): void {
+  const cur = db
+    .select({ id: schema.printerProfiles.id })
+    .from(schema.printerProfiles)
+    .where(eq(schema.printerProfiles.active, true))
+    .get();
   db.delete(schema.printerProfiles).where(eq(schema.printerProfiles.active, true)).run();
+  if (cur) audit("equipment", cur.id, "printer-clear", storedT(db)("audit.equipment.printerClear"), db);
 }
+/** Removes the active dryer profile and logs it; nothing is logged when there was none. */
 export function clearDryer(db: DBX = getDb()): void {
+  const cur = db.select({ id: schema.dryerProfiles.id }).from(schema.dryerProfiles).where(eq(schema.dryerProfiles.active, true)).get();
   db.delete(schema.dryerProfiles).where(eq(schema.dryerProfiles.active, true)).run();
+  if (cur) audit("equipment", cur.id, "dryer-clear", storedT(db)("audit.equipment.dryerClear"), db);
 }

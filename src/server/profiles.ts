@@ -383,13 +383,20 @@ function requireProfile(profileId: number, db: DBX) {
     throw new AppError("profile.error.notFound");
 }
 
-export function addNote(profileId: number, input: z.input<typeof noteSchema>, db: DBX = getDb()) {
+/** Stores a note without a log row: for the callers that log the whole operation themselves (an import, the demo). */
+export function insertNote(profileId: number, input: z.input<typeof noteSchema>, db: DBX = getDb()) {
   const v = noteSchema.parse(input);
   requireProfile(profileId, db);
   db.insert(schema.notes)
     .values({ profileId, ...v })
     .run();
   reindexProfile(profileId, db);
+}
+
+/** A note added by hand: stored, and logged on the profile. The text of the note is not copied into the log. */
+export function addNote(profileId: number, input: z.input<typeof noteSchema>, db: DBX = getDb()) {
+  insertNote(profileId, input, db);
+  audit("profile", profileId, "note-add", storedT(db)("audit.profile.noteAdd"), db);
 }
 
 /** Whether a note was removed: false when the profile has no such note (the form ignores it, an agent-facing caller reports it). */
@@ -399,6 +406,7 @@ export function deleteNote(profileId: number, noteId: number, db: DBX = getDb())
     .where(and(eq(schema.notes.id, noteId), eq(schema.notes.profileId, profileId)))
     .run().changes;
   reindexProfile(profileId, db);
+  if (removed > 0) audit("profile", profileId, "note-delete", storedT(db)("audit.profile.noteDelete"), db);
   return removed > 0;
 }
 
@@ -419,7 +427,8 @@ export const sourceSchema = z.object({
   excerpt: z.preprocess(emptyToNull, z.string().trim().max(600).nullable()),
 });
 
-export function addSource(
+/** Stores a source without a log row: for the callers that log the whole operation themselves (an import, the demo, a catalogue fill). */
+export function insertSource(
   profileId: number,
   input: z.input<typeof sourceSchema>,
   importId: number | null = null,
@@ -436,13 +445,26 @@ export function addSource(
   return row.id;
 }
 
+/** A source added by hand: stored, and logged on the profile with its title. */
+export function addSource(
+  profileId: number,
+  input: z.input<typeof sourceSchema>,
+  importId: number | null = null,
+  db: DBX = getDb(),
+): number {
+  const id = insertSource(profileId, input, importId, db);
+  const title = db.select({ title: schema.sources.title }).from(schema.sources).where(eq(schema.sources.id, id)).get()?.title ?? "";
+  audit("profile", profileId, "source-add", storedT(db)("audit.profile.sourceAdd", { title }), db);
+  return id;
+}
+
 /** Whether a source was removed: false when the profile has no such source. */
 export function deleteSource(profileId: number, sourceId: number, db: DBX = getDb()): boolean {
-  const removed = db
-    .delete(schema.sources)
-    .where(and(eq(schema.sources.id, sourceId), eq(schema.sources.profileId, profileId)))
-    .run().changes;
+  const where = and(eq(schema.sources.id, sourceId), eq(schema.sources.profileId, profileId));
+  const title = db.select({ title: schema.sources.title }).from(schema.sources).where(where).get()?.title ?? "";
+  const removed = db.delete(schema.sources).where(where).run().changes;
   reindexProfile(profileId, db);
+  if (removed > 0) audit("profile", profileId, "source-delete", storedT(db)("audit.profile.sourceDelete", { title }), db);
   return removed > 0;
 }
 

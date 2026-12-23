@@ -78,10 +78,7 @@ const twinOf = (a: number, over: Parameters<typeof profile>[0] = {}) =>
 const profileCount = () => getDb().select().from(schema.materialProfiles).all().length;
 const rowOf = (id: number) => getProfile(id) as unknown as Record<string, unknown>;
 /** Every stored column of a profile except the timestamp the writer moves. */
-const columnsOf = (id: number) => {
-  const { updatedAt: _u, ...rest } = rowOf(id);
-  return rest;
-};
+const columnsOf = (id: number) => Object.fromEntries(Object.entries(rowOf(id)).filter(([key]) => key !== "updatedAt"));
 
 /** The form of the edit page with the stored value of every field: what the browser sends back when only one field is changed. */
 function fullForm(id: number, over: Record<string, string>): FormData {

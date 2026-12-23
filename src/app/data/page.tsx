@@ -1,9 +1,12 @@
+import Link from "next/link";
 import { importFileAction, removeDemoAction } from "@/app/actions";
+import { AuditSourceBadge } from "@/components/audit-source-badge";
 import { DataTable } from "@/components/data-table";
 import { Pagination } from "@/components/pagination";
 import { Flash, PageHeader, Section } from "@/components/ui";
 import { getT } from "@/i18n/server";
-import { countAuditEvents, dataLocations, listAuditEvents } from "@/server/data-overview";
+import { AUDIT_SOURCES, countAuditEvents, dataLocations, listAuditEvents, parseAuditSource } from "@/server/data-overview";
+import type { AuditSource } from "@/server/request-context";
 import { hasDemo } from "@/server/demo";
 import { rich } from "@/i18n/rich";
 import { getMoneyScope } from "@/server/system-currency";
@@ -18,7 +21,7 @@ export async function generateMetadata() {
 export default async function DataPage({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; err?: string; page?: string; size?: string }>;
+  searchParams: Promise<{ ok?: string; err?: string; page?: string; size?: string; source?: string }>;
 }) {
   const sp = await searchParams;
   const { ok, err } = sp;
@@ -27,10 +30,14 @@ export default async function DataPage({
   const strong = (c: React.ReactNode) => <strong className="text-fg">{c}</strong>;
   const mono = (c: React.ReactNode) => <span className="mono">{c}</span>;
   const { dataDir, uploadDir, uploadsOutside } = dataLocations();
-  const paging = parsePaging(sp, countAuditEvents());
-  const auditTrail = listAuditEvents({ limit: paging.size, offset: (paging.page - 1) * paging.size });
-  const auditHref = (over: { page?: number; size?: number }) => {
+  // the source filter narrows the list AND its total (the page count and the range line), both through the same filter
+  const source = parseAuditSource(sp.source);
+  const paging = parsePaging(sp, countAuditEvents({ source }));
+  const auditTrail = listAuditEvents({ limit: paging.size, offset: (paging.page - 1) * paging.size, source });
+  const auditHref = (over: { page?: number; size?: number; source?: AuditSource | null }) => {
     const p = new URLSearchParams();
+    const src = over.source === undefined ? source : over.source;
+    if (src) p.set("source", src);
     setPaging(p, { page: over.page ?? 1, size: over.size ?? paging.size });
     const s = p.toString();
     return s ? `/data?${s}#data-audit` : "/data#data-audit";
@@ -106,10 +113,24 @@ export default async function DataPage({
           )}
         </Section>
         <Section id="data-audit" title={t("data.audit.title")} className="min-w-0 xl:col-span-3">
+          <nav className="mb-3 flex flex-wrap items-center gap-1" aria-label={t("data.audit.filter.label")}>
+            <span className="mr-1 text-xs text-muted">{t("data.audit.filter.label")}</span>
+            {[null, ...AUDIT_SOURCES].map((s) => (
+              <Link
+                key={s ?? "all"}
+                href={auditHref({ page: 1, source: s })}
+                aria-current={s === source ? "true" : undefined}
+                className={`rounded-md px-3 py-1 text-xs font-medium transition ${s === source ? "bg-accent text-[#1a0f05]" : "text-muted hover:text-fg"}`}
+              >
+                {s === null ? t("data.audit.filter.all") : t(`audit.source.${s}`)}
+              </Link>
+            ))}
+          </nav>
           <DataTable>
             <thead>
               <tr>
                 <th>{t("data.audit.at")}</th>
+                <th>{t("data.audit.source")}</th>
                 <th>{t("data.audit.entity")}</th>
                 <th>{t("data.audit.action")}</th>
                 <th>{t("data.audit.summary")}</th>
@@ -119,6 +140,9 @@ export default async function DataPage({
               {auditTrail.map((a) => (
                 <tr key={a.id}>
                   <td className="whitespace-nowrap text-muted">{f.dateTime(a.at)}</td>
+                  <td>
+                    <AuditSourceBadge source={a.source} actor={a.actor} t={t} />
+                  </td>
                   <td>
                     <span className="badge">
                       {t(`audit.entity.${a.entity}`)}
@@ -131,6 +155,7 @@ export default async function DataPage({
               ))}
             </tbody>
           </DataTable>
+          {auditTrail.length === 0 && source ? <p className="mt-3 text-xs text-faint">{t("data.audit.filter.none")}</p> : null}
           <Pagination paging={paging} href={auditHref} t={t} f={f} />
         </Section>
       </div>

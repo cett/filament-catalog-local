@@ -2,7 +2,7 @@ import { z } from "zod";
 import { getDb, type DBX } from "@/db/client";
 import { AppError, appMsg } from "@/i18n/errors";
 import { optNum, optText } from "./input";
-import { createPrint, PRINT_TEXT_MAX } from "./prints";
+import { createPrint, logPrintCreated, PRINT_TEXT_MAX } from "./prints";
 import { addSpoolEvent } from "./spools";
 
 // The multi-spool entry: one print, logged on one or more spools, in one transaction. Either every line is
@@ -49,6 +49,7 @@ export function addPrintEntry(input: PrintEntryInput, db: DBX = getDb()): number
   const v = printEntryInput.parse(input);
   const write = (tx: DBX) => {
     const printId = createPrint(tx, { name: v.name, note: v.note, failed: v.failed, printerProfileId: v.printerProfileId });
+    logPrintCreated(tx, printId, v.name);
     for (const l of v.lines) {
       try {
         addSpoolEvent(
