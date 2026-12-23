@@ -112,7 +112,10 @@ export function joinNotes(notes: (string | null)[]): string | null {
   return parts.length === 0 ? null : parts.join("\n");
 }
 
-/** The edit page's save, on the application database (the form action calls this, as the merge does). */
+/**
+ * The edit page's save, on the application database (the form action and the capability call this, as the merge does). The
+ * text is normalised here, not in the caller: the name is trimmed (an empty name is the unnamed print), an empty note is none.
+ */
 export function updateListedPrintFacts(printId: number, p: PrintFacts) {
-  updatePrintFacts(getDb(), printId, p);
+  updatePrintFacts(getDb(), printId, { ...p, name: p.name.trim(), note: p.note?.trim() || null });
 }

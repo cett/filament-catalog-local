@@ -4,7 +4,7 @@ import { coverageState } from "@/lib/coverage-value";
 import type { TFn } from "@/i18n/core";
 import type { makeFormat } from "@/lib/format";
 import type { SupplierStats } from "@/server/stats/suppliers";
-import type { SupplierView } from "./supplier-view";
+import type { SupplierView } from "@/server/costs/supplier-view";
 
 // The Suppliers section: where you bought from, compared side by side. Read only, no combined score (the model excludes
 // one on purpose; the UI must not add it). An unranked seller or cell is shown, never marked cheapest. Unknown is a dash in

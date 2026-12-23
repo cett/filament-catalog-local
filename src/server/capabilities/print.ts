@@ -1,0 +1,94 @@
+import { z } from "zod";
+import { addPrintEntry } from "../stock/print-entry";
+import { updateListedPrintFacts } from "../stock/prints";
+import { applyPrintCostRecalc, mergeSelectedPrints, planPrintCostRecalc, spoolIdByCode } from "../stock";
+import { defineCapability } from "./types";
+
+// The prints: one print is a name, a note, a failed flag and the spool lines it used filament from.
+
+const printId = z.number().int().positive();
+
+export const printCapabilities = [
+  defineCapability({
+    name: "print_add",
+    description:
+      "Record one print on one or more spools, all or nothing. The cost is stored at the price in force now. " +
+      "A line dated before a stored event of its spool is refused.",
+    kind: "write",
+    actions: ["addPrintEntryAction"],
+    clientRef: true,
+    input: z.object({
+      name: z.string().min(1).describe("what was printed"),
+      at: z.string().describe("a date or date-time"),
+      note: z.string().nullable().optional(),
+      failed: z.boolean().optional(),
+      printer_profile_id: z
+        .number()
+        .int()
+        .positive()
+        .nullable()
+        .optional()
+        .describe("the printer profile the print was made on; omitted or null: no printer"),
+      lines: z
+        .array(z.strictObject({ spool_code: z.string().min(1), used_g: z.number() }))
+        .describe("one line per spool the print used; used_g is the grams taken from it"),
+    }),
+    run: (a) => ({
+      id: addPrintEntry({
+        name: a.name,
+        at: a.at,
+        note: a.note,
+        failed: a.failed,
+        printerProfileId: a.printer_profile_id,
+        lines: a.lines.map((l) => ({ spoolId: spoolIdByCode(l.spool_code), usedG: l.used_g })),
+      }),
+    }),
+  }),
+  defineCapability({
+    name: "print_update",
+    description:
+      "Replace the name, the note and the failed flag of a print: send all three, a missing one is not kept. " +
+      "An empty name is the unnamed print. Leave printer_profile_id out to keep the printer, send null for none.",
+    kind: "write",
+    actions: ["updatePrintAction"],
+    idempotent: true,
+    input: z.object({
+      print_id: printId,
+      name: z.string(),
+      note: z.string().nullable(),
+      failed: z.boolean(),
+      printer_profile_id: z.number().int().positive().nullable().optional(),
+    }),
+    run: (a) =>
+      updateListedPrintFacts(a.print_id, { name: a.name, note: a.note, failed: a.failed, printerProfileId: a.printer_profile_id }),
+  }),
+  defineCapability({
+    name: "print_merge",
+    description:
+      "Merge prints into one: the source prints disappear and their spool lines and costs move to the target. This cannot be undone.",
+    kind: "destructive",
+    actions: ["mergePrintsAction"],
+    input: z.object({ target_print_id: printId, source_print_ids: z.array(printId).min(1) }),
+    confirmText: (a) => `Merges prints ${a.source_print_ids.join(", ")} into print ${a.target_print_id}; the source prints are removed.`,
+    run: (a) => mergeSelectedPrints(a.target_print_id, a.source_print_ids),
+  }),
+  defineCapability({
+    name: "print_cost_recalc_preview",
+    description:
+      "Show the cost of a print recalculated from today's prices, line by line, with a fingerprint. Writes nothing. " +
+      "A deliberate repricing: call it only when the owner asks.",
+    kind: "read",
+    actions: ["recalcPrintCostAction"],
+    input: z.object({ print_id: printId }),
+    run: (a) => planPrintCostRecalc(a.print_id),
+  }),
+  defineCapability({
+    name: "print_cost_recalc_apply",
+    description:
+      "Store the recalculated cost that print_cost_recalc_preview showed, with its fingerprint. Refused when the data changed since.",
+    kind: "write",
+    actions: ["recalcPrintCostAction"],
+    input: z.object({ print_id: printId, fingerprint: z.string().min(1) }),
+    run: (a) => applyPrintCostRecalc(a.print_id, a.fingerprint),
+  }),
+];

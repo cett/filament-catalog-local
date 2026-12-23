@@ -1,0 +1,101 @@
+import { z } from "zod";
+import { isPlainDescription, toInputJsonSchema } from "./json-schema";
+
+// The capability layer: one entry per thing the app can DO, described once (name, kind, input and output schema, the domain
+// function). The shared executor (execute.ts) and the machine description (describe.ts) read the entries; the server actions stay
+// the form transport of the same domain functions. A later slice adds the MCP and the REST transports on top of this registry, so
+// a capability is written once and reaches every surface with the same validation, the same rules and the same error codes.
+
+/** read: never writes (REST GET). write: writes, but nothing is lost. destructive: removes or overwrites data and needs `confirm`. */
+export type CapabilityKind = "read" | "write" | "destructive";
+
+/** Where a call came from. The registry only carries it; a later slice writes it to the audit log. */
+export type CapabilitySource = "ui" | "mcp" | "rest";
+
+/**
+ * The context of one call. `source` and `actor` are the prepared interface for the audit log (the actor is the name of the
+ * agent that holds the token, `null` for the interface itself). `clientRef` is the caller's idempotency reference: the
+ * lookup table behind it comes with the transports, this slice only carries the value.
+ */
+export interface CapabilityContext {
+  source: CapabilitySource;
+  actor: string | null;
+  clientRef?: string | null;
+}
+
+/** The MCP-style behaviour hints, DERIVED from the kind (never written by hand, so they cannot disagree with it). */
+export interface CapabilityAnnotations {
+  readOnlyHint: boolean;
+  destructiveHint: boolean;
+  idempotentHint: boolean;
+  openWorldHint: false;
+}
+
+export type CapabilityInput = z.ZodObject;
+
+/** What an author writes. `confirm` is added to the input of a destructive capability by `defineCapability`, not written here. */
+export interface CapabilityDef<I extends CapabilityInput> {
+  /** snake_case, no prefix; the MCP tool is `filament_<name>` and the REST path `/api/v1/<name>` */
+  name: string;
+  /** English: the text an agent reads to decide whether to call it */
+  description: string;
+  kind: CapabilityKind;
+  /** the server actions this capability is the domain behaviour of (the coverage guard reads it) */
+  actions: readonly string[];
+  input: I;
+  /** the result schema; optional in this slice, the slices that expose a capability fill it */
+  output?: z.ZodType;
+  /** true when a repeated call with the same `client_ref` must not repeat the write (the lookup is a later slice) */
+  clientRef?: boolean;
+  /** true when calling it twice with the same input leaves the same state */
+  idempotent?: boolean;
+  /** destructive only: says what the call would remove, for the `confirm_required` answer */
+  confirmText?: (input: z.output<I>) => string;
+  /** the domain call; it may throw AppError / ZodError, the executor turns that into a code */
+  run: (input: z.output<I>, ctx: CapabilityContext) => unknown | Promise<unknown>;
+}
+
+export interface Capability<I extends CapabilityInput = CapabilityInput> extends CapabilityDef<I> {
+  /** a read capability is a GET, everything else a POST */
+  method: "GET" | "POST";
+  annotations: CapabilityAnnotations;
+}
+
+/** A name is lower-case words joined by `_` (it becomes a tool name and a URL segment). */
+export const CAPABILITY_NAME = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/;
+
+export const annotationsOf = (kind: CapabilityKind, idempotent: boolean): CapabilityAnnotations => ({
+  readOnlyHint: kind === "read",
+  destructiveHint: kind === "destructive",
+  // a read is idempotent by nature
+  idempotentHint: kind === "read" || idempotent,
+  openWorldHint: false,
+});
+
+/**
+ * Builds a registry entry: derives the method and the annotations from the kind, and adds the optional `confirm` field to the
+ * input of a destructive capability. A bad name or a destructive entry with no `confirmText` throws at load time, so a wrong
+ * entry fails every test that imports the registry, not one call.
+ */
+export function defineCapability<I extends CapabilityInput>(def: CapabilityDef<I>): Capability {
+  if (!CAPABILITY_NAME.test(def.name)) throw new Error(`capability name "${def.name}" is not snake_case`);
+  if (def.kind === "destructive" && !def.confirmText) throw new Error(`destructive capability "${def.name}" needs a confirmText`);
+  if (def.kind === "read" && def.clientRef) throw new Error(`read capability "${def.name}" cannot take a client_ref`);
+  // a result schema only describes what the domain function returns: a transform or a default would change the value, and the
+  // JSON Schema of the description would no longer match what is sent. The input must convert too (throws on an unrepresentable one).
+  toInputJsonSchema(def.input);
+  if (def.output && !isPlainDescription(def.output)) throw new Error(`the output schema of "${def.name}" is not a plain description`);
+  // strict: an unknown field is refused, not dropped. A misspelt field of a write ("remaning_g") would otherwise be ignored and
+  // the call would succeed with the value missing.
+  const input = (
+    def.kind === "destructive"
+      ? def.input.extend({ confirm: z.boolean().optional().describe("must be true: the call removes or overwrites data") })
+      : def.input
+  ).strict();
+  return {
+    ...def,
+    input,
+    method: def.kind === "read" ? "GET" : "POST",
+    annotations: annotationsOf(def.kind, def.idempotent ?? false),
+  } as unknown as Capability;
+}

@@ -113,6 +113,7 @@ const EXPECTED: Record<string, number> = {
   "src/server/catalogdb/fetch.ts|catch": 3,
   "src/server/catalogdb/state.ts|catch": 1,
   "src/server/action.ts|catch": 2,
+  "src/server/capabilities/execute.ts|catch": 1,
   "src/server/export/import-json.ts|catch": 1,
   "src/server/spool-event-form.ts|catch": 1,
   "src/server/stock/print-entry.ts|catch": 1,

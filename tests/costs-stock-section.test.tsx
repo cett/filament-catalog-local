@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ForecastSection } from "@/app/costs/forecast-section";
 import { StockSection } from "@/app/costs/stock-section";
-import { buildForecastView, buildStockView } from "@/app/costs/stock-view";
+import { buildForecastView, buildStockView } from "@/server/costs/stock-view";
 import { makeT } from "@/i18n/core";
 import { makeFormat } from "@/lib/format";
 import type { StockRow } from "@/server/stats/stock-value";

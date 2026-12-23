@@ -4,7 +4,7 @@ import type { TFn } from "@/i18n/core";
 import type { makeFormat } from "@/lib/format";
 import { FORECAST, type ForecastByMaterial } from "@/server/stats/forecast";
 import { REPLACEMENT_PURCHASES } from "@/server/stats/stock-value";
-import { roundSig, type ForecastView } from "./stock-view";
+import { roundSig, type ForecastView } from "@/server/costs/stock-view";
 
 // The forecast: how much will probably be used in the next months, and what replacing it costs. An ESTIMATE from the present
 // pace (the average of the last complete months, no season, no trend), shown as a band and rounded, with its assumptions beside

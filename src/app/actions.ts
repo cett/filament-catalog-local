@@ -43,9 +43,9 @@ import {
   createPurchase,
   deletePurchase,
   deleteSpool,
-  eventGoesLast,
+  eventNeedsReview,
   loadPurchaseEdit,
-  mergeListedPrints,
+  mergeSelectedPrints,
   planPurchaseUpdate,
   planSpoolEventChange,
   updateSpool,
@@ -203,8 +203,9 @@ export async function addSpoolEventAction(fd: FormData) {
   // An event that goes last is written as always. One dated before a stored event recalculates the later events and the spool,
   // so it is NOT written here: it goes to the summary, and only the approval there writes it. A form that fails to read (bad
   // date, missing amount) falls through to the write below, which reports the same error as ever.
-  const last = await runForm(() => eventGoesLast(int(fd, "spoolId"), input), {});
-  if (!last.failed && !last.value) forward(eventReviewUrl(id, int(fd, "spoolId"), { kind: "add", input }, toCatalog ? ret : ""));
+  const spoolId = Number(str(fd, "spoolId"));
+  if (Number.isInteger(spoolId) && spoolId > 0 && eventNeedsReview(spoolId, input))
+    forward(eventReviewUrl(id, spoolId, { kind: "add", input }, toCatalog ? ret : ""));
   await guard(toCatalog ? ret : `/filaments/${id}`, toCatalog ? "" : "#keszlet", "spool.eventAdded", () =>
     addSpoolEvent(int(fd, "spoolId"), input),
   );
@@ -351,19 +352,14 @@ export async function mergePrintsAction(fd: FormData) {
     .map((v) => Number(v))
     .filter((n) => Number.isInteger(n) && n > 0);
   // the target is read inside the guard: a form with no radio picked is a user error, shown as a flash, not a thrown page
-  await guard("/prints", "", "prints.merged", () => {
-    const target = Number(str(fd, "target"));
-    if (!Number.isInteger(target) || target <= 0) throw new AppError("prints.error.mergeNoTarget");
-    if (!ids.some((id) => id !== target)) throw new AppError("prints.error.mergeFew");
-    mergeListedPrints(target, ids);
-  });
+  await guard("/prints", "", "prints.merged", () => mergeSelectedPrints(Number(str(fd, "target")), ids));
 }
 
 /** The edit page's save: the name, the note and the failed flag of one print. An empty name is the unnamed print. */
 export async function updatePrintAction(fd: FormData) {
   const id = int(fd, "id"); // a hidden field the page writes: a bad value is a broken form, not a user error
-  const name = str(fd, "name").trim();
-  const note = str(fd, "note").trim() || null;
+  const name = str(fd, "name");
+  const note = str(fd, "note");
   const failed = fd.get("failed") === "1";
   // the printer field is sent only when the form shows a choice (two or more printers): without it the printer stays as it is
   const pr = str(fd, "printer");

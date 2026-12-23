@@ -6,7 +6,7 @@ import type { TFn } from "@/i18n/core";
 import type { makeFormat } from "@/lib/format";
 import type { SpendTotals } from "@/server/stats/spend";
 import { valueState } from "@/lib/spend-value";
-import type { SpendView } from "./spend-view";
+import type { SpendView } from "@/server/costs/spend-view";
 
 // The spend: what the orders cost, by the month of purchase. A section of its own, in its own colour, never mixed with the cost of
 // use. Read only. An unknown value is a dash in every cell; a partly known one is "at least" its known part; a known zero is "0".

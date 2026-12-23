@@ -5,7 +5,7 @@ import type { TFn } from "@/i18n/core";
 import type { makeFormat } from "@/lib/format";
 import type { Supply } from "@/server/stats/coverage";
 import { Tile } from "./tile";
-import { PRICE_LINES, UNASSIGNED_LINES, type StockView } from "./stock-view";
+import { PRICE_LINES, UNASSIGNED_LINES, type StockView } from "@/server/costs/stock-view";
 
 // The shelf: what the spools are worth, how long they last, what left a spool without a print, and what a gram of each filament
 // cost to buy. Read only, and independent of the period of the page (only the material filter applies). An unknown value is a

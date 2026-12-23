@@ -8,6 +8,8 @@ import { Select } from "@/components/select";
 import { Empty, PageHeader, Section } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { makeFormat, safeHex, todayIso } from "@/lib/format";
+import { hrefOf, lastDayOf, OUTCOMES, parseParams, PERIODS, windowOf, type CostsParams } from "@/server/costs/params";
+import { allUnknown, buildCostsView, COLOR_LINES, TOP_PRINTS, type GroupLine } from "@/server/costs/view";
 import { listPrinterChoices, printLabels } from "@/server/prints";
 import { loadStockRows } from "@/server/stats/stock-value";
 import { usageRows, type UsageSummary } from "@/server/stats/usage";
@@ -15,16 +17,14 @@ import { getLowStockG } from "@/server/app-settings";
 import { getMoneyScope } from "@/server/system-currency";
 import { loadSpendOrders } from "@/server/stats/spend";
 import { loadSupplierOrders } from "@/server/stats/suppliers";
+import { buildForecastView, buildStockView } from "@/server/costs/stock-view";
+import { buildSpendView } from "@/server/costs/spend-view";
+import { buildSupplierView } from "@/server/costs/supplier-view";
 import { SupplierSection } from "./supplier-section";
-import { buildSupplierView } from "./supplier-view";
-import { hrefOf, lastDayOf, OUTCOMES, parseParams, PERIODS, windowOf, type CostsParams } from "./params";
 import { ForecastSection } from "./forecast-section";
 import { SpendSection } from "./spend-section";
-import { buildSpendView } from "./spend-view";
 import { StockSection } from "./stock-section";
-import { buildForecastView, buildStockView } from "./stock-view";
 import { Tile } from "./tile";
-import { allUnknown, buildCostsView, COLOR_LINES, TOP_PRINTS, type GroupLine } from "./view";
 
 // The cost statistics: what the prints used and what they cost, by month, material, colour and filament, and by print. Every
 // number is read from the stored print costs (see the read model); nothing is recomputed from today's prices. Read-only.

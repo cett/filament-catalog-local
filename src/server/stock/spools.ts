@@ -64,6 +64,9 @@ export function addSpool(
   const v = spoolInput.parse(input);
   if (v.remainingG !== null && !v.remainingOrigin) v.remainingOrigin = "estimate";
   if (v.remainingG === null) v.remainingOrigin = null;
+  // a profile that does not exist is a refusal the caller can read (an agent names the id itself), not a foreign-key fault
+  if (!db.select({ id: schema.materialProfiles.id }).from(schema.materialProfiles).where(eq(schema.materialProfiles.id, profileId)).get())
+    throw new AppError("stock.error.unknownProfile", { id: profileId });
   const code = nextSpoolCode(db);
   const row = db
     .insert(schema.spools)
