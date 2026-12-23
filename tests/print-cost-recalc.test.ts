@@ -6,7 +6,7 @@ import { applyPrintCostRecalc, planPrintCostRecalc } from "@/server/stock";
 import { addSpoolEvent, createPurchase } from "@/server/stock";
 import { profile } from "./helpers";
 
-// The "recalculate from today's prices" action of one print (issue #39, slice 3). The stored cost of a print is frozen; this action
+// The "recalculate from today's prices" action of one print. The stored cost of a print is frozen; this action
 // re-prices its print_use lines on purpose. The key test: one print is recalculated, another print keeps its cost exactly.
 
 const db = () => getDb();

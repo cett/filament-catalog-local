@@ -8,11 +8,11 @@ import { FIELDS, ORIGINS, type Origin } from "@/lib/fields";
 import type { FormState } from "@/lib/form-state";
 import type { PurchaseReviewState } from "@/lib/purchase-review";
 import type { SpoolEventReviewState } from "@/lib/spool-event-review";
-import { errKind, log } from "@/lib/log";
 import { createProfileFromCatalog, readCatalogHidden } from "@/server/catalogdb/save";
 import { loadDemo, removeDemo } from "@/server/demo";
 import { back, forward, guard, runForm, stringEntries } from "@/server/action";
-import { importJsonExport, importProfilesCsv, importSummary } from "@/server/export";
+import { importFlashKind, importSummary } from "@/server/export";
+import { IMPORT_REFUSAL_KEY, importDataFile } from "@/server/export/import-file";
 import {
   addNote,
   addSource,
@@ -43,15 +43,15 @@ import {
   createPurchase,
   deletePurchase,
   deleteSpool,
-  eventGoesLast,
-  loadPurchaseEdit,
-  mergeListedPrints,
+  eventNeedsReview,
+  mergeSelectedPrints,
   planPurchaseUpdate,
   planSpoolEventChange,
+  previewPurchaseUpdate,
   updateSpool,
 } from "@/server/stock";
 import { getSystemCurrency } from "@/server/system-currency";
-import { deleteDocument, saveUpload, type DocKind } from "@/server/uploads";
+import { deleteDocument, saveUploadBytes, type DocKind } from "@/server/uploads";
 import { todayIso } from "@/lib/format";
 
 // the readers of the form data live in server/form-data.ts; the short names keep the actions below readable
@@ -203,8 +203,9 @@ export async function addSpoolEventAction(fd: FormData) {
   // An event that goes last is written as always. One dated before a stored event recalculates the later events and the spool,
   // so it is NOT written here: it goes to the summary, and only the approval there writes it. A form that fails to read (bad
   // date, missing amount) falls through to the write below, which reports the same error as ever.
-  const last = await runForm(() => eventGoesLast(int(fd, "spoolId"), input), {});
-  if (!last.failed && !last.value) forward(eventReviewUrl(id, int(fd, "spoolId"), { kind: "add", input }, toCatalog ? ret : ""));
+  const spoolId = Number(str(fd, "spoolId"));
+  if (Number.isInteger(spoolId) && spoolId > 0 && eventNeedsReview(spoolId, input))
+    forward(eventReviewUrl(id, spoolId, { kind: "add", input }, toCatalog ? ret : ""));
   await guard(toCatalog ? ret : `/filaments/${id}`, toCatalog ? "" : "#keszlet", "spool.eventAdded", () =>
     addSpoolEvent(int(fd, "spoolId"), input),
   );
@@ -297,17 +298,7 @@ export async function createPurchaseAction(_prev: FormState, fd: FormData): Prom
 export async function previewPurchaseUpdateAction(_prev: PurchaseReviewState, fd: FormData): Promise<PurchaseReviewState> {
   const raw = stringEntries(fd);
   const r = await runForm(() => {
-    const id = int(fd, "id");
-    const stored = loadPurchaseEdit(id)?.purchase;
-    if (!stored) throw new AppError("stock.error.unknownPurchase", { id });
-    // the zod enum of the update input validates the stored kind at runtime
-    const input = {
-      ...readPurchaseForm(fd),
-      sourceKind: stored.sourceKind as "manual" | "purchase_email" | "web",
-      sourceReference: stored.sourceReference,
-    };
-    const plan = planPurchaseUpdate(id, input);
-    if (plan.blocked.length) throw new AppError("stock.error.updateBlocked");
+    const { plan, input } = previewPurchaseUpdate(int(fd, "id"), readPurchaseForm(fd));
     return { plan, input: JSON.stringify(input) };
   }, raw);
   if (r.failed) return r.failed;
@@ -351,19 +342,14 @@ export async function mergePrintsAction(fd: FormData) {
     .map((v) => Number(v))
     .filter((n) => Number.isInteger(n) && n > 0);
   // the target is read inside the guard: a form with no radio picked is a user error, shown as a flash, not a thrown page
-  await guard("/prints", "", "prints.merged", () => {
-    const target = Number(str(fd, "target"));
-    if (!Number.isInteger(target) || target <= 0) throw new AppError("prints.error.mergeNoTarget");
-    if (!ids.some((id) => id !== target)) throw new AppError("prints.error.mergeFew");
-    mergeListedPrints(target, ids);
-  });
+  await guard("/prints", "", "prints.merged", () => mergeSelectedPrints(Number(str(fd, "target")), ids));
 }
 
 /** The edit page's save: the name, the note and the failed flag of one print. An empty name is the unnamed print. */
 export async function updatePrintAction(fd: FormData) {
   const id = int(fd, "id"); // a hidden field the page writes: a bad value is a broken form, not a user error
-  const name = str(fd, "name").trim();
-  const note = str(fd, "note").trim() || null;
+  const name = str(fd, "name");
+  const note = str(fd, "note");
   const failed = fd.get("failed") === "1";
   // the printer field is sent only when the form shows a choice (two or more printers): without it the printer stays as it is
   const pr = str(fd, "printer");
@@ -371,7 +357,7 @@ export async function updatePrintAction(fd: FormData) {
   await guard(`/prints/${id}`, "", "prints.saved", () => updateListedPrintFacts(id, { name, note, failed, printerProfileId }));
 }
 
-/** The approval of the "recalculate from today's prices" review of one print (issue #39, slice 3). The apply step re-plans inside its
+/** The approval of the "recalculate from today's prices" review of one print. The apply step re-plans inside its
  * transaction and refuses a plan that changed since the review, so a price changed in the meantime is never written stale. */
 export async function recalcPrintCostAction(fd: FormData) {
   const id = int(fd, "printId"); // a hidden field the review page writes: a bad value is a broken form, not a user error
@@ -380,7 +366,7 @@ export async function recalcPrintCostAction(fd: FormData) {
   });
 }
 
-/** The multi-spool entry (Q4b): one print on the spools of its lines, all or nothing. The lines come as JSON from the form. */
+/** The multi-spool entry: one print on the spools of its lines, all or nothing. The lines come as JSON from the form. */
 export async function addPrintEntryAction(fd: FormData) {
   await guard("/prints/new", "", "prints.entry.saved", () => {
     addPrintEntry({
@@ -403,7 +389,7 @@ export async function uploadAction(fd: FormData) {
   let err: string | null = null;
   if (!(file instanceof File)) err = t("common.noFile");
   else {
-    const r = await saveUpload(id, file, str(fd, "kind") as DocKind);
+    const r = await saveUploadBytes(id, file.name, Buffer.from(await file.arrayBuffer()), str(fd, "kind") as DocKind);
     if (!r.ok) err = translateError(r.error, t)[0];
   }
   revalidatePath(`/filaments/${id}`);
@@ -420,26 +406,17 @@ export async function importFileAction(fd: FormData) {
   const file = fd.get("file");
   let msg = "";
   let kind: "ok" | "err" = "ok";
-  if (!(file instanceof File) || file.size === 0) {
+  if (!(file instanceof File)) {
     kind = "err";
     msg = t("common.noFile");
-  } else if (file.size > 20 * 1024 * 1024) {
-    kind = "err";
-    msg = t("data.import.tooLarge");
   } else {
-    const text = await file.text();
-    try {
-      const r = /\.csv$/i.test(file.name)
-        ? { ...importProfilesCsv(text, t), spools: 0, purchases: 0 }
-        : importJsonExport(JSON.parse(text), t);
-      msg = importSummary(r, t);
-      if (r.created === 0 && r.errors.length) kind = "err";
-    } catch (e) {
-      // Only the kind of error goes to the log (errKind: its name and string code), never its message: the message of a JSON.parse
-      // error quotes a piece of the file. Never the file name or its content either; the user still gets the same message.
-      log.warn("import_file.unreadable", errKind(e));
+    const r = importDataFile(file.name, Buffer.from(await file.arrayBuffer()), t);
+    if (r.ok) {
+      msg = importSummary(r.report, t);
+      kind = importFlashKind(r.report);
+    } else {
       kind = "err";
-      msg = t("data.import.unreadable");
+      msg = t(IMPORT_REFUSAL_KEY[r.refusal]);
     }
   }
   revalidatePath("/", "layout");

@@ -9,18 +9,23 @@ import {
   LOW_STOCK_KEY,
   LOW_STOCK_MAX_G,
   LOW_STOCK_MIN_G,
+  MCP_ENABLED_KEY,
+  REST_ENABLED_KEY,
   advancedField,
   parseAdvancedValue,
   parseCatalogAddress,
   parseCatalogEnabled,
   parseLowStockG,
+  parseMcpEnabled,
+  parseRestEnabled,
   parseLowStockText,
   parseWholeInRange,
   type AdvancedKey,
   type AdvancedValues,
 } from "@/lib/app-settings";
 import type { FitTuning } from "@/lib/fit";
-import { getSetting, setSetting } from "@/server/settings";
+import { audit } from "@/server/audit";
+import { getSetting, setSetting, storedT } from "@/server/settings";
 
 /** The low-stock limit in effect. Read on every call, no process-level cache (see getSystemCurrency). */
 export function getLowStockG(db: DBX = getDb()): number {
@@ -32,6 +37,7 @@ export function saveLowStockG(text: string, db: DBX = getDb()): void {
   const g = parseLowStockText(text);
   if (g === null) throw new AppError("settings.lowStock.invalid", { min: LOW_STOCK_MIN_G, max: LOW_STOCK_MAX_G });
   setSetting(LOW_STOCK_KEY, String(g), db);
+  audit("settings", null, "low-stock", storedT(db)("audit.settings.lowStock", { g }), db);
 }
 
 /**
@@ -71,6 +77,64 @@ export function getCatalogEnabled(db: DBX = getDb()): boolean {
 /** Turns the catalogue search on or off. Stored as "1" or "0". */
 export function saveCatalogEnabled(on: boolean, db: DBX = getDb()): void {
   setSetting(CATALOG_ENABLED_KEY, on ? "1" : "0", db);
+}
+
+/**
+ * The catalogue's address and its switch, saved together. The address is checked first (saveCatalogAddress throws before anything
+ * is written), so a refused address stores nothing, and the switch is not saved either.
+ */
+export function saveCatalogSettings(input: { address: string; enabled: boolean }, db: DBX = getDb()): void {
+  const run = (tx: DBX) => {
+    saveCatalogAddress(input.address, tx);
+    saveCatalogEnabled(input.enabled, tx);
+    // the address itself is not copied into the log, only whether the search is on
+    const st = storedT(tx);
+    audit(
+      "settings",
+      null,
+      "catalog",
+      st("audit.settings.catalog", { state: st(input.enabled ? "audit.settings.on" : "audit.settings.off") }),
+      tx,
+    );
+  };
+  if ("rollback" in db) run(db);
+  else db.transaction((tx) => run(tx));
+}
+
+/** Whether the MCP endpoint answers. OFF by default; read on every call, so a switch takes effect at the next request. */
+export function getMcpEnabled(db: DBX = getDb()): boolean {
+  return parseMcpEnabled(getSetting(MCP_ENABLED_KEY, db));
+}
+
+/** Turns the MCP endpoint on or off. One audit row, and only when the state changed (saving the same state again is quiet). */
+export function saveMcpEnabled(on: boolean, db: DBX = getDb()): void {
+  const run = (tx: DBX) => {
+    const was = getMcpEnabled(tx);
+    setSetting(MCP_ENABLED_KEY, on ? "1" : "0", tx);
+    if (was === on) return;
+    const st = storedT(tx);
+    audit("settings", null, "mcp", st("audit.settings.mcp", { state: st(on ? "audit.settings.on" : "audit.settings.off") }), tx);
+  };
+  if ("rollback" in db) run(db);
+  else db.transaction((tx) => run(tx));
+}
+
+/** Whether the REST endpoint answers. OFF by default; read on every call, so a switch takes effect at the next request. */
+export function getRestEnabled(db: DBX = getDb()): boolean {
+  return parseRestEnabled(getSetting(REST_ENABLED_KEY, db));
+}
+
+/** Turns the REST endpoint on or off. One audit row, and only when the state changed (saving the same state again is quiet). */
+export function saveRestEnabled(on: boolean, db: DBX = getDb()): void {
+  const run = (tx: DBX) => {
+    const was = getRestEnabled(tx);
+    setSetting(REST_ENABLED_KEY, on ? "1" : "0", tx);
+    if (was === on) return;
+    const st = storedT(tx);
+    audit("settings", null, "rest", st("audit.settings.rest", { state: st(on ? "audit.settings.on" : "audit.settings.off") }), tx);
+  };
+  if ("rollback" in db) run(db);
+  else db.transaction((tx) => run(tx));
 }
 
 // ── Haladó blokk: four whole-number settings, read on every call (no process-level cache) ─────────────────────────────
@@ -113,6 +177,7 @@ export function saveAdvancedValues(values: Record<AdvancedKey, string>, db: DBX 
   // one transaction for the four rows, as the other multi-key savers do (a caller's own transaction is reused)
   const run = (tx: DBX) => {
     for (const { key, n } of checked) setSetting(key, String(n), tx);
+    audit("settings", null, "advanced", storedT(tx)("audit.settings.advanced"), tx);
   };
   if ("rollback" in db) run(db);
   else db.transaction((tx) => run(tx));

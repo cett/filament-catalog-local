@@ -1,4 +1,4 @@
-// The app settings the settings page edits (cett/filament-catalog-local#58, slice 1a). One key of the `settings` table each.
+// The app settings the settings page edits. One key of the `settings` table each.
 // A missing or invalid stored value falls back to the default of that key only; the writer never stores a bad value.
 
 import { checkCatalogAddress, DEFAULT_SPOOLMANDB_URL } from "@/lib/catalog-address";
@@ -7,7 +7,7 @@ import { DEFAULT_FIT_TUNING } from "@/lib/fit";
 
 export const LOW_STOCK_KEY = "low_stock_g";
 
-// The SpoolmanDB catalogue search (slice 2): the address of the list, and a switch that turns the search on or off.
+// The SpoolmanDB catalogue search: the address of the list, and a switch that turns the search on or off.
 export const CATALOG_ADDRESS_KEY = "catalog_address";
 export const CATALOG_ENABLED_KEY = "catalog_enabled";
 /** The default address of the list: the public SpoolmanDB file. */
@@ -41,12 +41,24 @@ export function parseCatalogAddress(value: string | null | undefined): string {
   return check.ok ? check.url : CATALOG_ADDRESS_DEFAULT;
 }
 
+/** The MCP endpoint switch. Off by default: only the stored value "1" turns it on (a missing or any other value is off). */
+export const MCP_ENABLED_KEY = "mcp_enabled";
+export function parseMcpEnabled(value: string | null | undefined): boolean {
+  return value === "1";
+}
+
+/** The REST endpoint switch (`/api/v1/*`), separate from the MCP one. Off by default: only the stored value "1" turns it on. */
+export const REST_ENABLED_KEY = "rest_enabled";
+export function parseRestEnabled(value: string | null | undefined): boolean {
+  return value === "1";
+}
+
 /** The stored switch: "0" is off; a missing or any other value is on (the search is on by default). */
 export function parseCatalogEnabled(value: string | null | undefined): boolean {
   return value !== "0";
 }
 
-// ── Haladó blokk (slice 3): four whole-number settings, collapsed on the settings page ──────────────────────────────────
+// ── Haladó blokk: four whole-number settings, collapsed on the settings page ──────────────────────────────────
 // Each one is read on every call (no process-level cache), so the change is in effect at the next request. The build-time body size
 // limit of the server actions (12 MB, next.config.ts) is above the top of the upload range, so the upload limit can be changed here.
 

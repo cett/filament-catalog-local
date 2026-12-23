@@ -3,7 +3,8 @@ import { getDb, schema, type DBX } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 import { log } from "@/lib/log";
 import { DEFAULT_SYSTEM_CURRENCY, SYSTEM_CURRENCIES, SYSTEM_CURRENCY_KEY, type SystemCurrency } from "@/lib/system-currency";
-import { getSetting, setSetting } from "@/server/settings";
+import { audit } from "@/server/audit";
+import { getSetting, setSetting, storedT } from "@/server/settings";
 import type { MoneyScope } from "@/lib/format";
 
 /**
@@ -101,7 +102,10 @@ export function setSystemCurrency(value: string, db: DBX = getDb()): void {
   if (next === undefined) throw new AppError("system_currency.invalid");
   const run = (tx: DBX) => {
     if (resolveSystemCurrency(tx).currency !== next && hasFinancialData(tx)) throw new AppError("system_currency.locked");
-    if (getSetting(SYSTEM_CURRENCY_KEY, tx) !== next) setSetting(SYSTEM_CURRENCY_KEY, next, tx);
+    if (getSetting(SYSTEM_CURRENCY_KEY, tx) !== next) {
+      setSetting(SYSTEM_CURRENCY_KEY, next, tx);
+      audit("settings", null, "currency", storedT(tx)("audit.settings.currency", { currency: next }), tx);
+    }
   };
   if ("rollback" in db) run(db);
   else db.transaction((tx) => run(tx));

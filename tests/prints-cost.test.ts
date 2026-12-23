@@ -6,8 +6,7 @@ import { addSpool, addSpoolEvent, createPurchase } from "@/server/stock";
 import { listPrints, printCost } from "@/server/prints";
 import { profile } from "./helpers";
 
-// The material cost of a print (issue #73, slice 4; stored from issue #39): the sum of its spool events' costs, each written at the
-// price then in force (tests/print-cost-frozen.test.ts covers the freeze). A print is unknown
+// The material cost of a print: the sum of its spool events' costs, each written at the price then in force. A print is unknown
 // when any part of it is unknown (a spool not bought in the system, no initial weight, no unit price, mixed currencies), and an
 // unknown print has no partial sum.
 

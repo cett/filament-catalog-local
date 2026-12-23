@@ -132,7 +132,7 @@ export const exportFileSchema = z.object({
                 dry_hours: z.number().nullish(),
                 note: z.string().nullish(),
                 print_ref: z.number().nullish(),
-                // the stored material cost of a print_use event (issue #39): an optional pair, both or neither. The currency is the
+                // the stored material cost of a print_use event: an optional pair, both or neither. The currency is the
                 // purchase's own, as the purchase import reads it: any code, not only the system currency, so a restore never drops it
                 cost_amount: z.number().finite().nonnegative().nullish(),
                 cost_currency: z.string().nullish(),

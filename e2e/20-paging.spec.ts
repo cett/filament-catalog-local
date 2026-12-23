@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
-// Journey 20: paging (issue #86). The journey imports sixty profiles from a generated CSV and then checks the lists that page:
+// Journey 20: paging. The journey imports sixty profiles from a generated CSV and then checks the lists that page:
 // the catalogue (card and table views), the print list, the change log and the purchase list. Each list reads its size and page
 // from the link, keeps the size when it moves, shows its range, and fits the screen without sideways scrolling at 375, 414,
 // 768 and 1400 px in both languages. The database is shared with the earlier journeys, so the checks read the totals from the page.

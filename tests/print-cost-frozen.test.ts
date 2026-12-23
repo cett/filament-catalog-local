@@ -6,7 +6,7 @@ import { addSpoolEvent, createPurchase } from "@/server/stock";
 import { printCost } from "@/server/prints";
 import { profile } from "./helpers";
 
-// The stored print cost (issue #39, slice 1): a print_use event keeps the material cost it had when it was written. A later edit
+// The stored print cost: a print_use event keeps the material cost it had when it was written. A later edit
 // of the purchase (its price, shipping, discount) or of the spool (its initial weight) does not change it. The purchase edit is
 // simulated here by writing the same columns the edit writes; the stored value must not depend on them.
 

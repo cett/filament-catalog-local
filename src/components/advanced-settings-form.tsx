@@ -1,6 +1,6 @@
 "use client";
 
-// The advanced block on the settings page (slice 3): four whole-number settings in a part that is closed by default. Each field has
+// The advanced block on the settings page: four whole-number settings in a part that is closed by default. Each field has
 // an "Alapérték" button that puts the default back into its box; nothing is stored until the form is sent. The check is on the
 // server, which refuses the whole save when one value is out of range, so the typed values come back and nothing changes.
 

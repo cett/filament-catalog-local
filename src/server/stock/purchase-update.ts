@@ -359,6 +359,32 @@ export function planPurchaseUpdate(id: number, raw: PurchaseUpdateInput, db: DBX
 }
 
 /**
+ * The edit's preview: nothing is written. The form carries the header and the items; the source of the purchase stays the stored
+ * one (the form has no field for it). A plan with a block is refused (AppError): the edit cannot be carried out as it stands.
+ * Returns the plan and the input it was made from (the input is what the apply step takes back).
+ */
+export function previewPurchaseUpdate(
+  id: number,
+  form: Omit<PurchaseUpdateInput, "sourceKind" | "sourceReference">,
+  db: DBX = getDb(),
+): { plan: PurchasePlan; input: PurchaseUpdateInput } {
+  const stored = loadPurchaseEdit(id, db)?.purchase;
+  if (!stored) throw new AppError("stock.error.unknownPurchase", { id });
+  // the zod enum of the update input validates the stored kind at runtime
+  const input: PurchaseUpdateInput = {
+    ...form,
+    sourceKind: stored.sourceKind as "manual" | "purchase_email" | "web",
+    sourceReference: stored.sourceReference,
+  };
+  const plan = planPurchaseUpdate(id, input, db);
+  if (plan.blocked.length) throw new AppError("stock.error.updateBlocked");
+  return { plan, input };
+}
+
+/** The spool codes the "removal not confirmed" refusal names; the rest is counted. */
+const REMOVAL_CODES_SHOWN = 10;
+
+/**
  * Applies a plan in one transaction. Refuses (AppError) when the plan has a block, or when the fingerprint differs from the
  * one the user confirmed (a spool was opened meanwhile, another edit landed): nothing is written then.
  */
@@ -368,12 +394,24 @@ export function applyPurchaseUpdate(
   expectedFingerprint: string,
   db: DBX = getDb(),
   confirmCurrency = false,
+  removal?: { confirmed: boolean },
 ): PurchasePlan {
   const S = schema;
   const run = (tx: DBX): PurchasePlan => {
     const plan = planPurchaseUpdate(id, raw, tx);
     if (plan.blocked.length) throw new AppError("stock.error.updateBlocked");
     if (plan.fingerprint !== expectedFingerprint) throw new AppError("stock.error.planChanged");
+    // The agent channel passes `removal`: a plan that deletes a spool needs the caller's explicit yes. It comes AFTER the fingerprint
+    // (a stale plan must not ask for confirmation of a delete that is no longer the plan) and BEFORE every write. The form flow passes
+    // nothing: its review page shows the spools to delete and the owner presses the button.
+    if (removal && !removal.confirmed && plan.spoolsToDelete.length) {
+      const codes = plan.spoolsToDelete.map((s) => s.code).sort();
+      const shown = codes.slice(0, REMOVAL_CODES_SHOWN).join(", ");
+      throw new AppError("stock.error.removalUnconfirmed", {
+        count: codes.length,
+        codes: codes.length > REMOVAL_CODES_SHOWN ? `${shown} and ${codes.length - REMOVAL_CODES_SHOWN} more` : shown,
+      });
+    }
     const v = purchaseUpdateInput.parse(raw);
     const purchase = tx.select().from(S.purchases).where(eq(S.purchases.id, id)).get() as schema.Purchase;
     // a row stored in another currency changes its label on save (the amounts are not converted): the user confirms it, or nothing is written

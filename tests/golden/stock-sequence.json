@@ -16,7 +16,9 @@
      "entity_id": 1,
      "action": "create",
      "summary": "Új anyagprofil: TestCo Test PLA",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -28,7 +30,9 @@
      "entity_id": 2,
      "action": "create",
      "summary": "Új anyagprofil: TestCo Test PLA",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -40,7 +44,9 @@
      "entity_id": 3,
      "action": "create",
      "summary": "Új anyagprofil: TestCo Test PLA",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -157,7 +163,9 @@
      "entity_id": 1,
      "action": "create",
      "summary": "Vásárlás rögzítve: Shop & <Co>, \"Quoted\"\nLine two, 1 tekercs",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -332,7 +340,9 @@
      "entity_id": 2,
      "action": "create",
      "summary": "Vásárlás rögzítve: Other Shop, 3 tekercs",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -515,7 +525,9 @@
      "entity_id": 3,
      "action": "create",
      "summary": "Vásárlás rögzítve: ismeretlen eladó, 3 tekercs",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -548,7 +560,9 @@
      "entity_id": 3,
      "action": "delete",
      "summary": "Vásárlás és a hozzá tartozó tekercsek törölve",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -600,21 +614,8 @@
   ]
  },
  {
-  "step": "deletePurchase of an unknown id still audits, deletes nothing",
-  "changes": [
-   {
-    "table": "audit_events",
-    "key": "8",
-    "row": {
-     "id": 8,
-     "entity": "purchase",
-     "entity_id": 999,
-     "action": "delete",
-     "summary": "Vásárlás és a hozzá tartozó tekercsek törölve",
-     "at": "<sql-now>"
-    }
-   }
-  ]
+  "step": "deletePurchase of an unknown id is refused, deletes nothing, audits nothing",
+  "changes": []
  },
  {
   "step": "addSpool: remaining 0 has the origin estimate",
@@ -652,14 +653,16 @@
    },
    {
     "table": "audit_events",
-    "key": "9",
+    "key": "8",
     "row": {
-     "id": 9,
+     "id": 8,
      "entity": "spool",
      "entity_id": 8,
      "action": "create",
      "summary": "Tekercs felvéve: FC-0005",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -708,14 +711,16 @@
    },
    {
     "table": "audit_events",
-    "key": "10",
+    "key": "9",
     "row": {
-     "id": 10,
+     "id": 9,
      "entity": "spool",
      "entity_id": 9,
      "action": "create",
      "summary": "Tekercs felvéve: FC-0009",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -764,14 +769,16 @@
    },
    {
     "table": "audit_events",
-    "key": "11",
+    "key": "10",
     "row": {
-     "id": 11,
+     "id": 10,
      "entity": "spool",
      "entity_id": 10,
      "action": "create",
      "summary": "Tekercs felvéve: FC-0010",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -820,14 +827,16 @@
    },
    {
     "table": "audit_events",
-    "key": "12",
+    "key": "11",
     "row": {
-     "id": 12,
+     "id": 11,
      "entity": "spool",
      "entity_id": 11,
      "action": "create",
      "summary": "Tekercs felvéve: FC-0011",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -876,14 +885,16 @@
    },
    {
     "table": "audit_events",
-    "key": "13",
+    "key": "12",
     "row": {
-     "id": 13,
+     "id": 12,
      "entity": "spool",
      "entity_id": 12,
      "action": "create",
      "summary": "Tekercs felvéve: FC-0012",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -901,14 +912,16 @@
   "changes": [
    {
     "table": "audit_events",
-    "key": "14",
+    "key": "13",
     "row": {
-     "id": 14,
+     "id": 13,
      "entity": "spool",
      "entity_id": 12,
      "action": "delete",
      "summary": "Tekercs törölve: FC-0012",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -966,14 +979,16 @@
    },
    {
     "table": "audit_events",
-    "key": "15",
+    "key": "14",
     "row": {
-     "id": 15,
+     "id": 14,
      "entity": "spool",
      "entity_id": 13,
      "action": "create",
      "summary": "Tekercs felvéve: FC-0012",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -1055,14 +1070,16 @@
    },
    {
     "table": "audit_events",
-    "key": "16",
+    "key": "15",
     "row": {
-     "id": 16,
+     "id": 15,
      "entity": "spool",
      "entity_id": 14,
      "action": "create",
      "summary": "Tekercs felvéve: FC-0015",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -1111,14 +1128,16 @@
    },
    {
     "table": "audit_events",
-    "key": "17",
+    "key": "16",
     "row": {
-     "id": 17,
+     "id": 16,
      "entity": "spool",
      "entity_id": 15,
      "action": "create",
      "summary": "Tekercs felvéve: FC-0016",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -1163,14 +1182,16 @@
    },
    {
     "table": "audit_events",
-    "key": "18",
+    "key": "17",
     "row": {
-     "id": 18,
+     "id": 17,
      "entity": "spool",
      "entity_id": 15,
      "action": "status",
      "summary": "FC-0016: Bontatlan → Nyitott",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    }
   ]
@@ -1247,26 +1268,30 @@
    },
    {
     "table": "audit_events",
+    "key": "18",
+    "row": {
+     "id": 18,
+     "entity": "spool",
+     "entity_id": 16,
+     "action": "create",
+     "summary": "Tekercs felvéve: FC-0017",
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
+    }
+   },
+   {
+    "table": "audit_events",
     "key": "19",
     "row": {
      "id": 19,
      "entity": "spool",
      "entity_id": 16,
-     "action": "create",
-     "summary": "Tekercs felvéve: FC-0017",
-     "at": "<sql-now>"
-    }
-   },
-   {
-    "table": "audit_events",
-    "key": "20",
-    "row": {
-     "id": 20,
-     "entity": "spool",
-     "entity_id": 16,
      "action": "status",
      "summary": "FC-0017: Bontatlan → Nyitott",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -1351,14 +1376,16 @@
    },
    {
     "table": "audit_events",
-    "key": "21",
+    "key": "20",
     "row": {
-     "id": 21,
+     "id": 20,
      "entity": "spool",
      "entity_id": 16,
      "action": "status",
      "summary": "FC-0017: Nyitott → Selejtezett",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -1447,14 +1474,16 @@
    },
    {
     "table": "audit_events",
-    "key": "22",
+    "key": "21",
     "row": {
-     "id": 22,
+     "id": 21,
      "entity": "spool",
      "entity_id": 17,
      "action": "create",
      "summary": "Tekercs felvéve: FC-0018",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -1499,14 +1528,16 @@
    },
    {
     "table": "audit_events",
-    "key": "23",
+    "key": "22",
     "row": {
-     "id": 23,
+     "id": 22,
      "entity": "spool",
      "entity_id": 17,
      "action": "status",
      "summary": "FC-0018: Selejtezett → Nyitott",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    }
   ]
@@ -1547,14 +1578,16 @@
    },
    {
     "table": "audit_events",
-    "key": "24",
+    "key": "23",
     "row": {
-     "id": 24,
+     "id": 23,
      "entity": "spool",
      "entity_id": 18,
      "action": "create",
      "summary": "Tekercs felvéve: FC-0019",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -2019,14 +2052,16 @@
    },
    {
     "table": "audit_events",
-    "key": "25",
+    "key": "24",
     "row": {
-     "id": 25,
+     "id": 24,
      "entity": "spool",
      "entity_id": 19,
      "action": "create",
      "summary": "Tekercs felvéve: FC-0020",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -2179,14 +2214,16 @@
    },
    {
     "table": "audit_events",
-    "key": "26",
+    "key": "25",
     "row": {
-     "id": 26,
+     "id": 25,
      "entity": "spool",
      "entity_id": 20,
      "action": "create",
      "summary": "Tekercs felvéve: FC-0021",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -2287,14 +2324,16 @@
    },
    {
     "table": "audit_events",
-    "key": "27",
+    "key": "26",
     "row": {
-     "id": 27,
+     "id": 26,
      "entity": "spool",
      "entity_id": 21,
      "action": "create",
      "summary": "Tekercs felvéve: FC-0022",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -2359,14 +2398,16 @@
    },
    {
     "table": "audit_events",
-    "key": "28",
+    "key": "27",
     "row": {
-     "id": 28,
+     "id": 27,
      "entity": "spool",
      "entity_id": 21,
      "action": "status",
      "summary": "FC-0022: Bontatlan → Nyitott",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    }
   ]
@@ -2407,14 +2448,16 @@
    },
    {
     "table": "audit_events",
-    "key": "29",
+    "key": "28",
     "row": {
-     "id": 29,
+     "id": 28,
      "entity": "spool",
      "entity_id": 22,
      "action": "create",
      "summary": "Tekercs felvéve: FC-0023",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -2515,14 +2558,16 @@
    },
    {
     "table": "audit_events",
-    "key": "30",
+    "key": "29",
     "row": {
-     "id": 30,
+     "id": 29,
      "entity": "spool",
      "entity_id": 23,
      "action": "create",
      "summary": "Tekercs felvéve: FC-0024",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -2612,14 +2657,16 @@
    },
    {
     "table": "audit_events",
-    "key": "31",
+    "key": "30",
     "row": {
-     "id": 31,
+     "id": 30,
      "entity": "spool",
      "entity_id": 23,
      "action": "status",
      "summary": "FC-0024: Nyitott → Nyitott",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    }
   ]
@@ -2649,14 +2696,16 @@
    },
    {
     "table": "audit_events",
-    "key": "32",
+    "key": "31",
     "row": {
-     "id": 32,
+     "id": 31,
      "entity": "spool",
      "entity_id": 23,
      "action": "status",
      "summary": "FC-0024: Nyitott → Nyitott",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    }
   ]
@@ -2713,14 +2762,16 @@
    },
    {
     "table": "audit_events",
-    "key": "33",
+    "key": "32",
     "row": {
-     "id": 33,
+     "id": 32,
      "entity": "spool",
      "entity_id": 23,
      "action": "status",
      "summary": "FC-0024: Nyitott → Kiürült",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    }
   ]
@@ -2777,14 +2828,16 @@
    },
    {
     "table": "audit_events",
-    "key": "34",
+    "key": "33",
     "row": {
-     "id": 34,
+     "id": 33,
      "entity": "spool",
      "entity_id": 23,
      "action": "status",
      "summary": "FC-0024: Kiürült → Selejtezett",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    }
   ]
@@ -3148,14 +3201,16 @@
    },
    {
     "table": "audit_events",
-    "key": "35",
+    "key": "34",
     "row": {
-     "id": 35,
+     "id": 34,
      "entity": "purchase",
      "entity_id": 4,
      "action": "create",
      "summary": "Vásárlás rögzítve: In a transaction, 2 tekercs",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {
@@ -3173,14 +3228,16 @@
   "changes": [
    {
     "table": "audit_events",
-    "key": "36",
+    "key": "35",
     "row": {
-     "id": 36,
+     "id": 35,
      "entity": "purchase",
      "entity_id": 4,
      "action": "delete",
      "summary": "Vásárlás és a hozzá tartozó tekercsek törölve",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    },
    {

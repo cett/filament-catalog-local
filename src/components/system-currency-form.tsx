@@ -1,6 +1,6 @@
 "use client";
 
-// The system currency card on the settings page (cett/filament-catalog-local#58, slice 1a). One currency for the whole database.
+// The system currency card on the settings page. One currency for the whole database.
 // Once a purchase exists the select is locked: the server refuses a change too (system_currency.locked), this only shows it.
 
 import { useActionState } from "react";

@@ -5,7 +5,7 @@ import { audit } from "../audit";
 import { storedT } from "../settings";
 import { eventCost } from "./cost";
 
-// The "recalculate from today's prices" action of a print (issue #39, slice 3). A stored print cost is frozen at the price in
+// The "recalculate from today's prices" action of a print. A stored print cost is frozen at the price in
 // force when the print was recorded; this action re-prices every print_use line of one print at today's price, on purpose.
 // The plan writes nothing; the apply step re-plans inside its transaction and refuses a plan that changed since the review.
 

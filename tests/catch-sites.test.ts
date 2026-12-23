@@ -98,9 +98,9 @@ const SITES = sourceFiles("src").flatMap((f) => scanText(f, fs.readFileSync(path
  * the two in src/server/action.ts, which read their error variable: it becomes the message of a form or a redirect.
  */
 const EXPECTED: Record<string, number> = {
-  "src/app/actions.ts|catch": 1,
   "src/app/api/backup/route.ts|catch": 1,
   "src/app/api/health/route.ts|catch": 1,
+  "src/components/mcp-settings-forms.tsx|catch": 1,
   "src/components/quit-button.tsx|.catch(": 1,
   "src/components/quit-button.tsx|catch": 1,
   "src/components/tuttirial-view.tsx|catch": 2,
@@ -113,7 +113,17 @@ const EXPECTED: Record<string, number> = {
   "src/server/catalogdb/fetch.ts|catch": 3,
   "src/server/catalogdb/state.ts|catch": 1,
   "src/server/action.ts|catch": 2,
+  "src/server/capabilities/execute.ts|catch": 1,
+  "src/server/capabilities/confirm-text.ts|catch": 1,
+  "src/server/backup.ts|catch": 1,
+  "src/server/export/import-file.ts|catch": 1,
   "src/server/export/import-json.ts|catch": 1,
+  // the origin check moved to the shared http-guard (its one catch: an Origin that is not a URL is refused, said in a comment)
+  "src/server/http-guard.ts|catch": 1,
+  "src/server/mcp/endpoint.ts|catch": 4,
+  "src/server/mcp/protocol.ts|catch": 1,
+  // the REST endpoint: the token lookup and the last net log, a body that is not JSON says why in a comment
+  "src/server/rest/endpoint.ts|catch": 4,
   "src/server/spool-event-form.ts|catch": 1,
   "src/server/stock/print-entry.ts|catch": 1,
 };

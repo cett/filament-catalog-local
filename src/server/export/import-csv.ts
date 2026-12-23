@@ -26,6 +26,11 @@ export interface BulkImportReport {
    * system currency. Present only when there is at least one.
    */
   otherCurrency?: { count: number; system: string };
+  /**
+   * The refs of the purchases the JSON import wrote without their shop address (the address was not an http(s) link that fits).
+   * Present only when there is at least one.
+   */
+  shopUrlDropped?: number[];
 }
 
 /** One rule for both import branches: an uncertain row is skipped, counted in `skipped` and in its own counter. */

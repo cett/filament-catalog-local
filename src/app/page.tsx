@@ -4,13 +4,20 @@ import { DemoBadge, Empty, PageHeader, Section, StockValue, Swatch } from "@/com
 import { getT } from "@/i18n/server";
 import { familyLabel } from "@/lib/fields";
 import { getMoneyScope } from "@/server/system-currency";
-import { makeFormat } from "@/lib/format";
+import { makeFormat, todayIso } from "@/lib/format";
 import { dashboardStats } from "@/server/catalog";
+import { costCards } from "@/server/stats/dashboard-cards";
+import { stockCards } from "@/server/stats/stock-cards";
+import { CostCardRow } from "@/components/cost-cards";
 
 export default async function DashboardPage() {
   const { t, locale } = await getT();
-  const f = makeFormat(locale, getMoneyScope());
+  const scope = getMoneyScope();
+  const f = makeFormat(locale, scope);
   const s = dashboardStats();
+  const today = todayIso();
+  const cards = costCards(scope.currency, today);
+  const stock = stockCards(scope.currency, today);
   const stats = [
     {
       label: t("dash.stat.total"),
@@ -72,8 +79,20 @@ export default async function DashboardPage() {
         ))}
       </div>
 
-      <div className="stagger grid gap-5 xl:grid-cols-3">
-        <Section title={t("dash.byFamily.title")} className="xl:col-span-2">
+      <Section
+        title={t("dash.cost.title")}
+        className="mb-5"
+        action={
+          <Link href="/costs" className="text-xs text-muted hover:text-fg">
+            {t("dash.all")}
+          </Link>
+        }
+      >
+        <CostCardRow cards={cards} stock={stock} t={t} f={f} locale={locale} />
+      </Section>
+
+      <div className="stagger grid grid-cols-1 gap-5 xl:grid-cols-3">
+        <Section title={t("dash.byFamily.title")} className="min-w-0 xl:col-span-2">
           {s.byFamily.length === 0 ? (
             <Empty title={t("dash.byFamily.empty")}>{t("dash.byFamily.emptyHint")}</Empty>
           ) : (
@@ -148,7 +167,7 @@ export default async function DashboardPage() {
 
         <Section
           title={t("dash.open.title")}
-          className="xl:col-span-2"
+          className="min-w-0 xl:col-span-2"
           action={
             <Link href="/catalog?view=spools&status=open" className="text-xs text-muted hover:text-fg">
               {t("dash.all")}
@@ -158,12 +177,12 @@ export default async function DashboardPage() {
           {s.openSpools.length === 0 ? (
             <p className="text-sm text-muted">{t("dash.open.none")}</p>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {s.openSpools.slice(0, 8).map((sp) => (
                 <Link
                   key={sp.id}
                   href={`/filaments/${sp.profileId}#keszlet`}
-                  className="flex items-center gap-3 rounded-xl border border-line bg-bg/40 p-3 transition hover:border-line-strong hover:bg-raised/60"
+                  className="flex min-w-0 items-center gap-3 rounded-xl border border-line bg-bg/40 p-3 transition hover:border-line-strong hover:bg-raised/60"
                 >
                   <Swatch hex={sp.profile.colorHex} size={38} />
                   <span className="min-w-0 flex-1">

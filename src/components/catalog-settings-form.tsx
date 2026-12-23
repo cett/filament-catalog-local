@@ -1,6 +1,6 @@
 "use client";
 
-// The catalogue card on the settings page (cett/filament-catalog-local#58, slice 2): the address of the SpoolmanDB list and the
+// The catalogue card on the settings page: the address of the SpoolmanDB list and the
 // on/off switch. useActionState for the save; the check is on the server, and a failed save hands the typed values back.
 
 import { useActionState } from "react";

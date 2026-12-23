@@ -196,7 +196,10 @@ describe("stock: the scripted sequence", () => {
       }),
     );
     step("deletePurchase: the cascade removes the items and their spools", () => deletePurchase(3));
-    step("deletePurchase of an unknown id still audits, deletes nothing", () => deletePurchase(999));
+    // a purchase that is not there is refused: nothing is deleted and no audit line is written (it used to write a false one)
+    step("deletePurchase of an unknown id is refused, deletes nothing, audits nothing", () => {
+      expect(() => deletePurchase(999)).toThrow(/unknownPurchase/);
+    });
 
     // ---- spools ----
     step("addSpool: remaining 0 has the origin estimate", () => newSpool(pA, { initialWeightG: 1000, remainingG: 0, location: "Box" }));
