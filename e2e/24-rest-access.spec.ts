@@ -54,7 +54,7 @@ test.describe.serial("rest access", () => {
     const shown = page.getByTestId("mcp-new-token");
     await expect(shown).toBeVisible();
     token = await shown.getByLabel("The new token").inputValue();
-    expect(token).toMatch(/^fil_[A-Za-z0-9_-]{43}$/);
+    expect(token).toMatch(/^fcm_[A-Za-z0-9_-]{43}$/);
     expect((await request.get("/api/v1/spool_list", { headers: { authorization: `Bearer ${token}` } })).status()).toBe(404);
     await frameworkLayer(request, { authorization: `Bearer ${token}` });
   });
@@ -77,9 +77,16 @@ test.describe.serial("rest access", () => {
     const names = ((await describe.json()) as { capabilities: { name: string }[] }).capabilities.map((c) => c.name);
     expect(names).toContain("spool_list");
     expect(names).toContain("print_add");
-    expect(names).not.toContain("spool_delete");
-    const gone = await request.post("/api/v1/spool_delete", { headers: auth, data: { spool_code: "FC-0001", confirm: true } });
-    expect(gone.status()).toBe(404);
+    // a destructive capability is exposed and asks for confirm: true: without it (absent or false) a 400 confirm_required, no write
+    expect(names).toContain("spool_delete");
+    expect(names.filter((n) => /token|quit|mcp_enabled|rest_enabled|access/.test(n))).toEqual([]);
+    for (const data of [{ spool_code: "FC-0001" }, { spool_code: "FC-0001", confirm: false }]) {
+      const gone = await request.post("/api/v1/spool_delete", { headers: auth, data });
+      expect(gone.status()).toBe(400);
+      expect(await gone.text()).toContain("confirm_required");
+    }
+    // the access of the agent itself is no capability: the quit route is a 404
+    expect((await request.post("/api/v1/quit", { headers: auth, data: {} })).status()).toBe(404);
 
     const spec = await request.get("/api/v1/openapi.json", { headers: auth });
     expect(spec.status()).toBe(200);
@@ -87,7 +94,7 @@ test.describe.serial("rest access", () => {
 
     // no token, a wrong token and the token in the query: refused, and the 401 is the same text
     const none = await request.get("/api/v1/spool_list");
-    const wrong = await request.get("/api/v1/spool_list", { headers: { authorization: `Bearer fil_${"A".repeat(43)}` } });
+    const wrong = await request.get("/api/v1/spool_list", { headers: { authorization: `Bearer fcm_${"A".repeat(43)}` } });
     expect([none.status(), wrong.status()]).toEqual([401, 401]);
     expect(await none.text()).toBe(await wrong.text());
     expect((await request.get(`/api/v1/spool_list?access_token=${token}`, { headers: auth })).status()).toBe(400);

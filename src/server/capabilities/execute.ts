@@ -32,7 +32,11 @@ function issueDetails(e: ZodError): { path: string; message: string }[] {
 /** A thrown value the services use to say no: a bad input or an AppError, each with its code. */
 function refusal(e: ZodError | AppError): ExecuteResult {
   if (e instanceof ZodError) return fail("invalid_input", "The input is not valid.", issueDetails(e));
-  return fail(errorCodeOf(e), t(e.key, e.params), { key: e.key });
+  const code = errorCodeOf(e);
+  // a rate-limited call says how long to wait, as a number a client can act on (the REST transport turns it into Retry-After)
+  const wait = e.params?.seconds;
+  if (code === "rate_limited" && typeof wait === "number") return fail(code, t(e.key, e.params), { key: e.key, retry_after_seconds: wait });
+  return fail(code, t(e.key, e.params), { key: e.key });
 }
 
 /** The entities the data page has a label for (audit.entity.* in the language files). */
@@ -49,16 +53,19 @@ const MAX_TARGETS = 20;
 const MAX_TARGET_CHARS = 200;
 
 /**
- * What a call was about, for the summary of the fallback row: the spool code(s) or the print id of the input, in the order given,
- * joined by ", ". Only the code or the id an agent already sees, never the database id of a spool. A longer list is cut at a whole
- * code (20 codes or 200 characters) and ends with ", ... (+N)"; one code longer than 200 characters is cut to 200. A value of
- * another type is ignored, and an input with no target gives "".
+ * What a call was about, for the summary of the fallback row: the spool code(s), the print id, the profile number or the purchase
+ * number of the input, in the order given, joined by ", ". Only the code or the number an agent already sees (it named the entity
+ * with it), never the database id of a spool. A longer list is cut at a whole code (20 codes or 200 characters) and ends with
+ * ", ... (+N)"; one code longer than 200 characters is cut to 200. A value of another type is ignored, and an input with no target
+ * gives "".
  */
 export const targetOf = (input: Record<string, unknown>): string => {
   const items: string[] = [];
   if (typeof input.spool_code === "string") items.push(input.spool_code);
   if (Array.isArray(input.spool_codes)) for (const c of input.spool_codes) if (typeof c === "string") items.push(c);
   if (typeof input.print_id === "number") items.push(String(input.print_id));
+  if (typeof input.profile_id === "number") items.push(`profile ${input.profile_id}`);
+  if (typeof input.purchase_id === "number") items.push(`purchase ${input.purchase_id}`);
   const shown: string[] = [];
   let length = 0;
   for (const item of items) {

@@ -4,6 +4,7 @@ import { MCP_ENABLED_KEY } from "@/lib/app-settings";
 import { log } from "@/lib/log";
 import { newSpool } from "./capabilities-helpers";
 import { authenticateToken, createApiToken, revokeApiToken } from "@/server/api-tokens/store";
+import { hashToken } from "@/server/api-tokens/token";
 import { saveMcpEnabled } from "@/server/app-settings";
 import { MCP_MAX_BODY_BYTES, handleMcpRequest, originAllowed } from "@/server/mcp/endpoint";
 import * as protocol from "@/server/mcp/protocol";
@@ -147,11 +148,30 @@ describe("the token", () => {
       send({ auth: "Bearer" }).then(bodyOf),
       send({ auth: "Bearer not-a-token" }).then(bodyOf),
       send({ auth: `Bearer  ${token}` }).then(bodyOf),
-      send({ token: "fil_" + "A".repeat(43) }).then(bodyOf),
+      send({ token: "fcm_" + "A".repeat(43) }).then(bodyOf),
       send({ token }).then(bodyOf),
     ]);
     for (const a of answers) expect(a).toEqual(UNAUTHORIZED);
     expect(protocol.handleMcpMessage).not.toHaveBeenCalled();
+  });
+
+  it("a token of the old prefix fil_ that is still stored is the same 401, is not looked up, and its last use is not written", async () => {
+    const legacy = "fil_" + "Qz9_-".repeat(8) + "Qz9";
+    getSqlite()
+      .prepare("INSERT INTO api_tokens (name, prefix, hash) VALUES (?, ?, ?)")
+      .run("agent-legacy", legacy.slice(0, 12), hashToken(legacy));
+    vi.mocked(authenticateToken).mockClear();
+    const answer = await send({ token: legacy }).then(bodyOf);
+    expect(answer).toEqual(UNAUTHORIZED);
+    // the shape check refuses it before the store is asked, so the stored hash cannot let it in
+    expect(authenticateToken).not.toHaveBeenCalled();
+    expect(protocol.handleMcpMessage).not.toHaveBeenCalled();
+    const row = getSqlite().prepare("SELECT last_used_at AS used FROM api_tokens WHERE name = 'agent-legacy'").get() as {
+      used: string | null;
+    };
+    expect(row.used).toBeNull();
+    // the new prefix with the same body is just an unknown token: the same answer to the byte
+    expect(await send({ token: "fcm_" + legacy.slice(4) }).then(bodyOf)).toEqual(answer);
   });
 
   it("the 401 names the scheme and is never cached", async () => {
@@ -239,16 +259,28 @@ describe("a call that goes through", () => {
     expect(typeof ctx.tokenId).toBe("number");
     expect(JSON.stringify(ctx)).not.toContain(token);
     expect(ctx.tools.length).toBeGreaterThan(0);
-    expect(ctx.tools.filter((c) => c.kind !== "read").map((c) => c.name)).toEqual([...protocol.DAILY_WRITE_TOOLS]);
+    expect(ctx.tools.filter((c) => c.kind !== "read").map((c) => c.name)).toEqual([
+      ...protocol.EXPOSED_WRITE_TOOLS,
+      ...protocol.EXPOSED_DESTRUCTIVE_TOOLS,
+    ]);
     expect(ctx.tools.map((c) => c.name)).toEqual(protocol.exposedTools().map((c) => c.name));
   });
 
-  it("lists no write and no destructive tool, and refuses to call one like an unknown name", async () => {
+  it("lists the destructive tools, and refuses a tool that is not exposed like an unknown name", async () => {
     const list = (await (await send({ token, body: rpc("tools/list") })).json()) as { result: { tools: { name: string }[] } };
     const names = list.result.tools.map((t) => t.name);
-    for (const w of ["filament_profile_create", "filament_data_import", "filament_purchase_delete"]) expect(names).not.toContain(w);
+    for (const w of ["filament_data_import", "filament_purchase_delete"]) expect(names).toContain(w);
+    expect(names).toContain("filament_profile_create");
+    // the one capability that stays on the interface is neither listed nor callable
+    expect(names).not.toContain("filament_settings_catalog_save");
     const hit = (await (
-      await send({ token, body: rpc("tools/call", 2, { name: "filament_purchase_delete", arguments: { purchase_id: 1 } }) })
+      await send({
+        token,
+        body: rpc("tools/call", 2, {
+          name: "filament_settings_catalog_save",
+          arguments: { catalog_address: "https://catalog.example", catalog_enabled: true },
+        }),
+      })
     ).json()) as {
       error: { code: number };
     };
@@ -352,10 +384,11 @@ describe("a write through the endpoint is logged as the token that made it", () 
   });
 
   it("a write that is not exposed writes no row at all", async () => {
-    const spool = newSpool();
+    // settings_catalog_save is the one write that stays on the interface (NOT_EXPOSED_TOOLS): the call is an unknown name
     const before = lastId();
-    const r = await callTool(token, "spool_delete", { spool_code: spool.code, confirm: true });
+    const r = await callTool(token, "settings_catalog_save", { catalog_address: "https://catalog.example", catalog_enabled: true });
     expect(r.status).toBe(200);
+    expect(r.body).toHaveProperty("error");
     expect(rowsAfter(before)).toHaveLength(0);
   });
 });

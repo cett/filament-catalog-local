@@ -399,11 +399,11 @@
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
-        "idempotentHint": false,
+        "idempotentHint": true,
         "openWorldHint": false
       },
-      "client_ref": false,
-      "input_fingerprint": "46719ad2a9d64c89"
+      "client_ref": true,
+      "input_fingerprint": "703dd12e00842cdb"
     },
     {
       "name": "purchase_update_preview",
@@ -429,7 +429,7 @@
         "openWorldHint": false
       },
       "client_ref": false,
-      "input_fingerprint": "c3cf6db0d1426967"
+      "input_fingerprint": "645233c0249c3c80"
     },
     {
       "name": "purchase_delete",
@@ -757,6 +757,19 @@
       "input_fingerprint": "6c0b858e21f3693d"
     },
     {
+      "name": "backup_create",
+      "kind": "write",
+      "method": "POST",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "25c7d85c859a6f78"
+    },
+    {
       "name": "describe",
       "kind": "read",
       "method": "GET",
@@ -783,6 +796,7 @@
     "client_ref_conflict": 409,
     "rule_violation": 422,
     "payload_too_large": 413,
+    "rate_limited": 429,
     "internal": 500
   }
 }

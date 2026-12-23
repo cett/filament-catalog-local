@@ -5,6 +5,7 @@ import { REST_ENABLED_KEY } from "@/lib/app-settings";
 import { log } from "@/lib/log";
 import { newSpool } from "./capabilities-helpers";
 import { authenticateToken, createApiToken, revokeApiToken } from "@/server/api-tokens/store";
+import { hashToken } from "@/server/api-tokens/token";
 import { saveRestEnabled } from "@/server/app-settings";
 import { ERROR_CODES } from "@/server/error-codes";
 import { MAX_BODY_BYTES } from "@/server/http-guard";
@@ -134,13 +135,33 @@ describe("the token", () => {
         send(name, { auth: "Bearer" }).then(bodyOf),
         send(name, { auth: "Bearer not-a-token" }).then(bodyOf),
         send(name, { auth: `Bearer  ${token}` }).then(bodyOf),
-        send(name, { token: "fil_" + "A".repeat(43) }).then(bodyOf),
+        send(name, { token: "fcm_" + "A".repeat(43) }).then(bodyOf),
         send(name, { token }).then(bodyOf),
       ]),
     );
     expect(new Set(answers.map((a) => a.status))).toEqual(new Set([401]));
     expect(new Set(answers.map((a) => a.text)).size).toBe(1);
     expect(JSON.parse(answers[0]!.text).error.code).toBe("unauthorized");
+  });
+
+  it("a token of the old prefix fil_ that is still stored is the same 401 for every name, is not looked up, and its last use is not written", async () => {
+    const legacy = "fil_" + "Qz9_-".repeat(8) + "Qz9";
+    getSqlite()
+      .prepare("INSERT INTO api_tokens (name, prefix, hash) VALUES (?, ?, ?)")
+      .run("agent-legacy", legacy.slice(0, 12), hashToken(legacy));
+    vi.mocked(authenticateToken).mockClear();
+    const names = ["spool_list", "no_such_thing", "profile_delete", "openapi.json"];
+    const answers = await Promise.all(names.map((name) => send(name, { token: legacy }).then(bodyOf)));
+    const unknown = await Promise.all(names.map((name) => send(name, { token: "fcm_" + legacy.slice(4) }).then(bodyOf)));
+    expect(new Set([...answers, ...unknown].map((a) => a.status))).toEqual(new Set([401]));
+    // one body to the byte: the answer does not say the token was a legacy one
+    expect(new Set([...answers, ...unknown].map((a) => a.text)).size).toBe(1);
+    expect(authenticateToken).toHaveBeenCalledTimes(names.length);
+    expect(vi.mocked(authenticateToken).mock.calls.every(([presented]) => presented.startsWith("fcm_"))).toBe(true);
+    const row = getSqlite().prepare("SELECT last_used_at AS used FROM api_tokens WHERE name = 'agent-legacy'").get() as {
+      used: string | null;
+    };
+    expect(row.used).toBeNull();
   });
 
   it("the 401 names the scheme and is never cached", async () => {
@@ -193,7 +214,8 @@ describe("the name", () => {
   it("the handler answers an unknown name and a registry entry that is not exposed with the same 404 to the byte, and nothing is written", async () => {
     const before = getSqlite().prepare("SELECT COUNT(*) AS n FROM audit_events").get() as { n: number };
     const exposed = new Set(exposedTools().map((c) => c.name));
-    const hidden = ["profile_delete", "spool_delete", "spool_add", "demo_load", "data_import", "settings_advanced_save"];
+    // the one capability that stays on the interface for good (NOT_EXPOSED_TOOLS)
+    const hidden = ["settings_catalog_save"];
     for (const name of hidden) expect(exposed.has(name), name).toBe(false);
     for (const method of ["GET", "POST"]) {
       const answers = await Promise.all(

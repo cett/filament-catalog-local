@@ -24,6 +24,8 @@ export const ERROR_CODES = {
   client_ref_conflict: 409,
   rule_violation: 422,
   payload_too_large: 413,
+  // a call that came too soon after the last one of its kind: details.retry_after_seconds says how long to wait
+  rate_limited: 429,
   internal: 500,
 } as const;
 
@@ -34,6 +36,8 @@ export type ErrorCode = keyof typeof ERROR_CODES;
  * `invalid_input`; a key that a service throws as an AppError decides its own code.
  */
 export const ERROR_CODE_BY_KEY: Record<string, ErrorCode> = {
+  "backupCopy.error.rateLimited": "rate_limited",
+  "backupCopy.error.running": "rate_limited",
   "clientRef.error.conflict": "client_ref_conflict",
   "catalogFill.error.alreadyExists": "conflict",
   "common.noFile": "invalid_input",
@@ -70,6 +74,7 @@ export const ERROR_CODE_BY_KEY: Record<string, ErrorCode> = {
   "settings.mcp.tokenName.invalid": "invalid_input",
   "settings.mcp.tokenName.taken": "conflict",
   "stock.error.currencyUnconfirmed": "rule_violation",
+  "stock.error.removalUnconfirmed": "confirm_required",
   "stock.error.eventBackdated": "preview_required",
   "stock.error.eventChangeBlocked": "rule_violation",
   "stock.error.eventNotFound": "not_found",
@@ -84,6 +89,7 @@ export const ERROR_CODE_BY_KEY: Record<string, ErrorCode> = {
   "system_currency.locked": "conflict",
   "system_currency.purchase_mismatch": "conflict",
   "upload.error.badType": "invalid_input",
+  "upload.error.documentNotFound": "not_found",
   "upload.error.empty": "invalid_input",
   "upload.error.invalidKind": "invalid_input",
   "upload.error.tooLarge": "payload_too_large",

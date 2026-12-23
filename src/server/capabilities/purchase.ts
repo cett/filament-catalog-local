@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { applyPurchaseUpdate, createPurchase, deletePurchase, previewPurchaseUpdate } from "../stock";
 import { getSystemCurrency } from "../system-currency";
+import { purchasePlanView } from "./plan-views";
+import { purchaseDeleteText } from "./confirm-text";
 import { defineCapability } from "./types";
 
 // The purchases: one purchase is a header (the seller, the dates, the totals) and its items (a filament profile, a quantity, the
@@ -97,11 +99,18 @@ export const purchaseCapabilities = [
     name: "purchase_create",
     description:
       "Record one purchase of filament: its header and one line per filament profile, each unit becomes a sealed spool. " +
-      "Written in the system currency, with the manual source.",
+      "Written in the system currency, with the manual source. Returns the purchase id and the codes of the new spools. " +
+      "Send a client_ref so that a repeated call (after a lost answer) records the purchase once.",
     kind: "write",
     actions: ["createPurchaseAction"],
+    clientRef: true,
     input: purchaseForm,
-    run: (a) => createPurchase({ ...toForm(a), sourceKind: "manual", sourceReference: null }),
+    run: (a) => {
+      const made = createPurchase({ ...toForm(a), sourceKind: "manual", sourceReference: null });
+      // Only the purchase number and the spool CODES leave the server: the database ids of the spools and of the lines stay inside. This
+      // value is also what the client_ref store keeps for a replay, so nothing internal is stored there either.
+      return { purchaseId: made.purchaseId, spoolCodes: made.spoolCodes };
+    },
   }),
   defineCapability({
     name: "purchase_update_preview",
@@ -114,27 +123,38 @@ export const purchaseCapabilities = [
     body: true,
     actions: ["previewPurchaseUpdateAction"],
     input: replaceForm.extend({ purchase_id: purchaseId }),
-    run: (a) => previewPurchaseUpdate(a.purchase_id, toForm(a)).plan,
+    run: (a) => purchasePlanView(previewPurchaseUpdate(a.purchase_id, toForm(a)).plan),
   }),
   defineCapability({
     name: "purchase_update_apply",
     description:
-      "Carry out the replacement that purchase_update_preview showed: the same input and its fingerprint. " +
-      "Refused when the plan changed since the preview, or when it has a block. A purchase in another currency needs confirm_currency.",
+      "Carry out the replacement that purchase_update_preview showed: the same input and its fingerprint. The fingerprint guards " +
+      "against stale data (it is not a confirmation of intent). Refused when the plan changed since the preview, or when it has a " +
+      "block. A purchase in another currency needs confirm_currency. A line with a lower quantity, or a line left out, REMOVES the " +
+      "sealed, unused spools it no longer needs (the plan lists them: spoolsToDelete) and needs confirm_removal: true, otherwise the " +
+      "answer is confirm_required with the codes and the count of the spools, and nothing is written; a spool that was opened, used " +
+      "or edited blocks the plan instead. Returns the plan that was carried out.",
     kind: "write",
     actions: ["applyPurchaseUpdateAction"],
     input: replaceForm.extend({
       purchase_id: purchaseId,
       fingerprint: z.string().min(1),
       confirm_currency: z.boolean().optional(),
+      confirm_removal: z
+        .boolean()
+        .optional()
+        .describe("must be true when the plan deletes spools (spoolsToDelete is not empty); without it nothing is written"),
     }),
     run: (a) =>
-      applyPurchaseUpdate(
-        a.purchase_id,
-        previewPurchaseUpdate(a.purchase_id, toForm(a)).input,
-        a.fingerprint,
-        undefined,
-        a.confirm_currency ?? false,
+      purchasePlanView(
+        applyPurchaseUpdate(
+          a.purchase_id,
+          previewPurchaseUpdate(a.purchase_id, toForm(a)).input,
+          a.fingerprint,
+          undefined,
+          a.confirm_currency ?? false,
+          { confirmed: a.confirm_removal === true },
+        ),
       ),
   }),
   defineCapability({
@@ -143,7 +163,7 @@ export const purchaseCapabilities = [
     kind: "destructive",
     actions: ["deletePurchaseAction"],
     input: z.object({ purchase_id: purchaseId }),
-    confirmText: (a) => `Deletes purchase ${a.purchase_id} with its spools and their events.`,
+    confirmText: purchaseDeleteText,
     run: (a) => deletePurchase(a.purchase_id),
   }),
 ];

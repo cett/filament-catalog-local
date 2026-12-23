@@ -445,7 +445,8 @@ describe("purchase_update_preview and purchase_update_apply: every field of ever
     const pv = await call("purchase_update_preview", replaced);
     expect(pv.ok).toBe(true);
     const fp = (pv as { ok: true; value: { fingerprint: string } }).value.fingerprint;
-    expect((await call("purchase_update_apply", { ...replaced, fingerprint: fp })).ok).toBe(true);
+    // the replaced line takes its spools with it: that is a removal the call has to confirm
+    expect((await call("purchase_update_apply", { ...replaced, fingerprint: fp, confirm_removal: true })).ok).toBe(true);
     const rows = storedItems(id);
     expect(rows).toHaveLength(1);
     expect(rows[0].id).not.toBe(item.id);

@@ -15,6 +15,7 @@ import {
   type SpoolEventPlan,
 } from "../stock";
 import { spoolStatesOf } from "./spool-read";
+import { spoolDeleteText } from "./confirm-text";
 import { defineCapability } from "./types";
 
 // The spool and its events. The spool is named by its CODE (`FC-0001`, what the app shows), never by the database id. The
@@ -124,12 +125,19 @@ const planView = (plan: SpoolEventPlan) => ({ ...plan, spool: spoolStatesOf([pla
 export const spoolCapabilities = [
   defineCapability({
     name: "spool_add",
-    description: "Add a spool of an existing material profile to the stock. Returns the new spool id and code.",
+    description:
+      "Add a spool of an existing material profile to the stock; a field left out is empty. Returns the new state of the spool " +
+      "(its code is how you name it from now on).",
     kind: "write",
     actions: ["addSpoolAction"],
     clientRef: true,
     input: z.object({ profile_id: z.number().int().positive(), ...spoolFields }),
-    run: (a) => addSpool(a.profile_id, spoolInputOf(a)),
+    run: (a) => {
+      const { profile_id: profileId, ...fields } = a;
+      // the database id of the new spool stays on the server: the answer is the state spool_get shows, which names it by its code
+      const { id } = addSpool(profileId, spoolInputOf(fields));
+      return spoolStatesOf([id])[0];
+    },
   }),
   defineCapability({
     name: "spool_update",
@@ -160,7 +168,7 @@ export const spoolCapabilities = [
     actions: ["deleteSpoolAction"],
     idempotent: true,
     input: z.object({ spool_code: spoolCode }),
-    confirmText: (a) => `Deletes spool ${a.spool_code} with all of its events.`,
+    confirmText: spoolDeleteText,
     run: (a) => deleteSpool(spoolIdByCode(a.spool_code)),
   }),
   defineCapability({

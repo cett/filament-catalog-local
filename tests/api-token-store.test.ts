@@ -38,7 +38,7 @@ beforeEach(() => {
 describe("createApiToken", () => {
   it("returns the raw token once and stores only its hash and prefix", () => {
     const made = createApiToken("agent-a");
-    expect(made.token).toMatch(/^fil_[A-Za-z0-9_-]{43}$/);
+    expect(made.token).toMatch(/^fcm_[A-Za-z0-9_-]{43}$/);
     expect(made.prefix).toBe(made.token.slice(0, 12));
     const row = db().select().from(schema.apiTokens).where(eq(schema.apiTokens.id, made.id)).get()!;
     expect(row.hash).toBe(hashToken(made.token));
@@ -100,7 +100,7 @@ describe("authenticateToken", () => {
 
   it("answers null for an unknown token, a near miss, a prefix and an empty value", () => {
     const made = createApiToken("agent-a");
-    expect(authenticateToken("fil_" + "A".repeat(43))).toBeNull();
+    expect(authenticateToken("fcm_" + "A".repeat(43))).toBeNull();
     expect(authenticateToken(made.token.slice(0, -1) + (made.token.endsWith("A") ? "B" : "A"))).toBeNull();
     expect(authenticateToken(made.prefix)).toBeNull();
     expect(authenticateToken("")).toBeNull();

@@ -90,11 +90,18 @@ test.describe.serial("mcp access", () => {
     await expect(shown).toBeVisible();
     await expect(shown).toContainText(`Token created: ${NAME}`);
     token = await shown.getByLabel("The new token").inputValue();
-    expect(token).toMatch(/^fil_[A-Za-z0-9_-]{43}$/);
+    expect(token).toMatch(/^fcm_[A-Za-z0-9_-]{43}$/);
     const row = page.getByTestId(`mcp-token-${NAME}`);
     await expect(row).toContainText("active");
     await expect(row).toContainText("never");
     await expect(row).toContainText(token.slice(0, 12));
+    // the prefix column of the list starts with the "fcm_" of the new token, in the browser and not only in the unit test: the
+    // cell is "fcm_" and 8 characters and the ellipsis, and the old "fil_" is nowhere in the row
+    const prefixCell = row.locator("td").filter({ hasText: /^fcm_/ });
+    await expect(prefixCell).toHaveCount(1);
+    await expect(prefixCell).toHaveText(`${token.slice(0, 12)}...`);
+    await expect(prefixCell).toHaveText(/^fcm_[A-Za-z0-9_-]{8}\.\.\.$/);
+    await expect(row).not.toContainText("fil_");
     // only the prefix is on the page, the token itself is not in the list
     await expect(row).not.toContainText(token.slice(12));
 
@@ -134,8 +141,7 @@ test.describe.serial("mcp access", () => {
     expect(ok.status()).toBe(200);
     const names = ((await ok.json()) as { result: { tools: { name: string }[] } }).result.tools.map((t) => t.name);
     expect(names).toContain("filament_describe");
-    expect(names).not.toContain("filament_profile_create");
-    // the daily writes are exposed, a destructive tool is not (and a call to it answers like an unknown name)
+    // the writes are exposed, the destructive ones too (each of them asks for confirm: true); the access of the agent itself is not
     for (const w of [
       "print_add",
       "print_update",
@@ -146,17 +152,22 @@ test.describe.serial("mcp access", () => {
       "spool_dry_batch",
     ])
       expect(names).toContain(`filament_${w}`);
-    expect(names).not.toContain("filament_spool_delete");
-    const gone = await request.post("/api/mcp", {
-      headers: auth,
-      data: {
-        jsonrpc: "2.0",
-        id: 3,
-        method: "tools/call",
-        params: { name: "filament_spool_delete", arguments: { spool_code: "FC-0001", confirm: true } },
-      },
-    });
-    expect(((await gone.json()) as { error: { code: number } }).error.code).toBe(-32602);
+    for (const w of ["profile_create", "spool_add", "backup_create", "spool_delete", "data_import"])
+      expect(names).toContain(`filament_${w}`);
+    expect(names.filter((n) => /token|quit|mcp_enabled|rest_enabled|access/.test(n))).toEqual([]);
+    // a destructive call without confirm: true (absent or false) is refused with confirm_required and removes nothing
+    for (const [id, args] of [
+      [3, { spool_code: "FC-0001" }],
+      [4, { spool_code: "FC-0001", confirm: false }],
+    ] as const) {
+      const gone = await request.post("/api/mcp", {
+        headers: auth,
+        data: { jsonrpc: "2.0", id, method: "tools/call", params: { name: "filament_spool_delete", arguments: args } },
+      });
+      const body = (await gone.json()) as { result: { isError: boolean; content: { text: string }[] } };
+      expect(body.result.isError).toBe(true);
+      expect(body.result.content[0].text).toContain("confirm_required");
+    }
 
     const read = await request.post("/api/mcp", {
       headers: auth,
@@ -166,7 +177,7 @@ test.describe.serial("mcp access", () => {
 
     const none = await request.post("/api/mcp", { data: { jsonrpc: "2.0", id: 1, method: "ping" } });
     const wrong = await request.post("/api/mcp", {
-      headers: { authorization: `Bearer fil_${"A".repeat(43)}` },
+      headers: { authorization: `Bearer fcm_${"A".repeat(43)}` },
       data: { jsonrpc: "2.0", id: 1, method: "ping" },
     });
     expect([none.status(), wrong.status()]).toEqual([401, 401]);

@@ -5,8 +5,9 @@ import { parseBearer } from "@/server/api-tokens/token";
 import { getRestEnabled } from "@/server/app-settings";
 import { SCHEMA_VERSION, execute } from "@/server/capabilities";
 import { queryToInput } from "@/server/capabilities/query";
+import { bodyLimitOf } from "@/server/capabilities/types";
 import { ERROR_CODES, type ErrorCode } from "@/server/error-codes";
-import { BEARER_CHALLENGE, MAX_BODY_BYTES, NO_STORE, originAllowed, readCapped } from "@/server/http-guard";
+import { BEARER_CHALLENGE, NO_STORE, originAllowed, readCapped } from "@/server/http-guard";
 import { exposedTools } from "@/server/mcp/protocol";
 import { buildOpenApi } from "./openapi";
 
@@ -106,7 +107,9 @@ export async function handleRestRequest(req: Request, capabilityName: string): P
           "The input is not valid.",
           [...new Set(query)].map((path) => ({ path, message: "This call takes its input in the body, not in the query." })),
         );
-      const text = await readCapped(req, MAX_BODY_BYTES);
+      // the cap of THIS capability (the name is known from the path, the token is already good): a file tool may carry a file, the rest
+      // keep the 1 MiB; the read stops at the cap, so the body is never held in memory past it
+      const text = await readCapped(req, bodyLimitOf(cap));
       if (text === null) return fail("payload_too_large", "The body is too large.");
       const body = bodyInput(text);
       if (!body.ok) return fail("invalid_input", "The body must be a JSON object.");
@@ -116,7 +119,13 @@ export async function handleRestRequest(req: Request, capabilityName: string): P
     const result = await execute(cap, input, { source: "rest", actor: who.name, tokenId: who.id, exposed, toolPrefix: "" });
     // the body is the value itself: the same text the MCP channel carries in content[0].text
     if (result.ok) return json(result.value ?? null, { ...NO_STORE });
-    return fail(result.error.code, result.error.message, result.error.details);
+    // a call that came too soon says how long to wait in the standard header as well as in details.retry_after_seconds
+    const wait = (result.error.details as { retry_after_seconds?: unknown } | undefined)?.retry_after_seconds;
+    const retry =
+      result.error.code === "rate_limited" && typeof wait === "number" && Number.isInteger(wait) && wait > 0
+        ? { "Retry-After": String(wait) }
+        : undefined;
+    return fail(result.error.code, result.error.message, result.error.details, retry);
   } catch (e) {
     // the executor answers its own faults; this is the last net, and the answer carries nothing of the fault
     log.error("rest.endpoint", errFields(e));

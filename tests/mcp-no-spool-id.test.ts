@@ -5,7 +5,7 @@ import { createApiToken } from "@/server/api-tokens/store";
 import { exposedTools, handleMcpMessage, type McpContext } from "@/server/mcp/protocol";
 import { addSpoolEvent } from "@/server/stock";
 import { newSpool } from "./capabilities-helpers";
-import { spoolIdLeaks } from "./spool-id-leaks";
+import { NO_SPOOL_IN_ANSWER, spoolIdLeaks } from "./spool-id-leaks";
 
 // The database id of a spool never leaves the server: an agent names a spool by its CODE. This sweeps EVERY exposed tool that
 // touches a spool, not only the two places that leaked once (the plan of a preview and of a review answer), and looks at the KEYS of
@@ -14,7 +14,10 @@ import { spoolIdLeaks } from "./spool-id-leaks";
 const token = createApiToken("agent-a");
 const ctx: McpContext = { source: "mcp", actor: "agent-a", tokenId: token.id, tools: exposedTools() };
 let rpcId = 0;
+/** The tools the sweep really called: the coverage guard below compares it with the exposed set. */
+const called = new Set<string>();
 const call = async (name: string, args: unknown = {}) => {
+  called.add(name);
   const r = await handleMcpMessage(
     { jsonrpc: "2.0", id: ++rpcId, method: "tools/call", params: { name: `filament_${name}`, arguments: args } },
     ctx,
@@ -111,12 +114,121 @@ describe("no exposed tool shows the id of a spool", () => {
     answers.push(await call("spool_list", {}));
     answers.push(await call("profile_get", { profile_id: s.pid }));
     answers.push(await call("print_get", { print_id: (print.body as { id: number }).id }));
+    // the writer that adds a spool, and the cost recalculation of the print above (its lines name a spool)
+    answers.push(await call("spool_add", { profile_id: s.pid }));
+    const printId = (print.body as { id: number }).id;
+    const recalc = await call("print_cost_recalc_preview", { print_id: printId });
+    answers.push(recalc);
+    answers.push(
+      await call("print_cost_recalc_apply", { print_id: printId, fingerprint: (recalc.body as { fingerprint: string }).fingerprint }),
+    );
+    // the recalculation had lines with a spool, so the finder had something to look at
+    expect((recalc.body as { lines: unknown[] }).lines.length).toBeGreaterThan(0);
+
+    // the purchase tools, over a purchase with two spools: a plan that DELETES one and a plan that MOVES both (real plans, not an
+    // empty one, so the views have spools to hide), then the apply with the explicit yes, and the readers that list or show a purchase
+    const bought = await call("purchase_create", {
+      purchased_at: "2026-05-01",
+      seller: "Shop A",
+      items: [{ profile_id: s.pid, quantity: 2, unit_price: 20 }],
+    });
+    answers.push(bought);
+    const purchaseId = (bought.body as { purchaseId: number }).purchaseId;
+    const item = getDb().select().from(schema.purchaseItems).where(eq(schema.purchaseItems.purchaseId, purchaseId)).get()!;
+    const replace = (profileId: number, quantity: number) => ({
+      purchase_id: purchaseId,
+      purchased_at: "2026-05-01",
+      seller: "Shop A",
+      seller_url: null,
+      order_reference: null,
+      shipping_total: null,
+      discount_total: null,
+      order_total: null,
+      notes: null,
+      received_at: null,
+      location: null,
+      items: [
+        {
+          id: item.id,
+          profile_id: profileId,
+          variant: null,
+          quantity,
+          unit_price: 20,
+          shipping_share: null,
+          discount_share: null,
+        },
+      ],
+    });
+    const movePlan = await call("purchase_update_preview", replace(newSpool().pid, 2));
+    answers.push(movePlan);
+    expect((movePlan.body as { spoolsToMove: unknown[] }).spoolsToMove).toHaveLength(2);
+    const deletePlan = await call("purchase_update_preview", replace(s.pid, 1));
+    answers.push(deletePlan);
+    expect((deletePlan.body as { spoolsToDelete: unknown[] }).spoolsToDelete).toHaveLength(1);
+    const refused = await call("purchase_update_apply", {
+      ...replace(s.pid, 1),
+      fingerprint: (deletePlan.body as { fingerprint: string }).fingerprint,
+    });
+    // the refusal names the spool by code, and its text and details carry no id key either
+    expect(refused.isError).toBe(true);
+    expect(spoolIdLeaks(refused.body), "the confirm_required answer shows the id of a spool").toEqual([]);
+    answers.push({ ...refused, isError: false });
+    answers.push(
+      await call("purchase_update_apply", {
+        ...replace(s.pid, 1),
+        fingerprint: (deletePlan.body as { fingerprint: string }).fingerprint,
+        confirm_removal: true,
+      }),
+    );
+    answers.push(await call("purchase_get", { purchase_id: purchaseId }));
+    answers.push(await call("purchase_list", {}));
+    answers.push(await call("print_list", {}));
+    answers.push(await call("print_update", { print_id: printId, name: "Bracket 2", note: null, failed: false }));
+    answers.push(await call("costs_stock", {}));
+    answers.push(await call("audit_list", {}));
+
+    // the destructive tools that touch a spool: the refusal without confirm (it names what goes, by code and count) and the carried-out call
+    const askAndDo = async (name: string, args: Record<string, unknown>) => {
+      const ask = await call(name, args);
+      expect(ask.isError, `${name} was carried out without confirm`).toBe(true);
+      expect(spoolIdLeaks(ask.body), `the confirm_required answer of ${name} shows the id of a spool`).toEqual([]);
+      answers.push({ ...ask, isError: false });
+      answers.push(await call(name, { ...args, confirm: true }));
+    };
+    await askAndDo("spool_delete", { spool_code: newSpool({}, s.pid).code });
+    const merge = [await call("print_add", { name: "M1", at: "2026-06-03", lines: [{ spool_code: s.code, used_g: 1 }] })];
+    merge.push(await call("print_add", { name: "M2", at: "2026-06-04", lines: [{ spool_code: s.code, used_g: 1 }] }));
+    answers.push(...merge);
+    await askAndDo("print_merge", {
+      target_print_id: (merge[0]!.body as { id: number }).id,
+      source_print_ids: [(merge[1]!.body as { id: number }).id],
+    });
+    await askAndDo("purchase_delete", { purchase_id: purchaseId });
 
     for (const a of answers) {
       expect(a.isError, `${a.name} answered an error: ${a.text}`).toBe(false);
       expect(spoolIdLeaks(a.body), `${a.name} shows the id of a spool`).toEqual([]);
     }
-    // not vacuous: the answers carry the spool's code, so the key rule had spool objects to look at
-    expect(answers.filter((a) => a.text.includes(s.code)).length).toBeGreaterThanOrEqual(answers.length - 1);
+    // not vacuous: the answers about this spool carry its code, so the key rule had spool objects to look at (the purchase calls are
+    // about two other spools, whose codes the plans and the refusal carry: the plans were checked above to hold spools to delete / move)
+    expect(answers.filter((a) => a.text.includes(s.code)).length).toBeGreaterThanOrEqual(17);
+  });
+});
+
+// the tools the sweep does not call are named, with a reason, in NO_SPOOL_IN_ANSWER (spool-id-leaks.ts, one list for both channels)
+describe("every exposed tool is swept with a real call or named with a reason", () => {
+  it("no exposed tool is in neither list, none is in both, and the exemption list holds no stale name", () => {
+    const exposed = exposedTools().map((c) => c.name);
+    const uncovered = exposed.filter((n) => !called.has(n) && !(n in NO_SPOOL_IN_ANSWER));
+    expect(uncovered, "an exposed tool the sweep does not call and no reason covers").toEqual([]);
+    expect(
+      Object.keys(NO_SPOOL_IN_ANSWER).filter((n) => called.has(n)),
+      "named as exempt but swept: drop it from the list",
+    ).toEqual([]);
+    expect(
+      Object.keys(NO_SPOOL_IN_ANSWER).filter((n) => !exposed.includes(n)),
+      "named but not an exposed tool",
+    ).toEqual([]);
+    for (const [name, why] of Object.entries(NO_SPOOL_IN_ANSWER)) expect(why.length, name).toBeGreaterThan(10);
   });
 });

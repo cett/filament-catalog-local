@@ -381,6 +381,9 @@ export function previewPurchaseUpdate(
   return { plan, input };
 }
 
+/** The spool codes the "removal not confirmed" refusal names; the rest is counted. */
+const REMOVAL_CODES_SHOWN = 10;
+
 /**
  * Applies a plan in one transaction. Refuses (AppError) when the plan has a block, or when the fingerprint differs from the
  * one the user confirmed (a spool was opened meanwhile, another edit landed): nothing is written then.
@@ -391,12 +394,24 @@ export function applyPurchaseUpdate(
   expectedFingerprint: string,
   db: DBX = getDb(),
   confirmCurrency = false,
+  removal?: { confirmed: boolean },
 ): PurchasePlan {
   const S = schema;
   const run = (tx: DBX): PurchasePlan => {
     const plan = planPurchaseUpdate(id, raw, tx);
     if (plan.blocked.length) throw new AppError("stock.error.updateBlocked");
     if (plan.fingerprint !== expectedFingerprint) throw new AppError("stock.error.planChanged");
+    // The agent channel passes `removal`: a plan that deletes a spool needs the caller's explicit yes. It comes AFTER the fingerprint
+    // (a stale plan must not ask for confirmation of a delete that is no longer the plan) and BEFORE every write. The form flow passes
+    // nothing: its review page shows the spools to delete and the owner presses the button.
+    if (removal && !removal.confirmed && plan.spoolsToDelete.length) {
+      const codes = plan.spoolsToDelete.map((s) => s.code).sort();
+      const shown = codes.slice(0, REMOVAL_CODES_SHOWN).join(", ");
+      throw new AppError("stock.error.removalUnconfirmed", {
+        count: codes.length,
+        codes: codes.length > REMOVAL_CODES_SHOWN ? `${shown} and ${codes.length - REMOVAL_CODES_SHOWN} more` : shown,
+      });
+    }
     const v = purchaseUpdateInput.parse(raw);
     const purchase = tx.select().from(S.purchases).where(eq(S.purchases.id, id)).get() as schema.Purchase;
     // a row stored in another currency changes its label on save (the amounts are not converted): the user confirms it, or nothing is written

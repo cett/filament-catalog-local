@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { clearDryingThresholds, saveDryingThresholds } from "../drying-settings";
 import { clearDryer, clearPrinter, getEquipment, patchDryer, patchPrinter } from "../equipment";
+import { dryerClearText, dryingThresholdsResetText, printerClearText } from "./confirm-text";
 import { defineCapability } from "./types";
 
 // The equipment profiles: the printer and the dryer of the owner, and the drying thresholds (the level of each hygroscopic class).
@@ -61,7 +62,7 @@ export const equipmentCapabilities = [
     kind: "destructive",
     actions: ["clearPrinterAction"],
     input: z.object({}),
-    confirmText: () => "Removes the printer profile.",
+    confirmText: printerClearText,
     run: () => clearPrinter(),
   }),
   defineCapability({
@@ -95,7 +96,7 @@ export const equipmentCapabilities = [
     kind: "destructive",
     actions: ["clearDryerAction"],
     input: z.object({}),
-    confirmText: () => "Removes the dryer profile.",
+    confirmText: dryerClearText,
     run: () => clearDryer(),
   }),
   defineCapability({
@@ -125,7 +126,7 @@ export const equipmentCapabilities = [
     kind: "destructive",
     actions: ["resetDryingThresholdsAction"],
     input: z.object({}),
-    confirmText: () => "Resets the drying thresholds to their defaults; the values you set are lost.",
+    confirmText: dryingThresholdsResetText,
     run: () => clearDryingThresholds(),
   }),
 ];

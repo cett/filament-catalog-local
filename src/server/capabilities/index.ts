@@ -1,4 +1,5 @@
 import { auditReadCapabilities } from "./audit-read";
+import { backupCapabilities } from "./backup";
 import { costReadCapabilities } from "./costs-read";
 import { documentCapabilities } from "./document";
 import { equipmentCapabilities } from "./equipment";
@@ -34,6 +35,7 @@ export const CAPABILITIES: readonly Capability[] = [
   ...auditReadCapabilities,
   ...costReadCapabilities,
   ...equipmentCapabilities,
+  ...backupCapabilities,
   ...metaCapabilities(() => CAPABILITIES, SCHEMA_VERSION),
 ];
 
