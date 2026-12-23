@@ -156,6 +156,7 @@
    "is_demo": false,
    "purchased_at": "2026-03-01",
    "seller": "Gap Shop",
+   "seller_url": null,
    "order_reference": null,
    "currency": "HUF",
    "shipping_total": null,

@@ -77,6 +77,8 @@ export const exportFileSchema = z.object({
         is_demo: z.boolean().optional(),
         purchased_at: z.string().nullish(),
         seller: z.string().nullish(),
+        // optional: an export of the older shape has no shop address
+        seller_url: z.string().nullish(),
         order_reference: z.string().nullish(),
         currency: z.string().default("HUF"),
         shipping_total: z.number().nullish(),

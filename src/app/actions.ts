@@ -12,7 +12,7 @@ import { errKind, log } from "@/lib/log";
 import { createProfileFromCatalog, readCatalogHidden } from "@/server/catalogdb/save";
 import { loadDemo, removeDemo } from "@/server/demo";
 import { back, forward, guard, runForm, stringEntries } from "@/server/action";
-import { importJsonExport, importProfilesCsv, importSummary } from "@/server/export";
+import { importFlashKind, importJsonExport, importProfilesCsv, importSummary } from "@/server/export";
 import {
   addNote,
   addSource,
@@ -266,6 +266,7 @@ function readPurchaseForm(fd: FormData) {
   return {
     purchasedAt: str(fd, "purchasedAt"),
     seller: str(fd, "seller"),
+    sellerUrl: str(fd, "sellerUrl"),
     orderReference: str(fd, "orderReference"),
     // the purchase is written in the system currency: the form only shows it, a submitted value is not read
     currency: getSystemCurrency(),
@@ -432,7 +433,7 @@ export async function importFileAction(fd: FormData) {
         ? { ...importProfilesCsv(text, t), spools: 0, purchases: 0 }
         : importJsonExport(JSON.parse(text), t);
       msg = importSummary(r, t);
-      if (r.created === 0 && r.errors.length) kind = "err";
+      kind = importFlashKind(r);
     } catch (e) {
       // Only the kind of error goes to the log (errKind: its name and string code), never its message: the message of a JSON.parse
       // error quotes a piece of the file. Never the file name or its content either; the user still gets the same message.

@@ -16,6 +16,7 @@ import type { CostSnap, ItemSnap } from "@/server/stock";
 const HEADER_LABEL: Record<string, string> = {
   purchasedAt: "purchase.form.date",
   seller: "purchase.form.seller",
+  sellerUrl: "purchase.form.sellerUrl",
   orderReference: "purchase.form.orderReference",
   currency: "purchase.form.currency",
   shippingTotal: "purchase.form.shipping",
