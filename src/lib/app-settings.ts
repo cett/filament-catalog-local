@@ -41,6 +41,12 @@ export function parseCatalogAddress(value: string | null | undefined): string {
   return check.ok ? check.url : CATALOG_ADDRESS_DEFAULT;
 }
 
+/** The MCP endpoint switch. Off by default: only the stored value "1" turns it on (a missing or any other value is off). */
+export const MCP_ENABLED_KEY = "mcp_enabled";
+export function parseMcpEnabled(value: string | null | undefined): boolean {
+  return value === "1";
+}
+
 /** The stored switch: "0" is off; a missing or any other value is on (the search is on by default). */
 export function parseCatalogEnabled(value: string | null | undefined): boolean {
   return value !== "0";

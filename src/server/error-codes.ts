@@ -62,6 +62,8 @@ export const ERROR_CODE_BY_KEY: Record<string, ErrorCode> = {
   "settings.advanced.uploadMax.invalid": "invalid_input",
   "settings.catalog.invalid": "invalid_input",
   "settings.lowStock.invalid": "invalid_input",
+  "settings.mcp.tokenName.invalid": "invalid_input",
+  "settings.mcp.tokenName.taken": "conflict",
   "stock.error.currencyUnconfirmed": "rule_violation",
   "stock.error.eventBackdated": "preview_required",
   "stock.error.eventChangeBlocked": "rule_violation",

@@ -1,0 +1,134 @@
+import { errFields, log } from "@/lib/log";
+import { CAPABILITIES, SCHEMA_VERSION, execute } from "../capabilities";
+import { inputJsonSchema } from "../capabilities/describe";
+import type { Capability, CapabilityContext } from "../capabilities/types";
+
+// The MCP protocol core: one pure function that takes a parsed JSON-RPC 2.0 message and answers it. It carries no transport (no HTTP,
+// no stdin), no session and no database of its own. A later slice wires it to the route handler and the stdio entry; the tool calls
+// go through the shared executor (execute.ts), so a tool has the same validation, confirm gate and error codes as the other transports.
+// No SDK: the protocol surface is small (initialize, ping, tools/list, tools/call), so there is no new dependency.
+
+/** The protocol version this server speaks. The client may ask for another; the answer always names this one. */
+export const MCP_PROTOCOL_VERSION = "2025-06-18";
+
+/** Every tool is a capability with this prefix (the registry name has none). */
+export const TOOL_PREFIX = "filament_";
+
+/** The JSON-RPC 2.0 error codes used here. */
+export const RPC_ERROR = {
+  invalidRequest: -32600,
+  methodNotFound: -32601,
+  invalidParams: -32602,
+  internal: -32603,
+} as const;
+
+/**
+ * Where a call came in. `source` is always "mcp"; `actor` is the agent that holds the token, `clientRef` the caller's reference.
+ * `tools` is the set of capabilities this endpoint EXPOSES: the list and the calls work only from it. A capability outside it is
+ * not there at all: it is not listed, and a call to it gets the same answer as a name that does not exist.
+ */
+export type McpContext = Omit<CapabilityContext, "source"> & { source: "mcp"; tools: readonly Capability[] };
+
+/** The read capabilities of the registry: the only ones this slice exposes (the writes come with their own review). */
+export const readTools = (): readonly Capability[] => CAPABILITIES.filter((c) => c.kind === "read");
+
+export type JsonRpcId = string | number | null;
+
+export type JsonRpcResponse =
+  { jsonrpc: "2.0"; id: JsonRpcId; result: unknown } | { jsonrpc: "2.0"; id: JsonRpcId; error: { code: number; message: string } };
+
+/** A protocol-level refusal: it becomes a JSON-RPC error object, never a tool result. */
+class RpcFault extends Error {
+  constructor(
+    readonly code: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const isPlainObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+const isId = (v: unknown): v is JsonRpcId => v === null || typeof v === "string" || typeof v === "number";
+
+const rpcError = (id: JsonRpcId, code: number, message: string): JsonRpcResponse => ({
+  jsonrpc: "2.0",
+  id,
+  error: { code, message },
+});
+
+/** One registry entry as an MCP tool: the description, the input schema (advisory, the executor checks again) and the hints. */
+const toolOf = (cap: Capability) => ({
+  name: TOOL_PREFIX + cap.name,
+  description: cap.description,
+  inputSchema: inputJsonSchema(cap),
+  annotations: { ...cap.annotations },
+});
+
+async function callTool(params: Record<string, unknown> | undefined, ctx: McpContext): Promise<unknown> {
+  const name = params?.name;
+  if (typeof name !== "string" || !name.startsWith(TOOL_PREFIX)) throw new RpcFault(RPC_ERROR.invalidParams, "Unknown tool.");
+  const args = params?.arguments ?? {};
+  if (!isPlainObject(args)) throw new RpcFault(RPC_ERROR.invalidParams, "The arguments must be an object.");
+  // only an exposed tool is found: a registry entry outside ctx.tools answers exactly like a name that does not exist
+  const cap = ctx.tools.find((c) => c.name === name.slice(TOOL_PREFIX.length));
+  if (!cap) throw new RpcFault(RPC_ERROR.invalidParams, "Unknown tool.");
+
+  // a tool that fails is an answer, not a protocol error: isError is set and the code travels in the text
+  const r = await execute(cap, args, {
+    source: "mcp",
+    actor: ctx.actor,
+    clientRef: ctx.clientRef ?? null,
+    exposed: ctx.tools,
+    toolPrefix: TOOL_PREFIX,
+  });
+  if (r.ok) return { content: [{ type: "text", text: JSON.stringify(r.value ?? null) }], isError: false };
+  return { content: [{ type: "text", text: JSON.stringify({ error: r.error }) }], isError: true };
+}
+
+async function dispatch(method: string, params: Record<string, unknown> | undefined, ctx: McpContext): Promise<unknown> {
+  switch (method) {
+    case "initialize":
+      return {
+        protocolVersion: MCP_PROTOCOL_VERSION,
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: { name: "filament-catalog", version: SCHEMA_VERSION },
+      };
+    case "ping":
+      return {};
+    case "tools/list":
+      return { tools: ctx.tools.map(toolOf) };
+    case "tools/call":
+      return callTool(params, ctx);
+    default:
+      throw new RpcFault(RPC_ERROR.methodNotFound, "Method not found.");
+  }
+}
+
+/**
+ * Answers one parsed JSON-RPC 2.0 message. A request (it has an `id`) gets a response with the same id. A notification (no `id`)
+ * gets `null`: nothing is sent back, whatever happened. A message that is not a valid request gets an invalid-request error with a
+ * null id. A batch (an array) is refused: this server does not take one. Parsing the text is the transport's job (a parse error is -32700 there).
+ */
+export async function handleMcpMessage(msg: unknown, ctx: McpContext): Promise<JsonRpcResponse | null> {
+  if (Array.isArray(msg)) return rpcError(null, RPC_ERROR.invalidRequest, "Batch requests are not supported.");
+  if (!isPlainObject(msg) || msg.jsonrpc !== "2.0" || typeof msg.method !== "string")
+    return rpcError(null, RPC_ERROR.invalidRequest, "The message is not a valid JSON-RPC 2.0 request.");
+
+  const isNotification = !("id" in msg);
+  if (!isNotification && !isId(msg.id)) return rpcError(null, RPC_ERROR.invalidRequest, "The id must be a string, a number or null.");
+  const id: JsonRpcId = isNotification ? null : (msg.id as JsonRpcId);
+
+  try {
+    if (msg.params !== undefined && !isPlainObject(msg.params))
+      throw new RpcFault(RPC_ERROR.invalidParams, "The params must be an object.");
+    const result = await dispatch(msg.method, msg.params as Record<string, unknown> | undefined, ctx);
+    return isNotification ? null : { jsonrpc: "2.0", id, result };
+  } catch (e) {
+    if (isNotification) return null;
+    if (e instanceof RpcFault) return rpcError(id, e.code, e.message);
+    // a fault of the server: logged, and the answer does not carry it
+    log.error("mcp.internal", errFields(e));
+    return rpcError(id, RPC_ERROR.internal, "Internal error.");
+  }
+}

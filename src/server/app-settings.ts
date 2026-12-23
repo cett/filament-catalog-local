@@ -9,11 +9,13 @@ import {
   LOW_STOCK_KEY,
   LOW_STOCK_MAX_G,
   LOW_STOCK_MIN_G,
+  MCP_ENABLED_KEY,
   advancedField,
   parseAdvancedValue,
   parseCatalogAddress,
   parseCatalogEnabled,
   parseLowStockG,
+  parseMcpEnabled,
   parseLowStockText,
   parseWholeInRange,
   type AdvancedKey,
@@ -92,6 +94,24 @@ export function saveCatalogSettings(input: { address: string; enabled: boolean }
       st("audit.settings.catalog", { state: st(input.enabled ? "audit.settings.on" : "audit.settings.off") }),
       tx,
     );
+  };
+  if ("rollback" in db) run(db);
+  else db.transaction((tx) => run(tx));
+}
+
+/** Whether the MCP endpoint answers. OFF by default; read on every call, so a switch takes effect at the next request. */
+export function getMcpEnabled(db: DBX = getDb()): boolean {
+  return parseMcpEnabled(getSetting(MCP_ENABLED_KEY, db));
+}
+
+/** Turns the MCP endpoint on or off. One audit row, and only when the state changed (saving the same state again is quiet). */
+export function saveMcpEnabled(on: boolean, db: DBX = getDb()): void {
+  const run = (tx: DBX) => {
+    const was = getMcpEnabled(tx);
+    setSetting(MCP_ENABLED_KEY, on ? "1" : "0", tx);
+    if (was === on) return;
+    const st = storedT(tx);
+    audit("settings", null, "mcp", st("audit.settings.mcp", { state: st(on ? "audit.settings.on" : "audit.settings.off") }), tx);
   };
   if ("rollback" in db) run(db);
   else db.transaction((tx) => run(tx));

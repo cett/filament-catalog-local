@@ -6,7 +6,8 @@
 import { revalidatePath } from "next/cache";
 import { ADVANCED_FIELDS, type AdvancedKey } from "@/lib/app-settings";
 import type { FormState } from "@/lib/form-state";
-import { saveAdvancedValues, saveCatalogSettings, saveLowStockG } from "@/server/app-settings";
+import { createApiToken, revokeApiToken } from "@/server/api-tokens/store";
+import { saveAdvancedValues, saveCatalogSettings, saveLowStockG, saveMcpEnabled } from "@/server/app-settings";
 import { setSystemCurrency } from "@/server/system-currency";
 import { runForm } from "@/server/action";
 import { formString } from "@/server/form-data";
@@ -27,6 +28,32 @@ export async function saveCatalogSettingsAction(_prev: FormState, fd: FormData):
   if (r.failed) return { ok: false, ...r.failed };
   revalidatePath("/", "layout");
   return { ok: true, errors: [] };
+}
+
+// The MCP card. The switch is its own form (an unchecked box sends no field, which reads as "off"). A new token comes back in the
+// state of the create form ONCE, for the page to show with a copy button: it is never put in a URL, a flash message or a log.
+export async function saveMcpEnabledAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const values = { mcp_enabled: formString(fd, "mcp_enabled") };
+  const r = await runForm(() => saveMcpEnabled(values.mcp_enabled === "on"), values);
+  if (r.failed) return { ok: false, ...r.failed };
+  revalidatePath("/", "layout");
+  return { ok: true, errors: [] };
+}
+
+export type CreatedTokenState = FormState & { created?: { name: string; token: string } };
+
+export async function createApiTokenAction(_prev: CreatedTokenState, fd: FormData): Promise<CreatedTokenState> {
+  const values = { token_name: formString(fd, "token_name") };
+  const r = await runForm(() => createApiToken(values.token_name), values);
+  if (r.failed) return { ok: false, ...r.failed };
+  revalidatePath("/", "layout");
+  return { ok: true, errors: [], created: { name: r.value.name, token: r.value.token } };
+}
+
+export async function revokeApiTokenAction(fd: FormData): Promise<void> {
+  const id = Number(formString(fd, "token_id"));
+  if (Number.isInteger(id) && id > 0) revokeApiToken(id);
+  revalidatePath("/", "layout");
 }
 
 export async function saveSystemCurrencyAction(_prev: FormState, fd: FormData): Promise<FormState> {

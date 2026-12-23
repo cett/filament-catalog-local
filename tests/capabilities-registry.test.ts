@@ -100,6 +100,7 @@ describe("the input of a read capability is flat, unless it carries a body", () 
       "print_cost_recalc_preview",
       "purchase_update_preview",
       "equipment_get",
+      "describe",
     ]);
     for (const c of reads.filter((r) => !r.body)) expect(isFlat(c)).toBe(true);
     expect(reads.filter((r) => r.body).map((r) => r.name)).toEqual(["purchase_update_preview"]);
@@ -289,6 +290,13 @@ const PENDING_ACTIONS = [
   "updateSpoolAction", // PR 4: it brings the spool update as a partial one; the whole-record replace would clash with it on one name
 ];
 
+/**
+ * The actions that must NEVER have a capability: the ones that manage the access to the MCP endpoint itself (the switch, the making and
+ * the revoking of a token). If an agent could make a token, a stolen read token would become a way to mint new ones, and an agent
+ * could keep its access after the owner revoked it. The owner does these on the Settings page. Explicit and exact, like the pending list.
+ */
+const UI_ONLY_ACTIONS = ["saveMcpEnabledAction", "createApiTokenAction", "revokeApiTokenAction"];
+
 const exportedActions = (): string[] =>
   ACTION_FILES.flatMap((f) => [...fs.readFileSync(path.join(ROOT, f), "utf8").matchAll(/^export async function (\w+)/gm)].map((m) => m[1]));
 
@@ -296,14 +304,17 @@ describe("the coverage guard: every server action has a capability or is on the 
   const actions = exportedActions();
   const covered = new Set(CAPABILITIES.flatMap((c) => c.actions));
 
-  it("finds the 38 actions of the three files", () => {
-    expect(actions).toHaveLength(38);
-    expect(new Set(actions).size).toBe(38);
+  it("finds the 41 actions of the three files", () => {
+    expect(actions).toHaveLength(41);
+    expect(new Set(actions).size).toBe(41);
   });
 
-  it("an action is covered or pending, never both, never neither", () => {
-    const neither = actions.filter((a) => !covered.has(a) && !PENDING_ACTIONS.includes(a));
-    const both = actions.filter((a) => covered.has(a) && PENDING_ACTIONS.includes(a));
+  it("an action is covered, pending or UI only, never two of them, never none", () => {
+    const open = (a: string) => PENDING_ACTIONS.includes(a) || UI_ONLY_ACTIONS.includes(a);
+    const neither = actions.filter((a) => !covered.has(a) && !open(a));
+    const both = actions.filter(
+      (a) => (covered.has(a) ? 1 : 0) + (PENDING_ACTIONS.includes(a) ? 1 : 0) + (UI_ONLY_ACTIONS.includes(a) ? 1 : 0) > 1,
+    );
     expect(neither).toEqual([]);
     expect(both).toEqual([]);
   });
@@ -311,12 +322,18 @@ describe("the coverage guard: every server action has a capability or is on the 
   it("every action a capability names exists, and every pending name is a real action (no stale entry)", () => {
     expect([...covered].filter((a) => !actions.includes(a))).toEqual([]);
     expect(PENDING_ACTIONS.filter((a) => !actions.includes(a))).toEqual([]);
+    expect(UI_ONLY_ACTIONS.filter((a) => !actions.includes(a))).toEqual([]);
     expect(new Set(PENDING_ACTIONS).size).toBe(PENDING_ACTIONS.length);
   });
 
-  it("every action except the pending one is covered", () => {
-    expect([...covered].sort()).toEqual(actions.filter((a) => !PENDING_ACTIONS.includes(a)).sort());
+  it("every action except the pending one and the UI only ones is covered", () => {
+    expect([...covered].sort()).toEqual(actions.filter((a) => !PENDING_ACTIONS.includes(a) && !UI_ONLY_ACTIONS.includes(a)).sort());
     expect(covered.size).toBe(37);
     expect(PENDING_ACTIONS).toHaveLength(1);
+    expect(UI_ONLY_ACTIONS).toHaveLength(3);
+  });
+
+  it("no capability names a UI only action, so no agent tool can manage the access", () => {
+    expect(UI_ONLY_ACTIONS.filter((a) => covered.has(a))).toEqual([]);
   });
 });

@@ -19,7 +19,7 @@ On a wide screen the menu is on the left. It has ten items; in the first column 
 | Tuttirial | The built-in filament knowledge base | [6. Using the Tuttirial and searching](#6-using-the-tuttirial-and-searching) |
 | Equipment | Your printer and dryer details | [2. Set up your equipment](#2-set-up-your-equipment) |
 | Data | Export, import, backup and the change log | [9. Data management: export, import, backup](#9-data-management-export-import-backup) |
-| Settings | The interface language, the system currency, the low-stock limit and the catalogue search | [1. First start and language](#1-first-start-and-language) |
+| Settings | The interface language, the system currency, the low-stock limit, the catalogue search and the access of AI agents | [1. First start and language](#1-first-start-and-language) |
 
 Above the menu there is a search box: type a word and press Enter, and the **Catalog** opens with the results. At the bottom of the menu, the **+ New filament** and **+ New purchase** buttons start a new filament or a new purchase. On a narrow screen the menu is at the top of the page, as a row of small buttons.
 
@@ -105,12 +105,13 @@ The browser tab shows the icon of the app: the colored ring with the dot, the sa
 
 On the first start, the “Choose your language” window appears. This becomes the default language every time you start the app. You can change it later at any time on the **Settings** page (in the left-hand menu, or `g`, then `s`).
 
-The **Settings** page has four parts, and at the bottom a collapsed **Advanced settings** section:
+The **Settings** page has five parts, and at the bottom a collapsed **Advanced settings** section:
 
 - **Language**: the language of the interface. Saving it reloads the page.
 - **System currency**: one currency for the whole database (HUF, USD or EUR). Prices are stored in it without conversion. The currency can be changed only while there are no purchases; once a purchase exists, the field is locked. If a purchase is in another currency than the system currency, the Settings page says how many there are, and those purchases show in their own currency.
 - **Low-stock limit**: in grams. An open spool with this much filament or less counts as running low on the Dashboard and in the catalog filter (default: 200 g).
 - **Catalogue search**: the address of the public SpoolmanDB filament list, and its on/off switch. With the switch off, the **Fill from the catalogue** section does not appear and nothing is downloaded. See [The catalogue search and the internet](3-operations.md#the-catalogue-search-and-the-internet).
+- **AI agent access (MCP)**: the switch of the MCP endpoint (off by default) and the access tokens. **Create token** asks for a name (1 to 64 characters, not used before, a revoked token's name included) and shows the new token **once**, with a **Copy** button; it cannot be looked up later, so if it is lost, revoke it and make a new one. The list shows each token's name, its first characters, when it was made and last used, and whether it is active; **Revoke** (after a confirmation) stops an agent that uses it at once. Tokens can be made and revoked with the switch off. The agent can only read: no tool of this endpoint changes anything. A read writes nothing to the change log; the name of the token will be on the change log lines (on the **Data** page) of the writes an agent makes through MCP, and the list above shows when each token was last used. See [The MCP endpoint and AI agents](3-operations.md#the-mcp-endpoint-and-ai-agents).
 - **Advanced settings** (collapsed by default): four numbers, each with a **Default** button that puts the default back into its box. **Save** stores all four at once: if one of them is outside its range, nothing is stored, and the error names the field that is wrong.
   - **Catalogue cache lifetime**: a whole number of hours, from 1 to 168, default 24. A downloaded catalogue stays valid this long; after that the next search downloads it again.
   - **Fit headroom**: a whole number of degrees, from 0 to 50, default 10. This much headroom is needed between the printer's maximum temperature and the top of the suggested range for the “Ideal for your printer” label.

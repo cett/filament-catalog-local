@@ -50,6 +50,18 @@ The app sends nothing on its own and works without internet. The one exception i
     - After the first save, the **Settings** page decides and the variable is ignored. The log names it once (never its value); you can then remove it.
 - **Who can change the address.** The app has no sign-in. Anyone who can reach the Settings page can change the catalogue address, so run the app behind a network boundary you trust (this computer, or a network only you use). The address must be `https`, or plain `http` only on this computer.
 
+## The MCP endpoint and AI agents
+
+An AI agent can read your stock through the app's MCP endpoint. It is **off by default**, and nothing in the app needs it.
+
+- **Switching it on.** On the **Settings** page, tick **Allow MCP access**, save, and make a token (**Create token**). The endpoint is `POST /api/mcp` on the address you reach the app at, for example `http://127.0.0.1:3210/api/mcp`; the Settings page shows the address. The agent sends the token in the header `Authorization: Bearer <token>`. The messages are JSON-RPC 2.0 (the MCP protocol version 2025-06-18: `initialize`, `ping`, `tools/list`, `tools/call`); the answers are plain JSON, there is no session and no event stream.
+- **While it is off,** the endpoint answers `404` to everything, as if there were no such address, whatever the method, the body or the token.
+- **When it is on,** the answers are: `405` for any method but POST, `403` when a browser page from another address sends the request (the `Origin` header is checked; a client with no `Origin`, such as an agent, passes), `401` for a missing, malformed, unknown or revoked token (the same answer in every case), `413` for a body over 1 MiB. No CORS header is sent, so a web page cannot read an answer.
+- **What it can do.** Only the read tools of the app. No tool that changes data is on the list, and a call to one gets the same answer as a tool that does not exist. `tools/list` shows the tools and their inputs.
+- **The tokens.** A token is kept only as a hash and its first characters; the full token is shown once at creation. A read writes nothing to the change log. The name of the token will be written next to the writes an agent makes through MCP, in the change log on the **Data** page (the **Source** column says MCP); the writes come in a later step. The token itself is never written to the log or to the log file. The last-use time of a token is updated at most once a minute.
+- **Who can reach it.** The app has no sign-in, and the token is what stands between an agent and your data. Keep the tokens as you would keep a password, make one per agent, and revoke a token you no longer use. Over a network, put the app behind a connection you trust (see [Security](#security)); the host filter of the app still applies (see [Reaching the app by address or name](#reaching-the-app-by-address-or-name)).
+- **The update** adds one table for the tokens (migration 0010) and one setting. Nothing else changes, and the endpoint stays off until you switch it on.
+
 ## Backup
 
 ### Quick backup

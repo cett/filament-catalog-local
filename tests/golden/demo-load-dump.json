@@ -5,6 +5,7 @@
   "purchases": 3
  },
  "counts": {
+  "api_tokens": 0,
   "audit_events": 17,
   "documents": 0,
   "dryer_profiles": 0,
@@ -25,6 +26,7 @@
   "technical_specs": 8
  },
  "tables": {
+  "api_tokens": [],
   "audit_events": [
    {
     "id": 1,

@@ -397,6 +397,29 @@ export const auditEvents = sqliteTable(
   ],
 );
 
+/**
+ * The access tokens of the MCP endpoint. Only the SHA-256 of a token is stored (never the token), plus a short prefix so a list can
+ * tell two tokens apart. The name is the actor of an audit row, so it is unique over live and revoked tokens alike: an old row
+ * can never point at a different token than the one that wrote it. A revoked token stays as a row (the audit keeps its name).
+ */
+export const apiTokens = sqliteTable(
+  "api_tokens",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    prefix: text("prefix").notNull(),
+    hash: text("hash").notNull(),
+    createdAt: createdAt(),
+    lastUsedAt: text("last_used_at"),
+    revokedAt: text("revoked_at"),
+  },
+  (t) => [
+    uniqueIndex("at_name_uq").on(t.name),
+    uniqueIndex("at_hash_uq").on(t.hash),
+    check("at_name_check", sql`length(${t.name}) between 1 and 64 and ${t.name} = trim(${t.name})`),
+  ],
+);
+
 /** Alkalmazás-beállítások (kulcs/érték). Ismert kulcsok: `language` ("hu" | "en"). */
 export const settings = sqliteTable("settings", {
   key: text("key").primaryKey(),

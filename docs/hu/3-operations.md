@@ -50,6 +50,18 @@ Az app magától semmit nem küld el, és internet nélkül is működik. Az egy
     - Az első mentés után a Beállítások oldal dönt, és a változót az app figyelmen kívül hagyja. A napló egyszer megnevezi (az értékét soha), ezután törölheted.
 - **Ki változtathatja a címet.** Az app nem hitelesít: bárki, aki eléri a Beállítások oldalt, átállíthatja a katalógus címét, ezért az appot olyan hálózati határ mögött futtasd, amelyben megbízol (ez a gép, vagy egy hálózat, amelyet csak te használsz). A cím `https` legyen, vagy sima `http` csak ezen a gépen.
 
+## Az MCP végpont és az AI-ügynökök
+
+Egy AI-ügynök az app MCP végpontján át olvashatja a készletedet. **Alapból ki van kapcsolva**, és az appnak semmihez nincs rá szüksége.
+
+- **Bekapcsolás.** A **Beállítások** oldalon pipáld be az **MCP hozzáférés engedélyezése** jelölőnégyzetet, mentsd, és hozz létre egy tokent (**Token létrehozása**). A végpont a `POST /api/mcp` azon a címen, amelyen az appot eléred, például `http://127.0.0.1:3210/api/mcp`; a címet a Beállítások oldal is mutatja. Az ügynök a tokent az `Authorization: Bearer <token>` fejlécben küldi. Az üzenetek JSON-RPC 2.0 alakúak (az MCP 2025-06-18 protokollverziója: `initialize`, `ping`, `tools/list`, `tools/call`); a válasz sima JSON, nincs munkamenet és nincs eseményfolyam.
+- **Kikapcsolva** a végpont mindenre `404`-et válaszol, mintha nem is lenne ilyen cím, akármi a metódus, a törzs vagy a token.
+- **Bekapcsolva** a válaszok: `405` a POST-tól eltérő metódusra, `403`, ha egy másik címről érkező böngészőoldal küldi a kérést (az `Origin` fejlécet ellenőrzi; az `Origin` nélküli kliens, például egy ügynök átmegy), `401` hiányzó, hibás alakú, ismeretlen vagy visszavont tokenre (minden esetben ugyanaz a válasz), `413` az 1 MiB-nál nagyobb törzsre. CORS fejlécet nem küld, így egy weboldal nem olvashatja a választ.
+- **Mit tud.** Csak az app olvasó eszközeit. Adatot módosító eszköz nincs a listán, és az ilyenre érkező hívás ugyanazt a választ kapja, mint egy nem létező eszköz. A `tools/list` megmutatja az eszközöket és a bemeneteiket.
+- **A tokenek.** A tokent csak hash-ként és az első karaktereivel tároljuk; a teljes token létrehozáskor egyszer látszik. Egy olvasás nem ír a változásnaplóba. A token nevét az ügynök MCP-n végzett írásai mellett az **Adatok** oldal változásnaplója mutatja majd (a **Forrás** oszlop MCP-t ír); az írások egy későbbi lépésben jönnek. Maga a token soha nem kerül a naplóba, sem naplófájlba. A token utolsó használatának ideje legfeljebb percenként frissül.
+- **Ki éri el.** Az appnak nincs bejelentkezése, és az ügynök és az adataid között a token áll. Úgy őrizd a tokeneket, mint egy jelszót, ügynökönként egyet hozz létre, és a már nem használtat vond vissza. Hálózaton át csak megbízható kapcsolaton tedd elérhetővé (lásd [Biztonság](#biztonság)); az app Host-szűrője ilyenkor is érvényes (lásd [Elérés címmel vagy névvel](#elérés-címmel-vagy-névvel)).
+- **A frissítés** egy táblát ad a tokeneknek (0010 migráció) és egy beállítást. Más nem változik, és a végpont addig ki marad kapcsolva, amíg be nem kapcsolod.
+
 ## Mentés
 
 ### Gyors mentés
