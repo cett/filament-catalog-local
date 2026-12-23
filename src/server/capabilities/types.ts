@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CLIENT_REF_MAX } from "../api-tokens/client-refs";
 import { isFlatInput, isPlainDescription, toInputJsonSchema } from "./json-schema";
 
 // The capability layer: one entry per thing the app can DO, described once (name, kind, input and output schema, the domain
@@ -14,13 +15,13 @@ export type CapabilitySource = "ui" | "mcp" | "rest";
 
 /**
  * The context of one call. `source` and `actor` are the prepared interface for the audit log (the actor is the name of the
- * agent that holds the token, `null` for the interface itself). `clientRef` is the caller's idempotency reference: the
- * lookup table behind it comes with the transports, this slice only carries the value.
+ * agent that holds the token, `null` for the interface itself). `tokenId` is the access token that makes the call: the
+ * idempotency references (`client_ref`) are kept per token, so a call with no token (the interface) cannot carry one.
  */
 export interface CapabilityContext {
   source: CapabilitySource;
   actor: string | null;
-  clientRef?: string | null;
+  tokenId?: number | null;
   /**
    * The capabilities this endpoint exposes. The describe read lists from it; when it is absent the describe takes the reads of the
    * registry (never the whole registry), so a context that does not say what it exposes shows no writer.
@@ -40,7 +41,7 @@ export interface CapabilityAnnotations {
 
 export type CapabilityInput = z.ZodObject;
 
-/** What an author writes. `confirm` is added to the input of a destructive capability by `defineCapability`, not written here. */
+/** What an author writes. `confirm` (destructive) and `client_ref` (clientRef) are added to the input by `defineCapability`, not written here. */
 export interface CapabilityDef<I extends CapabilityInput> {
   /** snake_case, no prefix; the MCP tool is `filament_<name>` and the REST path `/api/v1/<name>` */
   name: string;
@@ -104,15 +105,25 @@ export function defineCapability<I extends CapabilityInput>(def: CapabilityDef<I
   if (def.output && !isPlainDescription(def.output)) throw new Error(`the output schema of "${def.name}" is not a plain description`);
   // strict: an unknown field is refused, not dropped. A misspelt field of a write ("remaning_g") would otherwise be ignored and
   // the call would succeed with the value missing.
-  const input = (
-    def.kind === "destructive"
-      ? def.input.extend({ confirm: z.boolean().optional().describe("must be true: the call removes or overwrites data") })
-      : def.input
-  ).strict();
+  let shape: z.ZodObject = def.input;
+  if (def.kind === "destructive")
+    shape = shape.extend({ confirm: z.boolean().optional().describe("must be true: the call removes or overwrites data") });
+  // an idempotent write takes the caller's reference (the lookup is in api-tokens/client-refs.ts, the executor splits it off)
+  if (def.clientRef)
+    shape = shape.extend({
+      client_ref: z
+        .string()
+        .min(1)
+        .max(CLIENT_REF_MAX)
+        .optional()
+        .describe("your own reference for this write: repeating the call with the same reference and input does not write twice"),
+    });
+  const input = shape.strict();
   return {
     ...def,
     input,
     method: def.kind === "read" && !def.body ? "GET" : "POST",
-    annotations: annotationsOf(def.kind, def.idempotent ?? false),
+    // a write that takes a client_ref can be repeated safely (the repeat answers from the store), so it is idempotent as well
+    annotations: annotationsOf(def.kind, (def.idempotent ?? false) || def.clientRef === true),
   } as unknown as Capability;
 }

@@ -420,6 +420,31 @@ export const apiTokens = sqliteTable(
   ],
 );
 
+/**
+ * The idempotency references of the agent's writes: a token repeats a call with the same `client_ref` and the same input, and gets
+ * the stored answer instead of a second write. The reference is the token's own (UNIQUE per token, so two tokens may use the same
+ * text); the input is kept as a hash, the answer as the JSON the first call returned. The rows are small and stay: a time limit
+ * for them is decided later. A token is never deleted (a revoked one stays as a row), so the foreign key never dangles.
+ */
+export const apiClientRefs = sqliteTable(
+  "api_client_refs",
+  {
+    id: id(),
+    tokenId: integer("token_id")
+      .notNull()
+      .references(() => apiTokens.id),
+    clientRef: text("client_ref").notNull(),
+    capability: text("capability").notNull(),
+    inputHash: text("input_hash").notNull(),
+    resultJson: text("result_json").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("acr_token_ref_uq").on(t.tokenId, t.clientRef),
+    check("acr_ref_check", sql`length(${t.clientRef}) between 1 and 128`),
+  ],
+);
+
 /** Alkalmazás-beállítások (kulcs/érték). Ismert kulcsok: `language` ("hu" | "en"). */
 export const settings = sqliteTable("settings", {
   key: text("key").primaryKey(),

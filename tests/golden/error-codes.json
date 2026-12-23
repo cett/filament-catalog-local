@@ -8,11 +8,13 @@
     "preview_required": 409,
     "preview_stale": 409,
     "conflict": 409,
+    "client_ref_conflict": 409,
     "rule_violation": 422,
     "payload_too_large": 413,
     "internal": 500
   },
   "keys": {
+    "clientRef.error.conflict": "client_ref_conflict",
     "catalogFill.error.alreadyExists": "conflict",
     "common.noFile": "invalid_input",
     "data.import.tooLarge": "payload_too_large",

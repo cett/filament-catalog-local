@@ -2,15 +2,17 @@ import { ZodError } from "zod";
 import { tFor } from "@/i18n/core";
 import { AppError, translateError } from "@/i18n/errors";
 import { errFields, log } from "@/lib/log";
+import { runWithClientRef } from "../api-tokens/client-refs";
 import { errorCodeOf, type ErrorCode } from "../error-codes";
-import { runWithRequestContext } from "../request-context";
+import { audit } from "../audit";
+import { auditRowsInCall, runWithRequestContext } from "../request-context";
 import type { Capability, CapabilityContext } from "./types";
 
 // The one place a capability is carried out: it checks the input, checks `confirm`, calls the domain function and turns whatever
 // it throws into a stable code. The server actions do NOT go through it (they read a form and keep their own flash and redirect
 // flow); the MCP and REST transports of later slices do, and nothing else may call a capability's `run`.
 // The executor writes no audit row of its own. It sets the request context (`source`, `actor`) around the call, and the domain
-// functions label the rows they write through `audit()`. `clientRef` is carried to the domain call for the slice that stores it.
+// functions label the rows they write through `audit()`. A `client_ref` makes the call idempotent per token (api-tokens/client-refs.ts).
 
 export type ExecuteResult = { ok: true; value: unknown } | { ok: false; error: { code: ErrorCode; message: string; details?: unknown } };
 
@@ -33,17 +35,48 @@ function refusal(e: ZodError | AppError): ExecuteResult {
   return fail(errorCodeOf(e), t(e.key, e.params), { key: e.key });
 }
 
+/** The entities the data page has a label for (audit.entity.* in the language files). */
+export const AUDIT_ENTITIES = ["profile", "purchase", "spool", "system", "print", "equipment", "settings"] as const;
+
+/** The entity of the fallback audit row: the first word of the capability name when the page has a label for it, else "system". */
+export const auditEntityOf = (capabilityName: string): string => {
+  const first = capabilityName.split("_")[0] ?? "";
+  return (AUDIT_ENTITIES as readonly string[]).includes(first) ? first : "system";
+};
+
 export async function execute(cap: Capability, rawInput: unknown, ctx: CapabilityContext): Promise<ExecuteResult> {
   const parsed = cap.input.safeParse(rawInput ?? {});
   if (!parsed.success) return fail("invalid_input", "The input is not valid.", issueDetails(parsed.error));
-  const { confirm, ...input } = parsed.data as Record<string, unknown> & { confirm?: boolean };
+  // `confirm` and `client_ref` are the transport's fields: they never reach the domain call and are not part of the input hash
+  const { confirm, client_ref: clientRef, ...input } = parsed.data as Record<string, unknown> & { confirm?: boolean; client_ref?: string };
   if (cap.kind === "destructive" && confirm !== true) {
     const what = cap.confirmText?.(input as never) ?? "This call removes data.";
     return fail("confirm_required", `${what} Repeat the call with confirm: true to carry it out.`);
   }
+  // the references are kept per token: a call that does not come from one (the interface itself) has nowhere to keep it
+  const tokenId = ctx.tokenId;
+  if (clientRef !== undefined && typeof tokenId !== "number")
+    return fail("invalid_input", "client_ref is only available to an access token.");
+  // The domain call, and the safety net of the log: a write that finished and left no audit row (its domain function does not call
+  // audit()) gets one row here, with the surface and the actor of the call, so an agent's write is never invisible in the log.
+  // It runs inside the idempotency transaction (the row is stored with the write) and not on a replay, which writes nothing.
+  const writeOne = (): unknown => {
+    const traced = () => {
+      if (cap.kind !== "read" && auditRowsInCall() === 0) audit(auditEntityOf(cap.name), null, "call", cap.name);
+    };
+    const value = cap.run(input as never, ctx);
+    if (value instanceof Promise) return value.then((v) => (traced(), v));
+    traced();
+    return value;
+  };
   try {
     // the context is set around the whole call, so every audit row the domain writes carries the surface and the actor
-    const value = await runWithRequestContext({ source: ctx.source, actor: ctx.actor }, () => cap.run(input as never, ctx));
+    const value = await runWithRequestContext({ source: ctx.source, actor: ctx.actor }, () =>
+      clientRef === undefined || typeof tokenId !== "number"
+        ? writeOne()
+        : // a repeated reference answers from the store and does not reach `run`, so a replay writes no audit row
+          runWithClientRef({ tokenId, clientRef, capability: cap.name, input, run: writeOne }),
+    );
     return { ok: true, value };
   } catch (e) {
     if (e instanceof ZodError || e instanceof AppError) return refusal(e);

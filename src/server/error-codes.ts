@@ -18,6 +18,8 @@ export const ERROR_CODES = {
   preview_required: 409,
   preview_stale: 409,
   conflict: 409,
+  // the same client_ref came with another capability or another input: never a silent overwrite
+  client_ref_conflict: 409,
   rule_violation: 422,
   payload_too_large: 413,
   internal: 500,
@@ -30,6 +32,7 @@ export type ErrorCode = keyof typeof ERROR_CODES;
  * `invalid_input`; a key that a service throws as an AppError decides its own code.
  */
 export const ERROR_CODE_BY_KEY: Record<string, ErrorCode> = {
+  "clientRef.error.conflict": "client_ref_conflict",
   "catalogFill.error.alreadyExists": "conflict",
   "common.noFile": "invalid_input",
   "data.import.tooLarge": "payload_too_large",

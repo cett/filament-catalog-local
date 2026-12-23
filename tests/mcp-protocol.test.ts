@@ -11,7 +11,7 @@ import { newSpool } from "./capabilities-helpers";
 // through the shared executor, so the confirm gate still holds where a destructive tool IS exposed (the last block, a test-only
 // endpoint that exposes everything).
 
-const ctx: McpContext = { source: "mcp", actor: "agent-a", clientRef: null, tools: readTools() };
+const ctx: McpContext = { source: "mcp", actor: "agent-a", tools: readTools() };
 const call = (msg: unknown) => handleMcpMessage(msg, ctx);
 const wide: McpContext = { ...ctx, tools: CAPABILITIES };
 const callWide = (msg: unknown) => handleMcpMessage(msg, wide);

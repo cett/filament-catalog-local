@@ -1,0 +1,231 @@
+import { eq } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
+import { getDb, schema } from "@/db/client";
+import { createApiToken } from "@/server/api-tokens/store";
+import { CAPABILITIES } from "@/server/capabilities";
+import { DAILY_WRITE_TOOLS, exposedTools, handleMcpMessage, readTools, type McpContext } from "@/server/mcp/protocol";
+import { addSpoolEvent } from "@/server/stock";
+import { dump } from "./capabilities-read-helpers";
+import { newSpool } from "./capabilities-helpers";
+
+// What the MCP endpoint exposes: every read and exactly the daily writes. The list is pinned here by name, so a write cannot join it
+// without a commit that changes this test. A capability that is not exposed is not there at all: it answers like an unknown name
+// and writes nothing. A write that IS exposed reaches the executor with the token that makes the call (the idempotency needs it).
+
+const DAILY = ["print_add", "print_update", "spool_event_add", "spool_event_apply", "profile_update"];
+
+const token = createApiToken("agent-a");
+const ctx: McpContext = { source: "mcp", actor: "agent-a", tokenId: token.id, tools: exposedTools() };
+const call = (name: string, args: unknown = {}, id = 1) =>
+  handleMcpMessage({ jsonrpc: "2.0", id, method: "tools/call", params: { name: `filament_${name}`, arguments: args } }, ctx);
+
+const rpcError = (r: Awaited<ReturnType<typeof call>>) => {
+  if (!r || !("error" in r)) throw new Error("expected an error");
+  return r.error;
+};
+const resultOf = (r: Awaited<ReturnType<typeof call>>) => {
+  if (!r || !("result" in r)) throw new Error("expected a result");
+  const res = r.result as { content: { text: string }[]; isError: boolean };
+  return { isError: res.isError, body: JSON.parse(res.content[0]!.text) as Record<string, unknown> };
+};
+
+describe("the exposed set", () => {
+  it("is every read and exactly the daily writes, by name", () => {
+    expect([...DAILY_WRITE_TOOLS]).toEqual(DAILY);
+    const names = exposedTools().map((c) => c.name);
+    expect(names).toEqual([...readTools().map((c) => c.name), ...DAILY]);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it("no destructive capability and no capability outside the list is exposed as a writer", () => {
+    for (const c of exposedTools()) {
+      expect(c.kind === "destructive").toBe(false);
+      if (c.kind !== "read") expect(DAILY).toContain(c.name);
+    }
+  });
+
+  it("the writers say what they are: not read-only, not destructive, idempotent only where a repeat leaves the same state", () => {
+    for (const name of DAILY) {
+      const cap = exposedTools().find((c) => c.name === name)!;
+      expect(cap.annotations.readOnlyHint).toBe(false);
+      expect(cap.annotations.destructiveHint).toBe(false);
+      // a client_ref makes a repeat harmless; an update to a given value is idempotent by itself; nothing else is
+      expect(cap.annotations.idempotentHint).toBe(cap.clientRef === true || cap.idempotent === true);
+    }
+    // at least one of each kind is on the list, so the assertion above is not vacuous
+    expect(exposedTools().some((c) => c.kind === "write" && c.clientRef)).toBe(true);
+    expect(exposedTools().some((c) => c.kind === "write" && !c.clientRef && c.annotations.idempotentHint)).toBe(true);
+  });
+
+  it("tools/list shows exactly the exposed set, with the tool prefix", async () => {
+    const r = await handleMcpMessage({ jsonrpc: "2.0", id: 1, method: "tools/list" }, ctx);
+    const tools = ((r as { result: { tools: { name: string }[] } }).result.tools ?? []).map((t) => t.name);
+    expect(tools).toEqual(exposedTools().map((c) => `filament_${c.name}`));
+  });
+
+  it("describe lists the same set, so an agent never reads about a tool it cannot call", async () => {
+    const body = resultOf(await call("describe")).body as { capabilities: { name: string }[] };
+    expect(body.capabilities.map((c) => c.name).sort()).toEqual(
+      exposedTools()
+        .map((c) => c.name)
+        .sort(),
+    );
+  });
+});
+
+describe("a capability that is not exposed", () => {
+  it("answers like an unknown name, for every writer outside the list, and the database stays as it was", async () => {
+    const unknown = rpcError(await call("no_such_tool"));
+    const outside = CAPABILITIES.filter((c) => c.kind !== "read" && !DAILY.includes(c.name));
+    // the destructive and the bulk writers are among them
+    for (const held of ["spool_delete", "profile_delete", "data_import", "purchase_delete"])
+      expect(outside.map((c) => c.name)).toContain(held);
+    const before = dump();
+    for (const cap of outside) {
+      const r = rpcError(await call(cap.name, { confirm: true }));
+      expect(r).toEqual(unknown);
+      expect(r.code).toBe(-32602);
+    }
+    expect(dump()).toBe(before);
+  });
+});
+
+describe("spool_event_apply with change=delete: the fingerprint of a preview is the confirmation", () => {
+  const events = (spoolId: number) =>
+    getDb()
+      .select()
+      .from(schema.spoolEvents)
+      .where(eq(schema.spoolEvents.spoolId, spoolId))
+      .all()
+      .sort((a, b) => a.at.localeCompare(b.at) || a.id - b.id);
+  const remainingOf = (spoolId: number) => getDb().select().from(schema.spools).where(eq(schema.spools.id, spoolId)).get()!.remainingG;
+  const setup = () => {
+    const s = newSpool({ initialWeightG: 1000 });
+    for (const [at, g] of [
+      ["2026-04-01", 900],
+      ["2026-04-10", 700],
+    ] as const)
+      addSpoolEvent(s.id, {
+        type: "measure",
+        at,
+        remainingG: g,
+        usedG: null,
+        isEstimate: false,
+        dryTempC: null,
+        dryHours: null,
+        newStatus: null,
+        note: null,
+        printNote: null,
+        printFailed: false,
+      } as never);
+    const [first, last] = events(s.id);
+    return { ...s, first: first!, last: last! };
+  };
+  const preview = async (code: string, eventId: number) =>
+    (resultOf(await call("spool_event_preview", { spool_code: code, change: "delete", event_id: eventId })).body as { fingerprint: string })
+      .fingerprint;
+  const apply = async (code: string, eventId: number, fingerprint: string) =>
+    resultOf(await call("spool_event_apply", { spool_code: code, change: "delete", event_id: eventId, fingerprint }));
+
+  it("the description says that a delete removes the event and the spool is recalculated from the rest", () => {
+    const d = exposedTools().find((c) => c.name === "spool_event_apply")!.description;
+    expect(d).toMatch(/DELETED/);
+    expect(d).toMatch(/recalculated from the events that remain/);
+    expect(d).toMatch(/fingerprint/);
+  });
+
+  it("a false, an empty and a missing fingerprint are refused, and nothing is written (the whole database is as it was)", async () => {
+    const s = setup();
+    const before = dump();
+    const wrong = await apply(s.code, s.last.id, "0".repeat(64));
+    expect(wrong.isError).toBe(true);
+    expect((wrong.body.error as { code: string }).code).toBe("preview_stale");
+    const empty = await apply(s.code, s.last.id, "");
+    expect((empty.body.error as { code: string }).code).toBe("invalid_input");
+    const missing = resultOf(await call("spool_event_apply", { spool_code: s.code, change: "delete", event_id: s.last.id }));
+    expect((missing.body.error as { code: string }).code).toBe("invalid_input");
+    expect(dump()).toBe(before);
+  });
+
+  it("the fingerprint of a plan the data has moved away from is refused, and nothing is written", async () => {
+    const s = setup();
+    const stale = await preview(s.code, s.last.id);
+    // the data changes after the preview: an event is added
+    resultOf(await call("spool_event_add", { spool_code: s.code, type: "note", note: "moved on", at: "2026-04-12" }, 2));
+    const before = dump();
+    const r = await apply(s.code, s.last.id, stale);
+    expect((r.body.error as { code: string }).code).toBe("preview_stale");
+    expect(dump()).toBe(before);
+  });
+
+  it("a fingerprint of the preview of ANOTHER event does not delete this one", async () => {
+    const s = setup();
+    const other = await preview(s.code, s.first.id);
+    const before = dump();
+    const r = await apply(s.code, s.last.id, other);
+    expect(r.isError).toBe(true);
+    expect(dump()).toBe(before);
+  });
+
+  it("with the fingerprint of its own preview it deletes the event, recalculates the spool, and the log says mcp and the token", async () => {
+    const s = setup();
+    expect(remainingOf(s.id)).toBe(700);
+    const fp = await preview(s.code, s.last.id);
+    const mark = getDb().select().from(schema.auditEvents).all().length;
+    const r = await apply(s.code, s.last.id, fp);
+    expect(r.isError).toBe(false);
+    expect(events(s.id).map((e) => e.id)).toEqual([s.first.id]);
+    expect(remainingOf(s.id)).toBe(900);
+    const rows = getDb().select().from(schema.auditEvents).all().slice(mark);
+    expect(rows.length).toBeGreaterThanOrEqual(1);
+    for (const row of rows) expect(row).toMatchObject({ source: "mcp", actor: "agent-a" });
+    // the same fingerprint again changes nothing: the event is gone
+    const before = dump();
+    expect((await apply(s.code, s.last.id, fp)).isError).toBe(true);
+    expect(dump()).toBe(before);
+  });
+});
+
+describe("an exposed write", () => {
+  const line = (code: string) => ({ spool_code: code, used_g: 5 });
+  const printCount = () => getDb().select().from(schema.prints).all().length;
+
+  it("reaches the executor with the token: a repeated client_ref writes the print once", async () => {
+    const s = newSpool();
+    const args = { name: "Bracket", at: "2026-01-02", lines: [line(s.code)], client_ref: "ref-protocol" };
+    const before = printCount();
+    const first = resultOf(await call("print_add", args));
+    expect(first.isError).toBe(false);
+    expect(printCount()).toBe(before + 1);
+    const again = resultOf(await call("print_add", args, 2));
+    expect(again).toEqual(first);
+    expect(printCount()).toBe(before + 1);
+  });
+
+  it("the same client_ref with another input is client_ref_conflict and writes nothing", async () => {
+    const s = newSpool();
+    await call("print_add", { name: "One", at: "2026-01-02", lines: [line(s.code)], client_ref: "ref-conflict" });
+    const before = dump();
+    const r = resultOf(await call("print_add", { name: "Two", at: "2026-01-02", lines: [line(s.code)], client_ref: "ref-conflict" }, 2));
+    expect(r.isError).toBe(true);
+    expect((r.body.error as { code: string }).code).toBe("client_ref_conflict");
+    expect(dump()).toBe(before);
+  });
+
+  it("without a token in the context a client_ref is refused: the interface has no references", async () => {
+    const s = newSpool();
+    const noToken: McpContext = { source: "mcp", actor: "agent-a", tools: exposedTools() };
+    const r = await handleMcpMessage(
+      {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "filament_print_add", arguments: { name: "X", at: "2026-01-02", lines: [line(s.code)], client_ref: "ref-none" } },
+      },
+      noToken,
+    );
+    const res = resultOf(r);
+    expect(res.isError).toBe(true);
+    expect((res.body.error as { code: string }).code).toBe("invalid_input");
+  });
+});

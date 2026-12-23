@@ -23,14 +23,35 @@ export const RPC_ERROR = {
 } as const;
 
 /**
- * Where a call came in. `source` is always "mcp"; `actor` is the agent that holds the token, `clientRef` the caller's reference.
+ * Where a call came in. `source` is always "mcp"; `actor` is the agent that holds the token, `tokenId` the token that makes the call.
  * `tools` is the set of capabilities this endpoint EXPOSES: the list and the calls work only from it. A capability outside it is
  * not there at all: it is not listed, and a call to it gets the same answer as a name that does not exist.
  */
 export type McpContext = Omit<CapabilityContext, "source"> & { source: "mcp"; tools: readonly Capability[] };
 
-/** The read capabilities of the registry: the only ones this slice exposes (the writes come with their own review). */
+/** The read capabilities of the registry. */
 export const readTools = (): readonly Capability[] => CAPABILITIES.filter((c) => c.kind === "read");
+
+/**
+ * The daily writes an agent may do, by capability name: the ONE list of what the endpoint exposes besides the reads. Nothing that
+ * deletes, imports, loads demo data or changes a setting is on it (those are a later, separate decision), and a write is added here
+ * only by a commit that also changes the test that pins this list.
+ * `spool_event_apply` is on it although its `delete` change removes one event: the fingerprint of a preview (no preview, no
+ * apply; changed data, refused) is a stronger confirmation than a flag, and a spool is only ever recalculated, never removed.
+ * The two new spool writes of the next slice join it there.
+ */
+export const DAILY_WRITE_TOOLS: readonly string[] = ["print_add", "print_update", "spool_event_add", "spool_event_apply", "profile_update"];
+
+/** The capabilities the endpoint exposes: every read and the daily writes. Anything else is not there at all (-32602, nothing runs). */
+export const exposedTools = (): readonly Capability[] => {
+  const daily = DAILY_WRITE_TOOLS.map((name) => {
+    const cap = CAPABILITIES.find((c) => c.name === name);
+    // a typo in the list must not silently expose nothing
+    if (!cap || cap.kind !== "write") throw new Error(`DAILY_WRITE_TOOLS names "${name}", which is not a write capability`);
+    return cap;
+  });
+  return [...readTools(), ...daily];
+};
 
 export type JsonRpcId = string | number | null;
 
@@ -78,7 +99,7 @@ async function callTool(params: Record<string, unknown> | undefined, ctx: McpCon
   const r = await execute(cap, args, {
     source: "mcp",
     actor: ctx.actor,
-    clientRef: ctx.clientRef ?? null,
+    tokenId: ctx.tokenId ?? null,
     exposed: ctx.tools,
     toolPrefix: TOOL_PREFIX,
   });

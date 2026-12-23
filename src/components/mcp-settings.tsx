@@ -23,6 +23,9 @@ export async function McpSettings({ endpoint }: { endpoint: string }) {
     <Section size="lg" title={t("settings.mcp.title")} titleId="settings-mcp" className="min-w-0 lg:col-span-2">
       <div className="space-y-5">
         <p className="text-sm leading-relaxed text-muted">{t("settings.mcp.sub")}</p>
+        <p className="text-sm leading-relaxed text-muted" data-testid="mcp-scope">
+          {t("settings.mcp.scope")}
+        </p>
         <McpSwitchForm enabled={enabled} />
         <div className="space-y-2">
           <h3 className="text-sm font-semibold">{t("settings.mcp.tokens")}</h3>

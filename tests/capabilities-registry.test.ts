@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { CAPABILITIES, SCHEMA_VERSION, describeCapabilities, getCapability } from "@/server/capabilities";
 import { inputJsonSchema } from "@/server/capabilities/describe";
 import { isFlatInput, isPlainDescription, toInputJsonSchema } from "@/server/capabilities/json-schema";
+import { CLIENT_REF_MAX } from "@/server/api-tokens/client-refs";
 import { CAPABILITY_NAME, defineCapability, type Capability } from "@/server/capabilities/types";
 import { ERROR_CODES } from "@/server/error-codes";
 
@@ -60,6 +61,34 @@ describe("every registry entry", () => {
       expect("confirm" in props).toBe(c.kind === "destructive");
       expect((inputJsonSchema(c).required as string[] | undefined) ?? []).not.toContain("confirm");
     }
+  });
+
+  it("an idempotent write takes an optional client_ref of 1..64 characters, and no other entry does", () => {
+    for (const c of CAPABILITIES) {
+      const schema = inputJsonSchema(c);
+      const props = (schema.properties ?? {}) as Record<string, { type?: string; minLength?: number; maxLength?: number }>;
+      expect("client_ref" in props).toBe(c.clientRef === true);
+      expect((schema.required as string[] | undefined) ?? []).not.toContain("client_ref");
+      if (c.clientRef) expect(props.client_ref).toMatchObject({ type: "string", minLength: 1, maxLength: CLIENT_REF_MAX });
+    }
+    const cap = defineCapability({ ...base, name: "x_add", kind: "write", clientRef: true, input: z.object({ n: z.number() }) });
+    expect(cap.input.safeParse({ n: 1 }).success).toBe(true);
+    expect(cap.input.safeParse({ n: 1, client_ref: "r1" }).success).toBe(true);
+    expect(cap.input.safeParse({ n: 1, client_ref: "" }).success).toBe(false);
+    expect(cap.input.safeParse({ n: 1, client_ref: "x".repeat(CLIENT_REF_MAX) }).success).toBe(true);
+    expect(cap.input.safeParse({ n: 1, client_ref: "x".repeat(CLIENT_REF_MAX + 1) }).success).toBe(false);
+    // a write without clientRef still refuses the field (strict)
+    const plain = defineCapability({ ...base, name: "x_put", kind: "write", input: z.object({ n: z.number() }) });
+    expect(plain.input.safeParse({ n: 1, client_ref: "r1" }).success).toBe(false);
+  });
+
+  it("a write is idempotent by hint when it says so or takes a client_ref, and not otherwise", () => {
+    const hint = (extra: object) => defineCapability({ ...base, name: "x_add", kind: "write", input: z.object({}), ...extra }).annotations;
+    expect(hint({}).idempotentHint).toBe(false);
+    expect(hint({ idempotent: true }).idempotentHint).toBe(true);
+    expect(hint({ clientRef: true }).idempotentHint).toBe(true);
+    expect(hint({ clientRef: true }).readOnlyHint).toBe(false);
+    expect(hint({ clientRef: true }).destructiveHint).toBe(false);
   });
 
   it("refuses an unknown field at every level: every object in an input schema is closed", () => {
