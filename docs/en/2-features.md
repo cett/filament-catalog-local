@@ -163,7 +163,7 @@ Next to the label, the **Why?** button shows the reasons. If your dryer's temper
 
 A purchase has two parts: first you need a **filament** (a material profile), then you record the **purchase** for it.
 
-1. **Add a filament:** click **+ New filament**. Fill in what you know (manufacturer, product name, material family, colour…), then click **Create filament**. If you have already added a similar filament, the **Copy** button on its data sheet starts a new version from the old data.
+1. **Add a filament:** click **+ New filament**. Fill in what you know (manufacturer, product name, material family, colour…), then click **Create filament**. If you have already added a similar filament, the **Copy** button on its data sheet starts a new version from the old data. The short text fields of the form (manufacturer, brand, product type, material name, colour name, finish and the like) offer the values your own filaments already hold in a drop-down; you can type any other value.
 2. **Record a purchase:** click **+ New purchase**. Enter the seller and the date. The currency is the system currency; the form only shows it. With **+ Item** you can add as many items as you bought. For each item, choose the filament, the quantity and the unit price.
 3. Entering the price, shipping and discount is optional. What you don't know can stay empty.
 4. **Record purchase**: each piece becomes a separate spool in “Sealed” state, with its own ID.
