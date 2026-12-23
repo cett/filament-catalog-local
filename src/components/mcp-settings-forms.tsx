@@ -1,11 +1,17 @@
 "use client";
 
-// The interactive parts of the MCP card on the settings page: the switch, the form that makes a token (and shows the new token
+// The interactive parts of the agent access card on the settings page: the two switches (MCP and REST), the form that makes a token (and shows the new token
 // once, with a copy button) and the revoke button with its confirmation. The list itself is rendered on the server (mcp-settings.tsx).
 // The raw token lives only in the state of the create form: no URL, no flash message, no storage.
 
 import { useActionState, useRef, useState } from "react";
-import { createApiTokenAction, revokeApiTokenAction, saveMcpEnabledAction, type CreatedTokenState } from "@/app/settings-actions";
+import {
+  createApiTokenAction,
+  revokeApiTokenAction,
+  saveMcpEnabledAction,
+  saveRestEnabledAction,
+  type CreatedTokenState,
+} from "@/app/settings-actions";
 import { Field } from "@/components/field";
 import { FormErrors } from "@/components/form-errors";
 import { SavedNote } from "@/components/saved-note";
@@ -36,6 +42,38 @@ export function McpSwitchForm({ enabled }: { enabled: boolean }) {
           <span className="font-medium">{t("settings.mcp.enabled")}</span>
           <span id="settings-mcp-enabled-hint" className="mt-1 block text-xs text-faint">
             {t("settings.mcp.enabled.hint")}
+          </span>
+        </span>
+      </label>
+      <button type="submit" className="btn btn-primary" disabled={pending}>
+        {t("settings.save")}
+      </button>
+    </form>
+  );
+}
+
+/** The switch of the REST endpoint: a form of its own, like the MCP one, so each channel is switched and saved on its own. */
+export function RestSwitchForm({ enabled }: { enabled: boolean }) {
+  const t = useT();
+  const [state, action, pending] = useActionState(saveRestEnabledAction, INITIAL);
+  return (
+    <form action={action} className="space-y-3" aria-busy={pending}>
+      <FormErrors errors={state.errors} title={t("settings.errors")} />
+      {state.ok && <SavedNote>{t("settings.saved")}</SavedNote>}
+      <label className="flex items-start gap-3 text-sm">
+        <input
+          type="checkbox"
+          id="settings-rest-enabled"
+          name="rest_enabled"
+          value="on"
+          className="mt-1 h-4 w-4"
+          defaultChecked={state.values ? state.values.rest_enabled === "on" : enabled}
+          aria-describedby="settings-rest-enabled-hint"
+        />
+        <span>
+          <span className="font-medium">{t("settings.rest.enabled")}</span>
+          <span id="settings-rest-enabled-hint" className="mt-1 block text-xs text-faint">
+            {t("settings.rest.enabled.hint")}
           </span>
         </span>
       </label>

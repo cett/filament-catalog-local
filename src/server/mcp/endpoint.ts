@@ -3,6 +3,7 @@ import { json } from "@/server/api-response";
 import { authenticateToken } from "@/server/api-tokens/store";
 import { parseBearer } from "@/server/api-tokens/token";
 import { getMcpEnabled } from "@/server/app-settings";
+import { BEARER_CHALLENGE, MAX_BODY_BYTES, NO_STORE, originAllowed, readCapped } from "@/server/http-guard";
 import { RPC_ERROR, exposedTools, handleMcpMessage, type JsonRpcResponse } from "./protocol";
 
 // The HTTP side of the MCP endpoint (POST /api/mcp), as one function from a Request to a Response so it can be tested without a
@@ -17,10 +18,11 @@ import { RPC_ERROR, exposedTools, handleMcpMessage, type JsonRpcResponse } from 
 //   6. the JSON-RPC message goes to the protocol core with the token's NAME as the actor (the token never travels further).
 // No CORS header is ever sent: a browser page cannot read an answer.
 
+// The origin rule, the body cap and the answer headers are shared with the REST endpoint (server/http-guard.ts); the names below are
+// kept, so what imports them from here keeps working.
+export { originAllowed };
 /** The largest request body, in bytes. A message of this protocol is a short JSON object. */
-export const MCP_MAX_BODY_BYTES = 1024 * 1024;
-
-const NO_STORE = { noStore: true } as const;
+export const MCP_MAX_BODY_BYTES = MAX_BODY_BYTES;
 
 /** An error answer: `{ error: code }` and the status, never cached. */
 const fail = (code: string, status: number, headers?: Record<string, string>) => json({ error: code }, { status, ...NO_STORE, headers });
@@ -32,47 +34,7 @@ const internalFault = () => {
 };
 
 /** The 401 of every authentication failure: one body, so the answer does not tell an unknown token from a revoked one. */
-const unauthorized = () => fail("unauthorized", 401, { "WWW-Authenticate": 'Bearer realm="filament-catalog"' });
-
-/**
- * Whether the Origin header lets the request through. No Origin (an ordinary agent client, a command line) passes. An Origin passes
- * only when it is exactly this app's own origin: its host (with the port) equals the Host header of the request. `null`, a
- * different host, a different port and anything that is not a URL are refused.
- */
-export function originAllowed(origin: string | null, host: string | null): boolean {
-  if (origin === null) return true;
-  if (host === null) return false;
-  let parsed: URL;
-  try {
-    parsed = new URL(origin);
-  } catch {
-    // an Origin that is not a URL is not ours: refused, the same as a foreign one
-    return false;
-  }
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
-  return parsed.host.toLowerCase() === host.trim().toLowerCase();
-}
-
-/** The body text, or null when it is over `max` bytes. Stops reading at the cap, so a huge body is never held in memory. */
-async function readCapped(req: Request, max: number): Promise<string | null> {
-  const declared = Number(req.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > max) return null;
-  if (!req.body) return "";
-  const reader = req.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > max) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
-  }
-  return Buffer.concat(chunks).toString("utf8");
-}
+const unauthorized = () => fail("unauthorized", 401, { "WWW-Authenticate": BEARER_CHALLENGE });
 
 export async function handleMcpRequest(req: Request): Promise<Response> {
   if (!getMcpEnabled()) return fail("not_found", 404);

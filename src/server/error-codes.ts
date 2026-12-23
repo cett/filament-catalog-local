@@ -11,6 +11,8 @@ import { AppError } from "@/i18n/errors";
 /** The codes, each with the HTTP status the REST transport answers with (the MCP transport sets `isError` and carries the code). */
 export const ERROR_CODES = {
   unauthorized: 401,
+  // a browser page of another origin called an agent endpoint (the MCP endpoint already answers with this word)
+  forbidden_origin: 403,
   not_found: 404,
   method_not_allowed: 405,
   invalid_input: 400,
