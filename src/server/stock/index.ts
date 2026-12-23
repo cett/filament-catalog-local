@@ -5,6 +5,7 @@ export {
   eventGoesLast,
   mergeListedPrints,
   nextSpoolCode,
+  patchSpool,
   spoolEventInput,
   spoolInput,
   syncSpoolDrying,
@@ -47,7 +48,7 @@ export type { EventInput, EventSnapshot, SpoolEventState } from "./spool-state";
 export { spoolCost } from "./cost";
 export type { SpoolCost } from "./cost";
 export { applyPrintCostRecalc, planPrintCostRecalc } from "./print-recalc";
-export { eventNeedsReview, recordSpoolEvent, spoolIdByCode } from "./spool-event-add";
+export { eventNeedsReview, recordEventOnSpools, recordSpoolEvent, spoolIdByCode } from "./spool-event-add";
 export type { RecordedEvent } from "./spool-event-add";
 export { mergeSelectedPrints } from "./print-merge";
 export type { PrintCostLine, PrintCostLineStatus, PrintCostRecalc, StoredCost } from "./print-recalc";

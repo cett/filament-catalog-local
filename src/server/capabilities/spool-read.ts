@@ -1,7 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/db/client";
-import { AppError } from "@/i18n/errors";
 import { SPOOL_STATUSES } from "@/lib/fields";
 import { loadCatalog, type SpoolView } from "../catalog";
 import { spoolIdByCode } from "../stock";
@@ -54,6 +53,16 @@ const spoolOf = (s: SpoolView) => ({
   cost: s.cost ? { effective: s.cost.effective, currency: s.cost.currency, computed: s.cost.computed } : null,
 });
 
+/**
+ * The state of the given spools as the reads show it, in the order of the ids: what a writer returns so that an agent sees the result
+ * of its call without a second call. Every spool belongs to a profile (a required foreign key), so the catalogue holds each id that
+ * the stock functions accepted; the catalogue is loaded once whatever the number of ids.
+ */
+export function spoolStatesOf(ids: readonly number[]) {
+  const byId = new Map(allSpools().map((r) => [r.view.id, spoolOf(r.view)]));
+  return ids.map((id) => byId.get(id)!);
+}
+
 export const spoolReadCapabilities = [
   defineCapability({
     name: "spool_list",
@@ -98,9 +107,9 @@ export const spoolReadCapabilities = [
     actions: [],
     input: z.object({ spool_code: z.string().min(1).describe("the spool code, for example FC-0001") }),
     run: (a) => {
+      // an unknown code is refused by spoolIdByCode; a spool that exists always has its profile, so its row is in the catalogue
       const id = spoolIdByCode(a.spool_code);
-      const row = allSpools().find((r) => r.view.id === id);
-      if (!row) throw new AppError("stock.error.spoolNotFound");
+      const row = allSpools().find((r) => r.view.id === id)!;
       const events = getDb()
         .select()
         .from(schema.spoolEvents)

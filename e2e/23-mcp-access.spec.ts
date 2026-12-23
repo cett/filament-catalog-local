@@ -136,7 +136,15 @@ test.describe.serial("mcp access", () => {
     expect(names).toContain("filament_describe");
     expect(names).not.toContain("filament_profile_create");
     // the daily writes are exposed, a destructive tool is not (and a call to it answers like an unknown name)
-    for (const w of ["print_add", "print_update", "spool_event_add", "spool_event_apply", "profile_update"])
+    for (const w of [
+      "print_add",
+      "print_update",
+      "spool_event_add",
+      "spool_event_apply",
+      "profile_update",
+      "spool_update",
+      "spool_dry_batch",
+    ])
       expect(names).toContain(`filament_${w}`);
     expect(names).not.toContain("filament_spool_delete");
     const gone = await request.post("/api/mcp", {

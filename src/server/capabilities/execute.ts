@@ -44,6 +44,33 @@ export const auditEntityOf = (capabilityName: string): string => {
   return (AUDIT_ENTITIES as readonly string[]).includes(first) ? first : "system";
 };
 
+/** The most targets and characters a fallback summary names; the rest is counted, so a 50-spool batch does not fill the log. */
+const MAX_TARGETS = 20;
+const MAX_TARGET_CHARS = 200;
+
+/**
+ * What a call was about, for the summary of the fallback row: the spool code(s) or the print id of the input, in the order given,
+ * joined by ", ". Only the code or the id an agent already sees, never the database id of a spool. A longer list is cut at a whole
+ * code (20 codes or 200 characters) and ends with ", ... (+N)"; one code longer than 200 characters is cut to 200. A value of
+ * another type is ignored, and an input with no target gives "".
+ */
+export const targetOf = (input: Record<string, unknown>): string => {
+  const items: string[] = [];
+  if (typeof input.spool_code === "string") items.push(input.spool_code);
+  if (Array.isArray(input.spool_codes)) for (const c of input.spool_codes) if (typeof c === "string") items.push(c);
+  if (typeof input.print_id === "number") items.push(String(input.print_id));
+  const shown: string[] = [];
+  let length = 0;
+  for (const item of items) {
+    const next = length + (shown.length ? 2 : 0) + item.length;
+    if (shown.length >= MAX_TARGETS || (shown.length > 0 && next > MAX_TARGET_CHARS)) break;
+    shown.push(item.slice(0, MAX_TARGET_CHARS));
+    length = Math.min(next, MAX_TARGET_CHARS);
+  }
+  const rest = items.length - shown.length;
+  return shown.join(", ") + (rest > 0 ? `, ... (+${rest})` : "");
+};
+
 export async function execute(cap: Capability, rawInput: unknown, ctx: CapabilityContext): Promise<ExecuteResult> {
   const parsed = cap.input.safeParse(rawInput ?? {});
   if (!parsed.success) return fail("invalid_input", "The input is not valid.", issueDetails(parsed.error));
@@ -62,7 +89,11 @@ export async function execute(cap: Capability, rawInput: unknown, ctx: Capabilit
   // It runs inside the idempotency transaction (the row is stored with the write) and not on a replay, which writes nothing.
   const writeOne = (): unknown => {
     const traced = () => {
-      if (cap.kind !== "read" && auditRowsInCall() === 0) audit(auditEntityOf(cap.name), null, "call", cap.name);
+      if (cap.kind !== "read" && auditRowsInCall() === 0) {
+        // the summary names the target too (the entity id stays null: the id of a spool does not go into the log of an agent's call)
+        const target = targetOf(input);
+        audit(auditEntityOf(cap.name), null, "call", target ? `${cap.name} ${target}` : cap.name);
+      }
     };
     const value = cap.run(input as never, ctx);
     if (value instanceof Promise) return value.then((v) => (traced(), v));

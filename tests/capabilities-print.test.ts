@@ -113,6 +113,37 @@ describe("print_add", () => {
     expect(spoolState(b[1].id).spool?.remainingG).toBe(987.5);
   });
 
+  it("the answer keeps `id` and adds the state of each spool of the lines once, in the order of first use, equal to spool_get", async () => {
+    const [s1, s2] = [newSpool(), newSpool()];
+    // the first spool is used on two lines: it appears once in the answer
+    const r = ok(
+      await call("print_add", {
+        name: "Twice",
+        at: "2026-05-03",
+        lines: [
+          { spool_code: s2.code, used_g: 10 },
+          { spool_code: s1.code, used_g: 4 },
+          { spool_code: s2.code, used_g: 6 },
+        ],
+      }),
+    ) as { id: number; spools: { code: string; remainingG: number }[] };
+    expect(typeof r.id).toBe("number");
+    expect(r.spools.map((s) => s.code)).toEqual([s2.code, s1.code]);
+    for (const s of r.spools) expect(ok(await call("spool_get", { spool_code: s.code }))).toMatchObject(s);
+    expect(r.spools[0].remainingG).toBe(984);
+    expect(Object.keys(r.spools[0])).not.toContain("id");
+  });
+
+  it("a refused print returns no state and writes nothing", async () => {
+    const s = newSpool();
+    const before = printRows().length;
+    expect(fail(await call("print_add", { name: "Z", at: "2026-05-02", lines: [{ spool_code: "FC-9999", used_g: 5 }] })).code).toBe(
+      "not_found",
+    );
+    expect(printRows().length).toBe(before);
+    expect(spoolState(s.id).events).toHaveLength(0);
+  });
+
   it("without a printer, no printer is stored (the entry form with no choice sends none)", async () => {
     const s = newSpool();
     const r = ok(await call("print_add", { name: "Plain", at: "2026-05-02", lines: [{ spool_code: s.code, used_g: 5 }] })) as {

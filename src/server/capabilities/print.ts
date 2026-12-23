@@ -2,6 +2,7 @@ import { z } from "zod";
 import { addPrintEntry } from "../stock/print-entry";
 import { updateListedPrintFacts } from "../stock/prints";
 import { applyPrintCostRecalc, mergeSelectedPrints, planPrintCostRecalc, spoolIdByCode } from "../stock";
+import { spoolStatesOf } from "./spool-read";
 import { defineCapability } from "./types";
 
 // The prints: one print is a name, a note, a failed flag and the spool lines it used filament from.
@@ -33,16 +34,19 @@ export const printCapabilities = [
         .array(z.strictObject({ spool_code: z.string().min(1), used_g: z.number() }))
         .describe("one line per spool the print used; used_g is the grams taken from it"),
     }),
-    run: (a) => ({
-      id: addPrintEntry({
+    run: (a) => {
+      const lines = a.lines.map((l) => ({ spoolId: spoolIdByCode(l.spool_code), usedG: l.used_g }));
+      const id = addPrintEntry({
         name: a.name,
         at: a.at,
         note: a.note,
         failed: a.failed,
         printerProfileId: a.printer_profile_id,
-        lines: a.lines.map((l) => ({ spoolId: spoolIdByCode(l.spool_code), usedG: l.used_g })),
-      }),
-    }),
+        lines,
+      });
+      // append-only: `id` stays, `spools` are the unique spools of the lines after the write, in the order of first use
+      return { id, spools: spoolStatesOf([...new Set(lines.map((l) => l.spoolId))]) };
+    },
   }),
   defineCapability({
     name: "print_update",

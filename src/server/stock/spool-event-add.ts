@@ -27,6 +27,19 @@ export function recordSpoolEvent(spoolId: number, input: z.input<typeof spoolEve
   return { status: "written" };
 }
 
+/**
+ * The same event on several spools, all or nothing. The writes share one transaction (a savepoint when the caller already holds
+ * one): a spool the event would be back-dated on (addSpoolEvent refuses it with eventBackdated, it needs the summary and the owner's
+ * approval), an unknown spool or a bad value undoes the writes of the spools before it, so nothing is half done.
+ */
+export function recordEventOnSpools(spoolIds: readonly number[], input: z.input<typeof spoolEventInput>, db: DBX = getDb()): void {
+  const write = (tx: DBX) => {
+    for (const id of spoolIds) addSpoolEvent(id, input, tx);
+  };
+  if ("rollback" in db) write(db);
+  else db.transaction((tx) => write(tx));
+}
+
 /** The id of the spool with this code (the code is what an agent sees; the id is what the domain functions take). */
 export function spoolIdByCode(code: string, db: DBX = getDb()): number {
   const row = db.select({ id: schema.spools.id }).from(schema.spools).where(eq(schema.spools.code, code)).get();

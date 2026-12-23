@@ -16,6 +16,19 @@
       "input_fingerprint": "53bab464abef8b89"
     },
     {
+      "name": "spool_update",
+      "kind": "write",
+      "method": "POST",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "ec21d66ca5322b1d"
+    },
+    {
       "name": "spool_delete",
       "kind": "destructive",
       "method": "POST",
@@ -40,6 +53,19 @@
       },
       "client_ref": true,
       "input_fingerprint": "bc4e0936728a6cca"
+    },
+    {
+      "name": "spool_dry_batch",
+      "kind": "write",
+      "method": "POST",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": true,
+      "input_fingerprint": "6726cf0b214274b0"
     },
     {
       "name": "spool_event_preview",

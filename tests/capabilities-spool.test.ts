@@ -6,11 +6,13 @@ import {
   applySpoolEventChangeAction,
   deleteSpoolAction,
   previewSpoolEventChangeAction,
+  updateSpoolAction,
 } from "@/app/actions";
 import { getDb, schema } from "@/db/client";
 import { execute, getCapability, type CapabilityContext } from "@/server/capabilities";
+import { createApiToken } from "@/server/api-tokens/store";
 import { setSetting } from "@/server/settings";
-import { addSpoolEvent, eventNeedsReview, recordSpoolEvent, spoolIdByCode } from "@/server/stock";
+import { addSpoolEvent, eventNeedsReview, recordEventOnSpools, recordSpoolEvent, spoolIdByCode } from "@/server/stock";
 import { changeText } from "@/server/spool-event-form";
 import { newProfile, newSpool, noSpool, spoolState } from "./capabilities-helpers";
 
@@ -66,6 +68,18 @@ const planOf = (p: unknown) => {
   const { fingerprint, ...rest } = p as { fingerprint: string };
   expect(fingerprint).toMatch(/^[0-9a-f]{64}$/);
   return rest;
+};
+
+/**
+ * The plan an agent gets is the plan the form shows, except for `spool`: the form's names the spool by its database id and code, the
+ * agent's is the spool as spool_get shows it (the code, no id). Everything else, the event ids and the later events included, is equal.
+ */
+const expectAgentPlanLikeForm = (agent: unknown, form: unknown) => {
+  const mine = planOf(agent) as { spool: Record<string, unknown> };
+  const theirs = planOf(form) as { spool: { id: number; code: string } };
+  expect(mine.spool).not.toHaveProperty("id");
+  expect(mine.spool.code).toBe(theirs.spool.code);
+  expect({ ...mine, spool: undefined }).toEqual({ ...theirs, spool: undefined });
 };
 
 /** A full event input, empty: a test names only what it needs. */
@@ -184,6 +198,131 @@ describe("spool_add", () => {
   });
 });
 
+describe("spool_update", () => {
+  const FULL = {
+    status: "open",
+    initialWeightG: "1000",
+    remainingG: "640,5",
+    remainingOrigin: "measured",
+    receivedAt: "2026-03-01",
+    openedAt: "2026-03-05",
+    location: "Shelf B",
+    storageMethod: "bag",
+    moistureState: "dry",
+    notes: "changed",
+  };
+  const updateForm = (t: { a: { pid: number; id: number } }, f: Record<string, string>) =>
+    outcome(() => updateSpoolAction(form({ profileId: String(t.a.pid), spoolId: String(t.a.id), ...f })));
+  const stateOf = async (code: string) => value(await call("spool_get", { spool_code: code })) as Record<string, unknown>;
+
+  it("with every field given it stores what the edit form stores, and answers with the new state (the same as spool_get)", async () => {
+    const t = twins();
+    const done = await updateForm(t, FULL);
+    expect(flash(done.redirect, "ok")).toBeTruthy();
+    const r = value(
+      await call("spool_update", {
+        spool_code: t.b.code,
+        status: "open",
+        initial_weight_g: 1000,
+        remaining_g: 640.5,
+        remaining_origin: "measured",
+        received_at: "2026-03-01",
+        opened_at: "2026-03-05",
+        location: "Shelf B",
+        storage_method: "bag",
+        moisture_state: "dry",
+        notes: "changed",
+      }),
+    ) as Record<string, unknown>;
+    expect(spoolState(t.b.id)).toEqual(spoolState(t.a.id));
+    expect(r).toMatchObject({ code: t.b.code, remainingG: 640.5, remainingOrigin: "measured", location: "Shelf B" });
+    expect(await stateOf(t.b.code)).toMatchObject(r);
+    expect(Object.keys(r)).not.toContain("id");
+  });
+
+  it("a field that is left out keeps its stored value (the form would have emptied it)", async () => {
+    const t = twins([], { location: "Shelf A", notes: "keep me", remainingG: 900, remainingOrigin: "measured" });
+    const before = await stateOf(t.b.code);
+    await call("spool_update", { spool_code: t.b.code, moisture_state: "humid" });
+    // only the one field differs from the state before
+    expect(await stateOf(t.b.code)).toEqual({ ...before, moistureState: "humid" });
+  });
+
+  it("an explicit null clears a nullable field, and clearing the remaining weight clears its origin", async () => {
+    const t = twins([], { location: "Shelf A", notes: "x", remainingG: 900, remainingOrigin: "measured" });
+    await call("spool_update", { spool_code: t.b.code, location: null, remaining_g: null });
+    expect(await stateOf(t.b.code)).toMatchObject({ location: null, notes: "x", remainingG: null, remainingOrigin: null });
+  });
+
+  it("a new remaining_g without an origin is an estimate (the stored origin belonged to the old figure); with an origin it is kept", async () => {
+    const t = twins([], { remainingG: 900, remainingOrigin: "measured" });
+    await call("spool_update", { spool_code: t.a.code, remaining_g: 800 });
+    expect(await stateOf(t.a.code)).toMatchObject({ remainingG: 800, remainingOrigin: "estimate" });
+    await call("spool_update", { spool_code: t.b.code, remaining_g: 800, remaining_origin: "measured" });
+    expect(await stateOf(t.b.code)).toMatchObject({ remainingG: 800, remainingOrigin: "measured" });
+  });
+
+  it("an origin alone keeps the stored weight, and without a weight there is no origin", async () => {
+    const t = twins([], { remainingG: 900, remainingOrigin: "measured" });
+    await call("spool_update", { spool_code: t.a.code, remaining_origin: "estimate" });
+    expect(await stateOf(t.a.code)).toMatchObject({ remainingG: 900, remainingOrigin: "estimate" });
+    const none = twins();
+    await call("spool_update", { spool_code: none.a.code, remaining_origin: "measured" });
+    expect(await stateOf(none.a.code)).toMatchObject({ remainingG: null, remainingOrigin: null });
+  });
+
+  it("moving a sealed spool to open fills the opened date, as the form does; an opened date that is sent wins", async () => {
+    const t = twins();
+    // the form replaces the whole record, so it must be sent the weight the twin already has
+    await updateForm(t, { status: "open", initialWeightG: "1000" });
+    await call("spool_update", { spool_code: t.b.code, status: "open" });
+    expect(spoolState(t.b.id)).toEqual(spoolState(t.a.id));
+    expect((await stateOf(t.b.code)).openedAt).toBe(new Date().toISOString().slice(0, 10));
+    const c = twins();
+    await call("spool_update", { spool_code: c.b.code, status: "open", opened_at: "2026-01-02" });
+    expect((await stateOf(c.b.code)).openedAt).toBe("2026-01-02");
+  });
+
+  it("the same call twice leaves the same spool (idempotent), and its tool hint says so", async () => {
+    const t = twins();
+    const input = { spool_code: t.b.code, location: "Shelf C", remaining_g: 500 };
+    const first = value(await call("spool_update", input));
+    const stored = spoolState(t.b.id);
+    expect(value(await call("spool_update", input))).toEqual(first);
+    expect(spoolState(t.b.id)).toEqual(stored);
+    expect(getCapability("spool_update")!.annotations.idempotentHint).toBe(true);
+    expect(getCapability("spool_update")!.clientRef).toBeFalsy();
+  });
+
+  it("an empty text is invalid_input and writes nothing; so is an empty call, a misspelt field and a null status", async () => {
+    const t = twins([], { location: "Shelf A" });
+    const before = spoolState(t.b.id);
+    for (const bad of [
+      { location: "" },
+      { notes: "   " },
+      { received_at: "" },
+      {},
+      { remaning_g: 5 },
+      { status: null },
+      { status: "gone" },
+    ])
+      expect(errorOf(await call("spool_update", { spool_code: t.b.code, ...bad })).code).toBe("invalid_input");
+    expect(spoolState(t.b.id)).toEqual(before);
+  });
+
+  it("a bad value gets the form's message and nothing is written; an unknown code is not_found", async () => {
+    const t = twins();
+    const before = spoolState(t.b.id);
+    const form1 = await updateForm(t, { remainingG: "99999" });
+    const err = errorOf(await call("spool_update", { spool_code: t.b.code, remaining_g: 99999 }));
+    expect(err.code).toBe("invalid_input");
+    expect((err.details as { path: string; message: string }[])[0].message).toBe(flash(form1.redirect, "err"));
+    expect(errorOf(await call("spool_update", { spool_code: t.b.code, opened_at: "not-a-date" })).code).toBe("invalid_input");
+    expect(spoolState(t.b.id)).toEqual(before);
+    expect(errorOf(await call("spool_update", { spool_code: "FC-9999", notes: "x" })).code).toBe("not_found");
+  });
+});
+
 describe("spool_delete", () => {
   it("removes the spool, its events and writes the same audit lines as the delete button", async () => {
     const { a, b } = twins([{ at: "2026-04-01", remainingG: 900 }]);
@@ -224,7 +363,7 @@ describe("spool_event_add", () => {
       { type: "dry", at: "2026-04-02", dry_temp_c: 55, dry_hours: 6 },
       { type: "status", at: "2026-04-03", new_status: "empty" },
     ])
-      expect(value(await call("spool_event_add", { spool_code: t.b.code, ...input }))).toEqual({ status: "written" });
+      expect(value(await call("spool_event_add", { spool_code: t.b.code, ...input }))).toMatchObject({ status: "written" });
     expect(spoolState(t.b.id)).toEqual(spoolState(t.a.id));
     expect(spoolState(t.b.id).events).toHaveLength(3);
     expect(spoolState(t.b.id).spool?.status).toBe("empty");
@@ -256,6 +395,31 @@ describe("spool_event_add", () => {
     expect(spoolState(t.b.id)).toEqual(spoolState(t.a.id));
   });
 
+  it("the answer keeps `status` and carries the state of the spool after the write, the same state spool_get shows", async () => {
+    const t = twins();
+    const r = value(await call("spool_event_add", { spool_code: t.b.code, type: "measure", at: "2026-04-01", remaining_g: 640 })) as {
+      status: string;
+      spool: { code: string; remainingG: number };
+    };
+    expect(r.status).toBe("written");
+    expect(r.spool).toMatchObject({ code: t.b.code, remainingG: 640 });
+    expect(value(await call("spool_get", { spool_code: t.b.code }))).toMatchObject(r.spool);
+    // the state has no database internals
+    expect(Object.keys(r.spool)).not.toContain("id");
+  });
+
+  it("a review answer carries the UNCHANGED state next to the plan, and the replay of a client_ref returns the stored answer", async () => {
+    const t = twins([{ at: "2026-04-10", remainingG: 700 }]);
+    const input = { spool_code: t.b.code, type: "measure", at: "2026-04-01", remaining_g: 900, client_ref: "review-1" };
+    const mcp = { source: "mcp", actor: "agent-a", tokenId: createApiToken("agent-a").id } as const;
+    const first = await execute(getCapability("spool_event_add")!, input, mcp);
+    const r = value(first) as { status: string; plan: unknown; spool: { remainingG: number } };
+    expect(r.status).toBe("review");
+    expect(r.plan).toBeTruthy();
+    expect(r.spool.remainingG).toBe(700);
+    expect(await execute(getCapability("spool_event_add")!, input, mcp)).toEqual(first);
+  });
+
   it("an event dated before a stored one is NOT written: the form is sent to the summary, the capability returns the plan", async () => {
     const t = twins([{ at: "2026-04-10", remainingG: 700 }]);
     const before = spoolState(t.a.id);
@@ -283,6 +447,93 @@ describe("spool_event_add", () => {
 
   it("an unknown spool code is not_found", async () => {
     expect(errorOf(await call("spool_event_add", { spool_code: "FC-9999", type: "note", note: "x" })).code).toBe("not_found");
+  });
+});
+
+describe("spool_dry_batch", () => {
+  const addForm = (t: { a: { pid: number; id: number } }, f: Record<string, string>) =>
+    outcome(() => addSpoolEventAction(form({ profileId: String(t.a.pid), spoolId: String(t.a.id), ...f })));
+  const batch = (input: Record<string, unknown>) => call("spool_dry_batch", input);
+  type Batch = { spools: { code: string; moistureState: string | null; lastDryTempC: number | null; lastDryHours: number | null }[] };
+
+  it("stores on every spool what the drying event form stores, and answers with their states in the order of the codes", async () => {
+    const [t1, t2] = [twins(), twins()];
+    await addForm(t1, { type: "dry", at: "2026-04-02", dryTempC: "55", dryHours: "6", note: "dryer" });
+    await addForm(t2, { type: "dry", at: "2026-04-02", dryTempC: "55", dryHours: "6", note: "dryer" });
+    const r = value(
+      await batch({ spool_codes: [t2.b.code, t1.b.code], dry_temp_c: 55, dry_hours: 6, at: "2026-04-02", note: "dryer" }),
+    ) as Batch;
+    expect(spoolState(t1.b.id)).toEqual(spoolState(t1.a.id));
+    expect(spoolState(t2.b.id)).toEqual(spoolState(t2.a.id));
+    expect(r.spools.map((s) => s.code)).toEqual([t2.b.code, t1.b.code]);
+    expect(r.spools[0]).toMatchObject({ lastDryTempC: 55, lastDryHours: 6 });
+    for (const s of r.spools) expect(await call("spool_get", { spool_code: s.code }).then(value)).toMatchObject(s);
+  });
+
+  it("an event with no date is dated today, the note is optional", async () => {
+    const t = twins();
+    await batch({ spool_codes: [t.b.code], dry_temp_c: 50, dry_hours: 4 });
+    const events = spoolState(t.b.id).events;
+    expect(events).toHaveLength(1);
+    expect(events[0].at.slice(0, 10)).toBe(new Date().toISOString().slice(0, 10));
+  });
+
+  it("an unknown code anywhere in the list is not_found and NO spool is written", async () => {
+    const t = twins();
+    const before = spoolState(t.b.id);
+    expect(errorOf(await batch({ spool_codes: [t.b.code, "FC-9999"], dry_temp_c: 50, dry_hours: 4 })).code).toBe("not_found");
+    expect(spoolState(t.b.id)).toEqual(before);
+  });
+
+  it("a spool that already has a later event refuses the whole batch (preview_required), the spools before it stay unwritten", async () => {
+    const early = twins();
+    const late = twins([{ at: "2026-04-10", remainingG: 700 }]);
+    const [e0, l0] = [spoolState(early.b.id), spoolState(late.b.id)];
+    const err = errorOf(await batch({ spool_codes: [early.b.code, late.b.code], dry_temp_c: 50, dry_hours: 4, at: "2026-04-01" }));
+    expect(err.code).toBe("preview_required");
+    expect(spoolState(early.b.id)).toEqual(e0);
+    expect(spoolState(late.b.id)).toEqual(l0);
+  });
+
+  it("a value out of range, an empty list, more than 50 codes, a repeated code and an unknown field are invalid_input and write nothing", async () => {
+    const t = twins();
+    const before = spoolState(t.b.id);
+    const ok = { spool_codes: [t.b.code], dry_temp_c: 50, dry_hours: 4 };
+    const many = Array.from({ length: 51 }, (_, i) => `FC-${String(i + 1).padStart(4, "0")}`);
+    for (const bad of [
+      { ...ok, dry_temp_c: 500 },
+      { ...ok, dry_hours: -1 },
+      { ...ok, spool_codes: [] },
+      { ...ok, spool_codes: many },
+      { ...ok, spool_codes: [t.b.code, t.b.code] },
+      { ...ok, at: "not-a-date" },
+      { ...ok, dry_temp: 50 },
+      { spool_codes: [t.b.code], dry_hours: 4 },
+    ])
+      expect(errorOf(await batch(bad)).code).toBe("invalid_input");
+    expect(spoolState(t.b.id)).toEqual(before);
+  });
+
+  it("50 codes are accepted", async () => {
+    const codes = Array.from({ length: 50 }, () => newSpool().code);
+    const r = value(await batch({ spool_codes: codes, dry_temp_c: 45, dry_hours: 3 })) as Batch;
+    expect(r.spools).toHaveLength(50);
+  });
+
+  it("a repeated client_ref returns the stored answer and dries nothing twice", async () => {
+    const t = twins();
+    const mcp = { source: "mcp", actor: "agent-b", tokenId: createApiToken("agent-b").id } as const;
+    const input = { spool_codes: [t.b.code], dry_temp_c: 50, dry_hours: 4, at: "2026-04-01", client_ref: "dry-1" };
+    const first = await execute(getCapability("spool_dry_batch")!, input, mcp);
+    expect(first.ok).toBe(true);
+    expect(await execute(getCapability("spool_dry_batch")!, input, mcp)).toEqual(first);
+    expect(spoolState(t.b.id).events).toHaveLength(1);
+  });
+
+  it("the domain call undoes the earlier writes of the batch when a later spool fails", () => {
+    const s = newSpool();
+    expect(() => recordEventOnSpools([s.id, 987654], ev({ type: "dry", dryTempC: 50, dryHours: 4 }) as never)).toThrow();
+    expect(spoolState(s.id).events).toHaveLength(0);
   });
 });
 
@@ -345,7 +596,7 @@ describe("spool_event_preview and spool_event_apply", () => {
         remaining_g: 650,
       }),
     );
-    expect(planOf(plan)).toEqual(planOf((state as { review: { plan: unknown } }).review.plan));
+    expectAgentPlanLikeForm(plan, (state as { review: { plan: unknown } }).review.plan);
     expect((plan as { laterEvents: unknown[] }).laterEvents.length).toBeGreaterThan(0);
     expect(spoolState(t.a.id)).toEqual(before);
   });
@@ -354,20 +605,20 @@ describe("spool_event_preview and spool_event_apply", () => {
     const t = twins(history);
     const [e1] = eventIds(t.a.id);
     const del = await previewSpoolEventChangeAction({ errors: [] }, form({ spoolId: String(t.a.id), kind: "delete", eventId: String(e1) }));
-    expect(planOf(value(await call("spool_event_preview", { spool_code: t.a.code, change: "delete", event_id: e1 })))).toEqual(
-      planOf((del as { review: { plan: unknown } }).review.plan),
+    expectAgentPlanLikeForm(
+      value(await call("spool_event_preview", { spool_code: t.a.code, change: "delete", event_id: e1 })),
+      (del as { review: { plan: unknown } }).review.plan,
     );
     const add = await previewSpoolEventChangeAction(
       { errors: [] },
       form({ spoolId: String(t.a.id), kind: "add", ...rawEdit, at: "2026-04-05" }),
     );
-    expect(
-      planOf(
-        value(
-          await call("spool_event_preview", { spool_code: t.a.code, change: "add", type: "measure", at: "2026-04-05", remaining_g: 650 }),
-        ),
+    expectAgentPlanLikeForm(
+      value(
+        await call("spool_event_preview", { spool_code: t.a.code, change: "add", type: "measure", at: "2026-04-05", remaining_g: 650 }),
       ),
-    ).toEqual(planOf((add as { review: { plan: unknown } }).review.plan));
+      (add as { review: { plan: unknown } }).review.plan,
+    );
   });
 
   it("edit and delete need the event id, an edit needs its date (it must not re-date silently), an unknown event is not_found", async () => {
@@ -440,6 +691,22 @@ describe("spool_event_preview and spool_event_apply", () => {
     value(await call("spool_event_apply", { spool_code: t.b.code, ...cap, fingerprint: first.plan.fingerprint }));
     const events = spoolState(t.b.id).events;
     expect(events.map((e) => e.at)).toEqual(["2026-04-01", "2026-04-05", "2026-04-10"]);
+  });
+
+  it("the apply answer keeps the plan keys and adds the state of the spool after the change, the same state spool_get shows", async () => {
+    const t = twins(history);
+    const input = { change: "delete", event_id: eventIds(t.b.id)[1] };
+    const plan = value(await call("spool_event_preview", { spool_code: t.b.code, ...input })) as { fingerprint: string; kind: string };
+    const r = value(await call("spool_event_apply", { spool_code: t.b.code, ...input, fingerprint: plan.fingerprint })) as {
+      kind: string;
+      fingerprint: string;
+      spool: { code: string; remainingG: number };
+    };
+    expect(r).toMatchObject({ kind: plan.kind, fingerprint: plan.fingerprint });
+    expect(r.spool.code).toBe(t.b.code);
+    // the state is the one AFTER the delete: it equals what spool_get shows now, with one event left
+    expect(value(await call("spool_get", { spool_code: t.b.code }))).toMatchObject(r.spool);
+    expect(spoolState(t.b.id).events).toHaveLength(1);
   });
 
   it("a stale fingerprint is preview_stale with the message the form shows, and nothing is written", async () => {

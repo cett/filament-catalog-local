@@ -108,6 +108,35 @@ export function updateSpool(spoolId: number, input: z.input<typeof spoolInput>, 
   reindexProfile(before.profileId, db);
 }
 
+/** The fields of a spool that a partial update can change (all of the form's fields). */
+export type SpoolPatch = Partial<z.input<typeof spoolInput>>;
+
+/**
+ * A field-partial update: the stored row is laid under the patch and the whole goes through updateSpool, so every rule of the form
+ * (ranges, dates, the opened-at default, the audit line, the cost refill) applies unchanged. A field that is `undefined` keeps its
+ * stored value; an explicit `null` clears it. The origin of the remaining weight follows the form's rule: a new `remainingG` with no
+ * origin of its own is an estimate (the stored origin belongs to the old figure), and a patch without `remainingG` keeps the origin.
+ */
+export function patchSpool(spoolId: number, patch: SpoolPatch, db: DBX = getDb()) {
+  const before = db.select().from(schema.spools).where(eq(schema.spools.id, spoolId)).get();
+  if (!before) throw new AppError("stock.error.spoolNotFound");
+  const given = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
+  const stored = {
+    status: before.status as SpoolStatus,
+    initialWeightG: before.initialWeightG,
+    remainingG: before.remainingG,
+    remainingOrigin: before.remainingOrigin,
+    receivedAt: before.receivedAt,
+    openedAt: before.openedAt,
+    location: before.location,
+    storageMethod: before.storageMethod,
+    moistureState: before.moistureState,
+    notes: before.notes,
+  };
+  const newFigure = patch.remainingG !== undefined && patch.remainingOrigin === undefined;
+  updateSpool(spoolId, { ...stored, ...(newFigure ? { remainingOrigin: null } : {}), ...given }, db);
+}
+
 export function deleteSpool(spoolId: number, db: DBX = getDb()) {
   const s = db.select().from(schema.spools).where(eq(schema.spools.id, spoolId)).get();
   if (!s) return;
