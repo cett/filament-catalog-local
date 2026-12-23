@@ -28,6 +28,19 @@ const T0 = new Date("2026-03-05T10:30:00.000Z");
 const at = (secondsAfterT0: number) => new Date(T0.getTime() + secondsAfterT0 * 1000);
 const listing = () => (fs.existsSync(dir) ? fs.readdirSync(dir).sort() : []);
 const mode = (p: string) => fs.statSync(p).mode & 0o777;
+// Windows has no POSIX file modes (a file reads back as 0o666) and making a symbolic link needs a privilege an ordinary user
+// does not have, so these two checks run where they mean something; the copy, the interval and the rotation are checked everywhere.
+const POSIX = process.platform !== "win32";
+/** A symbolic link where the system allows one (true); on Windows without the privilege the link case is left out (false). */
+const linkIfAllowed = (target: string, at: string): boolean => {
+  try {
+    fs.symlinkSync(target, at);
+    return true;
+  } catch (e) {
+    if (POSIX || (e as NodeJS.ErrnoException).code !== "EPERM") throw e;
+    return false;
+  }
+};
 
 /** An empty file with a copy's name (a stand-in for an older copy: only the name carries its time). */
 const seed = (when: Date) => {
@@ -77,8 +90,10 @@ describe("createBackup", () => {
     expect(r.file_name).toBe("filament-20260305-103000.db");
     expect(listing()).toEqual([r.file_name]);
     const file = path.join(dir, r.file_name);
-    expect(mode(file)).toBe(0o600);
-    expect(mode(dir)).toBe(0o700);
+    if (POSIX) {
+      expect(mode(file)).toBe(0o600);
+      expect(mode(dir)).toBe(0o700);
+    }
     expect(r.size_bytes).toBe(fs.statSync(file).size);
     expect(r.size_bytes).toBeGreaterThan(0);
     // the copy is a database with the data of the live one, not an empty file
@@ -104,7 +119,7 @@ describe("createBackup", () => {
     fs.mkdirSync(dir, { recursive: true, mode: 0o755 });
     fs.chmodSync(dir, 0o755);
     await createBackup(T0);
-    expect(mode(dir)).toBe(0o700);
+    if (POSIX) expect(mode(dir)).toBe(0o700);
   });
 
   it("writes one audit row, with the name and no path, labelled as the system", async () => {
@@ -156,7 +171,7 @@ describe("createBackup", () => {
       fs.writeFileSync(path.join(dir, "notes.txt"), "x");
       fs.writeFileSync(path.join(dir, `.${fresh}.tmp`), "x");
       fs.mkdirSync(path.join(dir, fresh));
-      fs.symlinkSync(path.join(dir, "notes.txt"), path.join(dir, backupFileName(at(-20))));
+      linkIfAllowed(path.join(dir, "notes.txt"), path.join(dir, backupFileName(at(-20))));
       const r = await createBackup(T0);
       expect(r.file_name).toBe(backupFileName(T0));
     });
@@ -228,14 +243,14 @@ describe("createBackup", () => {
       fs.writeFileSync(path.join(dir, ".filament-20200101-000000.db.tmp"), "keep");
       // a folder and a link with a name of the pattern, older than every copy: they are not regular files, so not candidates
       fs.mkdirSync(path.join(dir, "filament-20200101-000000.db"));
-      fs.symlinkSync(path.join(dir, "notes.txt"), path.join(dir, "filament-20200102-000000.db"));
+      const linked = linkIfAllowed(path.join(dir, "notes.txt"), path.join(dir, "filament-20200102-000000.db"));
       const names = Array.from({ length: 10 }, (_, i) => seed(at(-(11 - i) * 3600)));
       await createBackup(T0);
       const left = listing();
       for (const f of foreign) expect(left, f).toContain(f);
       expect(left).toContain(".filament-20200101-000000.db.tmp");
       expect(left).toContain("filament-20200101-000000.db");
-      expect(left).toContain("filament-20200102-000000.db");
+      if (linked) expect(left).toContain("filament-20200102-000000.db");
       expect(fs.readFileSync(path.join(dir, "notes.txt"), "utf8")).toBe("keep");
       expect(left).not.toContain(names[0]);
     });
