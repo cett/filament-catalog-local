@@ -36,7 +36,7 @@ const ITEMS = [
   },
 ] as const;
 
-export function Nav() {
+export function Nav({ version }: { version?: string }) {
   const t = useT();
   const pathname = usePathname();
   const router = useRouter();
@@ -147,6 +147,12 @@ export function Nav() {
           >
             {AUTHOR_NAME} <span aria-hidden="true">↗</span>
           </a>
+          {version ? (
+            <p className="text-[11px] text-faint" title={t("nav.version", { version })}>
+              <span className="sr-only">{t("nav.version", { version })}</span>
+              <span aria-hidden="true">v{version}</span>
+            </p>
+          ) : null}
         </div>
       </aside>
 
