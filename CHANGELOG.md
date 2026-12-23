@@ -15,6 +15,11 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ## [Unreleased]
 
+### Fixed
+
+- The change log has one line for each spool that `spool_dry_batch` dries, with the code of the spool, instead of one line for the whole call, so the drying of one spool can be found by its code and a large batch loses no code. (#44)
+  HU: A változásnaplóban a `spool_dry_batch` által szárított minden tekercsnek külön sora van a tekercs kódjával, az egész hívás egyetlen sora helyett, így egy tekercs szárítása megkereshető a kódja alapján, és egy nagy kötegnél sem marad ki kód. (#44)
+
 ## [0.6.0] - 2026-12-23
 
 ### Added

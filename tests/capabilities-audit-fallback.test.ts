@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
-import { desc, gt } from "drizzle-orm";
+import { desc, gt, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getDb, schema } from "@/db/client";
 import { createApiToken } from "@/server/api-tokens/store";
@@ -128,17 +128,14 @@ describe("the fallback row", () => {
 describe("the fallback row names its target", () => {
   const fallbackRows = (since: number) => rowsSince(since).filter((r) => r.action === "call");
 
-  it("spool_update says which spool, spool_dry_batch which spools, in the order of the call; the row carries no entity id", async () => {
-    const [a, b] = [newSpool(), newSpool()];
+  it("spool_update says which spool; the fallback row carries no entity id", async () => {
+    const a = newSpool();
     const mark = lastId();
     expect((await execute(getCapability("spool_update")!, { spool_code: a.code, location: "Shelf Z" }, ctx)).ok).toBe(true);
-    expect(
-      (await execute(getCapability("spool_dry_batch")!, { spool_codes: [b.code, a.code], dry_temp_c: 50, dry_hours: 4 }, ctx)).ok,
-    ).toBe(true);
     const rows = fallbackRows(mark);
-    expect(rows.map((r) => r.summary)).toEqual([`spool_update ${a.code}`, `spool_dry_batch ${b.code}, ${a.code}`]);
-    // the id of a spool is not shown anywhere, and the row is about the spool entity by the first word of the name
-    for (const r of rows) expect(r).toMatchObject({ entity: "spool", entityId: null, source: "mcp", actor: "agent-a" });
+    expect(rows.map((r) => r.summary)).toEqual([`spool_update ${a.code}`]);
+    // the row is about the spool entity by the first word of the name, and the executor puts no id into it
+    expect(rows[0]).toMatchObject({ entity: "spool", entityId: null, source: "mcp", actor: "agent-a" });
   });
 
   it("a write with no target in its input keeps the bare capability name", async () => {
@@ -199,6 +196,82 @@ describe("the fallback row names its target", () => {
     expect(out.split(", ... ")[0]!.length).toBeLessThanOrEqual(200);
     const huge = targetOf({ spool_code: "X".repeat(5000) });
     expect(huge).toBe("X".repeat(200));
+  });
+});
+
+describe("spool_dry_batch writes one log row per spool", () => {
+  const batch = (spool_codes: string[], extra: Record<string, unknown> = {}) =>
+    execute(getCapability("spool_dry_batch")!, { spool_codes, dry_temp_c: 50, dry_hours: 4, ...extra }, ctx);
+  const eventsOf = (ids: number[]) =>
+    getDb()
+      .select()
+      .from(schema.spoolEvents)
+      .all()
+      .filter((e) => ids.includes(e.spoolId));
+
+  it("3 spools are 3 rows in the order of the codes, each naming its own spool, and no summary row besides them", async () => {
+    const [a, b, c] = [newSpool(), newSpool(), newSpool()];
+    const mark = lastId();
+    expect((await batch([c.code, a.code, b.code])).ok).toBe(true);
+    const rows = rowsSince(mark);
+    expect(rows.map((r) => [r.entityId, r.summary])).toEqual([
+      [c.id, `spool_dry_batch ${c.code}`],
+      [a.id, `spool_dry_batch ${a.code}`],
+      [b.id, `spool_dry_batch ${b.code}`],
+    ]);
+    for (const r of rows) expect(r).toMatchObject({ entity: "spool", action: "call", source: "mcp", actor: "agent-a" });
+  });
+
+  it("50 spools are 50 rows: no code is cut off the log", async () => {
+    const codes = Array.from({ length: 50 }, () => newSpool().code);
+    const mark = lastId();
+    expect((await batch(codes)).ok).toBe(true);
+    expect(rowsSince(mark).map((r) => r.summary)).toEqual(codes.map((code) => `spool_dry_batch ${code}`));
+  });
+
+  it("the agent reads the rows in audit_list without the database id of the spool", async () => {
+    const s = newSpool();
+    expect((await batch([s.code])).ok).toBe(true);
+    const r = await execute(getCapability("audit_list")!, { limit: 1 }, ctx);
+    expect(r).toMatchObject({ ok: true, value: { items: [{ entity: "spool", entityId: null, summary: `spool_dry_batch ${s.code}` }] } });
+  });
+
+  it("a replay of a client_ref adds no row", async () => {
+    const [a, b] = [newSpool(), newSpool()];
+    const mark = lastId();
+    expect((await batch([a.code, b.code], { client_ref: "audit-dry-1" })).ok).toBe(true);
+    expect(rowsSince(mark)).toHaveLength(2);
+    expect((await batch([a.code, b.code], { client_ref: "audit-dry-1" })).ok).toBe(true);
+    expect(rowsSince(mark)).toHaveLength(2);
+  });
+
+  it("a refused batch adds no row: an unknown code, and a later spool that already has a later event", async () => {
+    const [a, b] = [newSpool(), newSpool()];
+    expect((await batch([b.code], { at: "2026-04-10" })).ok).toBe(true);
+    const mark = lastId();
+    expect((await batch([a.code, "FC-9999"])).ok).toBe(false);
+    // the first spool is written before the second one refuses: the whole transaction goes
+    expect((await batch([a.code, b.code], { at: "2026-04-01" })).ok).toBe(false);
+    expect(rowsSince(mark)).toHaveLength(0);
+    expect(eventsOf([a.id])).toHaveLength(0);
+  });
+
+  it("the rows are in the transaction of the events: a row that cannot be written undoes the drying and the rows before it", async () => {
+    const [a, b] = [newSpool(), newSpool()];
+    const mark = lastId();
+    getDb().run(
+      sql.raw(
+        `CREATE TEMP TRIGGER refuse_second_row BEFORE INSERT ON audit_events WHEN NEW.summary = 'spool_dry_batch ${b.code}' ` +
+          "BEGIN SELECT RAISE(ABORT, 'refused'); END",
+      ),
+    );
+    try {
+      expect((await batch([a.code, b.code])).ok).toBe(false);
+    } finally {
+      getDb().run(sql.raw("DROP TRIGGER refuse_second_row"));
+    }
+    expect(rowsSince(mark)).toHaveLength(0);
+    expect(eventsOf([a.id, b.id])).toHaveLength(0);
   });
 });
 

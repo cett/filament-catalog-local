@@ -1,4 +1,5 @@
 import { z, ZodError } from "zod";
+import { getDb } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 import { SPOOL_EVENT_TYPES, SPOOL_STATUSES } from "@/lib/fields";
 import { todayIso } from "@/lib/format";
@@ -14,6 +15,7 @@ import {
   type SpoolEventChange,
   type SpoolEventPlan,
 } from "../stock";
+import { audit } from "../audit";
 import { spoolStatesOf } from "./spool-read";
 import { spoolDeleteText } from "./confirm-text";
 import { defineCapability } from "./types";
@@ -210,10 +212,13 @@ export const spoolCapabilities = [
         throw new ZodError([{ code: "custom", path: ["spool_codes"], message: "Each spool code may appear only once." }]);
       // an unknown code is refused here, before anything is written
       const ids = a.spool_codes.map((c) => spoolIdByCode(c));
-      recordEventOnSpools(
-        ids,
-        eventInputOf({ type: "dry", dry_temp_c: a.dry_temp_c, dry_hours: a.dry_hours, note: a.note }, a.at ?? todayIso()),
-      );
+      const event = eventInputOf({ type: "dry", dry_temp_c: a.dry_temp_c, dry_hours: a.dry_hours, note: a.note }, a.at ?? todayIso());
+      // The log has one line per spool, not one per call, so the history of one spool can be found by its code. The lines are written
+      // in the transaction of the events (a refused batch leaves none), and they make the executor skip its fallback line.
+      getDb().transaction((tx) => {
+        recordEventOnSpools(ids, event, tx);
+        ids.forEach((id, i) => audit("spool", id, "call", `spool_dry_batch ${a.spool_codes[i]}`, tx));
+      });
       return { spools: spoolStatesOf(ids) };
     },
   }),
