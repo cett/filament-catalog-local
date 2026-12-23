@@ -68,6 +68,32 @@
       "input_fingerprint": "ea66281bf1fd3865"
     },
     {
+      "name": "spool_list",
+      "kind": "read",
+      "method": "GET",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "35a6e8f1e2ce1f9a"
+    },
+    {
+      "name": "spool_get",
+      "kind": "read",
+      "method": "GET",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "1ef9bdabffc38b27"
+    },
+    {
       "name": "print_add",
       "kind": "write",
       "method": "POST",
@@ -131,6 +157,32 @@
       },
       "client_ref": false,
       "input_fingerprint": "23923dff56cd7139"
+    },
+    {
+      "name": "print_list",
+      "kind": "read",
+      "method": "GET",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "fc05ea56f1b6a3a8"
+    },
+    {
+      "name": "print_get",
+      "kind": "read",
+      "method": "GET",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "d7bda566d4013e7b"
     },
     {
       "name": "profile_create",
@@ -276,6 +328,45 @@
       "input_fingerprint": "d7c59735df0d3727"
     },
     {
+      "name": "profile_list",
+      "kind": "read",
+      "method": "GET",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "3b10d12a12921d47"
+    },
+    {
+      "name": "profile_get",
+      "kind": "read",
+      "method": "GET",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "e66bef9cc7ba026a"
+    },
+    {
+      "name": "profile_field_values",
+      "kind": "read",
+      "method": "GET",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "4763d4b678b77df4"
+    },
+    {
       "name": "purchase_create",
       "kind": "write",
       "method": "POST",
@@ -326,6 +417,45 @@
       },
       "client_ref": false,
       "input_fingerprint": "4f1e7d15a525103e"
+    },
+    {
+      "name": "purchase_list",
+      "kind": "read",
+      "method": "GET",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "9180a83dadab86c3"
+    },
+    {
+      "name": "purchase_get",
+      "kind": "read",
+      "method": "GET",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "9be4a051e45e6197"
+    },
+    {
+      "name": "purchase_suggestions",
+      "kind": "read",
+      "method": "GET",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "a271be5212ec555a"
     },
     {
       "name": "document_upload",
@@ -443,6 +573,71 @@
       },
       "client_ref": false,
       "input_fingerprint": "982349cc37abe3b9"
+    },
+    {
+      "name": "audit_list",
+      "kind": "read",
+      "method": "GET",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "d75775755eec8808"
+    },
+    {
+      "name": "costs_summary",
+      "kind": "read",
+      "method": "GET",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "419bdd655686e8fc"
+    },
+    {
+      "name": "costs_stock",
+      "kind": "read",
+      "method": "GET",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "6cad208b4aa5434f"
+    },
+    {
+      "name": "costs_spend",
+      "kind": "read",
+      "method": "GET",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "96da0b6856a70232"
+    },
+    {
+      "name": "costs_suppliers",
+      "kind": "read",
+      "method": "GET",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "204d9a03ad672326"
     },
     {
       "name": "equipment_get",

@@ -1,11 +1,17 @@
+import { auditReadCapabilities } from "./audit-read";
+import { costReadCapabilities } from "./costs-read";
 import { documentCapabilities } from "./document";
 import { equipmentCapabilities } from "./equipment";
 import { metaCapabilities } from "./meta";
 import { printCapabilities } from "./print";
+import { printReadCapabilities } from "./print-read";
 import { profileCapabilities } from "./profile";
+import { profileReadCapabilities } from "./profile-read";
 import { purchaseCapabilities } from "./purchase";
+import { purchaseReadCapabilities } from "./purchase-read";
 import { settingsCapabilities } from "./settings";
 import { spoolCapabilities } from "./spool";
+import { spoolReadCapabilities } from "./spool-read";
 import type { Capability } from "./types";
 
 // The registry: every entity file adds its entries here, and nothing else lists capabilities. The order is the order of the
@@ -16,11 +22,17 @@ export const SCHEMA_VERSION = "1.0";
 
 export const CAPABILITIES: readonly Capability[] = [
   ...spoolCapabilities,
+  ...spoolReadCapabilities,
   ...printCapabilities,
+  ...printReadCapabilities,
   ...profileCapabilities,
+  ...profileReadCapabilities,
   ...purchaseCapabilities,
+  ...purchaseReadCapabilities,
   ...documentCapabilities,
   ...settingsCapabilities,
+  ...auditReadCapabilities,
+  ...costReadCapabilities,
   ...equipmentCapabilities,
   ...metaCapabilities(() => CAPABILITIES, SCHEMA_VERSION),
 ];

@@ -1,0 +1,131 @@
+import { desc, eq } from "drizzle-orm";
+import { z } from "zod";
+import { getDb, schema } from "@/db/client";
+import { AppError } from "@/i18n/errors";
+import { SPOOL_STATUSES } from "@/lib/fields";
+import { loadCatalog, type SpoolView } from "../catalog";
+import { spoolIdByCode } from "../stock";
+import { pageInput, pageOf } from "./read-page";
+import { defineCapability } from "./types";
+
+// The spools as reads: the stock list (every spool with its profile, the stock in grams and where the number comes from) and one spool
+// with its event history. A spool is named by its CODE, never by the database id, like the writers. The views are the catalogue's own
+// (loadCatalog), so the stock a spool shows here is the stock the pages show. A read writes nothing.
+
+type Row = { view: SpoolView; profileId: number; manufacturer: string; productName: string; colorName: string | null; isDemo: boolean };
+
+/** Every spool of the stock with its profile, ordered by code. */
+function allSpools(): Row[] {
+  return loadCatalog()
+    .flatMap((r) =>
+      r.spools.map((view) => ({
+        view,
+        profileId: r.profile.id,
+        manufacturer: r.profile.manufacturer,
+        productName: r.profile.productName,
+        colorName: r.profile.colorName,
+        isDemo: r.profile.isDemo,
+      })),
+    )
+    .sort((a, b) => (a.view.code < b.view.code ? -1 : a.view.code > b.view.code ? 1 : 0));
+}
+
+/** The fields of a spool as the page shows them: no database internals (the purchase item row id, the log columns). */
+const spoolOf = (s: SpoolView) => ({
+  code: s.code,
+  status: s.status,
+  initialWeightG: s.initialWeightG,
+  remainingG: s.remainingG,
+  remainingOrigin: s.remainingOrigin,
+  stockG: s.stockG,
+  stockBasis: s.stockBasis,
+  receivedAt: s.receivedAt,
+  openedAt: s.openedAt,
+  lastMeasuredAt: s.lastMeasuredAt,
+  location: s.location,
+  storageMethod: s.storageMethod,
+  moistureState: s.moistureState,
+  lastDriedAt: s.lastDriedAt,
+  lastDryTempC: s.lastDryTempC,
+  lastDryHours: s.lastDryHours,
+  notes: s.notes,
+  purchasedAt: s.purchasedAt,
+  seller: s.seller,
+  cost: s.cost ? { effective: s.cost.effective, currency: s.cost.currency, computed: s.cost.computed } : null,
+});
+
+export const spoolReadCapabilities = [
+  defineCapability({
+    name: "spool_list",
+    description:
+      "The spools of the stock, ordered by code: each with its material profile (id, maker, product, colour), status, the stock in " +
+      "grams (stockG) and where that number comes from (stockBasis: measured, estimate, nominal or unknown), location, dates, " +
+      "purchase date and seller, and the cost of a spool. Filter by status, location (exact, case blind), profile_id, or hide the " +
+      "demo spools. limit is 1 to 200 (default 50), offset the rows to skip; the answer carries the total and has_more. Writes nothing.",
+    kind: "read",
+    actions: [],
+    input: z.object({
+      status: z.enum(SPOOL_STATUSES).optional(),
+      location: z.string().trim().min(1).optional().describe("the storage place, compared case blind"),
+      profile_id: z.number().int().positive().optional().describe("only the spools of this material profile"),
+      hide_demo: z.boolean().optional().describe("true: leave the demo spools out"),
+      ...pageInput,
+    }),
+    run: (a) => {
+      const where = a.location?.toLocaleLowerCase("hu");
+      const rows = allSpools().filter(
+        (r) =>
+          (a.status === undefined || r.view.status === a.status) &&
+          (where === undefined || r.view.location?.toLocaleLowerCase("hu") === where) &&
+          (a.profile_id === undefined || r.profileId === a.profile_id) &&
+          !(a.hide_demo && (r.view.isDemo || r.isDemo)),
+      );
+      return pageOf(rows, a, (r) => ({
+        ...spoolOf(r.view),
+        isDemo: r.view.isDemo,
+        profile: { id: r.profileId, manufacturer: r.manufacturer, productName: r.productName, colorName: r.colorName },
+      }));
+    },
+  }),
+  defineCapability({
+    name: "spool_get",
+    description:
+      "One spool by its code (for example FC-0001): the fields of the spool list plus the event history, newest first (type: " +
+      "measure, dry, print_use, status or note; date, change and remaining grams, whether the figure is an estimate, drying " +
+      "temperature and hours, the note, the print it belongs to and the cost of the used grams). An unknown code is not_found. " +
+      "Writes nothing.",
+    kind: "read",
+    actions: [],
+    input: z.object({ spool_code: z.string().min(1).describe("the spool code, for example FC-0001") }),
+    run: (a) => {
+      const id = spoolIdByCode(a.spool_code);
+      const row = allSpools().find((r) => r.view.id === id);
+      if (!row) throw new AppError("stock.error.spoolNotFound");
+      const events = getDb()
+        .select()
+        .from(schema.spoolEvents)
+        .where(eq(schema.spoolEvents.spoolId, id))
+        .orderBy(desc(schema.spoolEvents.at), desc(schema.spoolEvents.id))
+        .all();
+      return {
+        ...spoolOf(row.view),
+        isDemo: row.view.isDemo,
+        profile: { id: row.profileId, manufacturer: row.manufacturer, productName: row.productName, colorName: row.colorName },
+        events: events.map((e) => ({
+          id: e.id,
+          type: e.type,
+          at: e.at,
+          deltaG: e.deltaG,
+          remainingG: e.remainingG,
+          isEstimate: e.isEstimate,
+          dryTempC: e.dryTempC,
+          dryHours: e.dryHours,
+          note: e.note,
+          printId: e.printId,
+          costAmount: e.costAmount,
+          costCurrency: e.costCurrency,
+        })),
+      };
+    },
+  }),
+];

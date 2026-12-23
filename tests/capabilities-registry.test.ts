@@ -97,8 +97,23 @@ describe("the input of a read capability is flat, unless it carries a body", () 
     const reads = CAPABILITIES.filter((c) => c.kind === "read");
     expect(reads.map((c) => c.name)).toEqual([
       "spool_event_preview",
+      "spool_list",
+      "spool_get",
       "print_cost_recalc_preview",
+      "print_list",
+      "print_get",
+      "profile_list",
+      "profile_get",
+      "profile_field_values",
       "purchase_update_preview",
+      "purchase_list",
+      "purchase_get",
+      "purchase_suggestions",
+      "audit_list",
+      "costs_summary",
+      "costs_stock",
+      "costs_spend",
+      "costs_suppliers",
       "equipment_get",
       "describe",
     ]);
