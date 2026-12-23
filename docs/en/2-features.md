@@ -51,6 +51,8 @@ The search box matches part of a print name, ignoring upper and lower case and a
 
 To merge prints, tick the ones to combine and pick the one to keep with its radio button, then press **Merge the ticked prints**. The events of the ticked prints move into the kept one, and the others disappear from the list; the totals do not change. The kept print keeps its failed flag. If it has no name, it takes the first ticked name, and the notes of the ticked prints are added below its note. If the joined note would be longer than 2000 characters, the merge is refused and nothing changes; shorten one of the notes first.
 
+The list shows 25 prints per page; the page size is in the link (10, 25 or 50), and the pages move with **Previous** and **Next**. The merge works on the prints ticked on the page you see, and the header tick selects every print of that page, so show 50 to merge more at once.
+
 To change a print's name, note or failed flag, click its name in the list. Its page has those three fields and a **Save** button. The grams and spools are not edited there: they come from the logged events.
 
 To log one print that used several spools, press **New print** on the list. Give its name, date and note, then one line per spool with the grams used on it; **+ line** adds a row. All the lines are saved together: if one of them is refused, for example because its date is earlier than a later event on that spool, nothing is saved.
@@ -170,7 +172,7 @@ A purchase has two parts: first you need a **filament** (a material profile), th
 
 If you want to add a spool without a purchase, you can do so in the **Add spool without a purchase** section on the filament's data sheet.
 
-On the **Purchases** page you can look back at your past purchases, and on the **Catalog** page at your filaments.
+On the **Purchases** page you can look back at your past purchases, and on the **Catalog** page at your filaments. The purchases come 25 per page, newest first; the page size is in the link (10, 25 or 50).
 
 ### Changing a purchase afterwards
 
@@ -293,7 +295,7 @@ The table also has rows for the structured appearance, code and tag fields (sect
 
 ## 8. Catalog views and filters
 
-The **Catalog** shows your filaments in three views: **Cards**, **Table** and **Spools** (spool by spool, with the actual price, fill level and remaining amount). You switch the view at the top of the page.
+The **Catalog** shows your filaments in three views: **Cards**, **Table** and **Spools** (spool by spool, with the actual price, fill level and remaining amount). You switch the view at the top of the page. The Cards, Table and Spools views show 25 rows per page by default; the page size is in the link (10, 25 or 50), and switching the view keeps it.
 
 - **Search:** by manufacturer, name, SKU, material, colour, description or note. The search works with word fragments and without accents. There is also a quick search in the left-hand menu.
 - **Filters:** material, manufacturer, state (e.g. “In stock (sealed + open)”, “Running low”, “Has sealed”), nozzle temperature, bed temperature, drying, chamber and more. **More filters** expands the rest (colour, diameter, date, seller, location, …). The **Clear filters** button resets everything with one click.
@@ -312,7 +314,7 @@ On the **Data** page:
 - **Export:** “Material profiles – CSV”, “Spools / stock – CSV” and “Full export – JSON”. The CSV files can be opened directly in Excel. The JSON export carries the stored material cost of each print: an optional `cost_amount` and `cost_currency` pair on every `print_use` event (both null when the cost is unknown). A file from before this key is still accepted; its prints then take the cost from the imported purchase price. A program that reads the file with an older version ignores these unknown keys, so the stored cost is lost in that program.
 - **Import (JSON / CSV):** you can import the exports above back here with the **Import file** button. Exactly matching profiles are not duplicated, so it is safe to run the import again. A profile that may or may not be the same as a stored one is skipped too; the result line counts these separately and names the first three. A purchase is imported whole or not at all: if one of its items belongs to a skipped profile, the whole purchase is left out together with its spools and the result line says so. The same purchase (same seller, order reference, date, currency, total and the same items) is not imported again; two different purchases that only share the header stay two purchases. No purchase is left out for its currency, and nothing is converted: into a database with no purchases and no chosen system currency, a backup whose purchases are all in one offered currency (EUR, for example) sets the system currency to it; any other purchase in another currency is written as it is, the result line counts it and the Settings page shows it. Purchases and spools attach to the profiles you already have, but a spool of an existing profile that belongs to no imported purchase is not imported. If the file holds two profiles with one SKU but different attributes, and no stored profile is among their candidates, restoring it into an empty database creates both as separate profiles; if a stored profile is a candidate, the row is still skipped and the result line names the number of spools of the purchase that was left out.
 - **The structured fields in the files:** the twelve fields of section 4 are in both exports: in the CSV as the columns `color_hexes`, `multi_color_direction`, `finish_kind`, `pattern`, `translucent`, `glow`, `transmission_distance_mm`, `country_of_origin`, `eans`, `eans_refill`, `is_refill` and `tags` (after the `sds_url` column), in the JSON under the same names in each profile. The file format version is unchanged: an export made by an older version, which has none of them, imports fine and leaves them empty, and a key this version does not know is skipped. A value that breaks the rules of the field (for example an unknown country code) is not imported: that profile or row is reported as a line of the result, and the other profiles are still imported. Values typed loosely are tidied on import (hex and country in upper case, tags in lower case and sorted).
-- **Change log:** the last 60 events.
+- **Change log:** every event, newest first, paged; the page size is in the link (10, 25 or 50, 25 by default).
 
 ## 10. Load and remove demo data
 

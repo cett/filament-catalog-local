@@ -1,0 +1,386 @@
+{
+ "format": "filament-catalog-export",
+ "version": 1,
+ "prints": [
+  {
+   "ref": 1,
+   "name": "Paging print 01",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 2,
+   "name": "Paging print 02",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 3,
+   "name": "Paging print 03",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 4,
+   "name": "Paging print 04",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 5,
+   "name": "Paging print 05",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 6,
+   "name": "Paging print 06",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 7,
+   "name": "Paging print 07",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 8,
+   "name": "Paging print 08",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 9,
+   "name": "Paging print 09",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 10,
+   "name": "Paging print 10",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 11,
+   "name": "Paging print 11",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 12,
+   "name": "Paging print 12",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 13,
+   "name": "Paging print 13",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 14,
+   "name": "Paging print 14",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 15,
+   "name": "Paging print 15",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 16,
+   "name": "Paging print 16",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 17,
+   "name": "Paging print 17",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 18,
+   "name": "Paging print 18",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 19,
+   "name": "Paging print 19",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 20,
+   "name": "Paging print 20",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 21,
+   "name": "Paging print 21",
+   "note": null,
+   "failed": false,
+   "printer": null
+  },
+  {
+   "ref": 22,
+   "name": "Paging print 22",
+   "note": null,
+   "failed": false,
+   "printer": null
+  }
+ ],
+ "profiles": [
+  {
+   "ref": 1,
+   "is_demo": false,
+   "fields": {
+    "manufacturer": "Acme Testfil",
+    "product_name": "Journey Paging PLA",
+    "material_family": "PLA",
+    "diameter_mm": 1.75
+   }
+  }
+ ],
+ "purchases": [],
+ "spools": [
+  {
+   "code": "PAGING-001",
+   "profile_ref": 1,
+   "is_demo": false,
+   "status": "open",
+   "initial_weight_g": 1000,
+   "remaining_g": 890,
+   "remaining_origin": "estimate",
+   "received_at": "2026-01-01",
+   "opened_at": "2026-01-01",
+   "events": [
+    {
+     "type": "print_use",
+     "at": "2026-01-01",
+     "delta_g": -5,
+     "remaining_g": 995,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 1
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-02",
+     "delta_g": -5,
+     "remaining_g": 990,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 2
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-03",
+     "delta_g": -5,
+     "remaining_g": 985,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 3
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-04",
+     "delta_g": -5,
+     "remaining_g": 980,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 4
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-05",
+     "delta_g": -5,
+     "remaining_g": 975,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 5
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-06",
+     "delta_g": -5,
+     "remaining_g": 970,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 6
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-07",
+     "delta_g": -5,
+     "remaining_g": 965,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 7
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-08",
+     "delta_g": -5,
+     "remaining_g": 960,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 8
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-09",
+     "delta_g": -5,
+     "remaining_g": 955,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 9
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-10",
+     "delta_g": -5,
+     "remaining_g": 950,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 10
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-11",
+     "delta_g": -5,
+     "remaining_g": 945,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 11
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-12",
+     "delta_g": -5,
+     "remaining_g": 940,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 12
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-13",
+     "delta_g": -5,
+     "remaining_g": 935,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 13
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-14",
+     "delta_g": -5,
+     "remaining_g": 930,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 14
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-15",
+     "delta_g": -5,
+     "remaining_g": 925,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 15
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-16",
+     "delta_g": -5,
+     "remaining_g": 920,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 16
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-17",
+     "delta_g": -5,
+     "remaining_g": 915,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 17
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-18",
+     "delta_g": -5,
+     "remaining_g": 910,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 18
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-19",
+     "delta_g": -5,
+     "remaining_g": 905,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 19
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-20",
+     "delta_g": -5,
+     "remaining_g": 900,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 20
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-21",
+     "delta_g": -5,
+     "remaining_g": 895,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 21
+    },
+    {
+     "type": "print_use",
+     "at": "2026-01-22",
+     "delta_g": -5,
+     "remaining_g": 890,
+     "is_estimate": true,
+     "note": null,
+     "print_ref": 22
+    }
+   ]
+  }
+ ]
+}

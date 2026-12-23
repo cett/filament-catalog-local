@@ -1,5 +1,5 @@
 import path from "node:path";
-import { desc } from "drizzle-orm";
+import { count, desc } from "drizzle-orm";
 import { getDb, resolveDbFile, resolveUploadDir, schema } from "@/db/client";
 
 /**
@@ -14,7 +14,11 @@ export function dataLocations() {
   return { dataDir, uploadDir, uploadsOutside };
 }
 
-/** The newest audit events, newest first. The Data page shows the last 60. */
-export function recentAuditEvents(limit = 60) {
-  return getDb().select().from(schema.auditEvents).orderBy(desc(schema.auditEvents.id)).limit(limit).all();
+/** One page of the audit events, newest first. */
+export function listAuditEvents({ limit, offset }: { limit: number; offset: number }) {
+  return getDb().select().from(schema.auditEvents).orderBy(desc(schema.auditEvents.id)).limit(limit).offset(offset).all();
+}
+
+export function countAuditEvents(): number {
+  return getDb().select({ n: count() }).from(schema.auditEvents).get()?.n ?? 0;
 }

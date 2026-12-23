@@ -51,6 +51,8 @@ A keresőmező a nyomtatás nevének egy részére keres, kis- és nagybetű, va
 
 Összevonni nyomtatásokat úgy lehet, hogy bejelölöd azokat, amelyeket összevonsz, és a rádiógombbal kiválasztod, melyiket tartod meg, majd a **A kijelölt nyomtatások összevonása** gombot nyomod. A bejelölt nyomtatások eseményei a megtartott nyomtatásba kerülnek, a többi eltűnik a listából, az összesítés nem változik. A megtartott nyomtatás megtartja a sikertelen-jelzését. Ha nincs neve, átveszi az első bejelölt nevét, a bejelölt nyomtatások megjegyzései pedig a megtartott megjegyzése alá kerülnek. Ha az összefűzött megjegyzés 2000 karakternél hosszabb lenne, az összevonás nem történik meg, és semmi nem változik; előbb rövidítsd meg valamelyik megjegyzést.
 
+A nyomtatási lista oldalanként 25 nyomtatást mutat; az oldalméret a linkben van (10, 25 vagy 50), a lapozás a **Előző** és a **Következő** gombokkal megy. Az összevonás az oldalon bejelölt nyomtatásokra vonatkozik, a fejléc jelölője az oldal összes nyomtatását kijelöli, ezért több egyszerre összevonásához válaszd az 50-es méretet.
+
 Egy nyomtatás nevét, megjegyzését vagy sikertelen-jelölését a listában a nevére kattintva szerkesztheted. A nyomtatás oldalán van ez a három mező és a **Mentés** gomb. A grammokat és a tekercseket itt nem lehet szerkeszteni, azok a naplózott eseményekből jönnek.
 
 Egy nyomtatást, amelyhez több tekercset használtál, az **Új nyomtatás** gombbal vihetsz fel. Add meg a tárgyat, a dátumot és a megjegyzést, majd tekercsenként egy sort a felhasznált grammmal; a **+ sor** új sort ad. Minden sor együtt mentődik: ha a rendszer elutasít egy sort, például mert a dátuma korábbi, mint a tekercs egy későbbi eseménye, semmi nem mentődik.
@@ -170,7 +172,7 @@ A vásárlás két részből áll: előbb kell egy **filament** (anyagprofil), m
 
 Ha egy tekercset vásárlás nélkül szeretnél felvenni, a filament adatlapján a **Tekercs felvétele vásárlás nélkül** résznél megteheted.
 
-A **Vásárlások** oldalon visszanézheted az eddigi vásárlásaidat, a **Katalógus** oldalon a filamentjeidet.
+A **Vásárlások** oldalon visszanézheted az eddigi vásárlásaidat, a **Katalógus** oldalon a filamentjeidet. A vásárlások oldalanként 25-öt mutatnak, a legújabb elöl; az oldalméret a linkben van (10, 25 vagy 50).
 
 ### Vásárlás utólagos módosítása
 
@@ -293,7 +295,7 @@ A táblázatban a strukturált megjelenés-, kód- és címkemezőknek (4. szaka
 
 ## 8. A katalógus nézetei és szűrői
 
-A **Katalógus** három nézetben mutatja a filamentjeidet: **Kártyák**, **Táblázat** és **Tekercsek** (tekercsenként, tényleges árral, töltöttséggel és maradékkal). A nézetet az oldal tetején váltod.
+A **Katalógus** három nézetben mutatja a filamentjeidet: **Kártyák**, **Táblázat** és **Tekercsek** (tekercsenként, tényleges árral, töltöttséggel és maradékkal). A nézetet az oldal tetején váltod. A Kártyák, a Táblázat és a Tekercsek nézet alapból oldalanként 25 sort mutat; az oldalméret a linkben van (10, 25 vagy 50), és a nézetváltás megtartja.
 
 - **Keresés:** gyártóra, névre, SKU-ra, anyagra, színre, leírásra, megjegyzésre. A keresés szótöredékre és ékezet nélkül is működik. A bal oldali menüben is van gyorskereső.
 - **Szűrők:** anyag, gyártó, állapot (pl. „Készleten (bontatlan + nyitott)”, „Elfogyóban”, „Van bontatlan (zárt)”), fúvókahőfok, asztalhőfok, szárítás, kamra és más. A **További szűrők** kibontja a többit (szín, átmérő, dátum, eladó, tárhely…). A **Szűrők törlése** gombbal egy kattintással alaphelyzetbe állsz.
@@ -312,7 +314,7 @@ Az **Adatkezelés** oldalon:
 - **Export:** „Anyagprofilok – CSV”, „Tekercsek / készlet – CSV” és „Teljes export – JSON”. A CSV Excelben közvetlenül megnyitható. A JSON export minden nyomtatás tárolt anyagköltségét tartalmazza: a `print_use` eseményeken egy opcionális `cost_amount` és `cost_currency` pár (ismeretlen költségnél mindkettő null). Az ezt a kulcsot még nem tartalmazó régi fájl is beolvasható; ilyenkor a nyomtatás költsége az importált vásárlás árából töltődik. Egy régebbi programverzió az ismeretlen kulcsokat figyelmen kívül hagyja, ott a tárolt költség elvész.
 - **Visszaolvasás (JSON / CSV):** a fenti exportokat itt olvashatod vissza a **Fájl importálása** gombbal. A pontosan egyező profilokat nem duplikálja, tehát biztonságosan újra lefuttathatod. Azt a profilt, amelyről nem eldönthető, hogy azonos-e egy tárolttal, szintén kihagyja; az eredménysor ezeket külön számolja, és megnevezi az első hármat. A rendelés egészben kerül be, vagy sehogy: ha valamelyik tétele kihagyott profilhoz tartozik, a teljes rendelés a tekercseivel együtt kimarad, és az eredménysor jelzi. Ugyanaz a rendelés (azonos eladó, rendelésszám, dátum, pénznem, végösszeg és azonos tételek) nem kerül be újra. Pénznem miatt egy vásárlás sem marad ki, és átváltás nincs: ha az adatbázisban még nincs vásárlás és nincs választott rendszer-pénznem, egy egyetlen felkínált pénznemű mentés (például EUR) a rendszer-pénznemet arra állítja; a többi eltérő pénznemű vásárlás változatlanul kerül be, az eredménysor megszámolja, a Beállítások oldal pedig jelzi; két különböző rendelés, amely csak a fejlécen egyezik, két rendelés marad. A rendelések és a tekercsek a már meglévő profilokhoz kötődnek, de egy meglévő profil olyan tekercse, amely nem tartozik behozott rendeléshez, nem importálódik. Ha a fájlban két profil azonos SKU-val, de eltérő tulajdonsággal szerepel, és egyiket sem tárolja még az adatbázis, üres adatbázisba visszaállítva mindkettő külön profilként jön létre; ha a jelöltek között már tárolt profil is van, a sor kimarad, és az eredménysor megnevezi a kihagyott rendelés tekercseinek számát.
 - **A strukturált mezők a fájlokban:** a 4. szakasz tizenkét mezője mindkét exportban benne van: a CSV-ben a `color_hexes`, `multi_color_direction`, `finish_kind`, `pattern`, `translucent`, `glow`, `transmission_distance_mm`, `country_of_origin`, `eans`, `eans_refill`, `is_refill` és `tags` oszlopként (az `sds_url` oszlop után), a JSON-ban ugyanezen a néven minden profilnál. A fájlformátum verziója nem változott: a régebbi verzióval készült export, amelyben ezek egyike sincs, hibátlanul beolvasható, és a mezők üresek maradnak, a verzió által nem ismert kulcsot pedig kihagyja. Az az érték, amely megsérti a mező szabályait (például ismeretlen országkód), nem kerül be: az a profil vagy sor az eredmény egy sora lesz, a többi profil viszont beolvasódik. A pontatlanul beírt értékeket az import rendbe teszi (a hex és az ország nagybetűs, a címkék kisbetűsek és rendezettek).
-- **Változásnapló:** az utolsó 60 esemény.
+- **Változásnapló:** minden esemény, a legújabb elöl, lapozva; az oldalméret a linkben van (10, 25 vagy 50, alapból 25).
 
 ## 10. Demo adatok betöltése és törlése
 
