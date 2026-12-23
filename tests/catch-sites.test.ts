@@ -98,7 +98,6 @@ const SITES = sourceFiles("src").flatMap((f) => scanText(f, fs.readFileSync(path
  * the two in src/server/action.ts, which read their error variable: it becomes the message of a form or a redirect.
  */
 const EXPECTED: Record<string, number> = {
-  "src/app/actions.ts|catch": 1,
   "src/app/api/backup/route.ts|catch": 1,
   "src/app/api/health/route.ts|catch": 1,
   "src/components/quit-button.tsx|.catch(": 1,
@@ -114,6 +113,7 @@ const EXPECTED: Record<string, number> = {
   "src/server/catalogdb/state.ts|catch": 1,
   "src/server/action.ts|catch": 2,
   "src/server/capabilities/execute.ts|catch": 1,
+  "src/server/export/import-file.ts|catch": 1,
   "src/server/export/import-json.ts|catch": 1,
   "src/server/spool-event-form.ts|catch": 1,
   "src/server/stock/print-entry.ts|catch": 1,

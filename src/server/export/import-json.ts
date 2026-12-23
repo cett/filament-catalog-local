@@ -255,6 +255,7 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
       const sellerUrl = importedShopUrl(pu.seller_url);
       if (sellerUrl === null && (pu.seller_url ?? "").trim() !== "") {
         report.errors.push(t("import.error.shopUrlDropped", { ref: pu.ref, max: SHOP_URL_MAX }));
+        (report.shopUrlDropped ??= []).push(pu.ref);
       }
       const row = tx
         .insert(schema.purchases)

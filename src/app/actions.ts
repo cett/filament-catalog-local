@@ -8,11 +8,11 @@ import { FIELDS, ORIGINS, type Origin } from "@/lib/fields";
 import type { FormState } from "@/lib/form-state";
 import type { PurchaseReviewState } from "@/lib/purchase-review";
 import type { SpoolEventReviewState } from "@/lib/spool-event-review";
-import { errKind, log } from "@/lib/log";
 import { createProfileFromCatalog, readCatalogHidden } from "@/server/catalogdb/save";
 import { loadDemo, removeDemo } from "@/server/demo";
 import { back, forward, guard, runForm, stringEntries } from "@/server/action";
-import { importFlashKind, importJsonExport, importProfilesCsv, importSummary } from "@/server/export";
+import { importFlashKind, importSummary } from "@/server/export";
+import { IMPORT_REFUSAL_KEY, importDataFile } from "@/server/export/import-file";
 import {
   addNote,
   addSource,
@@ -44,14 +44,14 @@ import {
   deletePurchase,
   deleteSpool,
   eventNeedsReview,
-  loadPurchaseEdit,
   mergeSelectedPrints,
   planPurchaseUpdate,
   planSpoolEventChange,
+  previewPurchaseUpdate,
   updateSpool,
 } from "@/server/stock";
 import { getSystemCurrency } from "@/server/system-currency";
-import { deleteDocument, saveUpload, type DocKind } from "@/server/uploads";
+import { deleteDocument, saveUploadBytes, type DocKind } from "@/server/uploads";
 import { todayIso } from "@/lib/format";
 
 // the readers of the form data live in server/form-data.ts; the short names keep the actions below readable
@@ -298,17 +298,7 @@ export async function createPurchaseAction(_prev: FormState, fd: FormData): Prom
 export async function previewPurchaseUpdateAction(_prev: PurchaseReviewState, fd: FormData): Promise<PurchaseReviewState> {
   const raw = stringEntries(fd);
   const r = await runForm(() => {
-    const id = int(fd, "id");
-    const stored = loadPurchaseEdit(id)?.purchase;
-    if (!stored) throw new AppError("stock.error.unknownPurchase", { id });
-    // the zod enum of the update input validates the stored kind at runtime
-    const input = {
-      ...readPurchaseForm(fd),
-      sourceKind: stored.sourceKind as "manual" | "purchase_email" | "web",
-      sourceReference: stored.sourceReference,
-    };
-    const plan = planPurchaseUpdate(id, input);
-    if (plan.blocked.length) throw new AppError("stock.error.updateBlocked");
+    const { plan, input } = previewPurchaseUpdate(int(fd, "id"), readPurchaseForm(fd));
     return { plan, input: JSON.stringify(input) };
   }, raw);
   if (r.failed) return r.failed;
@@ -399,7 +389,7 @@ export async function uploadAction(fd: FormData) {
   let err: string | null = null;
   if (!(file instanceof File)) err = t("common.noFile");
   else {
-    const r = await saveUpload(id, file, str(fd, "kind") as DocKind);
+    const r = await saveUploadBytes(id, file.name, Buffer.from(await file.arrayBuffer()), str(fd, "kind") as DocKind);
     if (!r.ok) err = translateError(r.error, t)[0];
   }
   revalidatePath(`/filaments/${id}`);
@@ -416,26 +406,17 @@ export async function importFileAction(fd: FormData) {
   const file = fd.get("file");
   let msg = "";
   let kind: "ok" | "err" = "ok";
-  if (!(file instanceof File) || file.size === 0) {
+  if (!(file instanceof File)) {
     kind = "err";
     msg = t("common.noFile");
-  } else if (file.size > 20 * 1024 * 1024) {
-    kind = "err";
-    msg = t("data.import.tooLarge");
   } else {
-    const text = await file.text();
-    try {
-      const r = /\.csv$/i.test(file.name)
-        ? { ...importProfilesCsv(text, t), spools: 0, purchases: 0 }
-        : importJsonExport(JSON.parse(text), t);
-      msg = importSummary(r, t);
-      kind = importFlashKind(r);
-    } catch (e) {
-      // Only the kind of error goes to the log (errKind: its name and string code), never its message: the message of a JSON.parse
-      // error quotes a piece of the file. Never the file name or its content either; the user still gets the same message.
-      log.warn("import_file.unreadable", errKind(e));
+    const r = importDataFile(file.name, Buffer.from(await file.arrayBuffer()), t);
+    if (r.ok) {
+      msg = importSummary(r.report, t);
+      kind = importFlashKind(r.report);
+    } else {
       kind = "err";
-      msg = t("data.import.unreadable");
+      msg = t(IMPORT_REFUSAL_KEY[r.refusal]);
     }
   }
   revalidatePath("/", "layout");

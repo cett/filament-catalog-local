@@ -359,6 +359,29 @@ export function planPurchaseUpdate(id: number, raw: PurchaseUpdateInput, db: DBX
 }
 
 /**
+ * The edit's preview: nothing is written. The form carries the header and the items; the source of the purchase stays the stored
+ * one (the form has no field for it). A plan with a block is refused (AppError): the edit cannot be carried out as it stands.
+ * Returns the plan and the input it was made from (the input is what the apply step takes back).
+ */
+export function previewPurchaseUpdate(
+  id: number,
+  form: Omit<PurchaseUpdateInput, "sourceKind" | "sourceReference">,
+  db: DBX = getDb(),
+): { plan: PurchasePlan; input: PurchaseUpdateInput } {
+  const stored = loadPurchaseEdit(id, db)?.purchase;
+  if (!stored) throw new AppError("stock.error.unknownPurchase", { id });
+  // the zod enum of the update input validates the stored kind at runtime
+  const input: PurchaseUpdateInput = {
+    ...form,
+    sourceKind: stored.sourceKind as "manual" | "purchase_email" | "web",
+    sourceReference: stored.sourceReference,
+  };
+  const plan = planPurchaseUpdate(id, input, db);
+  if (plan.blocked.length) throw new AppError("stock.error.updateBlocked");
+  return { plan, input };
+}
+
+/**
  * Applies a plan in one transaction. Refuses (AppError) when the plan has a block, or when the fingerprint differs from the
  * one the user confirmed (a spool was opened meanwhile, another edit landed): nothing is written then.
  */

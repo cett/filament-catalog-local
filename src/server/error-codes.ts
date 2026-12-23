@@ -31,6 +31,9 @@ export type ErrorCode = keyof typeof ERROR_CODES;
  */
 export const ERROR_CODE_BY_KEY: Record<string, ErrorCode> = {
   "catalogFill.error.alreadyExists": "conflict",
+  "common.noFile": "invalid_input",
+  "data.import.tooLarge": "payload_too_large",
+  "data.import.unreadable": "invalid_input",
   "drying.thresholds.invalid": "invalid_input",
   "equipment.error.dryerRange": "invalid_input",
   "error.invalidId": "invalid_input",
@@ -47,7 +50,11 @@ export const ERROR_CODE_BY_KEY: Record<string, ErrorCode> = {
   "prints.recalc.blocked": "rule_violation",
   "profile.error.hasStock": "conflict",
   "profile.error.invalidSpecs": "invalid_input",
+  "profile.error.notDeletable": "conflict",
+  "profile.error.noteNotFound": "not_found",
   "profile.error.notFound": "not_found",
+  "profile.error.printProfileNotFound": "not_found",
+  "profile.error.sourceNotFound": "not_found",
   "purchase.error.pickProfile": "invalid_input",
   "settings.advanced.cacheTtl.invalid": "invalid_input",
   "settings.advanced.fitHardEase.invalid": "invalid_input",

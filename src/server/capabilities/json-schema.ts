@@ -16,6 +16,19 @@ export const toInputJsonSchema = (schema: z.ZodType): Record<string, unknown> =>
 export const toOutputJsonSchema = (schema: z.ZodType): Record<string, unknown> =>
   z.toJSONSchema(schema, { target: TARGET, io: "output", unrepresentable: "throw" }) as Record<string, unknown>;
 
+/**
+ * Whether an input is flat: scalars and lists of scalars only, so it can travel as query parameters (a GET). A nested object or a
+ * list of objects is not flat. A nullable field is `type: ["number", "null"]` or an `anyOf` of scalars.
+ */
+export const isFlatInput = (schema: z.ZodType): boolean => {
+  const props = (toInputJsonSchema(schema).properties ?? {}) as Record<string, Record<string, unknown>>;
+  const scalar = (s: Record<string, unknown>): boolean => {
+    const variants = (s.anyOf as Record<string, unknown>[] | undefined) ?? [s];
+    return variants.every((v) => [v.type].flat().every((ty) => ["string", "number", "integer", "boolean", "null"].includes(ty as string)));
+  };
+  return Object.values(props).every((s) => (s.type === "array" ? scalar(s.items as Record<string, unknown>) : scalar(s)));
+};
+
 /** A schema without the `additionalProperties` marks: zod writes them differently for an input and an output, and they say nothing about a transform. */
 const withoutClosing = (v: unknown): unknown => {
   if (Array.isArray(v)) return v.map(withoutClosing);

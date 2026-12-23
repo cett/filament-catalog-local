@@ -6,7 +6,7 @@
 import { revalidatePath } from "next/cache";
 import { ADVANCED_FIELDS, type AdvancedKey } from "@/lib/app-settings";
 import type { FormState } from "@/lib/form-state";
-import { saveAdvancedValues, saveCatalogAddress, saveCatalogEnabled, saveLowStockG } from "@/server/app-settings";
+import { saveAdvancedValues, saveCatalogSettings, saveLowStockG } from "@/server/app-settings";
 import { setSystemCurrency } from "@/server/system-currency";
 import { runForm } from "@/server/action";
 import { formString } from "@/server/form-data";
@@ -23,10 +23,7 @@ export async function saveLowStockAction(_prev: FormState, fd: FormData): Promis
 // switch is not saved either. An unchecked box sends no field, which reads as "off".
 export async function saveCatalogSettingsAction(_prev: FormState, fd: FormData): Promise<FormState> {
   const values = { catalog_address: formString(fd, "catalog_address"), catalog_enabled: formString(fd, "catalog_enabled") };
-  const r = await runForm(() => {
-    saveCatalogAddress(values.catalog_address);
-    saveCatalogEnabled(values.catalog_enabled === "on");
-  }, values);
+  const r = await runForm(() => saveCatalogSettings({ address: values.catalog_address, enabled: values.catalog_enabled === "on" }), values);
   if (r.failed) return { ok: false, ...r.failed };
   revalidatePath("/", "layout");
   return { ok: true, errors: [] };

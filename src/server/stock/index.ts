@@ -20,7 +20,14 @@ export {
   purchaseItemInput,
 } from "./purchases";
 export type { PurchaseCreated, PurchaseInput } from "./purchases";
-export { applyPurchaseUpdate, loadPurchaseEdit, planPurchaseUpdate, purchaseUpdateInput, spoolIsTouched } from "./purchase-update";
+export {
+  applyPurchaseUpdate,
+  loadPurchaseEdit,
+  planPurchaseUpdate,
+  previewPurchaseUpdate,
+  purchaseUpdateInput,
+  spoolIsTouched,
+} from "./purchase-update";
 export { listPurchaseSuggestions } from "./purchase-suggestions";
 export type { PurchaseSuggestions } from "./purchase-suggestions";
 export type {

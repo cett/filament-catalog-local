@@ -76,3 +76,37 @@ export function spoolState(spoolId: number) {
     audit: audit.map((a) => ({ action: a.action, summary: a.summary.replace(/FC-\d{4}/g, "<code>") })),
   };
 }
+
+/**
+ * Everything stored about one material profile that a scenario can change: the profile row, the origin of each field, the
+ * technical-data rows, the notes, the sources, the print profiles and the audit lines. Ids, timestamps and the sku (the one field
+ * the two profiles of a parity pair must differ in) are left out.
+ */
+export function profileState(profileId: number) {
+  const db = getDb();
+  const row = db.select().from(schema.materialProfiles).where(eq(schema.materialProfiles.id, profileId)).get();
+  const by = <T extends { id: number }>(rows: T[]) => rows.sort((a, b) => a.id - b.id);
+  const strip = (rows: Record<string, unknown>[]) =>
+    rows.map((r) => drop(r, ["id", "profileId", "sourceId", "createdAt", "updatedAt", "retrievedAt"]));
+  return {
+    profile: row ? drop(row, ["id", "sku", "createdAt", "updatedAt"]) : null,
+    origins: db
+      .select()
+      .from(schema.fieldProvenance)
+      .where(eq(schema.fieldProvenance.profileId, profileId))
+      .all()
+      .map((p) => `${p.field}:${p.origin}`)
+      .sort(),
+    specs: strip(by(db.select().from(schema.technicalSpecs).where(eq(schema.technicalSpecs.profileId, profileId)).all())),
+    notes: strip(by(db.select().from(schema.notes).where(eq(schema.notes.profileId, profileId)).all())),
+    sources: strip(by(db.select().from(schema.sources).where(eq(schema.sources.profileId, profileId)).all())),
+    printProfiles: strip(by(db.select().from(schema.printProfiles).where(eq(schema.printProfiles.profileId, profileId)).all())),
+    audit: db
+      .select()
+      .from(schema.auditEvents)
+      .where(eq(schema.auditEvents.entityId, profileId))
+      .all()
+      .filter((a) => a.entity === "profile")
+      .map((a) => ({ action: a.action, summary: a.summary })),
+  };
+}
