@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SpoolEventControls } from "@/components/filament-page/spool-event-controls";
 import { EMPTY_EVENT_FORM, SpoolEventFields, type EventFormValues } from "@/components/filament-page/spool-event-fields";
@@ -79,8 +79,18 @@ const field = (c: HTMLElement, name: string) => c.querySelector<HTMLInputElement
 const editForm = (c: HTMLElement) => field(c, "usedG")!.closest("form")!;
 /** What the real preview action hands back with its state: the raw values of the submitted form. */
 const goToSummary = async (c: HTMLElement, review: SpoolEventReview, title: string) => {
-  actions.previewSpoolEventChangeAction.mockImplementation(async (_p, fd) => ({ errors: [], review, values: rawOf(fd) }));
+  const before = actions.previewSpoolEventChangeAction.mock.calls.length;
+  let result: Promise<SpoolEventReviewState> = Promise.resolve({ errors: [] });
+  actions.previewSpoolEventChangeAction.mockImplementation(
+    (_p, fd) => (result = Promise.resolve({ errors: [], review, values: rawOf(fd) })),
+  );
   fireEvent.submit(editForm(c));
+  // A second submit (after Back) shows the PREVIOUS summary again at once, and its title is the same text as the new one: a
+  // bare findByText can be answered by that stale panel, and a Cancel clicked on it is undone when the new result lands. On a
+  // runner where the worker competes for the CPU the stale panel is seen for a while, so the result is awaited, not the text.
+  await waitFor(() => expect(actions.previewSpoolEventChangeAction.mock.calls.length).toBe(before + 1));
+  await result;
+  await act(async () => {});
   await screen.findByText(title);
 };
 
