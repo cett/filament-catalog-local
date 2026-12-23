@@ -2409,7 +2409,8 @@
                     "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "pattern": "^[\\x21-\\x7e]+$"
                   }
                 },
                 "required": [
@@ -2421,7 +2422,21 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "The same reference as the client_ref of the body: repeating the call with it and the same input does not write twice.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[\\x21-\\x7e]+$"
+            }
+          }
+        ]
       }
     },
     "/api/v1/print_update": {
@@ -2670,7 +2685,8 @@
                     "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "pattern": "^[\\x21-\\x7e]+$"
                   }
                 },
                 "required": [
@@ -2681,7 +2697,21 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "The same reference as the client_ref of the body: repeating the call with it and the same input does not write twice.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[\\x21-\\x7e]+$"
+            }
+          }
+        ]
       }
     },
     "/api/v1/spool_event_apply": {
@@ -5619,7 +5649,8 @@
                     "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "pattern": "^[\\x21-\\x7e]+$"
                   }
                 },
                 "required": [
@@ -5631,7 +5662,21 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "The same reference as the client_ref of the body: repeating the call with it and the same input does not write twice.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[\\x21-\\x7e]+$"
+            }
+          }
+        ]
       }
     },
     "/api/v1/spool_add": {
@@ -5777,7 +5822,8 @@
                     "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "pattern": "^[\\x21-\\x7e]+$"
                   }
                 },
                 "required": [
@@ -5787,7 +5833,21 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "The same reference as the client_ref of the body: repeating the call with it and the same input does not write twice.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[\\x21-\\x7e]+$"
+            }
+          }
+        ]
       }
     },
     "/api/v1/profile_create": {
@@ -7717,7 +7777,8 @@
                     "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "pattern": "^[\\x21-\\x7e]+$"
                   }
                 },
                 "required": [
@@ -7729,7 +7790,21 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "The same reference as the client_ref of the body: repeating the call with it and the same input does not write twice.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[\\x21-\\x7e]+$"
+            }
+          }
+        ]
       }
     },
     "/api/v1/profile_create_from_catalog": {
@@ -9674,7 +9749,8 @@
                     "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "pattern": "^[\\x21-\\x7e]+$"
                   }
                 },
                 "required": [
@@ -9687,7 +9763,21 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "The same reference as the client_ref of the body: repeating the call with it and the same input does not write twice.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[\\x21-\\x7e]+$"
+            }
+          }
+        ]
       }
     },
     "/api/v1/profile_note_add": {
@@ -9768,7 +9858,8 @@
                     "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "pattern": "^[\\x21-\\x7e]+$"
                   }
                 },
                 "required": [
@@ -9779,7 +9870,21 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "The same reference as the client_ref of the body: repeating the call with it and the same input does not write twice.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[\\x21-\\x7e]+$"
+            }
+          }
+        ]
       }
     },
     "/api/v1/profile_source_add": {
@@ -9910,7 +10015,8 @@
                     "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "pattern": "^[\\x21-\\x7e]+$"
                   }
                 },
                 "required": [
@@ -9922,7 +10028,21 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "The same reference as the client_ref of the body: repeating the call with it and the same input does not write twice.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[\\x21-\\x7e]+$"
+            }
+          }
+        ]
       }
     },
     "/api/v1/profile_print_profile_add": {
@@ -10109,7 +10229,8 @@
                     "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "pattern": "^[\\x21-\\x7e]+$"
                   }
                 },
                 "required": [
@@ -10120,7 +10241,21 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "The same reference as the client_ref of the body: repeating the call with it and the same input does not write twice.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[\\x21-\\x7e]+$"
+            }
+          }
+        ]
       }
     },
     "/api/v1/profile_print_profile_update": {
@@ -10517,7 +10652,8 @@
                     "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "pattern": "^[\\x21-\\x7e]+$"
                   }
                 },
                 "required": [
@@ -10527,7 +10663,21 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "The same reference as the client_ref of the body: repeating the call with it and the same input does not write twice.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[\\x21-\\x7e]+$"
+            }
+          }
+        ]
       }
     },
     "/api/v1/purchase_update_apply": {

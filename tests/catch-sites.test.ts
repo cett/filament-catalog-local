@@ -120,10 +120,10 @@ const EXPECTED: Record<string, number> = {
   "src/server/export/import-json.ts|catch": 1,
   // the origin check moved to the shared http-guard (its one catch: an Origin that is not a URL is refused, said in a comment)
   "src/server/http-guard.ts|catch": 1,
-  "src/server/mcp/endpoint.ts|catch": 3,
+  "src/server/mcp/endpoint.ts|catch": 4,
   "src/server/mcp/protocol.ts|catch": 1,
   // the REST endpoint: the token lookup and the last net log, a body that is not JSON says why in a comment
-  "src/server/rest/endpoint.ts|catch": 3,
+  "src/server/rest/endpoint.ts|catch": 4,
   "src/server/spool-event-form.ts|catch": 1,
   "src/server/stock/print-entry.ts|catch": 1,
 };

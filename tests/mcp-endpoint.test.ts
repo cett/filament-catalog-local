@@ -5,7 +5,7 @@ import { log } from "@/lib/log";
 import { newSpool } from "./capabilities-helpers";
 import { authenticateToken, createApiToken, revokeApiToken } from "@/server/api-tokens/store";
 import { hashToken } from "@/server/api-tokens/token";
-import { saveMcpEnabled } from "@/server/app-settings";
+import { getMcpEnabled, saveMcpEnabled } from "@/server/app-settings";
 import { MCP_MAX_BODY_BYTES, handleMcpRequest, originAllowed } from "@/server/mcp/endpoint";
 import * as protocol from "@/server/mcp/protocol";
 
@@ -21,6 +21,11 @@ vi.mock("@/server/mcp/protocol", async (importOriginal) => {
 vi.mock("@/server/api-tokens/store", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/server/api-tokens/store")>();
   return { ...real, authenticateToken: vi.fn(real.authenticateToken) };
+});
+
+vi.mock("@/server/app-settings", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/server/app-settings")>();
+  return { ...real, getMcpEnabled: vi.fn(real.getMcpEnabled) };
 });
 
 const URL_ = "http://127.0.0.1:3210/api/mcp";
@@ -413,6 +418,35 @@ describe("a fault of the server never reaches the client", () => {
     expect(logged.mock.calls[0]![0]).toBe("mcp.endpoint");
     expect(JSON.stringify(logged.mock.calls[0]![1])).toContain("SQLITE_BUSY");
     expect(protocol.handleMcpMessage).not.toHaveBeenCalled();
+    logged.mockRestore();
+  });
+
+  it("a fault of reading the switch is the same logged 500, with nothing of the cause in the answer or in the log, for every method", async () => {
+    const logged = vi.spyOn(log, "error").mockImplementation(() => undefined);
+    for (const o of [{ token }, { token: null }, { method: "GET", token }] as Opts[]) {
+      logged.mockClear();
+      vi.mocked(getMcpEnabled).mockImplementationOnce(() => {
+        throw new Error(SECRET);
+      });
+      const r = await send(o);
+      const { status, text } = await bodyOf(r);
+      expect(status).toBe(500);
+      expect(JSON.parse(text)).toEqual(faultBody);
+      expect(text).not.toContain("SQLITE_BUSY");
+      expect(text).not.toContain("secret-path");
+      expect(r.headers.get("cache-control")).toBe("no-store");
+      expect(logged).toHaveBeenCalledTimes(1);
+      expect(logged.mock.calls[0]![0]).toBe("mcp.endpoint");
+      const line = JSON.stringify(logged.mock.calls[0]![1]);
+      expect(line).toContain("Error");
+      expect(line).not.toContain("SQLITE_BUSY");
+      expect(line).not.toContain("secret-path");
+      expect(authenticateToken).not.toHaveBeenCalled();
+      expect(protocol.handleMcpMessage).not.toHaveBeenCalled();
+      vi.mocked(authenticateToken).mockClear();
+    }
+    // and the next request is answered normally
+    expect((await send({ token })).status).toBe(200);
     logged.mockRestore();
   });
 

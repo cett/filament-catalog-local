@@ -1,3 +1,4 @@
+import { CLIENT_REF_MAX, CLIENT_REF_PATTERN } from "../api-tokens/client-refs";
 import { ERROR_CODES } from "../error-codes";
 import { toInputJsonSchema, toOutputJsonSchema } from "../capabilities/json-schema";
 import type { Capability } from "../capabilities/types";
@@ -109,6 +110,18 @@ export function buildOpenApi(capabilities: readonly Capability[], schemaVersion:
       operation.parameters = Object.entries(props).map(([name, schema]) => ({ name, in: "query", required: required.has(name), schema }));
     } else {
       operation.requestBody = { required: false, content: { "application/json": { schema: input } } };
+      // a write that takes a client_ref takes the same reference as a header too (a POST only; a call that takes none refuses the header)
+      if (cap.clientRef)
+        operation.parameters = [
+          {
+            name: "Idempotency-Key",
+            in: "header",
+            required: false,
+            description:
+              "The same reference as the client_ref of the body: repeating the call with it and the same input does not write twice.",
+            schema: { type: "string", minLength: 1, maxLength: CLIENT_REF_MAX, pattern: CLIENT_REF_PATTERN },
+          },
+        ];
     }
     paths[`/api/v1/${cap.name}`] = { [cap.method.toLowerCase()]: operation };
   }

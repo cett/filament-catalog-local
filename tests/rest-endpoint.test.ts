@@ -6,7 +6,7 @@ import { log } from "@/lib/log";
 import { newSpool } from "./capabilities-helpers";
 import { authenticateToken, createApiToken, revokeApiToken } from "@/server/api-tokens/store";
 import { hashToken } from "@/server/api-tokens/token";
-import { saveRestEnabled } from "@/server/app-settings";
+import { getRestEnabled, saveRestEnabled } from "@/server/app-settings";
 import { ERROR_CODES } from "@/server/error-codes";
 import { MAX_BODY_BYTES } from "@/server/http-guard";
 import { exposedTools } from "@/server/mcp/protocol";
@@ -19,6 +19,11 @@ import { handleRestRequest } from "@/server/rest/endpoint";
 vi.mock("@/server/api-tokens/store", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/server/api-tokens/store")>();
   return { ...real, authenticateToken: vi.fn(real.authenticateToken) };
+});
+
+vi.mock("@/server/app-settings", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/server/app-settings")>();
+  return { ...real, getRestEnabled: vi.fn(real.getRestEnabled) };
 });
 
 const HOST = "127.0.0.1:3210";
@@ -196,6 +201,54 @@ describe("the token", () => {
     expect(JSON.stringify(e)).not.toContain("secret-db-detail");
     expect(spy).toHaveBeenCalledWith("rest.endpoint", expect.anything());
     spy.mockRestore();
+  });
+
+  describe("a fault of reading the switch", () => {
+    const SECRET = "SQLITE_BUSY in /data/secret-path/filament.db";
+    const fault = () =>
+      vi.mocked(getRestEnabled).mockImplementationOnce(() => {
+        throw new Error(SECRET);
+      });
+
+    it("is the one logged 500 internal (with and without a token, GET and POST), with nothing of the cause in the answer or in the log", async () => {
+      const spy = vi.spyOn(log, "error").mockImplementation(() => undefined);
+      const calls: [string, Opts][] = [
+        ["spool_list", { token }],
+        ["spool_list", { token: null }],
+        ["print_add", { method: "POST", token }],
+        ["openapi.json", { token }],
+      ];
+      for (const [name, o] of calls) {
+        spy.mockClear();
+        fault();
+        const r = await send(name, o);
+        const { status, text } = await bodyOf(r);
+        expect(status, name).toBe(500);
+        expect(JSON.parse(text)).toEqual({ error: { code: "internal", message: "The server could not carry out the call." } });
+        expect(r.headers.get("content-type")).toContain("application/json");
+        expect(r.headers.get("cache-control")).toBe("no-store");
+        expect(text).not.toContain("SQLITE_BUSY");
+        expect(text).not.toContain("secret-path");
+        // one line, under the endpoint's name, with the kind of the error and not its message
+        expect(spy).toHaveBeenCalledTimes(1);
+        expect(spy.mock.calls[0]![0]).toBe("rest.endpoint");
+        const line = JSON.stringify(spy.mock.calls[0]![1]);
+        expect(line).toContain("Error");
+        expect(line).not.toContain("SQLITE_BUSY");
+        expect(line).not.toContain("secret-path");
+        // the token is not even looked up: the switch is the first step
+        expect(authenticateToken).not.toHaveBeenCalled();
+      }
+      spy.mockRestore();
+    });
+
+    it("is not a 404 that hides the fault, and the next request is answered normally", async () => {
+      const spy = vi.spyOn(log, "error").mockImplementation(() => undefined);
+      fault();
+      expect((await send("spool_list", { token })).status).toBe(500);
+      expect((await send("spool_list", { token })).status).toBe(200);
+      spy.mockRestore();
+    });
   });
 
   it("the token is never accepted in the query", async () => {

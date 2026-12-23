@@ -99,7 +99,19 @@ describe("the generated file", () => {
         }
         expect(op.requestBody).toBeUndefined();
       } else {
-        expect(op.parameters).toBeUndefined();
+        // a POST has no query parameter; a write that takes a client_ref has the one optional Idempotency-Key header, and no other does
+        if (cap.clientRef) {
+          expect(op.parameters, cap.name).toEqual([
+            expect.objectContaining({
+              name: "Idempotency-Key",
+              in: "header",
+              required: false,
+              schema: expect.objectContaining({ maxLength: 64 }),
+            }),
+          ]);
+        } else {
+          expect(op.parameters, cap.name).toBeUndefined();
+        }
         const schema = op.requestBody.content["application/json"].schema as Json;
         expect(Object.keys(schema.properties ?? {}), cap.name).toEqual(Object.keys(input.properties ?? {}));
         expect(schema.required ?? []).toEqual(input.required ?? []);
