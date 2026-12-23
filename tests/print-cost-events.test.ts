@@ -7,7 +7,7 @@ import { mergePrints } from "@/server/stock/spools";
 import { printCost } from "@/server/prints";
 import { profile } from "./helpers";
 
-// The stored print cost follows the event changes the way the rules say (issue #39, slice 1): a gram edit scales the frozen amount,
+// The stored print cost follows the event changes: a gram edit scales the frozen amount,
 // a type change to and from print_use takes or drops the cost, a merge sums, a delete subtracts, and two currencies make it unknown.
 
 const db = () => getDb();

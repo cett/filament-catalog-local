@@ -7,7 +7,7 @@ import { addSpoolEvent, createPurchase } from "@/server/stock";
 import { listPrints, printCost } from "@/server/prints";
 import { profile } from "./helpers";
 
-// The stored print cost crosses the backup (issue #39, slice 2). The export writes the cost of each print_use event exactly as it is
+// The stored print cost crosses the backup. The export writes the cost of each print_use event exactly as it is
 // stored; the import keeps a file's cost and does not fill it from the price at the restore. The key test: a print recorded at one
 // price, the purchase then re-priced, the backup restored into an empty database: the print keeps the recorded cost, not the cost at
 // the restore price.

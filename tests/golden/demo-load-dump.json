@@ -5,7 +5,9 @@
   "purchases": 3
  },
  "counts": {
-  "audit_events": 16,
+  "api_client_refs": 0,
+  "api_tokens": 0,
+  "audit_events": 17,
   "documents": 0,
   "dryer_profiles": 0,
   "field_provenance": 47,
@@ -25,6 +27,8 @@
   "technical_specs": 8
  },
  "tables": {
+  "api_client_refs": [],
+  "api_tokens": [],
   "audit_events": [
    {
     "id": 1,
@@ -32,7 +36,9 @@
     "entity_id": 1,
     "action": "create",
     "summary": "Új anyagprofil: DEMO Polymers DEMO PLA Basic (DEMO seed)",
-    "at": "<sql-now>"
+    "at": "<sql-now>",
+    "source": "ui",
+    "actor": null
    },
    {
     "id": 2,
@@ -40,7 +46,9 @@
     "entity_id": 2,
     "action": "create",
     "summary": "Új anyagprofil: DEMO Polymers DEMO PLA Silk (DEMO seed)",
-    "at": "<sql-now>"
+    "at": "<sql-now>",
+    "source": "ui",
+    "actor": null
    },
    {
     "id": 3,
@@ -48,7 +56,9 @@
     "entity_id": 3,
     "action": "create",
     "summary": "Új anyagprofil: DEMO Polymers DEMO PETG (DEMO seed)",
-    "at": "<sql-now>"
+    "at": "<sql-now>",
+    "source": "ui",
+    "actor": null
    },
    {
     "id": 4,
@@ -56,7 +66,9 @@
     "entity_id": 4,
     "action": "create",
     "summary": "Új anyagprofil: DEMO Engineering Materials DEMO ASA (DEMO seed)",
-    "at": "<sql-now>"
+    "at": "<sql-now>",
+    "source": "ui",
+    "actor": null
    },
    {
     "id": 5,
@@ -64,7 +76,9 @@
     "entity_id": 5,
     "action": "create",
     "summary": "Új anyagprofil: DEMO Engineering Materials DEMO PA12-CF (DEMO seed)",
-    "at": "<sql-now>"
+    "at": "<sql-now>",
+    "source": "ui",
+    "actor": null
    },
    {
     "id": 6,
@@ -72,7 +86,9 @@
     "entity_id": 6,
     "action": "create",
     "summary": "Új anyagprofil: DEMO Flex Labs DEMO TPU 95A (DEMO seed)",
-    "at": "<sql-now>"
+    "at": "<sql-now>",
+    "source": "ui",
+    "actor": null
    },
    {
     "id": 7,
@@ -80,7 +96,9 @@
     "entity_id": 7,
     "action": "create",
     "summary": "Új anyagprofil: DEMO Polymers DEMO PLA Matte (DEMO seed)",
-    "at": "<sql-now>"
+    "at": "<sql-now>",
+    "source": "ui",
+    "actor": null
    },
    {
     "id": 8,
@@ -88,7 +106,9 @@
     "entity_id": 1,
     "action": "create",
     "summary": "Vásárlás rögzítve: DEMO Filament Bolt, 4 tekercs",
-    "at": "<sql-now>"
+    "at": "<sql-now>",
+    "source": "ui",
+    "actor": null
    },
    {
     "id": 9,
@@ -96,7 +116,9 @@
     "entity_id": 2,
     "action": "create",
     "summary": "Vásárlás rögzítve: DEMO Mérnöki Anyagok Kft., 3 tekercs",
-    "at": "<sql-now>"
+    "at": "<sql-now>",
+    "source": "ui",
+    "actor": null
    },
    {
     "id": 10,
@@ -104,7 +126,9 @@
     "entity_id": 3,
     "action": "create",
     "summary": "Vásárlás rögzítve: DEMO Filament Bolt, 2 tekercs",
-    "at": "<sql-now>"
+    "at": "<sql-now>",
+    "source": "ui",
+    "actor": null
    },
    {
     "id": 11,
@@ -112,7 +136,9 @@
     "entity_id": 1,
     "action": "status",
     "summary": "FC-0001: Bontatlan → Nyitott",
-    "at": "<sql-now>"
+    "at": "<sql-now>",
+    "source": "ui",
+    "actor": null
    },
    {
     "id": 12,
@@ -120,7 +146,9 @@
     "entity_id": 4,
     "action": "status",
     "summary": "FC-0004: Bontatlan → Nyitott",
-    "at": "<sql-now>"
+    "at": "<sql-now>",
+    "source": "ui",
+    "actor": null
    },
    {
     "id": 13,
@@ -128,7 +156,9 @@
     "entity_id": 4,
     "action": "status",
     "summary": "FC-0004: Nyitott → Kiürült",
-    "at": "<sql-now>"
+    "at": "<sql-now>",
+    "source": "ui",
+    "actor": null
    },
    {
     "id": 14,
@@ -136,7 +166,9 @@
     "entity_id": 7,
     "action": "status",
     "summary": "FC-0007: Bontatlan → Nyitott",
-    "at": "<sql-now>"
+    "at": "<sql-now>",
+    "source": "ui",
+    "actor": null
    },
    {
     "id": 15,
@@ -144,7 +176,9 @@
     "entity_id": 1,
     "action": "print-profile",
     "summary": "Nyomtatási profil mentve: DEMO – 0,20 mm minőségi",
-    "at": "<sql-now>"
+    "at": "<sql-now>",
+    "source": "ui",
+    "actor": null
    },
    {
     "id": 16,
@@ -152,7 +186,19 @@
     "entity_id": 3,
     "action": "print-profile",
     "summary": "Nyomtatási profil mentve: DEMO – szívós funkcionális",
-    "at": "<sql-now>"
+    "at": "<sql-now>",
+    "source": "ui",
+    "actor": null
+   },
+   {
+    "id": 17,
+    "entity": "system",
+    "entity_id": null,
+    "action": "demo-load",
+    "summary": "Demó adatok betöltve",
+    "at": "<sql-now>",
+    "source": "ui",
+    "actor": null
    }
   ],
   "documents": [],

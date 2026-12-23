@@ -9,7 +9,7 @@ import { emptyToNull } from "@/lib/parse";
 import { audit } from "../audit";
 import { reindexProfile } from "../search";
 import { storedT } from "../settings";
-import { createPrint, joinNotes, PRINT_TEXT_MAX, pruneEmptyPrints } from "./prints";
+import { createPrint, joinNotes, logPrintsMerged, PRINT_TEXT_MAX, pruneEmptyPrints } from "./prints";
 import { optDate, optNum, optText } from "./input";
 import { storedEventCost } from "./cost";
 import { fillUnknownCosts } from "./fill-costs";
@@ -64,6 +64,9 @@ export function addSpool(
   const v = spoolInput.parse(input);
   if (v.remainingG !== null && !v.remainingOrigin) v.remainingOrigin = "estimate";
   if (v.remainingG === null) v.remainingOrigin = null;
+  // a profile that does not exist is a refusal the caller can read (an agent names the id itself), not a foreign-key fault
+  if (!db.select({ id: schema.materialProfiles.id }).from(schema.materialProfiles).where(eq(schema.materialProfiles.id, profileId)).get())
+    throw new AppError("stock.error.unknownProfile", { id: profileId });
   const code = nextSpoolCode(db);
   const row = db
     .insert(schema.spools)
@@ -90,7 +93,8 @@ export function updateSpool(spoolId: number, input: z.input<typeof spoolInput>, 
       .run();
     fillUnknownCosts(tx, [spoolId]);
   };
-  "rollback" in db ? write(db) : db.transaction((tx) => write(tx));
+  if ("rollback" in db) write(db);
+  else db.transaction((tx) => write(tx));
   if (before.status !== v.status) {
     const st = storedT(db);
     audit(
@@ -102,6 +106,35 @@ export function updateSpool(spoolId: number, input: z.input<typeof spoolInput>, 
     );
   }
   reindexProfile(before.profileId, db);
+}
+
+/** The fields of a spool that a partial update can change (all of the form's fields). */
+export type SpoolPatch = Partial<z.input<typeof spoolInput>>;
+
+/**
+ * A field-partial update: the stored row is laid under the patch and the whole goes through updateSpool, so every rule of the form
+ * (ranges, dates, the opened-at default, the audit line, the cost refill) applies unchanged. A field that is `undefined` keeps its
+ * stored value; an explicit `null` clears it. The origin of the remaining weight follows the form's rule: a new `remainingG` with no
+ * origin of its own is an estimate (the stored origin belongs to the old figure), and a patch without `remainingG` keeps the origin.
+ */
+export function patchSpool(spoolId: number, patch: SpoolPatch, db: DBX = getDb()) {
+  const before = db.select().from(schema.spools).where(eq(schema.spools.id, spoolId)).get();
+  if (!before) throw new AppError("stock.error.spoolNotFound");
+  const given = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
+  const stored = {
+    status: before.status as SpoolStatus,
+    initialWeightG: before.initialWeightG,
+    remainingG: before.remainingG,
+    remainingOrigin: before.remainingOrigin,
+    receivedAt: before.receivedAt,
+    openedAt: before.openedAt,
+    location: before.location,
+    storageMethod: before.storageMethod,
+    moistureState: before.moistureState,
+    notes: before.notes,
+  };
+  const newFigure = patch.remainingG !== undefined && patch.remainingOrigin === undefined;
+  updateSpool(spoolId, { ...stored, ...(newFigure ? { remainingOrigin: null } : {}), ...given }, db);
 }
 
 export function deleteSpool(spoolId: number, db: DBX = getDb()) {
@@ -240,6 +273,8 @@ export function addSpoolEvent(
   // a print_use event is one spool's share of a print: the print is written in the same transaction, and the event
   // carries no note of its own (the name is the print's)
   const write = (tx: DBX) => {
+    // a spool event is data, not a log line: the print it starts is not logged here (the demo and the event form write many).
+    // The print entry form logs its print once, in addPrintEntry.
     const printId =
       v.type === "print_use"
         ? (existingPrintId ?? createPrint(tx, { name: v.note ?? "", note: v.printNote ?? null, failed: v.printFailed }))
@@ -313,9 +348,9 @@ export function eventGoesLast(spoolId: number, input: z.input<typeof spoolEventI
     .some((e) => compareEvents(e, facts) > 0);
 }
 
-// The merge of prints (Q4): it re-points the events of the sources, so the event table is written here, with the other event writers.
+// The merge of prints: it re-points the events of the sources, so the event table is written here, with the other event writers.
 /**
- * Merges prints (Q4, the list's merge): every event of the sources moves to the target, then the prints left without events are
+ * Merges prints: every event of the sources moves to the target, then the prints left without events are
  * removed by the same prune every deletion uses. The target keeps its name and its failed flag. Its name is filled from the first
  * ticked print with a name when the target is unnamed; its note gets the notes of the sources below its own (see joinNotes).
  * One transaction; a target that does not exist is refused, and a source equal to the target is ignored. A joined note longer than
@@ -359,6 +394,7 @@ export function mergePrints(db: DBX, targetId: number, sourceIds: number[]) {
     tx.update(schema.prints).set({ name, note, printerProfileId }).where(eq(schema.prints.id, targetId)).run();
     tx.update(schema.spoolEvents).set({ printId: targetId }).where(inArray(schema.spoolEvents.printId, sources)).run();
     pruneEmptyPrints(tx);
+    logPrintsMerged(tx, targetId, name, sources.length);
   };
   if ("rollback" in db) write(db);
   else db.transaction((tx) => write(tx));

@@ -3,7 +3,7 @@ import { getDb, getSqlite, schema } from "@/db/client";
 import { exportJson, importJsonExport } from "@/server/export";
 import { buildExportFixture } from "./golden/export-fixture";
 
-// The printer of an imported print (issue #73, slice 3, review C2): the export carries the printer by its name. A name this
+// The printer of an imported print: the export carries the printer by its name. A name this
 // database does not have comes back as no printer, with no error, and the print itself is still imported.
 
 function wipe() {

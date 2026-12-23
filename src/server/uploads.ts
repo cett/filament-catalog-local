@@ -29,17 +29,27 @@ export function sniffType(buf: Buffer) {
   return TYPES.find((t) => t.magic(buf)) ?? null;
 }
 
+/** A browser file: its bytes and its name, then the same as saveUploadBytes. */
 export async function saveUpload(
   profileId: number,
   file: File,
   kind: DocKind,
 ): Promise<{ ok: true; id: number } | { ok: false; error: AppError }> {
+  return saveUploadBytes(profileId, file.name, Buffer.from(await file.arrayBuffer()), kind);
+}
+
+/** The upload of one document: the bytes are checked (kind, size, the type from the content), then stored with the profile. */
+export async function saveUploadBytes(
+  profileId: number,
+  fileName: string,
+  buf: Buffer,
+  kind: DocKind,
+): Promise<{ ok: true; id: number } | { ok: false; error: AppError }> {
   if (!DOC_KINDS.includes(kind)) return { ok: false, error: new AppError("upload.error.invalidKind") };
-  if (file.size === 0) return { ok: false, error: new AppError("upload.error.empty") };
+  if (buf.length === 0) return { ok: false, error: new AppError("upload.error.empty") };
   // the limit in effect (the advanced settings; UPLOAD_MAX_BYTES is its default), read at the time of the upload
   const maxBytes = getUploadMaxBytes();
-  if (file.size > maxBytes) return { ok: false, error: new AppError("upload.error.tooLarge", { max: maxBytes / (1024 * 1024) }) };
-  const buf = Buffer.from(await file.arrayBuffer());
+  if (buf.length > maxBytes) return { ok: false, error: new AppError("upload.error.tooLarge", { max: maxBytes / (1024 * 1024) }) };
   const type = sniffType(buf);
   if (!type) return { ok: false, error: new AppError("upload.error.badType") };
   const db = getDb();
@@ -51,7 +61,7 @@ export async function saveUpload(
   fs.writeFileSync(path.join(/*turbopackIgnore: true*/ dir, storedName), buf, { flag: "wx" });
   const originalName =
     path
-      .basename(file.name)
+      .basename(fileName)
       .replace(/[^\p{L}\p{N}._ -]/gu, "_")
       .slice(0, 160) || `${storedT(db)("upload.defaultName")}.${type.ext}`;
   const row = db
@@ -78,7 +88,9 @@ export function deleteDocument(profileId: number, id: number) {
     .from(schema.documents)
     .where(and(eq(schema.documents.id, id), eq(schema.documents.profileId, profileId)))
     .get();
-  if (!doc) return;
+  // a document that is not there (or belongs to another profile) is an error, not a silent success: nothing is deleted and no row is
+  // written to the log (the interface and the agent channels both get it, like the spool, the profile and the other deleters)
+  if (!doc) throw new AppError("upload.error.documentNotFound");
   db.delete(schema.documents).where(eq(schema.documents.id, id)).run();
   if (/^[0-9a-f]{32}\.(jpg|png|webp|pdf)$/.test(doc.storedName))
     fs.rmSync(path.join(/*turbopackIgnore: true*/ resolveUploadDir(), doc.storedName), { force: true });

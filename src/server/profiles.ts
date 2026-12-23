@@ -198,6 +198,62 @@ export function updateProfile(
   reindexProfile(id, db);
 }
 
+/**
+ * A field-partial update: ONLY the given fields are written, every other field and its origin stay as stored. A field that is
+ * not named never changes (the form's update replaces the whole record; an agent-facing writer must not). A value is cleared
+ * only by an explicit null, and a required field cannot be cleared (the field rule refuses it).
+ *
+ * `origins` follows the same rule: a field named with an origin gets it (the field must hold a value after the update, an empty
+ * value has no origin), a field named with null loses its origin, a field not named keeps it. `specs`, when given, replaces the
+ * whole technical-data list; left out, the list is untouched.
+ */
+export function patchProfile(
+  id: number,
+  patch: ProfileValues,
+  origins: Partial<Record<string, Origin | null>> = {},
+  opts: { specs?: SpecInput[]; via?: string } = {},
+  db: DBX = getDb(),
+): void {
+  const before = db.select().from(schema.materialProfiles).where(eq(schema.materialProfiles.id, id)).get() as
+    Record<string, unknown> | undefined;
+  if (!before) throw new AppError("profile.error.notFound");
+  const keys = (Object.keys(patch) as ProfileFieldKey[]).filter((k) => patch[k] !== undefined);
+  // only the named fields go through the field rules: a stored value is never parsed again
+  const parsed = profileInputSchema
+    .pick(Object.fromEntries(keys.map((k) => [k, true])) as never)
+    .parse(Object.fromEntries(keys.map((k) => [k, patch[k]]))) as ProfileValues;
+  const changed = keys.filter((k) => before[k] !== parsed[k]).map((k) => storedT(db)(fieldLabelKey(k)));
+  db.update(schema.materialProfiles)
+    .set({ ...(parsed as object), updatedAt: new Date().toISOString() })
+    .where(eq(schema.materialProfiles.id, id))
+    .run();
+  // an origin is set against the value the field holds AFTER the update
+  const current = (k: string) => (k in parsed ? parsed[k as ProfileFieldKey] : (before[k] as ProfileValues[ProfileFieldKey]));
+  const set: ProvenanceMap = {};
+  // a field that was just emptied has no origin any more (the same rule the form applies)
+  const cleared: string[] = keys.filter((k) => parsed[k] === null);
+  for (const [field, o] of Object.entries(origins)) {
+    if (o === undefined || !FIELD_BY_KEY[field]) continue;
+    if (o === null) cleared.push(field);
+    else set[field] = { origin: o };
+  }
+  setProvenance(db, id, Object.fromEntries(Object.keys(set).map((k) => [k, current(k)])) as ProfileValues, set);
+  clearProvenance(id, cleared, db);
+  if (opts.specs) replaceSpecs(db, id, opts.specs);
+  if (changed.length)
+    audit(
+      "profile",
+      id,
+      "update",
+      storedT(db)(opts.via ? "audit.profile.updateVia" : "audit.profile.update", {
+        fields: `${changed.slice(0, 12).join(", ")}${changed.length > 12 ? "…" : ""}`,
+        via: opts.via ?? "",
+      }),
+      db,
+    );
+  reindexProfile(id, db);
+}
+
 /** Részleges kitöltés (import): csak az eddig üres mezőket tölti ki, meglévőt nem ír felül. */
 export function fillProfileFields(
   id: number,
@@ -321,19 +377,37 @@ export type PrintProfileRow = typeof schema.printProfiles.$inferSelect;
 
 export const noteSchema = z.object({ body: z.string().trim().min(1).max(10000), notedAt: z.string().trim().min(8).max(40) });
 
-export function addNote(profileId: number, input: z.input<typeof noteSchema>, db: DBX = getDb()) {
+/** A child row of a profile (note, source, print profile) needs the profile: a missing one is "not found", not a foreign-key failure. */
+function requireProfile(profileId: number, db: DBX) {
+  if (!db.select({ id: schema.materialProfiles.id }).from(schema.materialProfiles).where(eq(schema.materialProfiles.id, profileId)).get())
+    throw new AppError("profile.error.notFound");
+}
+
+/** Stores a note without a log row: for the callers that log the whole operation themselves (an import, the demo). */
+export function insertNote(profileId: number, input: z.input<typeof noteSchema>, db: DBX = getDb()) {
   const v = noteSchema.parse(input);
+  requireProfile(profileId, db);
   db.insert(schema.notes)
     .values({ profileId, ...v })
     .run();
   reindexProfile(profileId, db);
 }
 
-export function deleteNote(profileId: number, noteId: number, db: DBX = getDb()) {
-  db.delete(schema.notes)
+/** A note added by hand: stored, and logged on the profile. The text of the note is not copied into the log. */
+export function addNote(profileId: number, input: z.input<typeof noteSchema>, db: DBX = getDb()) {
+  insertNote(profileId, input, db);
+  audit("profile", profileId, "note-add", storedT(db)("audit.profile.noteAdd"), db);
+}
+
+/** Whether a note was removed: false when the profile has no such note (the form ignores it, an agent-facing caller reports it). */
+export function deleteNote(profileId: number, noteId: number, db: DBX = getDb()): boolean {
+  const removed = db
+    .delete(schema.notes)
     .where(and(eq(schema.notes.id, noteId), eq(schema.notes.profileId, profileId)))
-    .run();
+    .run().changes;
   reindexProfile(profileId, db);
+  if (removed > 0) audit("profile", profileId, "note-delete", storedT(db)("audit.profile.noteDelete"), db);
+  return removed > 0;
 }
 
 export const sourceSchema = z.object({
@@ -353,13 +427,15 @@ export const sourceSchema = z.object({
   excerpt: z.preprocess(emptyToNull, z.string().trim().max(600).nullable()),
 });
 
-export function addSource(
+/** Stores a source without a log row: for the callers that log the whole operation themselves (an import, the demo, a catalogue fill). */
+export function insertSource(
   profileId: number,
   input: z.input<typeof sourceSchema>,
   importId: number | null = null,
   db: DBX = getDb(),
 ): number {
   const v = sourceSchema.parse(input);
+  requireProfile(profileId, db);
   const row = db
     .insert(schema.sources)
     .values({ profileId, ...v, importId })
@@ -369,11 +445,27 @@ export function addSource(
   return row.id;
 }
 
-export function deleteSource(profileId: number, sourceId: number, db: DBX = getDb()) {
-  db.delete(schema.sources)
-    .where(and(eq(schema.sources.id, sourceId), eq(schema.sources.profileId, profileId)))
-    .run();
+/** A source added by hand: stored, and logged on the profile with its title. */
+export function addSource(
+  profileId: number,
+  input: z.input<typeof sourceSchema>,
+  importId: number | null = null,
+  db: DBX = getDb(),
+): number {
+  const id = insertSource(profileId, input, importId, db);
+  const title = db.select({ title: schema.sources.title }).from(schema.sources).where(eq(schema.sources.id, id)).get()?.title ?? "";
+  audit("profile", profileId, "source-add", storedT(db)("audit.profile.sourceAdd", { title }), db);
+  return id;
+}
+
+/** Whether a source was removed: false when the profile has no such source. */
+export function deleteSource(profileId: number, sourceId: number, db: DBX = getDb()): boolean {
+  const where = and(eq(schema.sources.id, sourceId), eq(schema.sources.profileId, profileId));
+  const title = db.select({ title: schema.sources.title }).from(schema.sources).where(where).get()?.title ?? "";
+  const removed = db.delete(schema.sources).where(where).run().changes;
   reindexProfile(profileId, db);
+  if (removed > 0) audit("profile", profileId, "source-delete", storedT(db)("audit.profile.sourceDelete", { title }), db);
+  return removed > 0;
 }
 
 export const printProfileSchema = z.object({
@@ -402,6 +494,7 @@ export function savePrintProfile(
       .where(and(eq(schema.printProfiles.id, id), eq(schema.printProfiles.profileId, profileId)))
       .run();
   } else {
+    requireProfile(profileId, db);
     id = db
       .insert(schema.printProfiles)
       .values({ profileId, ...v })
@@ -413,11 +506,50 @@ export function savePrintProfile(
   return id;
 }
 
-export function deletePrintProfile(profileId: number, printProfileId: number, db: DBX = getDb()) {
-  db.delete(schema.printProfiles)
-    .where(and(eq(schema.printProfiles.id, printProfileId), eq(schema.printProfiles.profileId, profileId)))
+/**
+ * A field-partial update of a print profile: only the given fields are written. A value is cleared only by an explicit null
+ * (the name cannot be cleared). `settings` are MERGED key by key: the keys given are written, the other keys stay, and a key given
+ * as null is removed. A print profile of another profile counts as not found.
+ */
+export function patchPrintProfile(
+  profileId: number,
+  printProfileId: number,
+  patch: Partial<Omit<z.input<typeof printProfileSchema>, "settings">> & { settings?: Record<string, string | number | null> },
+  db: DBX = getDb(),
+): void {
+  const { settings, ...fields } = patch;
+  const keys = (Object.keys(fields) as (keyof typeof fields)[]).filter((k) => fields[k] !== undefined);
+  const parsed = printProfileSchema
+    .pick(Object.fromEntries(keys.map((k) => [k, true])) as never)
+    .parse(Object.fromEntries(keys.map((k) => [k, fields[k]]))) as Partial<z.output<typeof printProfileSchema>>;
+  const where = and(eq(schema.printProfiles.id, printProfileId), eq(schema.printProfiles.profileId, profileId));
+  const cur = db.select().from(schema.printProfiles).where(where).get();
+  if (!cur) throw new AppError("profile.error.printProfileNotFound");
+  if (settings) {
+    const merged: Record<string, unknown> = { ...(cur.settings as Record<string, unknown>) };
+    for (const [k, v] of Object.entries(settings)) {
+      if (v === null) delete merged[k.trim()];
+      else merged[k.trim()] = v;
+    }
+    // the merged object goes through the same settings rule as a save
+    parsed.settings = printProfileSchema.shape.settings.parse(merged);
+  }
+  db.update(schema.printProfiles)
+    .set({ ...parsed, updatedAt: new Date().toISOString() })
+    .where(where)
     .run();
+  audit("profile", profileId, "print-profile", storedT(db)("audit.profile.printProfile", { name: parsed.name ?? cur.name }), db);
   reindexProfile(profileId, db);
+}
+
+/** Whether a print profile was removed: false when the profile has no such print profile. */
+export function deletePrintProfile(profileId: number, printProfileId: number, db: DBX = getDb()): boolean {
+  const removed = db
+    .delete(schema.printProfiles)
+    .where(and(eq(schema.printProfiles.id, printProfileId), eq(schema.printProfiles.profileId, profileId)))
+    .run().changes;
+  reindexProfile(profileId, db);
+  return removed > 0;
 }
 
 /** "kulcs: érték" sorokból beállítás-objektum (kézi űrlaphoz). */

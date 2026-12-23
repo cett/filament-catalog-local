@@ -1,6 +1,8 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { getDb, schema, type DBX } from "@/db/client";
 import { AppError } from "@/i18n/errors";
+import { audit } from "../audit";
+import { storedT } from "../settings";
 
 // The prints (one print = a name, a note and a failed flag; each of its spool events is one spool's share of it).
 // The event table is written by the event writers only (spools.ts, spool-event-update.ts, import-json.ts): the merge that
@@ -35,6 +37,21 @@ function assertPrinter(db: DBX, printerProfileId: number | null | undefined) {
   if (!printer) throw new AppError("prints.error.printerUnknown");
 }
 
+/** The name a print shows in the log: its own, or the label of the unnamed print. */
+function printLabel(db: DBX, name: string): string {
+  return name.trim() || storedT(db)("prints.unnamed");
+}
+
+/** Logs a print that was recorded on the print entry form. */
+export function logPrintCreated(db: DBX, printId: number, name: string) {
+  audit("print", printId, "print-create", storedT(db)("audit.print.create", { name: printLabel(db, name) }), db);
+}
+
+/** Logs the merge of `count` prints into the target. */
+export function logPrintsMerged(db: DBX, targetId: number, name: string, count: number) {
+  audit("print", targetId, "print-merge", storedT(db)("audit.print.merge", { name: printLabel(db, name), count }), db);
+}
+
 /** Writes a new print and returns its id. */
 export function createPrint(db: DBX, p: PrintFacts): number {
   // a caller that names no printer gets the only printer there is (exactly one profile); an explicit null stays none
@@ -47,13 +64,13 @@ export function createPrint(db: DBX, p: PrintFacts): number {
     .get().id;
 }
 
-/** Renames a print. Only the name: the note and the failed flag are edited on the print list (Q3), not on the event form. */
+/** Renames a print. Only the name: the note and the failed flag are edited on the print list, not on the event form. */
 export function renamePrint(db: DBX, printId: number, name: string) {
   db.update(schema.prints).set({ name }).where(eq(schema.prints.id, printId)).run();
 }
 
 /**
- * Edits a print's own facts (Q4, the print's page): its name, its note and its failed flag. An unknown print is refused. An empty
+ * Edits a print's own facts: its name, its note and its failed flag. An unknown print is refused. An empty
  * name is allowed: it is the unnamed print, the list shows its fallback label.
  */
 export function updatePrintFacts(db: DBX, printId: number, p: PrintFacts) {
@@ -112,7 +129,15 @@ export function joinNotes(notes: (string | null)[]): string | null {
   return parts.length === 0 ? null : parts.join("\n");
 }
 
-/** The edit page's save, on the application database (the form action calls this, as the merge does). */
+/**
+ * The edit page's save, on the application database (the form action and the capability call this, as the merge does). The
+ * text is normalised here, not in the caller: the name is trimmed (an empty name is the unnamed print), an empty note is none.
+ */
 export function updateListedPrintFacts(printId: number, p: PrintFacts) {
-  updatePrintFacts(getDb(), printId, p);
+  const db = getDb();
+  const name = p.name.trim();
+  db.transaction((tx) => {
+    updatePrintFacts(tx, printId, { ...p, name, note: p.note?.trim() || null });
+    audit("print", printId, "print-update", storedT(tx)("audit.print.update", { name: printLabel(tx, name) }), tx);
+  });
 }

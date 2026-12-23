@@ -1,4 +1,4 @@
-// What the user sees about drying for one spool: the advice, or nothing (filament-catalog-local#3, slice S4).
+// What the user sees about drying for one spool: the advice, or nothing.
 //
 // Pure: no database, no clock of its own (the caller passes `now`), no UI. The rules are `dryingStatus` in src/lib/drying.ts;
 // this file only turns its answer into the data the badge and the notice need, and returns null whenever nothing is shown.

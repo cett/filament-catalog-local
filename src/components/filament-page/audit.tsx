@@ -1,3 +1,4 @@
+import { AuditSourceBadge } from "@/components/audit-source-badge";
 import { Section } from "@/components/ui";
 import type { getT } from "@/i18n/server";
 import type { makeFormat } from "@/lib/format";
@@ -31,6 +32,13 @@ export function FilamentAudit({
         {auditTrail.map((a) => (
           <li key={a.id}>
             <span className="text-faint">{fm.dateTime(a.at)}</span>
+            {/* the interface is the usual case and carries no badge; a change an agent made is marked */}
+            {a.source === "ui" ? null : (
+              <>
+                {" "}
+                <AuditSourceBadge source={a.source} actor={a.actor} t={t} />
+              </>
+            )}
             <br />
             <span className="text-muted">{a.summary}</span>
           </li>

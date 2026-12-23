@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createProfile } from "./helpers";
 
-// Journey 13: the stored print cost (issue #39). The journey buys one spool at a unit price, logs a print on it and reads the cost
+// The stored print cost. The journey buys one spool at a unit price, logs a print on it and reads the cost
 // on the print page. Then the purchase price is edited: the print keeps its cost. The last check reads the print page in Hungarian,
 // with the same cost and no console errors. The actions run in English, as the other journeys do.
 

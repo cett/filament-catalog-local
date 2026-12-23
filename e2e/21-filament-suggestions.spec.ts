@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createProfile, field } from "./helpers";
 
-// Journey 21: the suggestions of the filament form (issue #86). The text fields offer the values the user's own filaments hold
+// Journey 21: the suggestions of the filament form. The text fields offer the values the user's own filaments hold
 // in a browser drop-down. The journey makes a filament with a maker of its own, finds that maker in the drop-down of the new
 // form, types a different maker, and checks that the typed value is what is saved and what the edit form shows.
 

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createProfile } from "./helpers";
 
-// Journey 14: the recalculation of a print's stored cost at today's prices (issue #39, slice 3). The journey buys one spool at a unit
+// The recalculation of a print's stored cost at today's prices. The journey buys one spool at a unit
 // price, logs a print on it, and edits the purchase price: the stored cost stays. Then the print is recalculated: the review shows the
 // old and the new cost, the approval writes the new one, and a second review says there is nothing to change. The last check reads the
 // print page in Hungarian, with no console errors. The actions run in English, as the other journeys do.

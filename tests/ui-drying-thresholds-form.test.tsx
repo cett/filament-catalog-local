@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The Drying thresholds card on the Equipment page (filament-catalog-local#3, slice S5).
+// The Drying thresholds card on the Equipment page.
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DryingThresholdsForm } from "@/components/drying-thresholds-form";

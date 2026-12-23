@@ -12,8 +12,7 @@ import { fillUnknownCosts } from "@/server/stock/fill-costs";
 import { printCost } from "@/server/prints";
 import { profile } from "./helpers";
 
-// The gaps a review of the stored print cost found (issue #39, the mutant list of the PR 87 QA). Each has its own test, and its
-// mutant is red: a zero initial weight is unknown, the fill touches only print_use events, a backfill at the opening of a file
+// Edge cases of the stored print cost, each with its own test. Each one turns red when its rule is broken: a zero initial weight is unknown, the fill touches only print_use events, a backfill at the opening of a file
 // database fills the rows, a zero-gram legacy event does not divide by zero, and the two cost writers set only the cost columns.
 
 const db = () => getDb();
@@ -31,7 +30,7 @@ beforeEach(() => {
 
 function bought(unitPrice: number | null): { spoolId: number; purchaseId: number } {
   skuNo += 1;
-  const profileId = createProfile(profile({ sku: `QA-${skuNo}` }));
+  const profileId = createProfile(profile({ sku: `EDGE-${skuNo}` }));
   const r = createPurchase({
     purchasedAt: "2026-08-01",
     seller: null,
@@ -136,7 +135,7 @@ describe("the backfill at the opening of a file database", () => {
   let dir = "";
 
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), "print-cost-qa-"));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "print-cost-edge-"));
     process.env.DATABASE_URL = `file:${path.join(dir, "legacy.db")}`;
     closeDb();
   });

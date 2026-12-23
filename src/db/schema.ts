@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { check, index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`;
 const id = () => integer("id").primaryKey({ autoIncrement: true });
@@ -382,8 +382,67 @@ export const auditEvents = sqliteTable(
     action: text("action").notNull(),
     summary: text("summary").notNull(),
     at: text("at").notNull().default(now),
+    /** Which surface wrote the row: the web interface, an MCP client or the REST API. Rows from before the column are `ui`. */
+    source: text("source", { enum: ["ui", "mcp", "rest"] })
+      .notNull()
+      .default("ui"),
+    /** The name of the token that made the call (a copy, so it survives the token); never the token. Null for the interface. */
+    actor: text("actor"),
   },
-  (t) => [index("ae_entity_idx").on(t.entity, t.entityId), index("ae_at_idx").on(t.at)],
+  (t) => [
+    index("ae_entity_idx").on(t.entity, t.entityId),
+    index("ae_at_idx").on(t.at),
+    index("ae_source_idx").on(t.source, t.id),
+    check("ae_source_check", sql`${t.source} in ('ui', 'mcp', 'rest')`),
+  ],
+);
+
+/**
+ * The access tokens of the MCP endpoint. Only the SHA-256 of a token is stored (never the token), plus a short prefix so a list can
+ * tell two tokens apart. The name is the actor of an audit row, so it is unique over live and revoked tokens alike: an old row
+ * can never point at a different token than the one that wrote it. A revoked token stays as a row (the audit keeps its name).
+ */
+export const apiTokens = sqliteTable(
+  "api_tokens",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    prefix: text("prefix").notNull(),
+    hash: text("hash").notNull(),
+    createdAt: createdAt(),
+    lastUsedAt: text("last_used_at"),
+    revokedAt: text("revoked_at"),
+  },
+  (t) => [
+    uniqueIndex("at_name_uq").on(t.name),
+    uniqueIndex("at_hash_uq").on(t.hash),
+    check("at_name_check", sql`length(${t.name}) between 1 and 64 and ${t.name} = trim(${t.name})`),
+  ],
+);
+
+/**
+ * The idempotency references of the agent's writes: a token repeats a call with the same `client_ref` and the same input, and gets
+ * the stored answer instead of a second write. The reference is the token's own (UNIQUE per token, so two tokens may use the same
+ * text); the input is kept as a hash, the answer as the JSON the first call returned. The rows are small and stay: a time limit
+ * for them is decided later. A token is never deleted (a revoked one stays as a row), so the foreign key never dangles.
+ */
+export const apiClientRefs = sqliteTable(
+  "api_client_refs",
+  {
+    id: id(),
+    tokenId: integer("token_id")
+      .notNull()
+      .references(() => apiTokens.id),
+    clientRef: text("client_ref").notNull(),
+    capability: text("capability").notNull(),
+    inputHash: text("input_hash").notNull(),
+    resultJson: text("result_json").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("acr_token_ref_uq").on(t.tokenId, t.clientRef),
+    check("acr_ref_check", sql`length(${t.clientRef}) between 1 and 128`),
+  ],
 );
 
 /** Alkalmazás-beállítások (kulcs/érték). Ismert kulcsok: `language` ("hu" | "en"). */

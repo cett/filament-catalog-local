@@ -44,6 +44,10 @@ import { tFor, type Locale } from "@/i18n/core";
 import type { Equipment } from "@/lib/equipment";
 import { renderLocalized } from "../ui-helpers";
 
+// Each cell renders the whole tutorial many times (about 2 s alone). With the test files in parallel (one worker per core but
+// one) a machine with many cores starves this file past the 20 s default, so it gets its own, longer limit.
+vi.setConfig({ testTimeout: 90_000 });
+
 vi.mock("next/link", async () => ({ default: (await import("../next-stubs")).LinkStub }));
 
 const GOLDEN_DIR = import.meta.dirname;

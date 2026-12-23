@@ -1,0 +1,169 @@
+import { groupBy, summarise, type UsageRow, type UsageSummary } from "@/server/stats/usage";
+
+// The view of the cost statistics page: the rows of the page's filters, cut into the sections the page shows. Pure: no
+// database and no clock, so the tests pin every number. The sums come from the read model (summarise); this file only groups.
+
+/** How many lines the colour and filament table lists before the rest is summed into one "other" line. */
+export const COLOR_LINES = 10;
+/** How many of the most expensive prints the page lists. */
+export const TOP_PRINTS = 10;
+
+export interface MonthCell {
+  /** YYYY-MM */
+  month: string;
+  summary: UsageSummary;
+  /** per material family: its cost and grams in this month */
+  families: Record<string, { costAmount: number; grams: number }>;
+}
+
+export interface GroupLine {
+  key: string;
+  label: string;
+  /** the swatch colour, or null when the profile has none */
+  hex: string | null;
+  /** the profile the line is about, for the link to its page */
+  profileId: number | null;
+  summary: UsageSummary;
+  /** this line's share of the total cost; null when the total is zero */
+  share: number | null;
+}
+
+export interface PrintLine {
+  printId: number;
+  /** the print's cost when every row has one in the currency, else null (unknown) */
+  cost: number | null;
+  grams: number;
+  /** the latest event date of the print, YYYY-MM-DD */
+  at: string;
+  failed: boolean;
+}
+
+export interface CostsView {
+  currency: string;
+  summary: UsageSummary;
+  /** material families, the one with the largest cost first */
+  families: string[];
+  months: MonthCell[];
+  byMaterial: GroupLine[];
+  byColor: { lines: GroupLine[]; other: { profiles: number; summary: UsageSummary } | null };
+  topPrints: PrintLine[];
+  /** the failed prints alone, as a summary: its cost is unknown (a dash) when none of its rows has a cost */
+  failed: UsageSummary;
+}
+
+const byCostThenGrams = (a: UsageSummary, b: UsageSummary): number => b.costAmount - a.costAmount || b.grams - a.grams;
+
+/** The label of a profile line: maker, product and colour, as the lists show them. */
+function profileLabel(r: UsageRow): string {
+  return `${r.manufacturer} ${r.productName}${r.colorName ? ` · ${r.colorName}` : ""}`;
+}
+
+/** The most months the page draws: a longer range, or an explicit start far in the past, is cut to this many months ending at the end. */
+export const MAX_MONTHS = 600;
+
+/**
+ * True when no row of the group has a cost in the currency, and it has rows: the group is unknown, not zero. The page shows a dash
+ * for it. A group with a known zero cost is not unknown.
+ */
+export function allUnknown(s: UsageSummary): boolean {
+  return s.rowCount > 0 && s.rowCount - s.unknownRows - s.otherCurrencyRows === 0;
+}
+
+/**
+ * The months of the page: from `startMonth` (null: the first month with data) to `endMonth`, both YYYY-MM and inclusive. Every
+ * month of the range is a row, an empty one with zeros.
+ */
+export function buildCostsView(rows: UsageRow[], currency: string, range: { startMonth: string | null; endMonth: string }): CostsView {
+  const summary = summarise(rows, currency);
+
+  const byFamily = groupBy(rows, (r) => r.materialFamily);
+  const familySummaries = [...byFamily].map(([family, list]) => ({ family, summary: summarise(list, currency) }));
+  familySummaries.sort((a, b) => byCostThenGrams(a.summary, b.summary) || a.family.localeCompare(b.family));
+  const families = familySummaries.map((f) => f.family);
+
+  const share = (s: UsageSummary): number | null => (summary.costAmount > 0 ? s.costAmount / summary.costAmount : null);
+
+  const byMaterial: GroupLine[] = familySummaries.map((f) => ({
+    key: f.family,
+    label: f.family,
+    hex: null,
+    profileId: null,
+    summary: f.summary,
+    share: share(f.summary),
+  }));
+
+  const byMonth = groupBy(rows, (r) => r.month);
+  const dataMonths = [...byMonth.keys()].sort();
+  const startMonth = range.startMonth ?? dataMonths[0] ?? range.endMonth;
+  // the index counts months from year 0, so the range is plain arithmetic; the start is clamped to MAX_MONTHS before the end
+  const monthIndex = (m: string): number => {
+    const [y, mo] = m.split("-").map(Number);
+    return y * 12 + mo - 1;
+  };
+  const monthOf = (i: number): string => `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`;
+  const endIndex = monthIndex(range.endMonth);
+  const firstIndex = Math.max(monthIndex(startMonth), endIndex - (MAX_MONTHS - 1));
+  const monthKeys: string[] = [];
+  for (let i = firstIndex; i <= endIndex; i++) monthKeys.push(monthOf(i));
+  // every month of the range, an empty one as a zero row; a month with data outside the range is still shown
+  const inRange = new Set(monthKeys);
+  for (const m of dataMonths) if (!inRange.has(m)) monthKeys.push(m);
+  monthKeys.sort();
+  const months: MonthCell[] = monthKeys.map((month) => {
+    const list = byMonth.get(month) ?? [];
+    const families: MonthCell["families"] = {};
+    for (const [family, famRows] of groupBy(list, (r) => r.materialFamily)) {
+      const s = summarise(famRows, currency);
+      families[family] = { costAmount: s.costAmount, grams: s.grams };
+    }
+    return { month, summary: summarise(list, currency), families };
+  });
+
+  const byProfile = [...groupBy(rows, (r) => r.profileId)].map(([profileId, list]) => {
+    const first = list[0];
+    const s = summarise(list, currency);
+    return {
+      key: String(profileId),
+      label: profileLabel(first),
+      hex: first.colorHex,
+      profileId,
+      summary: s,
+      share: share(s),
+    };
+  });
+  const profileSummaries = [...byProfile].sort((a, b) => byCostThenGrams(a.summary, b.summary) || a.key.localeCompare(b.key));
+  const shown = profileSummaries.slice(0, COLOR_LINES);
+  const rest = profileSummaries.slice(COLOR_LINES);
+  const restIds = new Set(rest.map((p) => p.profileId));
+  const otherRows = rows.filter((r) => restIds.has(r.profileId));
+  const byColor = {
+    lines: shown,
+    other: rest.length > 0 ? { profiles: rest.length, summary: summarise(otherRows, currency) } : null,
+  };
+
+  const topPrints: PrintLine[] = [...groupBy(rows, (r) => r.printId)].map(([printId, list]) => {
+    const costed = list.every((r) => r.costAmount !== null && r.costCurrency === currency);
+    return {
+      printId,
+      cost: costed ? list.reduce((a, r) => a + (r.costAmount ?? 0), 0) : null,
+      grams: list.reduce((a, r) => a + r.grams, 0),
+      at: list.reduce((a, r) => (r.at > a ? r.at : a), list[0].at),
+      failed: list[0].printFailed,
+    };
+  });
+  topPrints.sort((a, b) => (b.cost ?? -1) - (a.cost ?? -1) || b.at.localeCompare(a.at) || b.printId - a.printId);
+
+  return {
+    currency,
+    summary,
+    families,
+    months,
+    byMaterial,
+    byColor,
+    topPrints: topPrints.slice(0, TOP_PRINTS),
+    failed: summarise(
+      rows.filter((r) => r.printFailed),
+      currency,
+    ),
+  };
+}

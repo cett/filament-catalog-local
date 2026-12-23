@@ -79,6 +79,8 @@
  "state": {
   "existing": 1,
   "counts": {
+   "api_client_refs": 0,
+   "api_tokens": 0,
    "audit_events": 7,
    "documents": 0,
    "dryer_profiles": 0,
@@ -99,6 +101,8 @@
    "technical_specs": 0
   },
   "tables": {
+   "api_client_refs": [],
+   "api_tokens": [],
    "audit_events": [
     {
      "id": 1,
@@ -106,7 +110,9 @@
      "entity_id": null,
      "action": "json-import",
      "summary": "JSON visszaolvasás: 0 profil, 0 vásárlás, 0 tekercs",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     },
     {
      "id": 2,
@@ -114,7 +120,9 @@
      "entity_id": 1,
      "action": "create",
      "summary": "Új anyagprofil: CsvCo Known PLA",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     },
     {
      "id": 3,
@@ -122,7 +130,9 @@
      "entity_id": 2,
      "action": "create",
      "summary": "Új anyagprofil: CsvCo Csv PLA (CSV import)",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     },
     {
      "id": 4,
@@ -130,7 +140,9 @@
      "entity_id": 3,
      "action": "create",
      "summary": "Új anyagprofil: CsvCo No brand PLA (CSV import)",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     },
     {
      "id": 5,
@@ -138,7 +150,9 @@
      "entity_id": null,
      "action": "csv-import",
      "summary": "CSV import: 2 új profil, 3 kihagyva",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     },
     {
      "id": 6,
@@ -146,7 +160,9 @@
      "entity_id": 4,
      "action": "create",
      "summary": "Új anyagprofil: SemiCo Semi PLA (CSV import)",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     },
     {
      "id": 7,
@@ -154,7 +170,9 @@
      "entity_id": null,
      "action": "csv-import",
      "summary": "CSV import: 1 új profil, 0 kihagyva",
-     "at": "<sql-now>"
+     "at": "<sql-now>",
+     "source": "ui",
+     "actor": null
     }
    ],
    "documents": [],

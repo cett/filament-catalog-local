@@ -8,7 +8,7 @@ import { addSpool, addSpoolEvent } from "@/server/stock";
 import { addPrintEntry } from "@/server/stock/print-entry";
 import { profile } from "./helpers";
 
-// The multi-spool entry (issue #40, Q4b): one print on the spools of its lines, in one transaction. All or nothing.
+// The multi-spool entry: one print on the spools of its lines, in one transaction. All or nothing.
 
 const noEv = { remainingG: null, usedG: null, isEstimate: false, dryTempC: null, dryHours: null, newStatus: null, note: null };
 const noSpool = {

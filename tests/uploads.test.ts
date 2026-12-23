@@ -116,7 +116,8 @@ describe("saveUpload, getDocument and deleteDocument: a stored file", () => {
     if (!r.ok) throw new Error("upload should have been stored");
     const { file: onDisk } = getDocument(r.id)!;
 
-    deleteDocument(other, r.id);
+    // another profile's address does not find the document: an error (a document that is not there), and nothing is touched
+    expect(() => deleteDocument(other, r.id)).toThrow(/documentNotFound/);
     expect(getDocument(r.id)).not.toBeNull();
     expect(fs.existsSync(onDisk)).toBe(true);
 

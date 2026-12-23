@@ -44,6 +44,17 @@ describe("the paging bar", () => {
     expect(html).toContain('href="/list?page=3"');
   });
 
+  it("sends every size link to the first page, however far in the list you are", () => {
+    // Page 3 of 10 rows each: switching to another size must not carry the page along, or the rows jump
+    // (page 3 at 10 rows shows 21-30, page 3 at 25 rows would show 51-75).
+    const html = bar(100, { page: "3", size: "10" }, "q=a");
+    const hrefs = [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+    const sizeLinks = hrefs.filter((h) => !h.includes("page="));
+    expect(sizeLinks).toEqual(["/list?q=a&amp;size=10", "/list?q=a", "/list?q=a&amp;size=50"]);
+    // The previous and next links are the only ones that carry a page number, and they carry the right one.
+    expect(hrefs.filter((h) => h.includes("page="))).toEqual(["/list?q=a&amp;size=10&amp;page=2", "/list?q=a&amp;size=10&amp;page=4"]);
+  });
+
   it("keeps the other query values of the page on every link", () => {
     const html = bar(60, {}, "q=a&sort=name");
     expect(html).toContain("q=a&amp;sort=name&amp;page=2");

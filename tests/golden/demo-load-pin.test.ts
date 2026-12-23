@@ -40,6 +40,7 @@ describe("loadDemo", () => {
     for (const [table, rows] of Object.entries(empty.tables)) {
       if (table !== "audit_events") expect(removed.tables[table], table).toEqual(rows);
     }
-    expect(removed.counts.audit_events).toBe(16);
+    // the 16 profile rows of the load, one row for the load and one for the removal
+    expect(removed.counts.audit_events).toBe(18);
   });
 });
