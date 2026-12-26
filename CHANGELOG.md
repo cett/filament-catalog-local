@@ -15,6 +15,11 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ## [Unreleased]
 
+### Fixed
+
+- Costs page: the filament filter names each filament by maker, product and colour, with the SKU or the profile number where two would read the same; the sellers table shows every column at usual desktop widths (each coverage now sits under its figure) and marks the edge where it scrolls; the "of which line sums" column says it counts orders; the purchase-versus-usage note no longer puts the gap down to the price change alone. (#59)
+  HU: Költségek oldal: a filament szűrő minden filamentet gyártó, termék és szín szerint nevez meg, és ahol kettő egyforma lenne, a cikkszámot vagy a profil számát is mutatja; a beszállítók táblázata szokásos asztali szélességen minden oszlopot mutat (a lefedettség az értéke alá került), és jelzi, ha oldalra görgethető; az "Ebből tételek összege" oszlop neve kimondja, hogy rendeléseket számol; a beszerzési és használati ár eltérését a szöveg már nem csak az árváltozásnak tulajdonítja. (#59)
+
 ## [0.6.0] - 2026-12-23
 
 ### Added
