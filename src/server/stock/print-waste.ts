@@ -70,6 +70,17 @@ export function resolveFacts(stored: OutcomeFacts, change: OutcomeChange, totalG
   return { wasteG: failed ? null : wasteG, failReason: failed ? failReason : null };
 }
 
+/**
+ * The facts a print of an imported file gets. A file is not refused for them: a value that does not fit the flag, a negative
+ * figure or a reason this app does not know becomes none. A figure over the print's grams is kept (the total is not known while
+ * the file is read, and a left-out spool can lower it); the reports clamp it.
+ */
+export function importedFacts(file: { failed: boolean; wasteG?: number | null; failReason?: string | null }): OutcomeFacts {
+  const wasteG = !file.failed && typeof file.wasteG === "number" && file.wasteG >= 0 ? file.wasteG : null;
+  const failReason = file.failed && isFailReason(file.failReason) ? file.failReason : null;
+  return { wasteG, failReason };
+}
+
 /** The grams of the print that count as waste: all of a failed print, else the stored figure, never more than the total. */
 export function effectiveWasteG(print: { failed: boolean; wasteG: number | null }, totalG: number): number {
   return print.failed ? totalG : Math.min(print.wasteG ?? 0, totalG);
