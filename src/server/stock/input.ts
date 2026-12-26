@@ -23,6 +23,8 @@ export const optNum = (min: number, max: number, labelKey?: string) => {
     .max(max, field ? appMsg("validation.max", { field, max }) : undefined);
   return z.preprocess(optionalDecimal, ranged.nullable());
 };
+/** A print's waste grams, or none (empty). The upper end is what the most lines of one print can use. */
+export const optWasteG = optNum(0, 400000, "spool.event.waste");
 /** A print's failure reason: one of the known keys, or none (empty). */
 export const optFailReason = z.preprocess(emptyToNull, z.enum(FAIL_REASONS, { error: appMsg("prints.error.reasonUnknown") }).nullable());
 export const optDate = z.preprocess(

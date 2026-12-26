@@ -22,6 +22,12 @@ export const FAIL_REASONS = [
 
 export type FailReason = (typeof FAIL_REASONS)[number];
 
+/** The translation key of a reason's label. */
+export const failReasonKey = (reason: string) => `prints.reason.${reason}`;
+
+/** The choice list of the forms. */
+export const failReasonOptions = (t: (key: string) => string) => FAIL_REASONS.map((r) => ({ value: r, label: t(failReasonKey(r)) }));
+
 export const isFailReason = (v: unknown): v is FailReason => (FAIL_REASONS as readonly unknown[]).includes(v);
 
 /** The grams of a print are sums of decimals: waste equal to the total must pass, whatever the last bits say. */

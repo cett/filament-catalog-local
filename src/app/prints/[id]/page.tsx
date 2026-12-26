@@ -8,6 +8,7 @@ import { Flash, PageHeader, SpoolCodeLink } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { makeFormat } from "@/lib/format";
 import { listPrinterChoices, loadPrint, printCost, printSpools } from "@/server/prints";
+import { failReasonOptions } from "@/server/stock/print-waste";
 import { getMoneyScope } from "@/server/system-currency";
 
 export async function generateMetadata() {
@@ -68,6 +69,20 @@ export default async function EditPrintPage({
           <input type="checkbox" name="failed" value="1" defaultChecked={print.failed} />
           <span>{t("prints.edit.failed")}</span>
         </label>
+        {/* both are here, the form works without JavaScript: the action reads the one the failed box allows */}
+        <Field label={t("prints.waste.label")}>
+          <input name="wasteG" defaultValue={print.wasteG ?? ""} className="input" inputMode="decimal" autoComplete="off" />
+          <span className="mt-1 block text-xs text-muted">{t("prints.waste.hint")}</span>
+        </Field>
+        <Field label={t("prints.reason.label")}>
+          <Select
+            name="failReason"
+            defaultValue={print.failReason ?? ""}
+            placeholder={t("prints.reason.none")}
+            options={failReasonOptions(t)}
+          />
+          <span className="mt-1 block text-xs text-muted">{t("prints.reason.hint")}</span>
+        </Field>
         <div className="flex justify-end gap-2">
           <Link href="/prints" className="btn btn-ghost">
             {t("prints.edit.back")}

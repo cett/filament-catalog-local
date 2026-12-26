@@ -12,6 +12,7 @@ import { getT } from "@/i18n/server";
 import { makeFormat } from "@/lib/format";
 import { DEFAULT_PAGE_SIZE, parsePaging, setPaging, sliceOf } from "@/lib/paging";
 import { listPrintFilterChoices, listPrints, summarizePrints, type PrintSort } from "@/server/prints";
+import { failReasonKey } from "@/server/stock/print-waste";
 import { getMoneyScope } from "@/server/system-currency";
 
 // The print list: every print with the filament logged for it, searched, filtered and sorted here. Read-only.
@@ -216,7 +217,12 @@ export default async function PrintsPage({
                         {r.label}
                       </Link>{" "}
                       <StatusIcon ok={!r.failed} label={r.failed ? t("prints.status.failed") : t("prints.status.ok")} />{" "}
-                      {r.failed && <span className="badge">{t("prints.failedBadge")}</span>}
+                      {r.failed && (
+                        <span className="badge">
+                          {t("prints.failedBadge")}
+                          {r.failReason ? `: ${t(failReasonKey(r.failReason))}` : null}
+                        </span>
+                      )}
                     </td>
                     <td className="text-right tabular-nums">{f.num(r.usedG, 1)} g</td>
                     <td className="whitespace-nowrap text-right tabular-nums">

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { getDb, type DBX } from "@/db/client";
 import { AppError, appMsg } from "@/i18n/errors";
-import { optFailReason, optNum, optText } from "./input";
+import { optFailReason, optNum, optText, optWasteG } from "./input";
 import { createPrint, logPrintCreated, PRINT_TEXT_MAX } from "./prints";
 import { addSpoolEvent } from "./spools";
 
@@ -27,7 +27,7 @@ export const printEntryInput = z.object({
   note: optText(PRINT_TEXT_MAX),
   failed: z.boolean().default(false),
   // of the whole print, not of a line: the waste is checked against the sum of the lines (print-waste.ts)
-  wasteG: optNum(0, 20000 * PRINT_ENTRY_MAX_LINES, "spool.event.waste").optional(),
+  wasteG: optWasteG.optional(),
   failReason: optFailReason.optional(),
   // the printer: empty means none; a number is a printer profile id
   printerProfileId: z.preprocess((v) => (v === "" || v == null ? null : Number(v)), z.number().int().positive().nullable()).default(null),
