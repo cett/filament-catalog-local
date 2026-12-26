@@ -19,7 +19,7 @@ import type { Capability } from "./types";
 // entity files, then of the entries in each file (the machine description keeps it, so a snapshot is stable).
 
 /** The version of the capability description: MINOR for a new capability or a new optional field, MAJOR for anything that breaks a client. */
-export const SCHEMA_VERSION = "1.0";
+export const SCHEMA_VERSION = "1.1";
 
 export const CAPABILITIES: readonly Capability[] = [
   ...spoolCapabilities,

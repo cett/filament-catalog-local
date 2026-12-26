@@ -14,6 +14,7 @@ import {
   type SpoolEventChange,
   type SpoolEventPlan,
 } from "../stock";
+import { FAIL_REASONS } from "../stock/print-waste";
 import { spoolStatesOf } from "./spool-read";
 import { spoolDeleteText } from "./confirm-text";
 import { defineCapability } from "./types";
@@ -80,6 +81,12 @@ const eventFields = {
   note: z.string().nullable().optional().describe("for a print_use event: the name of the print"),
   print_note: z.string().nullable().optional(),
   print_failed: z.boolean().optional(),
+  print_waste_g: z
+    .number()
+    .nullable()
+    .optional()
+    .describe("a new successful print only: grams of used_g that went to waste, at most used_g"),
+  print_fail_reason: z.enum(FAIL_REASONS).nullable().optional().describe("a new failed print only: why it failed"),
 };
 type EventFields = { [K in keyof typeof eventFields]?: z.output<(typeof eventFields)[K]> };
 
@@ -95,6 +102,8 @@ const eventInputOf = (a: EventFields, at: string) => ({
   note: a.note,
   printNote: a.print_note,
   printFailed: a.print_failed,
+  printWasteG: a.print_waste_g,
+  printFailReason: a.print_fail_reason,
 });
 
 /** A change to a stored list of events: add, edit or delete one. Flat on purpose: edit and delete take `event_id`. */

@@ -215,11 +215,19 @@ describe("the print's own facts: its name, note and failed flag can be edited", 
     expect(() => updatePrintFacts(db(), 999999, { name: "x", note: null, failed: false })).toThrow();
   });
 
-  it("the edit page reads the three facts back, and an unknown print is no page", () => {
+  it("the edit page reads the print's facts back, and an unknown print is no page", () => {
     const a = spoolWith("MG-8");
     const id = usePrint(a, "Kulcstartó", 5, "2026-08-02");
-    updatePrintFacts(db(), id, { name: "", note: null, failed: true });
-    expect(loadPrint(id, db())).toEqual({ id, name: "", note: null, failed: true, printerProfileId: null });
+    updatePrintFacts(db(), id, { name: "", note: null, failed: true, failReason: "clog" });
+    expect(loadPrint(id, db())).toEqual({
+      id,
+      name: "",
+      note: null,
+      failed: true,
+      wasteG: null,
+      failReason: "clog",
+      printerProfileId: null,
+    });
     expect(loadPrint(999999, db())).toBeNull();
   });
 });

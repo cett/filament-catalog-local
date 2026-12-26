@@ -1,15 +1,23 @@
 import { z } from "zod";
 import { addPrintEntry } from "../stock/print-entry";
 import { updateListedPrintFacts } from "../stock/prints";
+import { FAIL_REASONS } from "../stock/print-waste";
 import { applyPrintCostRecalc, mergeSelectedPrints, planPrintCostRecalc, spoolIdByCode } from "../stock";
 import { printRecalcView } from "./plan-views";
 import { spoolStatesOf } from "./spool-read";
 import { printMergeText } from "./confirm-text";
 import { defineCapability } from "./types";
 
-// The prints: one print is a name, a note, a failed flag and the spool lines it used filament from.
+// The prints: one print is a name, a note, a failed flag, its waste grams or failure reason, and the spool lines it used
+// filament from.
 
 const printId = z.number().int().positive();
+const wasteG = z
+  .number()
+  .nullable()
+  .optional()
+  .describe("a successful print only: grams of it that went to waste, a part of the grams used (not on top), at most their sum");
+const failReason = z.enum(FAIL_REASONS).nullable().optional().describe("a failed print only: why it failed");
 
 export const printCapabilities = [
   defineCapability({
@@ -25,6 +33,8 @@ export const printCapabilities = [
       at: z.string().describe("a date or date-time"),
       note: z.string().nullable().optional(),
       failed: z.boolean().optional(),
+      waste_g: wasteG,
+      fail_reason: failReason,
       printer_profile_id: z
         .number()
         .int()
@@ -43,6 +53,8 @@ export const printCapabilities = [
         at: a.at,
         note: a.note,
         failed: a.failed,
+        wasteG: a.waste_g,
+        failReason: a.fail_reason,
         printerProfileId: a.printer_profile_id,
         lines,
       });
@@ -54,7 +66,8 @@ export const printCapabilities = [
     name: "print_update",
     description:
       "Replace the name, the note and the failed flag of a print: send all three, a missing one is not kept. " +
-      "An empty name is the unnamed print. Leave printer_profile_id out to keep the printer, send null for none.",
+      "An empty name is the unnamed print. Leave printer_profile_id out to keep the printer, send null for none. " +
+      "Leave waste_g or fail_reason out to keep it, send null to clear it; the one the failed flag does not allow is cleared.",
     kind: "write",
     actions: ["updatePrintAction"],
     idempotent: true,
@@ -63,10 +76,19 @@ export const printCapabilities = [
       name: z.string(),
       note: z.string().nullable(),
       failed: z.boolean(),
+      waste_g: wasteG,
+      fail_reason: failReason,
       printer_profile_id: z.number().int().positive().nullable().optional(),
     }),
     run: (a) =>
-      updateListedPrintFacts(a.print_id, { name: a.name, note: a.note, failed: a.failed, printerProfileId: a.printer_profile_id }),
+      updateListedPrintFacts(a.print_id, {
+        name: a.name,
+        note: a.note,
+        failed: a.failed,
+        wasteG: a.waste_g,
+        failReason: a.fail_reason,
+        printerProfileId: a.printer_profile_id,
+      }),
   }),
   defineCapability({
     name: "print_merge",
