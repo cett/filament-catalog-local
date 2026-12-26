@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "validation": "advisory",
   "capabilities": [
     {
@@ -52,7 +52,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "84d2179c5161de07"
+      "input_fingerprint": "fc8f6c253de97843"
     },
     {
       "name": "spool_dry_batch",
@@ -78,7 +78,7 @@
         "openWorldHint": false
       },
       "client_ref": false,
-      "input_fingerprint": "08de6f6d9cbce42d"
+      "input_fingerprint": "2e7c90ad3902d38d"
     },
     {
       "name": "spool_event_apply",
@@ -91,7 +91,7 @@
         "openWorldHint": false
       },
       "client_ref": false,
-      "input_fingerprint": "ea66281bf1fd3865"
+      "input_fingerprint": "53deb7a640000f06"
     },
     {
       "name": "spool_list",
@@ -130,7 +130,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "c58325e13289eb52"
+      "input_fingerprint": "d321b1fbf7cc001f"
     },
     {
       "name": "print_update",
@@ -143,7 +143,7 @@
         "openWorldHint": false
       },
       "client_ref": false,
-      "input_fingerprint": "25ec2dc7510b9155"
+      "input_fingerprint": "432e2b3d6f2d2ec6"
     },
     {
       "name": "print_merge",

@@ -268,7 +268,7 @@ describe("the machine description", () => {
   });
 
   it("lists the registry entries in order, with the schema version and the error codes", () => {
-    expect(catalog.schema_version).toBe("1.0");
+    expect(catalog.schema_version).toBe("1.1");
     expect(catalog.capabilities.map((c) => c.name)).toEqual(CAPABILITIES.map((c) => c.name));
     expect(catalog.error_codes).toEqual({ ...ERROR_CODES });
   });
