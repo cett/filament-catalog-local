@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SupplierSection } from "@/app/costs/supplier-section";
@@ -66,6 +67,9 @@ function rowCells(html: string, firstCellText: string): string[] {
   return [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => m[1].trim());
 }
 
+/** A cell that carries a figure and, on its second line, how much of the data is behind it. */
+const covered = (value: string, coverage: string): string => `${value}<span class="block text-xs text-muted">${coverage}</span>`;
+
 // three dated orders for a seller in one material, priced and weighted alike: a plain ranked row
 const ACME_PLA = [
   order("Acme Filaments", "2026-12-01", { orderTotal: 4000, items: [item("PLA", { unitPrice: 4000 })] }),
@@ -88,8 +92,7 @@ describe("the Suppliers section", () => {
   it("shows a ranked seller's price per kg with its line coverage, and no false exclusion note", () => {
     const html = render(ACME_PLA);
     const cells = rowCells(html, "Acme Filaments");
-    expect(cells[4]).toBe(F.money(4000, CUR));
-    expect(cells[5]).toBe("3 / 3 lines");
+    expect(cells[4]).toBe(covered(F.money(4000, CUR), "3 / 3 lines"));
     // a single seller in one material is no comparison: the grid shows the sentence, not an empty table
     expect(html).toContain("Two named sellers are needed for a comparison.");
     // nothing here is excluded: the other-currency note must not appear just because the count is zero
@@ -112,15 +115,15 @@ describe("the Suppliers section", () => {
     const html = render(unpriced);
     const cells = rowCells(html, "Acme Filaments");
     expect(cells[3]).toBe("—"); // spend share
-    expect(cells[6]).toBe("—"); // shipping ratio
-    expect(cells[7]).toBe("—"); // discount ratio
+    expect(cells[5]).toBe("—"); // shipping ratio
+    expect(cells[6]).toBe("—"); // discount ratio
   });
 
   it("a seller with no spool at all shows a dash for delivery coverage, never 0 / 0", () => {
     const noSpools = [order("Acme Filaments", "2026-12-01", { orderTotal: 4000, items: [item("PLA", { spoolCount: 0 })] })];
     const html = render(noSpools);
     const cells = rowCells(html, "Acme Filaments");
-    expect(cells[10]).toBe("—");
+    expect(cells[8]).toBe("—");
     expect(html).not.toContain("0 / 0");
   });
 
@@ -164,7 +167,6 @@ describe("the Suppliers section", () => {
     const html = render(dew);
     const cells = rowCells(html, "Dew Filament");
     expect(cells[4]).toBe("—");
-    expect(cells[5]).toBe("—");
     expect(html).not.toMatch(/HUF\s0\b/);
   });
 
@@ -173,7 +175,7 @@ describe("the Suppliers section", () => {
     const bolt4 = order("Bolt Supply", "2026-12-12", { orderTotal: 6000, items: [item("PLA", { unitPrice: 6000, unitWeightG: null })] });
     const html = render([...BOLT_PLA, bolt4]);
     const cells = rowCells(html, "Bolt Supply");
-    expect(cells[5]).toBe("3 / 4 lines");
+    expect(cells[4]).toContain(">3 / 4 lines<");
   });
 
   it("a spend total missing some orders' value is at least its known part, not an exact number", () => {
@@ -260,23 +262,24 @@ describe("the Suppliers section", () => {
     ];
     const html = render(spools);
     const cells = rowCells(html, "Acme Filaments");
-    expect(cells[10]).toBe("2 / 3 spools");
-    expect(cells[5]).toBe("1 / 1 lines");
+    expect(cells[8]).toBe(covered(F.num(2.5, 1), "2 / 3 spools"));
+    expect(cells[4]).toContain(">1 / 1 lines<");
   });
 
   it("a seller with delivery days shows them, and a seller with none shows a dash, never 0", () => {
     const delivered = [order("Acme Filaments", "2026-12-01", { orderTotal: 4000, items: [item("PLA", { deliveryDays: [4] })] })];
     const notDelivered = [order("Dew Filament", "2026-12-03", { orderTotal: 1000, items: [item("PLA", { unitPrice: 1000 })] })];
     const html = render([...delivered, ...notDelivered]);
-    expect(rowCells(html, "Acme Filaments")[9]).toBe(F.num(4, 1));
-    expect(rowCells(html, "Dew Filament")[9]).toBe("—");
+    expect(rowCells(html, "Acme Filaments")[8]).toBe(covered(F.num(4, 1), "1 / 1 spools"));
+    // no dated delivery is a dash, and the line under it still says how many spools there are
+    expect(rowCells(html, "Dew Filament")[8]).toBe(covered("—", "0 / 1 spools"));
   });
 
   it("each seller appears in the sellers table exactly once, whether ranked or in the few-orders group", () => {
     const dew = [order("Dew Filament", "2026-12-03", { orderTotal: 1000, items: [item("PLA", { unitPrice: 1000 })] })];
     const html = render([...ACME_PLA, ...dew]);
-    expect(html.match(/min-w-\[10rem\]">Acme Filaments<\/td>/g)).toHaveLength(1);
-    expect(html.match(/min-w-\[10rem\]">Dew Filament<\/td>/g)).toHaveLength(1);
+    expect(html.match(/min-w-\[8rem\]">Acme Filaments<\/td>/g)).toHaveLength(1);
+    expect(html.match(/min-w-\[8rem\]">Dew Filament<\/td>/g)).toHaveLength(1);
   });
 
   it("the all-time period is named as such, not left blank", () => {
@@ -295,7 +298,7 @@ describe("the Suppliers section", () => {
     const cells = rowCells(html, "Delta Filament");
     expect(cells[2]).toBe("—");
     expect(cells[3]).toBe("—");
-    expect(cells[8]).toBe("—");
+    expect(cells[7]).toBe("—");
   });
 
   it("a seller with some orders of unknown value shows its spend as at least, and its share as an exact share of the known spend", () => {
@@ -335,12 +338,12 @@ describe("the Suppliers section", () => {
 
   it("a mean delivery time keeps its decimal", () => {
     const late = [order("Acme Filaments", "2026-12-01", { orderTotal: 4000, items: [item("PLA", { deliveryDays: [2, 3] })] })];
-    expect(rowCells(render(late), "Acme Filaments")[9]).toBe(F.num(2.5, 1));
+    expect(rowCells(render(late), "Acme Filaments")[8]).toContain(`${F.num(2.5, 1)}<span`);
   });
 
   it("ranked sellers are listed by spend, the largest first", () => {
     const html = render([...ACME_PLA, ...BOLT_PLA]);
-    expect(html.indexOf('min-w-[10rem]">Bolt Supply')).toBeLessThan(html.indexOf('min-w-[10rem]">Acme Filaments'));
+    expect(html.indexOf('min-w-[8rem]">Bolt Supply')).toBeLessThan(html.indexOf('min-w-[8rem]">Acme Filaments'));
   });
 
   it("shipping and discount ratios sit in their own columns", () => {
@@ -348,8 +351,24 @@ describe("the Suppliers section", () => {
       order("Acme Filaments", "2026-12-01", { orderTotal: 4000, items: [item("PLA", { unitPrice: 4000, shippingPerSpool: 400 })] }),
     ];
     const cells = rowCells(render(shipped), "Acme Filaments");
-    expect(cells[6]).toBe("10 %");
-    expect(cells[7]).toBe("0 %");
+    expect(cells[5]).toBe("10 %");
+    expect(cells[6]).toBe("0 %");
+  });
+
+  it("the sellers table has nine columns, and every row and group header spans exactly those", () => {
+    const dew = [order("Dew Filament", "2026-12-03", { orderTotal: 1000, items: [item("PLA", { unitPrice: 1000 })] })];
+    const html = render([...ACME_PLA, ...dew]);
+    const table = html.slice(html.indexOf("<table"), html.indexOf("</table>"));
+    expect([...table.matchAll(/<th[ >]/g)]).toHaveLength(9);
+    expect(rowCells(html, "Acme Filaments")).toHaveLength(9);
+    expect(table).toContain('colSpan="9"');
+  });
+
+  it("the sellers table scrolls in a wrapper that marks where more is hidden", () => {
+    const html = render(ACME_PLA);
+    expect(html).toMatch(/<div class="scroll-shadow-x overflow-x-auto"><table/);
+    const css = readFileSync("src/app/globals.css", "utf8");
+    expect(css).toMatch(/\.scroll-shadow-x \{[^}]*linear-gradient[^}]*scroll;/);
   });
 
   it("the section has its own anchor", () => {

@@ -54,8 +54,32 @@ export interface CostsView {
 const byCostThenGrams = (a: UsageSummary, b: UsageSummary): number => b.costAmount - a.costAmount || b.grams - a.grams;
 
 /** The label of a profile line: maker, product and colour, as the lists show them. */
-function profileLabel(r: UsageRow): string {
+export function profileLabel(r: Pick<UsageRow, "manufacturer" | "productName" | "colorName">): string {
   return `${r.manufacturer} ${r.productName}${r.colorName ? ` · ${r.colorName}` : ""}`;
+}
+
+/**
+ * The choices of the filament filter, one per profile in the rows, as [profile id, label], sorted by label. The label is the
+ * one of the filament table. Profiles that would read the same get their SKU added, and those still the same (no SKU, or a
+ * shared one) get the profile number, so no two choices can be mistaken for each other. The value stays the profile id.
+ */
+export function profileChoices(rows: UsageRow[], skus: ReadonlyMap<number, string | null>): [number, string][] {
+  const base = [...groupBy(rows, (r) => r.profileId)].map(([id, list]) => ({ id, label: profileLabel(list[0]) }));
+  const withSku = addWhereRepeated(base, (c) => skus.get(c.id)?.trim() || null);
+  const unique = addWhereRepeated(withSku, (c) => `#${c.id}`);
+  return unique.sort((a, b) => a.label.localeCompare(b.label) || a.id - b.id).map((c) => [c.id, c.label]);
+}
+
+type Choice = { id: number; label: string };
+
+/** Appends `(extra)` to every label that more than one choice carries; a choice with no extra keeps its label. */
+function addWhereRepeated(choices: Choice[], extra: (c: Choice) => string | null): Choice[] {
+  const seen = new Map<string, number>();
+  for (const c of choices) seen.set(c.label, (seen.get(c.label) ?? 0) + 1);
+  return choices.map((c) => {
+    const more = (seen.get(c.label) ?? 0) > 1 ? extra(c) : null;
+    return more === null ? c : { id: c.id, label: `${c.label} (${more})` };
+  });
 }
 
 /** The most months the page draws: a longer range, or an explicit start far in the past, is cut to this many months ending at the end. */

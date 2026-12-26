@@ -9,10 +9,10 @@ import { Empty, PageHeader, Section } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { makeFormat, safeHex, todayIso } from "@/lib/format";
 import { hrefOf, lastDayOf, OUTCOMES, parseParams, PERIODS, windowOf, type CostsParams } from "@/server/costs/params";
-import { allUnknown, buildCostsView, COLOR_LINES, TOP_PRINTS, type GroupLine } from "@/server/costs/view";
+import { allUnknown, buildCostsView, COLOR_LINES, profileChoices, TOP_PRINTS, type GroupLine } from "@/server/costs/view";
 import { listPrinterChoices, printLabels } from "@/server/prints";
 import { loadStockRows } from "@/server/stats/stock-value";
-import { usageRows, type UsageSummary } from "@/server/stats/usage";
+import { profileSkus, usageRows, type UsageSummary } from "@/server/stats/usage";
 import { getLowStockG } from "@/server/app-settings";
 import { getMoneyScope } from "@/server/system-currency";
 import { loadSpendOrders } from "@/server/stats/spend";
@@ -57,9 +57,7 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
   const choices = {
     materials: [...new Set(windowRows.map((r) => r.materialFamily))].sort((a, b) => a.localeCompare(b)),
     makers: [...new Set(windowRows.map((r) => r.manufacturer))].sort((a, b) => a.localeCompare(b)),
-    profiles: [...new Map(windowRows.map((r) => [r.profileId, `${r.manufacturer} ${r.productName}`])).entries()].sort((a, b) =>
-      a[1].localeCompare(b[1]),
-    ),
+    profiles: profileChoices(windowRows, profileSkus()),
     colors: [...new Set(windowRows.map((r) => r.colorName).filter((c): c is string => c !== null && c !== ""))].sort((a, b) =>
       a.localeCompare(b),
     ),
