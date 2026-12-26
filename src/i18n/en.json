@@ -1196,6 +1196,7 @@
   "spool.event.type": "Type",
   "spool.event.used": "Used (g)",
   "spool.event.usedPlaceholder": "for printing",
+  "spool.event.waste": "Waste (g)",
   "spool.eventAdded": "Event recorded",
   "spool.eventChanged": "Event change saved, the spool was recalculated from its events",
   "spool.form.add": "Add spool",

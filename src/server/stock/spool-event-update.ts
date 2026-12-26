@@ -9,6 +9,7 @@ import { audit } from "../audit";
 import { reindexProfile } from "../search";
 import { storedT } from "../settings";
 import { storedEventCost } from "./cost";
+import { NO_OUTCOME_FACTS, resolveFacts } from "./print-waste";
 import { createPrint, pruneEmptyPrints, renamePrint, withPrintNames } from "./prints";
 import { spoolEventEditInput, spoolEventInput, spoolStepContext, storedEventNote, writeDerivedSpool } from "./spools";
 import {
@@ -168,6 +169,12 @@ function computeChange(spoolId: number, change: SpoolEventChange, db: DBX): Comp
   // the form creates a new print unless it edits a print_use event that already has its print
   const newPrint = change.kind === "add" || target?.type !== "print_use" || target.printId == null;
   const typed = change.kind === "delete" ? null : editedInput(target?.id ?? null, change.input, newPrint);
+  // A new print's waste and reason are judged here too: the summary must not offer a change the save would refuse.
+  if (newPrint && change.kind !== "delete" && typed?.type === "print_use") {
+    const print = spoolEventInput.parse(change.input);
+    const facts = { failed: print.printFailed, wasteG: print.printWasteG ?? null, failReason: print.printFailReason };
+    resolveFacts(NO_OUTCOME_FACTS, facts, typed.usedG ?? 0);
+  }
   // The edit form holds the DATE of the stored event (YYYY-MM-DD). A stored date that carries a time (an import) is kept as it
   // is when the date is the same, so an untouched event is not rewritten and shows no false date row.
   const edited = typed && target && typed.at === target.at.slice(0, 10) ? { ...typed, at: target.at } : typed;
@@ -290,8 +297,8 @@ export function applySpoolEventChange(
     if (edited) {
       const snap = derived.events.find((e) => e.id === eventId)?.snapshot as EventSnapshot;
       const target = eventId === null ? null : (rows.find((r) => r.id === eventId) ?? null);
-      // A print_use event belongs to a print. An edit renames the print it already has (its note and failed flag are not on
-      // this form); a new print_use event, or one that just became print_use, creates its print with the form's note and flag.
+      // A print_use event belongs to a print. An edit renames the print it already has (its note, failed flag, waste and reason
+      // are not on this form); a new print_use event, or one that just became print_use, creates its print with the form's.
       const printed = edited.type === "print_use";
       let printId: number | null = null;
       if (printed) {
@@ -301,7 +308,14 @@ export function applySpoolEventChange(
         } else {
           // a new print: the form carries its name, its note and its flag (the plan already refused an unnamed one)
           const print = spoolEventInput.parse("input" in change ? change.input : {});
-          printId = createPrint(tx, { name: edited.note ?? "", note: print.printNote ?? null, failed: print.printFailed });
+          printId = createPrint(tx, {
+            name: edited.note ?? "",
+            note: print.printNote ?? null,
+            failed: print.printFailed,
+            wasteG: print.printWasteG ?? null,
+            failReason: print.printFailReason,
+            totalG: edited.usedG ?? 0,
+          });
         }
       }
       const values = {

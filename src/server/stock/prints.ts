@@ -3,8 +3,10 @@ import { getDb, schema, type DBX } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 import { audit } from "../audit";
 import { storedT } from "../settings";
+import { NO_OUTCOME_FACTS, resolveFacts } from "./print-waste";
 
-// The prints (one print = a name, a note and a failed flag; each of its spool events is one spool's share of it).
+// The prints (one print = a name, a note, a failed flag and its waste grams or failure reason; each of its spool events is one
+// spool's share of it).
 // The event table is written by the event writers only (spools.ts, spool-event-update.ts, import-json.ts): the merge that
 // re-points events lives in spools.ts. Every path that deletes events calls pruneEmptyPrints in the same transaction, so a
 // print without events never stays behind (the rule the migration 0005 starts).
@@ -15,7 +17,14 @@ export interface PrintFacts {
   failed: boolean;
   /** the printer profile the print was made on; null for none, undefined leaves it as it is (update only) */
   printerProfileId?: number | null;
+  /** grams of a successful print that went to waste, and why a failed one failed (print-waste.ts holds the rules); null
+   * clears, undefined keeps the stored value (update only) */
+  wasteG?: number | null;
+  failReason?: string | null;
 }
+
+/** A new print. A waste figure is checked against the grams the print uses (`totalG`), so the two come together. */
+export type NewPrint = PrintFacts & ({ wasteG?: null; totalG?: number } | { wasteG: number | null; totalG: number });
 
 /** The longest name or note a print keeps (the merge joins notes up to this length, the edit refuses longer text). */
 export const PRINT_TEXT_MAX = 2000;
@@ -52,14 +61,25 @@ export function logPrintsMerged(db: DBX, targetId: number, name: string, count: 
   audit("print", targetId, "print-merge", storedT(db)("audit.print.merge", { name: printLabel(db, name), count }), db);
 }
 
+/** The grams a print used: the sum over its spool events (an event without a change in grams, an old import, counts as 0). */
+export function printTotalG(db: DBX, printId: number): number {
+  const row = db
+    .select({ usedG: sql<number>`-COALESCE(SUM(${schema.spoolEvents.deltaG}), 0)` })
+    .from(schema.spoolEvents)
+    .where(eq(schema.spoolEvents.printId, printId))
+    .get();
+  return row?.usedG ?? 0;
+}
+
 /** Writes a new print and returns its id. */
-export function createPrint(db: DBX, p: PrintFacts): number {
+export function createPrint(db: DBX, p: NewPrint): number {
   // a caller that names no printer gets the only printer there is (exactly one profile); an explicit null stays none
   const printerProfileId = p.printerProfileId === undefined ? onlyPrinterId(db) : p.printerProfileId;
   assertPrinter(db, printerProfileId);
+  const facts = resolveFacts(NO_OUTCOME_FACTS, p, p.totalG ?? 0);
   return db
     .insert(schema.prints)
-    .values({ name: p.name, note: p.note, failed: p.failed, printerProfileId })
+    .values({ name: p.name, note: p.note, failed: p.failed, printerProfileId, ...facts })
     .returning({ id: schema.prints.id })
     .get().id;
 }
@@ -70,19 +90,24 @@ export function renamePrint(db: DBX, printId: number, name: string) {
 }
 
 /**
- * Edits a print's own facts: its name, its note and its failed flag. An unknown print is refused. An empty
- * name is allowed: it is the unnamed print, the list shows its fallback label.
+ * Edits a print's own facts: its name, its note, its failed flag, its waste grams and its failure reason. An unknown print is
+ * refused. An empty name is allowed: it is the unnamed print, the list shows its fallback label.
  */
 export function updatePrintFacts(db: DBX, printId: number, p: PrintFacts) {
-  const row = db.select({ id: schema.prints.id }).from(schema.prints).where(eq(schema.prints.id, printId)).get();
+  const row = db
+    .select({ wasteG: schema.prints.wasteG, failReason: schema.prints.failReason })
+    .from(schema.prints)
+    .where(eq(schema.prints.id, printId))
+    .get();
   if (!row) throw new AppError("prints.error.notFound");
   if (Array.from(p.name).length > PRINT_TEXT_MAX || Array.from(p.note ?? "").length > PRINT_TEXT_MAX) {
     throw new AppError("prints.error.tooLong");
   }
   assertPrinter(db, p.printerProfileId);
   const printer = p.printerProfileId === undefined ? {} : { printerProfileId: p.printerProfileId };
+  const facts = resolveFacts(row, p, printTotalG(db, printId));
   db.update(schema.prints)
-    .set({ name: p.name, note: p.note, failed: p.failed, ...printer })
+    .set({ name: p.name, note: p.note, failed: p.failed, ...printer, ...facts })
     .where(eq(schema.prints.id, printId))
     .run();
 }

@@ -1196,6 +1196,7 @@
   "spool.event.type": "Típus",
   "spool.event.used": "Felhasznált (g)",
   "spool.event.usedPlaceholder": "nyomtatáshoz",
+  "spool.event.waste": "Hulladék (g)",
   "spool.eventAdded": "Esemény rögzítve",
   "spool.eventChanged": "Az esemény módosítása mentve, a tekercs az eseményei szerint újraszámolva",
   "spool.form.add": "Tekercs felvétele",
