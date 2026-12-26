@@ -32,7 +32,7 @@ test.describe.serial("prints", () => {
     form = usedForm(page);
     await form.getByLabel("Name (the item)").fill("Próbakocka");
     await form.getByLabel("Used (g)").fill("60");
-    await form.getByLabel("Failed print").check();
+    await form.getByRole("checkbox", { name: "Failed print" }).check();
     await form.getByRole("button", { name: "Log it" }).click();
     await expect(page.getByRole("status")).toContainText("Event recorded");
   });
@@ -125,7 +125,7 @@ test.describe.serial("prints", () => {
     await expect(page.getByRole("heading", { level: 1 }).getByRole("img", { name: "Successful" })).toHaveClass(/text-ok/);
 
     await page.getByLabel("Name").fill("Tartókonzol 2");
-    await page.getByLabel("Failed print").check();
+    await page.getByRole("checkbox", { name: "Failed print" }).check();
     await page.getByRole("button", { name: "Save" }).click();
 
     await expect(page.getByRole("status")).toContainText("Saved.");
