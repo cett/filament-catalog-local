@@ -15,6 +15,11 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ## [Unreleased]
 
+### Added
+
+- A print can record what went to waste: the waste grams of a successful print (a part of the grams used) and the failure reason of a failed one (ten reasons). Both are on the new print form, the "I used some" form and the print page, the print list shows the reason, a merge loses no waste, and the JSON export carries them. MCP and REST take them in `print_add`, `print_update` and the spool event calls and give them back in `print_get` and `print_list` (schema version 1.1; reconnect the client after the update). The help text under the grams now asks for what was actually used up, not the slicer's figure. The database migration `0012_print_waste_and_fail_reason` adds two empty columns and rewrites no row. (#58)
+  HU: Egy nyomtatáshoz rögzíthető, mi ment kárba: a sikeres nyomtatás hulladék-grammja (a felhasznált gramm része) és a sikertelen nyomtatás hibaoka (tíz ok). Mindkettő ott van az új nyomtatás űrlapján, a „Használtam” űrlapon és a nyomtatás oldalán, a nyomtatási lista mutatja az okot, az összevonásnál hulladék nem vész el, és a JSON export is viszi. MCP-n és REST-en a `print_add`, a `print_update` és a tekercsesemény-hívások fogadják, a `print_get` és a `print_list` visszaadja (séma-verzió 1.1; frissítés után csatlakoztasd újra a klienst). A grammok alatti segítő szöveg a ténylegesen elfogyott mennyiséget kéri, nem a szeletelő értékét. A `0012_print_waste_and_fail_reason` adatbázis-migráció két üres oszlopot ad hozzá, meglévő sort nem ír át. (#58)
+
 ### Fixed
 
 - Costs page: the filament filter names each filament by maker, product and colour, with the SKU or the profile number where two would read the same; the sellers table shows every column at usual desktop widths (each coverage now sits under its figure) and marks the edge where it scrolls; the "of which line sums" column says it counts orders; the purchase-versus-usage note no longer puts the gap down to the price change alone. (#59)
