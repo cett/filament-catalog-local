@@ -32,8 +32,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
   HU: Költségek oldal: a gyártó sorára kattintva a gyártó szűrő a gyártót mutatja, és a szűrő megmarad, ha más szűrő változik. A Szűrők törlése üríti a szűrőmezőket a költségek, a nyomtatási lista és a katalógus oldalon, a Vissza és Előre gomb pedig a címből rajzolja a szűrőmezőket. (#58) (#63)
 - Costs page: the filament filter names each filament by maker, product and colour, with the SKU or the profile number where two would read the same; the sellers table shows every column at usual desktop widths (each coverage now sits under its figure) and marks the edge where it scrolls; the "of which line sums" column says it counts orders; the purchase-versus-usage note no longer puts the gap down to the price change alone. (#59)
   HU: Költségek oldal: a filament szűrő minden filamentet gyártó, termék és szín szerint nevez meg, és ahol kettő egyforma lenne, a cikkszámot vagy a profil számát is mutatja; a beszállítók táblázata szokásos asztali szélességen minden oszlopot mutat (a lefedettség az értéke alá került), és jelzi, ha oldalra görgethető; az "Ebből tételek összege" oszlop neve kimondja, hogy rendeléseket számol; a beszerzési és használati ár eltérését a szöveg már nem csak az árváltozásnak tulajdonítja. (#59)
-- Costs page: an imported print whose date is not a date no longer takes the page down; such prints are in the totals and in a No date row under the months. (#58) (#64)
-  HU: Költségek oldal: az a beimportált nyomtatás, amelynek a dátuma nem dátum, már nem dönti le az oldalt; az ilyen nyomtatások benne vannak az összegekben, és a hónapok alatt egy Nincs dátum sorban látszanak. (#58) (#64)
+- Costs page: an imported print with a date that does not read no longer takes the page down; the monthly table shows it in a "No date" row, and `costs_summary` gives it in `undated`. (#58) (#64)
+  HU: Költségek oldal: az olvashatatlan dátumú, importált nyomtatás nem dönti le többé az oldalt; a havi táblázat a „Nincs dátum” sorban mutatja, a `costs_summary` pedig az `undated` mezőben adja. (#58) (#64)
 
 ## [0.6.0] - 2026-12-23
 
