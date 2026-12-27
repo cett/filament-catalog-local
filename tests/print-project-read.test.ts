@@ -161,6 +161,19 @@ describe("the cost lines per project or print name", () => {
   });
 });
 
+describe("the usage rows by filament", () => {
+  it("narrows to one filament profile, and to one colour by its exact name", () => {
+    const red = addSpool(createProfile(profile({ sku: "F-RED", colorName: "Red" })), { ...noSpool }).id;
+    const blue = addSpool(createProfile(profile({ sku: "F-BLUE", colorName: "Blue" })), { ...noSpool }).id;
+    addPrintEntry({ name: "Both", at: "2026-08-01", lines: [{ spoolId: red, usedG: 3 }, { spoolId: blue, usedG: 4 }] });
+    const profileOf = (spoolId: number) => db().select().from(schema.spools).where(eq(schema.spools.id, spoolId)).get()!.profileId;
+    expect(usageRows({ profileId: profileOf(red) }).map((r) => r.grams)).toEqual([3]);
+    expect(usageRows({ color: "Blue" }).map((r) => r.grams)).toEqual([4]);
+    expect(usageRows({ color: "blue" })).toEqual([]);
+    expect(usageRows({ profileId: profileOf(red), color: "Blue" })).toEqual([]);
+  });
+});
+
 describe("the print list by project", () => {
   it("shows the project on the row and on the print", () => {
     const id = print({ project: "Garage" });

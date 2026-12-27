@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { getLowStockG } from "../app-settings";
 import { todayIso } from "@/lib/format";
-import { OUTCOMES, PERIODS, windowOf, type CostsParams } from "../costs/params";
+import { OUTCOMES, PERIODS, usageFilterOf, windowOf, type CostsParams } from "../costs/params";
 import { projectLines } from "../costs/projects";
 import { buildCostsView, type CostsView } from "../costs/view";
 import { buildForecastView, buildStockView } from "../costs/stock-view";
@@ -99,18 +99,6 @@ const monthsOf = (win: { from?: string; to?: string }, now: string) => ({
   endMonth: win.to ? win.to.slice(0, 7) : now,
 });
 
-/** The usage rows of the page's filters, with its window: one rule for every capability that cuts the prints' costs. */
-function filteredRows(p: CostsParams, win: { from?: string; to?: string }) {
-  return usageRows({
-    from: win.from,
-    to: win.to,
-    materialFamily: p.material || undefined,
-    manufacturer: p.maker || undefined,
-    printerProfileId: p.printerProfileId,
-    outcome: p.outcome,
-  }).filter((r) => (p.profileId === undefined || r.profileId === p.profileId) && (p.color === "" || r.colorName === p.color));
-}
-
 /** The Map of the forecast is a JSON object here: a Map serialises to {}, which would hide the replacement prices. */
 const plainReplacement = <T>(m: Map<string, T>): Record<string, T> => Object.fromEntries(m);
 
@@ -142,7 +130,7 @@ export const costReadCapabilities = [
       const today = todayIso();
       const win = windowOf(p, today);
       const currency = getMoneyScope().currency;
-      const view: CostsView = buildCostsView(filteredRows(p, win), currency, monthsOf(win, today.slice(0, 7)));
+      const view: CostsView = buildCostsView(usageRows(usageFilterOf(p, win)), currency, monthsOf(win, today.slice(0, 7)));
       const labels = printLabels(view.topPrints.map((x) => x.printId));
       return {
         from: win.from ?? null,
@@ -185,7 +173,7 @@ export const costReadCapabilities = [
         currency,
         from: win.from ?? null,
         to: win.to ?? null,
-        projects: pageOf(projectLines(filteredRows(p, win), currency), a.limit, a.offset),
+        projects: pageOf(projectLines(usageRows(usageFilterOf(p, win)), currency), a.limit, a.offset),
       };
     },
   }),

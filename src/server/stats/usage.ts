@@ -46,6 +46,10 @@ export interface UsageFilter {
   materialFamily?: string;
   manufacturer?: string;
   printerProfileId?: number;
+  /** the filament profile of the event's spool */
+  profileId?: number;
+  /** the colour name of that profile, the exact text */
+  color?: string;
   /** all prints, only the ones that were not failed, or only the failed ones */
   outcome?: "all" | "ok" | "failed";
 }
@@ -99,6 +103,8 @@ export function usageRows(filter: UsageFilter = {}, db: DBX = getDb()): UsageRow
         filter.materialFamily !== undefined ? eq(schema.materialProfiles.materialFamily, filter.materialFamily) : undefined,
         filter.manufacturer !== undefined ? eq(schema.materialProfiles.manufacturer, filter.manufacturer) : undefined,
         filter.printerProfileId !== undefined ? eq(schema.prints.printerProfileId, filter.printerProfileId) : undefined,
+        filter.profileId !== undefined ? eq(schema.materialProfiles.id, filter.profileId) : undefined,
+        filter.color !== undefined ? eq(schema.materialProfiles.colorName, filter.color) : undefined,
         outcome === "ok" ? eq(schema.prints.failed, false) : undefined,
         outcome === "failed" ? eq(schema.prints.failed, true) : undefined,
       ),
