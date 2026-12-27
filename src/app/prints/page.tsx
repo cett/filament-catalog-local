@@ -6,6 +6,7 @@ import { MergeBar, SelectAll, type MergeRow } from "@/components/merge-bar";
 import { Select } from "@/components/select";
 import { StatusIcon } from "@/components/status-icon";
 import { FilterForm } from "@/components/filter-form";
+import { queryOf } from "@/lib/query";
 import { Pagination } from "@/components/pagination";
 import { ProjectDatalist } from "@/components/project-datalist";
 import { Empty, Flash, PageHeader, SpoolCodeLink } from "@/components/ui";
@@ -175,7 +176,7 @@ export default async function PrintsPage({
         </div>
       ) : null}
       <div role="search" className="card mb-5 !p-4">
-        <FilterForm action="/prints" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end">
+        <FilterForm action="/prints" drawn={queryOf(sp)} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end">
           {group ? <input type="hidden" name="group" value={group} /> : null}
           {paging.size !== DEFAULT_PAGE_SIZE ? <input type="hidden" name="size" value={paging.size} /> : null}
           <Field label={t("prints.search")}>

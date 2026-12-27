@@ -12,6 +12,7 @@ import { getMoneyScope } from "@/server/system-currency";
 import { makeFormat } from "@/lib/format";
 import { dryingAdviceMap, type DryingAdvice } from "@/lib/drying-advice";
 import { parsePaging, setPaging, sliceOf } from "@/lib/paging";
+import { queryOf } from "@/lib/query";
 import { Pagination } from "@/components/pagination";
 import { catalogFacets, filterCatalog, loadCatalog, type CatalogFilters } from "@/server/catalog";
 import { getLowStockG } from "@/server/app-settings";
@@ -111,7 +112,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       {/* `one` gives "" for an absent parameter; Flash is given nothing then, not an empty message */}
       <Flash ok={one(sp.ok) || undefined} err={one(sp.err) || undefined} />
 
-      <FilterBar f={f} view={view} size={paging.size} facets={facets} t={t} />
+      <FilterBar f={f} view={view} size={paging.size} facets={facets} t={t} drawn={queryOf(sp)} />
 
       {all.length === 0 ? (
         <EmptyStart title={t("catalog.empty.none")} />

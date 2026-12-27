@@ -4,6 +4,7 @@ import { CostColumns, type CostColumn } from "@/components/cost-columns";
 import { DataTable } from "@/components/data-table";
 import { Field } from "@/components/field";
 import { FilterForm } from "@/components/filter-form";
+import { queryOf } from "@/lib/query";
 import { Select } from "@/components/select";
 import { Empty, PageHeader, Section } from "@/components/ui";
 import { getT } from "@/i18n/server";
@@ -87,7 +88,7 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
 
   const filterForm = (
     <div role="search" className="card mb-5 !p-4">
-      <FilterForm action="/costs" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end">
+      <FilterForm action="/costs" drawn={queryOf(sp)} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end">
         <input type="hidden" name="metric" value={p.metric} />
         <Field label={t("costs.filter.period")}>
           <Select name="period" defaultValue={p.period} options={PERIODS.map((v) => ({ value: v, label: t(periodKey(v)) }))} />

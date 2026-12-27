@@ -4,10 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { FilterForm } from "@/components/filter-form";
 
-// The query string the mocked router reports. The test moves it the way a navigation does, then draws the page again.
+// The query string the server drew the page from (the drawn prop). The test moves it the way a navigation does, then draws the
+// page again: the URL and the fields change in the same render, as they do with the server's searchParams.
 let search = "";
-
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(search) }));
 
 // next/form submits through the router; here the submit is only an event, and the form stays on the page.
 vi.mock("next/form", async () => {
@@ -31,7 +30,7 @@ vi.mock("next/form", async () => {
 
 function Filters() {
   return (
-    <FilterForm action="/costs">
+    <FilterForm action="/costs" drawn={search}>
       <select name="maker" aria-label="maker" defaultValue={new URLSearchParams(search).get("maker") ?? ""}>
         <option value="">Any</option>
         <option value="Acme">Acme</option>
