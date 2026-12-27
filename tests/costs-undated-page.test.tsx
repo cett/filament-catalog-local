@@ -56,6 +56,28 @@ beforeAll(() => {
     .returning({ id: schema.prints.id })
     .get()!.id;
   getDb().insert(schema.spoolEvents).values({ spoolId, type: "print_use", at: "not-a-date", deltaG: -40, printId }).run();
+  // and one that starts like a day of this year but has no such month
+  const impossible = `${todayIso().slice(0, 4)}-13-10`;
+  getDb().insert(schema.spoolEvents).values({ spoolId, type: "print_use", at: impossible, deltaG: -30, printId }).run();
+});
+
+describe("the yearly view with such dates", () => {
+  it("keeps them out of every year and shows them in the same no-date row: years and no date add up to the total", async () => {
+    for (const period of ["12", "all"]) {
+      const html = await renderPage(CostsPage({ searchParams: Promise.resolve({ period, scale: "year" }) }));
+      const monthly = html.slice(html.indexOf('id="costs-monthly"'), html.indexOf("</section>", html.indexOf('id="costs-monthly"')));
+      const rows = [...(/<tbody[^>]*>([\s\S]*?)<\/tbody>/.exec(monthly)?.[1] ?? "").matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map((tr) =>
+        [...(tr[1] as string).matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((td) => (td[1] as string).replace(/<[^>]*>/g, "").trim()),
+      );
+      expect(
+        rows.map((r) => r[2]),
+        period,
+      ).toEqual(["100 g", "70 g"]);
+      expect(rows.at(-1)?.[0]).toBe("No date");
+      expect(monthly).not.toContain("not-a-d");
+      expect(/Grams used<\/dt><dd[^>]*>(.*?)<\/dd>/.exec(html)?.[1]).toBe("170 g");
+    }
+  });
 });
 
 describe("a print with a date that does not read", () => {
