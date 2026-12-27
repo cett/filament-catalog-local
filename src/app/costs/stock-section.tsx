@@ -196,19 +196,7 @@ function History({ history, cur, f, t, locale }: { history: HistoryProps; cur: s
   );
 }
 
-export function StockSection({
-  view,
-  history,
-  f,
-  t,
-  locale,
-}: {
-  view: StockView;
-  history: HistoryProps;
-  f: F;
-  t: TFn;
-  locale: string;
-}) {
+export function StockSection({ view, history, f, t, locale }: { view: StockView; history: HistoryProps; f: F; t: TFn; locale: string }) {
   const { stock, total, unassigned, prices } = view;
   const cur = view.currency;
   const money = (v: number | null) => (v === null ? "—" : f.money(v, cur));

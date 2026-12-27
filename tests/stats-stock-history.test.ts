@@ -159,7 +159,10 @@ describe("the month ends", () => {
   it("an event dated ahead, or with a date that is no date, counts in the running month only", () => {
     for (const at of ["2027-05-01", "not-a-date", "2026-02-30"]) {
       const rows = [printed(900, [print(at, 100)])];
-      expect(values(rows).map((m) => m[1]), at).toEqual([6000, 6000, 6000, 5400]);
+      expect(
+        values(rows).map((m) => m[1]),
+        at,
+      ).toEqual([6000, 6000, 6000, 5400]);
       expect(excludedCounts(rows), at).toEqual(NONE);
     }
   });

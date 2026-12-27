@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import CostsPage from "@/app/costs/page";
 import { getDb, schema } from "@/db/client";
@@ -143,7 +144,7 @@ describe("what the page leaves out of the history", () => {
     spool("SH-NP", null, "2026-01-10");
     spool("SH-ND", 2000, "");
     const byHand = spool("SH-HAND", 3000, "2026-01-10");
-    getDb().$client.prepare("update spools set remaining_g = 500, remaining_origin = 'measured' where id = ?").run(byHand);
+    getDb().update(schema.spools).set({ remainingG: 500, remainingOrigin: "measured" }).where(eq(schema.spools.id, byHand)).run();
 
     const s = history(await page());
     expect(s).toContain("1 spool is not in the history: it has no known price or weight.");
@@ -162,7 +163,11 @@ describe("what the page leaves out of the history", () => {
 
     const s = history(await page());
     // May: the spool is full; the running month has every event
-    expect(rowsOf(s).map((r) => r.slice(0, 2)).slice(-2)).toEqual([
+    expect(
+      rowsOf(s)
+        .map((r) => r.slice(0, 2))
+        .slice(-2),
+    ).toEqual([
       ["May 2026", money("9,000")],
       ["June 2026", money("8,900")],
     ]);

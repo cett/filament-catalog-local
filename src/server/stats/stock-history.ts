@@ -102,11 +102,7 @@ interface Checkpoint {
  * month each fact counts in, `facts` are in replay order. In the usual case the months rise with the replay order and one pass
  * serves them all; a date that sorts in one place and counts in another (a text the calendar refuses) is replayed per month.
  */
-function replay(
-  facts: EventFacts[],
-  months: string[],
-  initialWeightG: number | null,
-): { checkpoints: Checkpoint[]; final: Shelf } {
+function replay(facts: EventFacts[], months: string[], initialWeightG: number | null): { checkpoints: Checkpoint[]; final: Shelf } {
   const ctx = { initialWeightG, moistureText: () => "" };
   const rising = months.every((m, i) => i === 0 || (months[i - 1] as string) <= m);
   let state: SpoolEventState = BASE_EVENT_STATE;
