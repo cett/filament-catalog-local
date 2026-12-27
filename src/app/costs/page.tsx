@@ -311,6 +311,23 @@ function Body({
                 <td className="text-right tabular-nums">{f.num(m.summary.unknownPrintCount)}</td>
               </tr>
             ))}
+            {view.undated ? (
+              // the rows whose date reads as no month: the totals of the page, with no link and no chart column
+              <tr>
+                <td>{t("costs.month.undated")}</td>
+                <td className="text-right tabular-nums">{moneyOf(view.undated)}</td>
+                <td className="text-right tabular-nums">{f.g(view.undated.grams)}</td>
+                <td className="text-right tabular-nums">
+                  {f.g(view.undated.waste.grams)}
+                  {view.undated.waste.grams > 0 ? (
+                    <span className="block text-xs text-faint">{money(view.undated.waste.costAmount)}</span>
+                  ) : null}
+                </td>
+                <td className="text-right tabular-nums">{view.undated.usageRate === null ? "—" : f.num(view.undated.usageRate, 2)}</td>
+                <td className="text-right tabular-nums">{f.num(view.undated.printCount)}</td>
+                <td className="text-right tabular-nums">{f.num(view.undated.unknownPrintCount)}</td>
+              </tr>
+            ) : null}
           </tbody>
         </DataTable>
       </Section>

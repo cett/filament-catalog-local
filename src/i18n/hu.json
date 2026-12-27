@@ -220,6 +220,7 @@
   "costs.col.maker": "Gyártó",
   "costs.col.material": "Anyag",
   "costs.col.month": "Hónap",
+  "costs.month.undated": "Nincs dátum",
   "costs.col.name": "Nyomtatás",
   "costs.col.prints": "Nyomtatások",
   "costs.col.profile": "Filament",

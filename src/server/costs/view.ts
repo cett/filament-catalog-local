@@ -54,7 +54,13 @@ export interface CostsView {
   summary: UsageSummary;
   /** material families, the one with the largest cost first */
   families: string[];
+  /** the month cells: only the rows whose date is a month (see MONTH_KEY) */
   months: MonthCell[];
+  /**
+   * the rows whose date is no month (an imported row can hold any text). They are in the summary and in every other total, not
+   * in the months; null when there is no such row
+   */
+  undated: UsageSummary | null;
   byMaterial: GroupLine[];
   /**
    * one line per maker, by the exact maker text (the equality of the maker filter), the largest cost first. A print with
@@ -130,6 +136,9 @@ function addWhereRepeated(choices: Choice[], extra: (c: Choice) => string | null
 /** The most months the page draws: a longer range, or an explicit start far in the past, is cut to this many months ending at the end. */
 export const MAX_MONTHS = 600;
 
+/** A month key: YYYY-MM with a month from 01 to 12. A row whose date text is no such month is not a month cell (see undated). */
+const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])$/;
+
 /**
  * True when no row of the group has a cost in the currency, and it has rows: the group is unknown, not zero. The page shows a dash
  * for it. A group with a known zero cost is not unknown.
@@ -185,7 +194,9 @@ export function buildCostsView(rows: UsageRow[], currency: string, range: { star
   });
   byMaker.sort((a, b) => byCostThenGrams(a.summary, b.summary) || a.label.localeCompare(b.label));
 
-  const byMonth = groupBy(rows, (r) => r.month);
+  const datedRows = rows.filter((r) => MONTH_KEY.test(r.month));
+  const undatedRows = rows.filter((r) => !MONTH_KEY.test(r.month));
+  const byMonth = groupBy(datedRows, (r) => r.month);
   const dataMonths = [...byMonth.keys()].sort();
   const startMonth = range.startMonth ?? dataMonths[0] ?? range.endMonth;
   // the index counts months from year 0, so the range is plain arithmetic; the start is clamped to MAX_MONTHS before the end
@@ -257,6 +268,7 @@ export function buildCostsView(rows: UsageRow[], currency: string, range: { star
     summary,
     families,
     months,
+    undated: undatedRows.length > 0 ? summarise(undatedRows, currency) : null,
     byMaterial,
     byMaker,
     byColor,

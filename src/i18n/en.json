@@ -220,6 +220,7 @@
   "costs.col.maker": "Maker",
   "costs.col.material": "Material",
   "costs.col.month": "Month",
+  "costs.month.undated": "No date",
   "costs.col.name": "Print",
   "costs.col.prints": "Prints",
   "costs.col.profile": "Filament",

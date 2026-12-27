@@ -110,7 +110,8 @@ export const costReadCapabilities = [
       "most expensive prints (with their labels) and the failed prints. A print with spools of two makers counts under both. The " +
       "material lines are paged with limit and offset, the maker lines with maker_limit and maker_offset. Every summary has the " +
       "waste (failed prints in full, of successful ones the part entered): grams, cost and share. byReason is the failed prints by " +
-      "failure reason, successfulWaste the waste of the successful prints; together they are summary.waste. Money is in the system " +
+      "failure reason, successfulWaste the waste of the successful prints; together they are summary.waste. undated is the total of " +
+      "the rows whose date is no month (null when there is none); they are in the summary too, and not in the months. Money is in the system " +
       "currency; an unknown cost is null, not zero. Writes nothing.",
     kind: "read",
     actions: [],
