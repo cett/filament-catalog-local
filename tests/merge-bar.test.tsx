@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { MergeBar, SelectAll, type MergeRow } from "@/components/merge-bar";
 import { I18nProvider } from "@/i18n/client";
@@ -37,10 +37,16 @@ const beta: MergeRow = {
   ],
 };
 
+/** What the project buttons sent: the mode, the ticked ids and the typed text. */
+let sent: [string, string[], string][] = [];
+const projectAction = async (mode: "set" | "clear", fd: FormData) => {
+  sent.push([mode, fd.getAll("ids").map(String), String(fd.get("setProject"))]);
+};
+
 function tree(rows: MergeRow[], withSelectAll = false) {
   return (
     <I18nProvider locale="en">
-      <MergeBar action={async () => {}} rows={rows}>
+      <MergeBar action={async () => {}} projectAction={projectAction} rows={rows}>
         {withSelectAll ? <SelectAll label="all on this page" /> : null}
         {rows.map((r) => (
           <label key={r.id}>
@@ -129,6 +135,41 @@ describe("the count follows the rows on the page", () => {
     fireEvent.click(all);
     expect(screen.getByText(t("prints.merge.pickMore"), { exact: false })).toBeTruthy();
     expect(openButton().disabled).toBe(true);
+  });
+});
+
+describe("the project of the ticked prints", () => {
+  const button = (key: "prints.project.set" | "prints.project.clear") =>
+    screen.getByRole("button", { name: t(key) }) as HTMLButtonElement;
+
+  it("works from one ticked print on", () => {
+    mount([alpha, beta]);
+    expect(button("prints.project.set").disabled).toBe(true);
+    expect(button("prints.project.clear").disabled).toBe(true);
+    tick("Alpha");
+    expect(button("prints.project.set").disabled).toBe(false);
+    expect(button("prints.project.clear").disabled).toBe(false);
+  });
+
+  it("sends the ticked ids and the text, and each button its own mode", async () => {
+    sent = [];
+    mount([alpha, beta]);
+    tick("Beta");
+    fireEvent.change(screen.getByLabelText(t("prints.project.bulk")), { target: { value: "Garage" } });
+    await act(async () => void fireEvent.click(button("prints.project.set")));
+    // React resets the form after an action: the print is ticked again for the second button
+    tick("Alpha");
+    await act(async () => void fireEvent.click(button("prints.project.clear")));
+    expect(sent.map(([mode]) => mode)).toEqual(["set", "clear"]);
+    expect(sent[0]).toEqual(["set", ["2"], "Garage"]);
+  });
+
+  it("leaves Merge as the first submit button of the open dialog, so Enter there merges", () => {
+    const view = mount([alpha, beta]);
+    tick("Alpha");
+    tick("Beta");
+    fireEvent.click(openButton());
+    expect(view.container.querySelector('button[type="submit"]')?.textContent).toBe(t("prints.merge.button"));
   });
 });
 

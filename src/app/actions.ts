@@ -348,14 +348,15 @@ export async function mergePrintsAction(fd: FormData) {
 
 /**
  * The list's bulk project: "Set" gives every ticked print the typed project (an empty one is refused), "Clear" removes theirs.
- * No ticked print writes nothing.
+ * No ticked print writes nothing. The mode is an argument: React does not send the name of a button that has its own
+ * formAction.
  */
-export async function setPrintProjectAction(fd: FormData) {
+export async function setPrintProjectAction(mode: "set" | "clear", fd: FormData) {
   const ids = fd
     .getAll("ids")
     .map((v) => Number(v))
     .filter((n) => Number.isInteger(n) && n > 0);
-  const clear = fd.get("projectMode") === "clear";
+  const clear = mode === "clear";
   await guard("/prints", "", clear ? "prints.project.cleared" : "prints.project.saved", () =>
     setListedPrintsProject(ids, clear ? null : str(fd, "setProject")),
   );

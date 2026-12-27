@@ -7,6 +7,9 @@ import { stripDiacritics } from "@/lib/normalize";
 /** The longest project name a print keeps, counted as the input schemas count it (`String.length`). */
 export const PROJECT_MAX = 200;
 
+/** The id of the one datalist of a page that the project inputs name with `list`. */
+export const PROJECT_LIST_ID = "print-projects";
+
 /** The stored form of a project: the text without the edge spaces; an empty text is no project. Inner spaces stay. */
 export function cleanProject(v: string | null | undefined): string | null {
   return v?.trim() || null;
