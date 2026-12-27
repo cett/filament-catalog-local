@@ -111,8 +111,10 @@ export const costReadCapabilities = [
       "material lines are paged with limit and offset, the maker lines with maker_limit and maker_offset. Every summary has the " +
       "waste (failed prints in full, of successful ones the part entered): grams, cost and share. byReason is the failed prints by " +
       "failure reason, successfulWaste the waste of the successful prints; together they are summary.waste. undated is the total of " +
-      "the rows whose date is no month (null when there is none); they are in the summary too, and not in the months. Money is in the system " +
-      "currency; an unknown cost is null, not zero. Writes nothing.",
+      "the rows whose date is no month (null when there is none); they are in the summary too, and not in the months or years. " +
+      "years is the figures of the months by year: a year holds only what the window holds, and its print counts are not the sum " +
+      "of the months', as a print with use in two months counts once. Money is in the system currency; an unknown cost is null, " +
+      "not zero. Writes nothing.",
     kind: "read",
     actions: [],
     input: z
@@ -219,7 +221,8 @@ export const costReadCapabilities = [
     name: "costs_spend",
     description:
       "The money spent on filament per month for a window: the monthly rows with a total, the orders with no date, the summary, " +
-      "the purchase price per kg over time and the purchase against the usage per material. Not paged: the price points are one per " +
+      "the purchase price per kg over time and the purchase against the usage per material. years is the monthly rows added up by " +
+      "year: a year holds only the months of the window. Not paged: the price points are one per " +
       "material and month, so the window bounds them (at most 600 months), and the gaps are one per material. Writes nothing.",
     kind: "read",
     actions: [],
