@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ForecastSection } from "@/app/costs/forecast-section";
 import { StockSection } from "@/app/costs/stock-section";
-import { buildForecastView, buildStockView } from "@/server/costs/stock-view";
+import { parseParams } from "@/server/costs/params";
+import { buildForecastView, buildStockHistory, buildStockView } from "@/server/costs/stock-view";
 import { makeT } from "@/i18n/core";
 import { makeFormat } from "@/lib/format";
 import type { StockRow } from "@/server/stats/stock-value";
@@ -44,10 +45,14 @@ const steady = (family: string, grams: number) => [g(family, "2026-09", grams), 
 
 type Locale = "hu" | "en";
 
+/** The rows as the history reads them: no receipt date and no event. */
+const bare = (rows: StockRow[]) => rows.map((r) => ({ ...r, receivedAt: null, events: [] }));
+
 function stock(rows: StockRow[], use: ReturnType<typeof g>[], locale: Locale, material = ""): string {
   const f = makeFormat(locale, { currency: "HUF", uniform: true });
+  const history = { data: buildStockHistory(bare(rows), "HUF", NOW, material), p: parseParams({}), win: {} };
   return renderToStaticMarkup(
-    <StockSection view={buildStockView(rows, use, "HUF", NOW, LOW, material)} f={f} t={makeT(locale)} locale={locale} />,
+    <StockSection view={buildStockView(rows, use, "HUF", NOW, LOW, material)} history={history} f={f} t={makeT(locale)} locale={locale} />,
   );
 }
 

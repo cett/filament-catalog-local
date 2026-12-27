@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CostColumns, type CostColumn } from "@/components/cost-columns";
 import { DataTable } from "@/components/data-table";
 import { Section } from "@/components/ui";
 import type { TFn } from "@/i18n/core";
@@ -6,10 +7,14 @@ import type { makeFormat } from "@/lib/format";
 import type { Supply } from "@/server/stats/coverage";
 import { Tile } from "./tile";
 import { PRICE_LINES, UNASSIGNED_LINES, type StockView } from "@/server/costs/stock-view";
+import type { CostsParams } from "@/server/costs/params";
+import { historyByYear, type StockHistory, type StockHistoryMonth } from "@/server/stats/stock-history";
+import { ScaleChips } from "./scale";
 
 // The shelf: what the spools are worth, how long they last, what left a spool without a print, and what a gram of each filament
-// cost to buy. Read only, and independent of the period of the page (only the material filter applies). An unknown value is a
-// dash, a known zero is "0": in every cell, not only on the tiles.
+// cost to buy. Read only, and independent of the period of the page (only the material filter applies), except the history of
+// the value, which shows the months of the period. An unknown value is a dash, a known zero is "0": in every cell, not only on
+// the tiles.
 
 type F = ReturnType<typeof makeFormat>;
 
@@ -65,7 +70,145 @@ function DiscardedMonths({ view, f, t, locale }: { view: StockView; f: F; t: TFn
   );
 }
 
-export function StockSection({ view, f, t, locale }: { view: StockView; f: F; t: TFn; locale: string }) {
+/** What the history needs on top of the shelf: the data, and the page's state for its switch and its period. */
+export interface HistoryProps {
+  data: StockHistory;
+  p: CostsParams;
+  win: { from?: string; to?: string };
+}
+
+const HISTORY_COLOR = "#0f766e";
+
+function monthShort(month: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { month: "short" }).format(new Date(`${month}-01T12:00:00`));
+}
+
+/** One column of the chart and one row of the table: a month, or a year at its last month of the period. */
+interface HistoryRow extends Omit<StockHistoryMonth, "month"> {
+  key: string;
+  label: string;
+  year?: string;
+  title: string;
+  /** a year whose figures are not of December: which month they are of */
+  asOf?: string;
+}
+
+/** The months of the page's period, or the years made of them. */
+function historyRows({ data, p, win }: HistoryProps, t: TFn, locale: string): HistoryRow[] {
+  const from = win.from?.slice(0, 7);
+  const to = win.to?.slice(0, 7);
+  const months = data.history.filter((m) => (!from || m.month >= from) && (!to || m.month <= to));
+  if (p.scale === "month") {
+    return months.map((m, i) => ({
+      ...m,
+      key: m.month,
+      label: monthShort(m.month, locale),
+      year: i === 0 || m.month.endsWith("-01") ? m.month.slice(0, 4) : undefined,
+      title: monthTitle(m.month, locale),
+    }));
+  }
+  return historyByYear(months).map((y) => ({
+    ...y,
+    key: y.year,
+    label: y.year,
+    year: undefined,
+    title: y.year,
+    asOf: y.month.endsWith("-12") ? undefined : t("stock.history.asOf", { month: monthTitle(y.month, locale) }),
+  }));
+}
+
+/** The spools left out of the history, a sentence per reason. */
+function historyNotes({ data }: HistoryProps, f: F, t: TFn, cur: string): string[] {
+  const { noPrice, otherCurrency, noDate, unexplained } = data.historyExcluded;
+  const count = (spools: number) => ({ count: spools, n: f.num(spools) });
+  const notes: string[] = [];
+  if (noPrice.spools > 0) notes.push(t("stock.history.noPrice", count(noPrice.spools)));
+  if (otherCurrency.spools > 0) notes.push(t("stock.history.otherCurrency", count(otherCurrency.spools)));
+  if (noDate.spools > 0) notes.push(t("stock.history.noDate", { ...count(noDate.spools), value: f.money(noDate.value, cur) }));
+  if (unexplained.spools > 0) {
+    notes.push(t("stock.history.unexplained", { ...count(unexplained.spools), value: f.money(unexplained.value, cur) }));
+  }
+  return notes;
+}
+
+/** The value of the shelf over time: the one part of the stock section that follows the period of the page. */
+function History({ history, cur, f, t, locale }: { history: HistoryProps; cur: string; f: F; t: TFn; locale: string }) {
+  const yearly = history.p.scale === "year";
+  const rows = historyRows(history, t, locale);
+  const notes = historyNotes(history, f, t, cur);
+  const money = (v: number | null) => (v === null ? "—" : f.money(v, cur));
+  const columns: CostColumn[] = rows.map((r) => ({
+    label: r.label,
+    year: r.year,
+    title: r.asOf ? `${r.title}, ${r.asOf}` : r.title,
+    total: r.value ?? 0,
+    valueText: money(r.value),
+    segments: r.value ? [{ key: "stock", name: t("stock.col.value"), value: r.value, color: HISTORY_COLOR }] : [],
+  }));
+
+  return (
+    <div className="mt-6">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">{t("stock.history.title")}</h3>
+        <span className="flex text-sm">
+          <ScaleChips p={history.p} label={t("costs.scale.stock")} t={t} />
+        </span>
+      </div>
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted">{t(history.data.history.length === 0 ? "stock.history.empty" : "stock.history.emptyPeriod")}</p>
+      ) : (
+        <>
+          <p className="mb-3 max-w-3xl text-sm text-muted">{t(yearly ? "stock.history.explainYearly" : "stock.history.explain")}</p>
+          <CostColumns columns={columns} ariaLabel={t(yearly ? "stock.history.chartYearly" : "stock.history.chartMonthly")} />
+          <DataTable className="mt-4 overflow-x-auto" tableClassName="min-w-[480px]">
+            <thead>
+              <tr>
+                <th>{t(yearly ? "costs.col.year" : "costs.col.month")}</th>
+                <th className="text-right">{t("stock.col.value")}</th>
+                <th className="text-right">{t("stock.history.col.spools")}</th>
+                <th className="text-right">{t("stock.history.col.unknown")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.key}>
+                  <td className="min-w-[10rem]">
+                    {r.title}
+                    {r.asOf ? <span className="block text-xs text-faint">{r.asOf}</span> : null}
+                  </td>
+                  <td className="text-right tabular-nums">{money(r.value)}</td>
+                  <td className="text-right tabular-nums">{f.num(r.valuedSpools)}</td>
+                  <td className="text-right tabular-nums">{f.num(r.unknownSpools)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+        </>
+      )}
+      {notes.length > 0 ? (
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted">
+          {notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+export function StockSection({
+  view,
+  history,
+  f,
+  t,
+  locale,
+}: {
+  view: StockView;
+  history: HistoryProps;
+  f: F;
+  t: TFn;
+  locale: string;
+}) {
   const { stock, total, unassigned, prices } = view;
   const cur = view.currency;
   const money = (v: number | null) => (v === null ? "—" : f.money(v, cur));
@@ -170,6 +313,8 @@ export function StockSection({ view, f, t, locale }: { view: StockView; f: F; t:
         </tbody>
       </DataTable>
       <p className="mt-2 text-xs text-faint">{t("stock.total.basis")}</p>
+
+      <History history={history} cur={cur} f={f} t={t} locale={locale} />
 
       <h3 className="mb-2 mt-6 text-sm font-semibold">{t("stock.lost.title")}</h3>
       <p className="mb-3 max-w-3xl text-sm text-muted">{t("stock.lost.explain")}</p>

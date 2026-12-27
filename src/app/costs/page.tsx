@@ -30,7 +30,8 @@ import { getLowStockG } from "@/server/app-settings";
 import { getMoneyScope } from "@/server/system-currency";
 import { loadSpendOrders } from "@/server/stats/spend";
 import { loadSupplierOrders } from "@/server/stats/suppliers";
-import { buildForecastView, buildStockView } from "@/server/costs/stock-view";
+import { buildForecastView, buildStockHistory, buildStockView } from "@/server/costs/stock-view";
+import { loadHistorySpools } from "@/server/stats/stock-history";
 import { buildSpendView } from "@/server/costs/spend-view";
 import { buildSupplierView } from "@/server/costs/supplier-view";
 import { SupplierSection } from "./supplier-section";
@@ -79,13 +80,18 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
   });
   const labels = printLabels(view.topPrints.map((x) => x.printId));
 
-  // the shelf and the forecast do not depend on the period: the whole use of all time, and only the material filter applies
+  // the shelf and the forecast do not depend on the period: the whole use of all time, and only the material filter applies.
+  // The history of the shelf's value is the exception: the section shows the months of the period out of it
   const stockRows = loadStockRows();
   const allUse = usageRows({});
   const now = today.slice(0, 7);
   const stockView = buildStockView(stockRows, allUse, currency, now, getLowStockG(), p.material);
   const shelf = stockView.hasSpools
-    ? { stock: stockView, forecast: buildForecastView(stockRows, allUse, currency, now, p.material) }
+    ? {
+        stock: stockView,
+        forecast: buildForecastView(stockRows, allUse, currency, now, p.material),
+        history: buildStockHistory(loadHistorySpools(stockRows), currency, now, p.material),
+      }
     : null;
   // the spend uses the page's month window, like the monthly table: all time, or the period the filters choose
   const spendView = buildSpendView(loadSpendOrders(), allUse, currency, now, {
@@ -194,7 +200,7 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
       )}
       {shelf ? (
         <>
-          <StockSection view={shelf.stock} f={f} t={t} locale={locale} />
+          <StockSection view={shelf.stock} history={{ data: shelf.history, p, win }} f={f} t={t} locale={locale} />
           <ForecastSection view={shelf.forecast} f={f} t={t} locale={locale} />
         </>
       ) : null}
