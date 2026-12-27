@@ -185,6 +185,11 @@ function computeChange(spoolId: number, change: SpoolEventChange, db: DBX): Comp
     : null;
 
   const storedState = eventStateOf(spool);
+  // An opening date typed in by hand is not made by an event: the replay would give it the date of the first print_use, and a
+  // change of any other event would overwrite it. When the replay before and after the change agree on the date, and the spool
+  // is not sealed, the stored date stays, in the save and in the preview (no drift is reported for it).
+  const keptOpenedAt = before !== null && before.state.openedAt === after.state.openedAt && after.state.status !== "sealed";
+  if (keptOpenedAt) after.state.openedAt = storedState.openedAt;
   const fields = EVENT_STATE_FIELDS.map((field) => ({
     field,
     before: storedState[field] as FieldValue,
@@ -192,7 +197,9 @@ function computeChange(spoolId: number, change: SpoolEventChange, db: DBX): Comp
     changed: storedState[field] !== after.state[field],
   }));
   const drift = before
-    ? spoolDrift(storedState, before.state).map((d) => ({ field: d.field, stored: d.stored, after: after.state[d.field] as FieldValue }))
+    ? spoolDrift(storedState, before.state)
+        .filter((d) => !(keptOpenedAt && d.field === "openedAt"))
+        .map((d) => ({ field: d.field, stored: d.stored, after: after.state[d.field] as FieldValue }))
     : [];
 
   const storedSnapshot = new Map(rows.map((r) => [r.id, snapshotOf(r)]));
