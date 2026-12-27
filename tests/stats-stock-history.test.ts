@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { getDb, schema } from "@/db/client";
 import { buildStockHistory } from "@/server/costs/stock-view";
-import { HISTORY_MONTHS, historyByYear, stockHistory, type HistorySpool } from "@/server/stats/stock-history";
-import { stockValue } from "@/server/stats/stock-value";
+import { createProfile } from "@/server/profiles";
+import { HISTORY_MONTHS, historyByYear, loadHistorySpools, stockHistory, type HistorySpool } from "@/server/stats/stock-history";
+import { loadStockRows, stockValue } from "@/server/stats/stock-value";
+import { addSpoolEvent, createPurchase } from "@/server/stock";
 import type { EventFacts } from "@/server/stock/spool-state";
+import { profile } from "./helpers";
 
 // The history of the stock value, on plain rows: each rule of the count back pinned by a figure. A fixture spool is bought for
 // 6000 and weighs 1000 g, so a gram is worth 6 and the values read as grams times six.
@@ -286,6 +290,44 @@ describe("the scope", () => {
   it("the material filter cuts the history", () => {
     expect(last(rows(), "PETG")).toBe(6000);
     expect(last(rows(), "ASA")).toBeUndefined();
+  });
+});
+
+describe("the reader", () => {
+  it("reads the receipt date and the events in replay form, and leaves a status event with an unreadable note out", () => {
+    const profileId = createProfile(profile({ sku: "HIST-1" }));
+    const spoolId = createPurchase({
+      purchasedAt: null,
+      seller: null,
+      orderReference: null,
+      currency: "HUF",
+      shippingTotal: null,
+      discountTotal: null,
+      orderTotal: null,
+      sourceKind: "manual",
+      sourceReference: null,
+      notes: null,
+      receivedAt: "2026-10-05",
+      location: null,
+      items: [{ profileId, variant: null, quantity: 1, unitPrice: 6000, shippingShare: 0, discountShare: 0 }],
+    }).spoolIds[0] as number;
+    const blank = { remainingG: null, usedG: null, isEstimate: false, dryTempC: null, dryHours: null, newStatus: null, note: null };
+    addSpoolEvent(spoolId, { ...blank, type: "print_use", at: "2026-10-06", usedG: "100", note: "Part" } as never);
+    addSpoolEvent(spoolId, { ...blank, type: "status", at: "2026-10-07", newStatus: "open" } as never);
+    getDb().insert(schema.spoolEvents).values({ spoolId, type: "status", at: "2026-10-08", note: "typed elsewhere" }).run();
+
+    const read = loadHistorySpools(loadStockRows()).find((s) => s.spoolId === spoolId) as HistorySpool;
+    expect(read.receivedAt).toBe("2026-10-05");
+    expect(read.purchasedAt).toBeNull();
+    expect(read.events.map((e) => [e.type, e.at, e.usedG, e.newStatus])).toEqual([
+      ["print_use", "2026-10-06", 100, null],
+      ["status", "2026-10-07", null, "open"],
+    ]);
+    expect(run([read]).history.map((m) => [m.month, m.value])).toEqual([
+      ["2026-10", 5400],
+      ["2026-11", 5400],
+      ["2026-12", 5400],
+    ]);
   });
 });
 

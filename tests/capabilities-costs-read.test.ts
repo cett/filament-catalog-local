@@ -6,7 +6,8 @@ import { execute, getCapability, type CapabilityContext } from "@/server/capabil
 import { costReadCapabilities } from "@/server/capabilities/costs-read";
 import { isFlatInput } from "@/server/capabilities/json-schema";
 import { buildCostsView, makerLine, TOP_PRINTS } from "@/server/costs/view";
-import { buildForecastView, buildStockView } from "@/server/costs/stock-view";
+import { buildForecastView, buildStockHistory, buildStockView } from "@/server/costs/stock-view";
+import { loadHistorySpools, noHistoryExcluded } from "@/server/stats/stock-history";
 import { buildSpendView } from "@/server/costs/spend-view";
 import { buildSupplierView } from "@/server/costs/supplier-view";
 import { loadSpendOrders } from "@/server/stats/spend";
@@ -284,6 +285,27 @@ describe("the numbers are the page's own", () => {
     expect(names).toEqual(viewNames);
     expect((v.sellers as { total: number }).total).toBe(3);
     expect(v).toMatchObject({ from: "2024-01-01", to: "2024-12-31" });
+  });
+
+  it("costs_stock tells the history of the shelf: the page's own, adding up to the value now", async () => {
+    const now = todayIso().slice(0, 7);
+    const currency = getMoneyScope().currency;
+    const v = await okOf("costs_stock", {});
+    const expected = buildStockHistory(loadHistorySpools(loadStockRows()), currency, now, "");
+    expect(v.history).toEqual(expected.history);
+    expect(v.historyExcluded).toEqual(expected.historyExcluded);
+    // the four seeded spools are explained by their events; the first was bought in February 2020 and printed in March
+    const history = v.history as { month: string; value: number }[];
+    expect(history[0]).toMatchObject({ month: "2020-02", value: 10000 });
+    expect(history.find((m) => m.month === "2020-03")).toMatchObject({ value: 8500 });
+    expect(history.at(-1)).toMatchObject({ month: now, value: (v.stock as { stock: { value: number } }).stock.value });
+    expect(Object.values(v.historyExcluded as Record<string, { spools: number }>).map((x) => x.spools)).toEqual([0, 0, 0, 0]);
+  });
+
+  it("costs_stock with no spool in scope has an empty history and nothing left out", async () => {
+    const v = await okOf("costs_stock", { material: "NoSuchMaterial" });
+    expect(v.history).toEqual([]);
+    expect(v.historyExcluded).toEqual(noHistoryExcluded());
   });
 
   it("costs_stock is the shelf and the forecast of the page, the replacement prices as a plain object", async () => {
