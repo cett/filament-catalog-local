@@ -17,8 +17,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ### Fixed
 
-- Editing one event of a spool (for example a drying) no longer replaces an opening date typed in by hand with the date of the first print. The preview shows no difference for it either. (#61)
-  HU: Egy tekercs eseményének szerkesztése (például egy szárítás) már nem írja felül a kézzel megadott nyitás dátumát az első nyomtatás dátumával. Az előnézet sem jelez eltérést emiatt.
+- Editing one event of a spool (for example a drying) no longer replaces a status or an opening date typed in by hand, when the change does not alter them according to the events. The preview shows no difference for them either. The rest of the spool is still recalculated from its events. (#61)
+  HU: Egy tekercs eseményének szerkesztése (például egy szárítás) már nem írja felül a kézzel megadott állapotot vagy nyitás dátumát, ha a változtatás az események szerint nem érinti őket. Az előnézet sem jelez eltérést emiatt. A tekercs többi adata továbbra is az eseményekből számolódik újra.
 
 ## [0.6.0] - 2026-12-23
 

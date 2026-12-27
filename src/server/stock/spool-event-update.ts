@@ -185,10 +185,13 @@ function computeChange(spoolId: number, change: SpoolEventChange, db: DBX): Comp
     : null;
 
   const storedState = eventStateOf(spool);
-  // An opening date typed in by hand is not made by an event: the replay would give it the date of the first print_use, and a
-  // change of any other event would overwrite it. When the stored date is set (not null), the replay before and after the change
-  // agree on the date, and the spool is not sealed, the stored date stays, in the save and in the preview (no drift is reported
-  // for it). A stored null is not kept: the replay's date is what the save writes then, and the drift shows the difference.
+  // A status and an opening date typed in by hand are not made by an event alone: the replay would give them what the events
+  // say, and a change of any other event would overwrite them. When the stored status is not sealed, the replay before and after
+  // the change agree on the status, the stored status stays, in the save and in the preview (no drift is reported for it).
+  const keptStatus = before !== null && storedState.status !== "sealed" && before.state.status === after.state.status;
+  if (keptStatus) after.state.status = storedState.status;
+  // The stored opening date stays under the same kind of rule, when it is set (not null), the replay before and after agree on
+  // the date, and the spool is not sealed. A stored null is not kept: the replay's date is what the save writes then.
   const keptOpenedAt =
     storedState.openedAt !== null &&
     before !== null &&
@@ -203,7 +206,7 @@ function computeChange(spoolId: number, change: SpoolEventChange, db: DBX): Comp
   }));
   const drift = before
     ? spoolDrift(storedState, before.state)
-        .filter((d) => !(keptOpenedAt && d.field === "openedAt"))
+        .filter((d) => !(keptStatus && d.field === "status") && !(keptOpenedAt && d.field === "openedAt"))
         .map((d) => ({ field: d.field, stored: d.stored, after: after.state[d.field] as FieldValue }))
     : [];
 
