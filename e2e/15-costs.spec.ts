@@ -60,6 +60,49 @@ test.describe.serial("cost statistics", () => {
     await expect(page.locator("#costs-material")).toContainText(MATERIAL);
   });
 
+  test("a click on a maker row fills the maker box, a material change keeps the maker, and Clear filters empties the boxes", async ({
+    page,
+  }) => {
+    await page.goto("/costs");
+    await page.locator("#costs-maker").getByRole("link", { name: "Acme Costfil" }).click();
+    await expect(page).toHaveURL(/maker=Acme(\+|%20)Costfil/);
+    // the box shows the maker of the row, not "Any" (the form used to keep the value it was first drawn with)
+    await expect(page.locator("select[name=maker]")).toHaveValue("Acme Costfil");
+
+    await page.locator("select[name=material]").selectOption(MATERIAL);
+    await expect(page).toHaveURL(/maker=Acme(\+|%20)Costfil/);
+    await expect(page).toHaveURL(/material=PLA/);
+    await expect(page.locator("select[name=maker]")).toHaveValue("Acme Costfil");
+
+    await page.getByRole("link", { name: "Clear" }).click();
+    await expect(page).toHaveURL(/\/costs$/);
+    await expect(page.locator("select[name=maker]")).toHaveValue("");
+    await expect(page.locator("select[name=material]")).toHaveValue("");
+  });
+
+  test("Clear filters empties the boxes on the print list and the catalogue, and typing in the search keeps the focus", async ({ page }) => {
+    await page.goto("/prints?material=PLA&q=abc");
+    await page.getByRole("link", { name: "Clear" }).click();
+    await expect(page).toHaveURL(/\/prints$/);
+    // the navigation bar has a search box named q too: the boxes are found by their labels
+    const printSearch = page.getByRole("searchbox", { name: "Search by print name" });
+    await expect(printSearch).toHaveValue("");
+    await expect(page.locator("select[name=material]")).toHaveValue("");
+
+    await printSearch.click();
+    await page.keyboard.type("Costs");
+    // the search submits after its short wait: the URL takes the text, and the box keeps the focus and the text
+    await expect(page).toHaveURL(/q=Costs/);
+    await expect(printSearch).toBeFocused();
+    await expect(printSearch).toHaveValue("Costs");
+
+    await page.goto("/catalog?q=zzz");
+    await page.getByRole("link", { name: /Clear/ }).click();
+    // the catalogue keeps its view choice in the address after Clear
+    await expect(page).toHaveURL(/\/catalog(\?view=cards)?$/);
+    await expect(page.getByLabel("Search the catalog", { exact: true })).toHaveValue("");
+  });
+
   test("the print list filters on an unknown cost, and the box shows as ticked", async ({ page }) => {
     await page.goto("/prints?cost=unknown");
     await expect(page.getByLabel("Unknown cost only")).toBeChecked();
