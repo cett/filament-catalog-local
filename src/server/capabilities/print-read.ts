@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AppError } from "@/i18n/errors";
+import { OUTCOMES } from "../costs/params";
 import { listPrints, loadPrint, printCost, printSpools, summarizePrints, type PrintSort } from "../prints";
 import { spoolIdByCode } from "../stock";
 import { defineCapability } from "./types";
@@ -22,7 +23,7 @@ const day = z
   .regex(ISO_DAY, "a date, YYYY-MM-DD")
   .refine(isRealDay, "a real calendar day, YYYY-MM-DD")
   .optional()
-  .describe("the print's date (its latest event), YYYY-MM-DD; both ends inclusive");
+  .describe("the print's date (its latest event; with group, the date of a logged use), YYYY-MM-DD; both ends inclusive");
 
 /** The spool of a print as the page links it: its code and the profile it belongs to (the id is not shown). */
 const spoolView = (s: { code: string; profileId: number }) => ({ code: s.code, profileId: s.profileId });
@@ -33,9 +34,14 @@ export const printReadCapabilities = [
     description:
       "The prints, latest date first by default: label, note, project, failed flag, waste grams and failure reason (as stored), " +
       "date, grams used, event and spool counts, the spools " +
-      "(by code), the printer and the material cost (null when unknown). Filter by a name search, failed only, a date range, a " +
-      "material, a maker, a spool code, a project, or unknown cost. limit is 1 to 200 (default 50), offset the rows to skip; the answer " +
-      "carries the total, has_more and the totals of all rows the filters leave. Writes nothing.",
+      "(by code), the printer and the material cost (null when unknown). Filter by a name search, failed only or the outcome, a date " +
+      "range, a material, a maker, a filament profile, a colour, a printer profile, a spool code, a project, or unknown cost. " +
+      "Without group each filter looks at the print as listed: its date is its latest event, and material, maker, profile and " +
+      "colour match any of its events. With group (the key of a costs_projects line) the date range, material, maker, profile, " +
+      "colour, printer and outcome work as on the costs page: the list holds the prints with a logged use that matches all of " +
+      "them, so the line's filters and window give exactly its prints; grams, date and cost stay those of the whole print. " +
+      "limit is 1 to 200 (default 50), offset the rows to skip; the answer carries the total, has_more and the totals of all " +
+      "rows the filters leave. Writes nothing.",
     kind: "read",
     actions: [],
     input: z
@@ -54,10 +60,16 @@ export const printReadCapabilities = [
           .describe("only the prints with an event on this spool; the code is the spool's code, as spool_list and spool_get give it"),
         cost_unknown: z.boolean().optional().describe("only the prints whose material cost is unknown"),
         project: z.string().optional().describe("only the prints of this project: the whole name, case and accent blind"),
+        printer_profile_id: z.number().int().positive().optional().describe("only prints made on this printer profile"),
+        profile_id: z.number().int().positive().optional().describe("only this filament profile"),
+        color: z.string().optional().describe("colour name; empty or omitted: all"),
+        outcome: z.enum(OUTCOMES).optional().describe("all prints, only the successful ones, or only the failed ones; default all"),
+        group: z.string().min(1).optional().describe("the key of a costs_projects line: the prints of that line"),
         limit: z.number().int().min(1).max(MAX_LIMIT).optional().describe(`rows to return, 1 to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}`),
         offset: z.number().int().min(0).optional().describe("rows to skip; default 0"),
       })
-      .refine((a) => !a.from || !a.to || a.from <= a.to, "from is after to"),
+      .refine((a) => !a.from || !a.to || a.from <= a.to, "from is after to")
+      .refine((a) => !(a.failed_only && a.outcome === "ok"), "failed_only and outcome ok exclude each other"),
     run: (a) => {
       const rows = listPrints(undefined, {
         q: a.q?.trim() || undefined,
@@ -71,6 +83,11 @@ export const printReadCapabilities = [
         spoolId: a.spool_code === undefined ? undefined : spoolIdByCode(a.spool_code),
         costUnknown: a.cost_unknown ?? false,
         project: a.project,
+        printerProfileId: a.printer_profile_id,
+        profileId: a.profile_id,
+        color: a.color?.trim() || undefined,
+        outcome: a.outcome,
+        group: a.group,
       });
       const limit = a.limit ?? DEFAULT_LIMIT;
       const offset = a.offset ?? 0;

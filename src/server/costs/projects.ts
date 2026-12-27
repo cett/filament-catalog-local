@@ -37,7 +37,8 @@ export interface ProjectSection {
   other: (ProjectTotals & { groups: number }) | null;
 }
 
-const keyOf = (r: UsageRow): string => groupKeyOf({ project: r.printProject, name: r.printName });
+/** The group of a row: the line it is counted in, and what the print list's `group` filter matches. */
+export const rowKeyOf = (r: UsageRow): string => groupKeyOf({ project: r.printProject, name: r.printName });
 
 function totalsOf(rows: UsageRow[], currency: string): ProjectTotals {
   const s = summarise(rows, currency);
@@ -52,7 +53,7 @@ function totalsOf(rows: UsageRow[], currency: string): ProjectTotals {
 
 /** One line per group of the rows: the largest cost first (unknown last), then the most grams, then the key. */
 export function projectLines(rows: UsageRow[], currency: string): ProjectLine[] {
-  const lines = [...groupBy(rows, keyOf)].map(([key, list]): ProjectLine => {
+  const lines = [...groupBy(rows, rowKeyOf)].map(([key, list]): ProjectLine => {
     // the newest print: the latest date, then the highest id (a print's date is its latest row)
     const newest = list.reduce((a, r) => (r.at > a.at || (r.at === a.at && r.printId > a.printId) ? r : a), list[0]);
     const project = cleanProject(newest.printProject);
@@ -80,7 +81,7 @@ export function projectSection(rows: UsageRow[], currency: string): ProjectSecti
         : {
             groups: rest.size,
             ...totalsOf(
-              rows.filter((r) => rest.has(keyOf(r))),
+              rows.filter((r) => rest.has(rowKeyOf(r))),
               currency,
             ),
           },

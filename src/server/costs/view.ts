@@ -63,7 +63,10 @@ export function profileLabel(r: Pick<UsageRow, "manufacturer" | "productName" | 
  * one of the filament table. Profiles that would read the same get their SKU added, and those still the same (no SKU, or a
  * shared one) get the profile number, so no two choices can be mistaken for each other. The value stays the profile id.
  */
-export function profileChoices(rows: UsageRow[], skus: ReadonlyMap<number, string | null>): [number, string][] {
+export function profileChoices(
+  rows: Pick<UsageRow, "profileId" | "manufacturer" | "productName" | "colorName">[],
+  skus: ReadonlyMap<number, string | null>,
+): [number, string][] {
   const base = [...groupBy(rows, (r) => r.profileId)].map(([id, list]) => ({ id, label: profileLabel(list[0]) }));
   const withSku = addWhereRepeated(base, (c) => skus.get(c.id)?.trim() || null);
   const unique = addWhereRepeated(withSku, (c) => `#${c.id}`);

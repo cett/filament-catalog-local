@@ -141,8 +141,8 @@ export function profileSkus(db: DBX = getDb()): Map<number, string | null> {
 }
 
 /** Rows grouped by a key, in the order the rows came in. */
-export function groupBy<K>(rows: UsageRow[], key: (r: UsageRow) => K): Map<K, UsageRow[]> {
-  const out = new Map<K, UsageRow[]>();
+export function groupBy<K, R = UsageRow>(rows: R[], key: (r: R) => K): Map<K, R[]> {
+  const out = new Map<K, R[]>();
   for (const r of rows) {
     const k = key(r);
     const list = out.get(k);
