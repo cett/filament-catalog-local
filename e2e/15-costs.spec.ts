@@ -80,6 +80,57 @@ test.describe.serial("cost statistics", () => {
     await expect(page.locator("select[name=material]")).toHaveValue("");
   });
 
+  test("Back and Forward after a maker row click draw the maker box from the URL, and a later change keeps the maker", async ({ page }) => {
+    await page.goto("/costs");
+    await page.locator("#costs-maker").getByRole("link", { name: "Acme Costfil" }).click();
+    await expect(page).toHaveURL(/maker=Acme(\+|%20)Costfil/);
+    await expect(page.locator("select[name=maker]")).toHaveValue("Acme Costfil");
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/costs$/);
+    await expect(page.locator("select[name=maker]")).toHaveValue("");
+
+    await page.goForward();
+    await expect(page).toHaveURL(/maker=Acme(\+|%20)Costfil/);
+    await expect(page.locator("select[name=maker]")).toHaveValue("Acme Costfil");
+
+    await page.locator("select[name=material]").selectOption(MATERIAL);
+    await expect(page).toHaveURL(/material=PLA/);
+    await expect(page).toHaveURL(/maker=Acme(\+|%20)Costfil/);
+    await expect(page.locator("select[name=maker]")).toHaveValue("Acme Costfil");
+  });
+
+  test("Back after two own submits shows the first state in the boxes, and the next change keeps the first filter", async ({ page }) => {
+    await page.goto("/costs");
+    await page.locator("select[name=material]").selectOption(MATERIAL);
+    await expect(page).toHaveURL(/material=PLA/);
+    await page.locator("select[name=maker]").selectOption("Acme Costfil");
+    await expect(page).toHaveURL(/maker=Acme(\+|%20)Costfil/);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/material=PLA/);
+    await expect(page).not.toHaveURL(/maker=Acme/);
+    await expect(page.locator("select[name=material]")).toHaveValue(MATERIAL);
+    await expect(page.locator("select[name=maker]")).toHaveValue("");
+
+    await page.locator("select[name=maker]").selectOption("Acme Costfil");
+    await expect(page).toHaveURL(/material=PLA/);
+    await expect(page).toHaveURL(/maker=Acme(\+|%20)Costfil/);
+  });
+
+  test("on the print list, Back and Forward after a material choice draw the box from the URL", async ({ page }) => {
+    await page.goto("/prints");
+    await page.locator("select[name=material]").selectOption(MATERIAL);
+    await expect(page).toHaveURL(/material=PLA/);
+
+    await page.goBack();
+    await expect(page.locator("select[name=material]")).toHaveValue("");
+
+    await page.goForward();
+    await expect(page).toHaveURL(/material=PLA/);
+    await expect(page.locator("select[name=material]")).toHaveValue(MATERIAL);
+  });
+
   test("Clear filters empties the boxes on the print list and the catalogue, and typing in the search keeps the focus", async ({
     page,
   }) => {
