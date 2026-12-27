@@ -150,7 +150,7 @@ describe("what the page leaves out of the history", () => {
     expect(s).toContain("1 spool is not in the history: it has no known price or weight.");
     expect(s).toMatch(/no purchase or receipt date\. Its part of the stock value now: HUF\s2,000\./);
     expect(s).toMatch(/do not give what is stored for it\. Its part of the stock value now: HUF\s1,500\./);
-    expect(s).toContain("record a measurement or a status event on the spool");
+    expect(s).toContain("the grams with a measurement, a status set by hand (for example empty or discarded) with a status event");
     // left out of the whole history: the months still hold the one explained spool
     expect(rowsOf(s).at(-1)).toEqual(["June 2026", money("8,000"), "1", "0"]);
 

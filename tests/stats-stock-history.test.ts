@@ -5,6 +5,7 @@ import { createProfile } from "@/server/profiles";
 import { HISTORY_MONTHS, historyByYear, loadHistorySpools, stockHistory, type HistorySpool } from "@/server/stats/stock-history";
 import { loadStockRows, stockValue } from "@/server/stats/stock-value";
 import { addSpoolEvent, createPurchase } from "@/server/stock";
+import { patchSpool, type SpoolPatch } from "@/server/stock/spools";
 import type { EventFacts } from "@/server/stock/spool-state";
 import { profile } from "./helpers";
 
@@ -331,6 +332,71 @@ describe("the reader", () => {
       ["2026-11", 5400],
       ["2026-12", 5400],
     ]);
+  });
+});
+
+// The advice the page gives for an unexplained spool, on the real writers: a spool changed by hand with the spool form's own
+// update, then an event recorded on it. An event steps from the STORED spool, the history replays from the sealed base.
+describe("what brings a spool changed by hand back into the history", () => {
+  const blank = { remainingG: null, usedG: null, isEstimate: false, dryTempC: null, dryHours: null, newStatus: null, note: null };
+  const status = (spoolId: number, newStatus: string, at = "2026-10-07") =>
+    addSpoolEvent(spoolId, { ...blank, type: "status", at, newStatus } as never);
+  const measured = (spoolId: number, remainingG: string) =>
+    addSpoolEvent(spoolId, { ...blank, type: "measure", at: "2026-10-08", remainingG } as never);
+
+  let sku = 0;
+  /** A bought, sealed spool of 1000 g that was then edited by hand. */
+  function changedByHand(patch: SpoolPatch): number {
+    sku += 1;
+    const profileId = createProfile(profile({ sku: `HAND-${sku}` }));
+    const spoolId = createPurchase({
+      purchasedAt: "2026-10-05",
+      seller: null,
+      orderReference: null,
+      currency: "HUF",
+      shippingTotal: null,
+      discountTotal: null,
+      orderTotal: null,
+      sourceKind: "manual",
+      sourceReference: null,
+      notes: null,
+      receivedAt: null,
+      location: null,
+      items: [{ profileId, variant: null, quantity: 1, unitPrice: 6000, shippingShare: 0, discountShare: 0 }],
+    }).spoolIds[0] as number;
+    patchSpool(spoolId, patch);
+    return spoolId;
+  }
+  const explained = (spoolId: number) =>
+    run([loadHistorySpools(loadStockRows()).find((s) => s.spoolId === spoolId) as HistorySpool]).historyExcluded.unexplained.spools === 0;
+
+  it("grams typed by hand: a status event leaves the spool out, a measurement brings it in", () => {
+    for (const hand of [{ status: "open", remainingG: 500 }, { remainingG: 500 }] as const) {
+      const spoolId = changedByHand(hand);
+      expect(explained(spoolId)).toBe(false);
+      status(spoolId, "status" in hand ? "open" : "sealed");
+      expect(explained(spoolId)).toBe(false);
+      measured(spoolId, "500");
+      expect(explained(spoolId)).toBe(true);
+    }
+  });
+
+  it("emptied or discarded by hand: the status event brings it in, a measurement does not", () => {
+    for (const newStatus of ["empty", "discarded"] as const) {
+      const spoolId = changedByHand({ status: newStatus });
+      expect(explained(spoolId), newStatus).toBe(false);
+      measured(spoolId, "500");
+      expect(explained(spoolId), newStatus).toBe(false);
+      status(spoolId, newStatus, "2026-10-09");
+      expect(explained(spoolId), newStatus).toBe(true);
+    }
+  });
+
+  it("opened by hand with no grams: the status event brings it in", () => {
+    const spoolId = changedByHand({ status: "open" });
+    expect(explained(spoolId)).toBe(false);
+    status(spoolId, "open");
+    expect(explained(spoolId)).toBe(true);
   });
 });
 
