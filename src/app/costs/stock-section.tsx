@@ -124,10 +124,11 @@ function historyNotes({ data }: HistoryProps, f: F, t: TFn, cur: string): string
   const notes: string[] = [];
   if (noPrice.spools > 0) notes.push(t("stock.history.noPrice", count(noPrice.spools)));
   if (otherCurrency.spools > 0) notes.push(t("stock.history.otherCurrency", count(otherCurrency.spools)));
-  const part = (x: { spools: number; value: number; grams: number }) => ({
+  const part = (x: { spools: number; value: number; grams: number | null }) => ({
     ...count(x.spools),
     grams: f.g(x.grams),
-    value: f.money(x.value, cur),
+    // with no known grams the value is unknown too, not 0
+    value: x.grams === null ? "—" : f.money(x.value, cur),
   });
   if (noDate.spools > 0) notes.push(t("stock.history.noDate", part(noDate)));
   if (unexplained.spools > 0) notes.push(t("stock.history.unexplained", part(unexplained)));

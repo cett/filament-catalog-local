@@ -89,9 +89,10 @@ describe("the history on the page", () => {
     expect(twelve).toContain('aria-label="Stock value by month"');
 
     const cut = await page({ from: "2025-02-10", to: "2025-03-05" });
-    expect(rowsOf(history(cut)).map((r) => r.slice(0, 2))).toEqual([
-      ["February 2025", money("10,000")],
-      ["March 2025", money("9,000")],
+    // each month shows what was on the shelf at its end: the print of 1 March is in March
+    expect(rowsOf(history(cut)).map((r) => r.slice(0, 3))).toEqual([
+      ["February 2025", money("10,000"), fmtG(1000, "en")],
+      ["March 2025", money("9,000"), "900 g"],
     ]);
     expect(valueTile(cut)).toEqual(valueTile(await page()));
     expect(valueTile(cut)).toMatch(/^HUF\s8,000$/);
@@ -204,5 +205,11 @@ describe("what the page leaves out of the history", () => {
 
     expect(rowsOf(history(await page({ material: "PETG" })))).toEqual([["June 2026", "—", "—", "0", "1"]]);
     expect(rowsOf(history(await page({ material: "PETG", scale: "year" })))).toEqual([["2026as of June 2026", "—", "—", "0", "1"]]);
+
+    // the same spool with no date is left out, and the sentence about it gives a dash for its grams and its value
+    getDb().update(schema.purchases).set({ purchasedAt: null }).run();
+    const left = history(await page({ material: "PETG" }));
+    expect(left).toContain("Its part of the stock now: —, in value —.");
+    expect(left).not.toContain("0 g");
   });
 });

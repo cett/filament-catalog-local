@@ -60,8 +60,11 @@ export interface ExcludedSpools {
   spools: number;
   /** what they are worth now; 0 where no value can be told */
   value: number;
-  /** the known grams on the shelf that are not in the history; 0 for no price and another currency, whose grams are in it */
-  grams: number;
+  /**
+   * the known grams on the shelf that are not in the history; null when the reason has spools on the shelf and none has known
+   * grams. 0 for no price and another currency, whose grams are in the history.
+   */
+  grams: number | null;
 }
 
 export interface HistoryExcluded {
@@ -141,6 +144,12 @@ interface Counted {
   base: Shelf;
 }
 
+/** The known grams of the spools a reason keeps off the shelf figures: unknown is not zero, none at all is. */
+function keptOutGrams(shelf: (number | null)[]): number | null {
+  const known = shelf.filter((g): g is number => g !== null);
+  return shelf.length > 0 && known.length === 0 ? null : known.reduce((a, g) => a + g, 0);
+}
+
 /**
  * The value and the grams of the shelf by month up to `now` (YYYY-MM). The spools are those of the page's scope already (demo and
  * material): this function takes every one it is given. Each spool lands in exactly one place, in this order: no date,
@@ -149,20 +158,21 @@ interface Counted {
 export function stockHistory(spools: HistorySpool[], currency: string, now: string): StockHistory {
   const excluded = noHistoryExcluded();
   const counted: Counted[] = [];
-  const leave = (bucket: ExcludedSpools, value: number, grams: number) => {
+  const leave = (bucket: ExcludedSpools, value: number) => {
     bucket.spools += 1;
     bucket.value += value;
-    bucket.grams += grams;
   };
+  // the grams (null = unknown) of each spool on the shelf that is left out of the whole history
+  const keptOut: { noDate: (number | null)[]; unexplained: (number | null)[] } = { noDate: [], unexplained: [] };
   for (const s of spools) {
     const price = pricePerG(s);
     const foreign = s.currency !== null && s.currency !== currency;
     const ppg = foreign ? null : price;
-    const grams = onShelf(s.status) && s.stockG !== null ? s.stockG : 0;
-    const value = ppg === null ? 0 : grams * ppg;
+    const value = ppg !== null && onShelf(s.status) && s.stockG !== null ? s.stockG * ppg : 0;
     const acquired = monthOf(s.purchasedAt) ?? monthOf(s.receivedAt);
     if (acquired === null) {
-      leave(excluded.noDate, value, grams);
+      leave(excluded.noDate, value);
+      if (onShelf(s.status)) keptOut.noDate.push(s.stockG);
       continue;
     }
     const facts = [...s.events].sort(compareEvents);
@@ -172,15 +182,18 @@ export function stockHistory(spools: HistorySpool[], currency: string, now: stri
     });
     const { checkpoints, final } = replay(facts, months, s.initialWeightG);
     if (final.onShelf !== onShelf(s.status) || !sameGrams(final.stockG, s.stockG)) {
-      leave(excluded.unexplained, value, grams);
+      leave(excluded.unexplained, value);
+      if (onShelf(s.status)) keptOut.unexplained.push(s.stockG);
       continue;
     }
-    if (price === null) leave(excluded.noPrice, 0, 0);
-    else if (foreign) leave(excluded.otherCurrency, 0, 0);
+    if (price === null) leave(excluded.noPrice, 0);
+    else if (foreign) leave(excluded.otherCurrency, 0);
     // a date ahead of today starts in the running month
     const start = [acquired, checkpoints[0]?.month ?? now, now].sort()[0] as string;
     counted.push({ start, ppg, checkpoints, base: shelfOf(BASE_EVENT_STATE, s.initialWeightG) });
   }
+  excluded.noDate.grams = keptOutGrams(keptOut.noDate);
+  excluded.unexplained.grams = keptOutGrams(keptOut.unexplained);
   return { history: monthsOfShelf(counted, now), historyExcluded: excluded };
 }
 
