@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { allUnknown, buildCostsView, COLOR_LINES, makerLine, MAX_MONTHS, profileChoices, TOP_PRINTS } from "@/server/costs/view";
 import { hrefOf, lastDayOf, parseParams, windowOf } from "@/server/costs/params";
+import { buildSpendView } from "@/server/costs/spend-view";
+import type { SpendOrder } from "@/server/stats/spend";
 import type { UsageRow } from "@/server/stats/usage";
 
 // The cost statistics page: its pure view (the sections, the sums and the order) and its address (the filters). Every number
@@ -380,5 +382,103 @@ describe("the address of the page", () => {
     expect(lastDayOf("2026-02")).toBe("2026-02-28");
     expect(lastDayOf("2028-02")).toBe("2028-02-29");
     expect(lastDayOf("2026-12")).toBe("2026-12-31");
+  });
+});
+
+describe("the years of the print view", () => {
+  it("adds up the months: the grams, the cost, the unknown rows and the waste", () => {
+    const rows = [
+      row({ printId: 1, at: "2025-02-01", grams: 100, wasteShare: 0.1, ...huf(1000) }),
+      row({ printId: 2, at: "2025-05-01", grams: 50, printFailed: true, ...huf(500) }),
+      row({ printId: 3, at: "2025-09-01", grams: 30 }),
+      row({ printId: 4, at: "2026-01-01", grams: 7, ...huf(70) }),
+    ];
+    const v = buildCostsView(rows, "HUF", RANGE);
+    expect(v.years.map((y) => y.year)).toEqual(["2025", "2026"]);
+    for (const y of v.years) {
+      const months = v.months.filter((m) => m.month.startsWith(y.year));
+      const sum = (pick: (s: (typeof months)[number]["summary"]) => number) => months.reduce((a, m) => a + pick(m.summary), 0);
+      expect(y.summary.grams).toBe(sum((s) => s.grams));
+      expect(y.summary.costAmount).toBe(sum((s) => s.costAmount));
+      expect(y.summary.unknownRows).toBe(sum((s) => s.unknownRows));
+      expect(y.summary.waste.grams).toBe(sum((s) => s.waste.grams));
+      expect(y.summary.waste.costAmount).toBe(sum((s) => s.waste.costAmount ?? 0));
+    }
+    expect(v.years[0].summary).toMatchObject({ grams: 180, costAmount: 1500, unknownRows: 1 });
+    expect(v.years[0].summary.waste).toMatchObject({ grams: 60, costAmount: 600 });
+    expect(v.years[0].families.PLA).toEqual({ costAmount: 1500, grams: 180 });
+  });
+
+  it("counts a print once in its year, not once for each month it used filament in", () => {
+    const rows = [
+      row({ printId: 1, at: "2026-01-10", grams: 10, wasteShare: 0.5 }),
+      row({ printId: 1, at: "2026-02-10", grams: 10, wasteShare: 0.5 }),
+    ];
+    const v = buildCostsView(rows, "HUF", RANGE);
+    expect(v.months.map((m) => m.summary.printCount)).toEqual([1, 1]);
+    expect(v.years[0].summary.printCount).toBe(1);
+    expect(v.years[0].summary.unknownPrintCount).toBe(1);
+    expect(v.years[0].summary.waste.unknownPrintCount).toBe(1);
+  });
+
+  it("counts a print across New Year in both years, and takes the average and median from the print totals", () => {
+    const rows = [
+      row({ printId: 1, at: "2025-12-31", grams: 10, ...huf(100) }),
+      row({ printId: 1, at: "2026-01-01", grams: 10, ...huf(100) }),
+      row({ printId: 2, at: "2026-01-05", grams: 10, ...huf(10) }),
+      row({ printId: 2, at: "2026-02-05", grams: 10, ...huf(20) }),
+      row({ printId: 3, at: "2026-02-06", grams: 10, ...huf(900) }),
+    ];
+    const v = buildCostsView(rows, "HUF", RANGE);
+    expect(v.years.map((y) => y.summary.printCount)).toEqual([1, 3]);
+    // the prints of 2026 cost 100, 30 and 900: a median of the rows or of the month figures would be another number
+    expect(v.years[1].summary.printMedian).toBe(100);
+    expect(v.years[1].summary.printAverage).toBeCloseTo(1030 / 3);
+  });
+
+  it("keeps an empty year between two years with data as a zero row, and a year of unknown cost as unknown", () => {
+    const rows = [row({ printId: 1, at: "2024-06-01", grams: 10, ...huf(10) }), row({ printId: 2, at: "2026-01-01", grams: 20 })];
+    const v = buildCostsView(rows, "HUF", RANGE);
+    expect(v.years.map((y) => [y.year, y.summary.grams, y.summary.printCount])).toEqual([
+      ["2024", 10, 1],
+      ["2025", 0, 0],
+      ["2026", 20, 1],
+    ]);
+    expect(v.years.map((y) => allUnknown(y.summary))).toEqual([false, false, true]);
+  });
+});
+
+describe("the years of the spend view", () => {
+  const order = (id: number, purchasedAt: string | null, total: number | null, currency = "HUF", isDemo = false): SpendOrder => ({
+    purchaseId: id,
+    purchasedAt,
+    currency,
+    orderTotal: total,
+    isDemo,
+    items: [{ materialFamily: "PLA", quantity: 2, unitPrice: null, shippingPerSpool: 5, discountPerSpool: 1, unitWeightG: 1000 }],
+  });
+
+  it("the years and the undated orders make the total, field by field, without the other currency", () => {
+    const orders = [
+      order(1, "2025-03-01", 100),
+      order(2, "2025-11-01", null),
+      order(3, "2026-01-15", 200),
+      order(4, null, 40),
+      order(5, "2026-02-01", 999, "EUR"),
+    ];
+    const v = buildSpendView(orders, [], "HUF", "2026-12", { startMonth: null, endMonth: "2026-12" });
+    expect(v.years.map((y) => y.year)).toEqual(["2025", "2026"]);
+    expect(v.years[0]).toMatchObject({ orders: 2, spend: 100, unknownValueOrders: 1 });
+    expect(v.years[1]).toMatchObject({ orders: 1, spend: 200 });
+    for (const field of Object.keys(v.total) as (keyof typeof v.total)[]) {
+      expect(v.years.reduce((a, y) => a + y[field], 0) + v.undated[field], field).toBe(v.total[field]);
+    }
+  });
+
+  it("follows the month rows, also where the window holds only demo orders", () => {
+    const orders = [order(1, "2024-05-01", 100), order(2, "2026-05-01", 700, "HUF", true)];
+    const v = buildSpendView(orders, [], "HUF", "2026-12", { startMonth: "2026-01", endMonth: "2026-12" });
+    expect(v.months.every((m) => m.orders === 0)).toBe(true);
+    expect(v.years).toEqual([expect.objectContaining({ year: "2026", orders: 0, spend: 0 })]);
   });
 });
