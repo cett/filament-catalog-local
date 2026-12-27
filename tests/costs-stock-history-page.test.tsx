@@ -27,8 +27,8 @@ vi.mock("next/navigation", () => ({
 const noEv = { remainingG: null, usedG: null, isEstimate: false, dryTempC: null, dryHours: null, newStatus: null, note: null };
 
 /** One 1000 g spool bought on `day`; at 10000 HUF a gram is worth 10. An empty `day` is a purchase with no date. */
-function spool(sku: string, unitPrice: number | null, day: string): number {
-  const profileId = createProfile(profile({ sku }));
+function spool(sku: string, unitPrice: number | null, day: string, material = "PLA"): number {
+  const profileId = createProfile(profile({ sku, materialFamily: material, materialNameRaw: material }));
   return createPurchase({
     purchasedAt: day || null,
     seller: null,
@@ -156,6 +156,8 @@ describe("what the page leaves out of the history", () => {
     expect(s).toMatch(/in value HUF\s2,000\./);
     expect(s).toMatch(/do not give what is stored for it\. Its part of the stock now: 500 g, in value HUF\s1,500\./);
     expect(s).toContain("the grams with a measurement, a status set by hand (for example empty or discarded) with a status event");
+    // every spool left out here is in both figures: nothing is said about a partial sum
+    expect(s).not.toContain("the figures count only what is known");
     // the months hold the explained spool, and the grams of the unpriced one (800 + 1000), not its value
     expect(rowsOf(s).at(-1)).toEqual(["June 2026", money("8,000"), fmtG(1800, "en"), "1", "0"]);
 
@@ -209,7 +211,26 @@ describe("what the page leaves out of the history", () => {
     // the same spool with no date is left out, and the sentence about it gives a dash for its grams and its value
     getDb().update(schema.purchases).set({ purchasedAt: null }).run();
     const left = history(await page({ material: "PETG" }));
-    expect(left).toContain("Its part of the stock now: —, in value —.");
+    const partial = "1 spool here has no known grams or no usable price: the figures count only what is known.";
+    // unknown only: two dashes say it all
+    expect(left).toContain("Its part of the stock now: —, in value —.</li>");
     expect(left).not.toContain("0 g");
+    const answer = async () => {
+      const r = await execute(getCapability("costs_stock")!, { material: "PETG" }, { source: "rest", actor: "agent-a" });
+      if (!r.ok) throw new Error(`refused: ${JSON.stringify(r.error)}`);
+      return (r.value as { historyExcluded: { noDate: unknown } }).historyExcluded.noDate;
+    };
+    expect(await answer()).toEqual({ spools: 1, value: null, grams: null, unvaluedSpools: 1 });
+
+    // beside a weighed one: the known figures, and the sentence says they are not all
+    spool("SH-MIX", 1000, "", "PETG");
+    const mixed = history(await page({ material: "PETG" }));
+    expect(mixed).toMatch(new RegExp(`Their part of the stock now: ${fmtG(1000, "en")}, in value HUF\\s1,000\\. ${partial}</li>`));
+    expect(await answer()).toEqual({ spools: 2, value: 1000, grams: 1000, unvaluedSpools: 1 });
+
+    // known grams, no price: the value is unknown, not 0
+    spool("SH-NOPRICE", null, "", "ASA");
+    const unpriced = history(await page({ material: "ASA" }));
+    expect(unpriced).toContain(`Its part of the stock now: ${fmtG(1000, "en")}, in value —. ${partial}</li>`);
   });
 });

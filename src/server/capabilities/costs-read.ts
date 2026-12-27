@@ -204,8 +204,9 @@ export const costReadCapabilities = [
       "back from the events of the spools at today's purchase data, at most 600 months; value is null when spools are on the shelf " +
       "and none is valued, grams is null when none of them has known grams. A spool with no price or in another currency is in the " +
       "grams but not in the value. A spool with no purchase or receipt date, or events that do not give its stored state, is left " +
-      "out of the whole history. historyExcluded counts each of these with the value and the grams it keeps out now; grams is null " +
-      "when none of them has known grams. Writes nothing.",
+      "out of the whole history. historyExcluded counts each of these with the value and the grams it keeps out now; for no date " +
+      "and unexplained they are null when none on the shelf is known, and unvaluedSpools counts the spools on the shelf that are " +
+      "not in the value. Writes nothing.",
     kind: "read",
     actions: [],
     input: z.object({

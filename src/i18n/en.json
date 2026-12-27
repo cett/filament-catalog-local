@@ -1394,6 +1394,8 @@
   "stock.history.noPrice_other": "{n} spools have no known price or weight: they are not in the value; their grams are counted where known.",
   "stock.history.otherCurrency_one": "{n} spool was bought in another currency: it is not in the value; its grams are counted where known.",
   "stock.history.otherCurrency_other": "{n} spools were bought in another currency: they are not in the value; their grams are counted where known.",
+  "stock.history.partial_one": "{n} spool here has no known grams or no usable price: the figures count only what is known.",
+  "stock.history.partial_other": "{n} spools here have no known grams or no usable price: the figures count only what is known.",
   "stock.history.title": "Value over time",
   "stock.history.unexplained_one": "{n} spool is not in the history: its events do not give what is stored for it. Its part of the stock now: {grams}, in value {value}. To fix it, record on the spool what its events miss: the grams with a measurement, a status set by hand (for example empty or discarded) with a status event.",
   "stock.history.unexplained_other": "{n} spools are not in the history: their events do not give what is stored for them. Their part of the stock now: {grams}, in value {value}. To fix it, record on each spool what its events miss: the grams with a measurement, a status set by hand (for example empty or discarded) with a status event.",

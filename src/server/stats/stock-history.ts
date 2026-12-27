@@ -55,16 +55,19 @@ export interface StockHistoryMonth {
   unknownSpools: number;
 }
 
-/** The spools of one reason, and what that reason keeps out of the history NOW. */
+/**
+ * The spools of one reason, and what that reason keeps out of the history NOW. For no date and unexplained the figures are of
+ * their spools on the shelf, by the rule of the shelf tiles: none known = null, some known = the sum of the known, nothing on the
+ * shelf = 0. No price and another currency keep no grams out (those are in the history) and give only their count.
+ */
 export interface ExcludedSpools {
   spools: number;
-  /** what they are worth now; 0 where no value can be told */
-  value: number;
-  /**
-   * the known grams on the shelf that are not in the history; null when the reason has spools on the shelf and none has known
-   * grams. 0 for no price and another currency, whose grams are in the history.
-   */
+  /** what they are worth now */
+  value: number | null;
+  /** the grams on the shelf that are not in the history */
   grams: number | null;
+  /** the spools on the shelf that are not in `value`: unknown grams, or no usable price */
+  unvaluedSpools: number;
 }
 
 export interface HistoryExcluded {
@@ -81,10 +84,10 @@ export interface StockHistory {
 }
 
 export const noHistoryExcluded = (): HistoryExcluded => ({
-  noPrice: { spools: 0, value: 0, grams: 0 },
-  otherCurrency: { spools: 0, value: 0, grams: 0 },
-  noDate: { spools: 0, value: 0, grams: 0 },
-  unexplained: { spools: 0, value: 0, grams: 0 },
+  noPrice: { spools: 0, value: 0, grams: 0, unvaluedSpools: 0 },
+  otherCurrency: { spools: 0, value: 0, grams: 0, unvaluedSpools: 0 },
+  noDate: { spools: 0, value: 0, grams: 0, unvaluedSpools: 0 },
+  unexplained: { spools: 0, value: 0, grams: 0, unvaluedSpools: 0 },
 });
 
 const onShelf = (status: string): boolean => (ACTIVE_STATUSES as readonly string[]).includes(status);
@@ -144,10 +147,25 @@ interface Counted {
   base: Shelf;
 }
 
-/** The known grams of the spools a reason keeps off the shelf figures: unknown is not zero, none at all is. */
-function keptOutGrams(shelf: (number | null)[]): number | null {
-  const known = shelf.filter((g): g is number => g !== null);
-  return shelf.length > 0 && known.length === 0 ? null : known.reduce((a, g) => a + g, 0);
+/** One spool on the shelf that is left out of the whole history; null = unknown. */
+interface KeptOut {
+  grams: number | null;
+  value: number | null;
+}
+
+/** The sum of the known ones; null when there are spools and none is known, 0 when there is none. */
+function knownSum(xs: (number | null)[]): number | null {
+  const known = xs.filter((x): x is number => x !== null);
+  return xs.length > 0 && known.length === 0 ? null : known.reduce((a, x) => a + x, 0);
+}
+
+/** What a reason keeps off the shelf figures, from its spools on the shelf. */
+function keptOutFigures(list: KeptOut[]): Pick<ExcludedSpools, "grams" | "value" | "unvaluedSpools"> {
+  return {
+    grams: knownSum(list.map((x) => x.grams)),
+    value: knownSum(list.map((x) => x.value)),
+    unvaluedSpools: list.filter((x) => x.value === null).length,
+  };
 }
 
 /**
@@ -158,21 +176,19 @@ function keptOutGrams(shelf: (number | null)[]): number | null {
 export function stockHistory(spools: HistorySpool[], currency: string, now: string): StockHistory {
   const excluded = noHistoryExcluded();
   const counted: Counted[] = [];
-  const leave = (bucket: ExcludedSpools, value: number) => {
+  const leave = (bucket: ExcludedSpools) => {
     bucket.spools += 1;
-    bucket.value += value;
   };
-  // the grams (null = unknown) of each spool on the shelf that is left out of the whole history
-  const keptOut: { noDate: (number | null)[]; unexplained: (number | null)[] } = { noDate: [], unexplained: [] };
+  const keptOut: { noDate: KeptOut[]; unexplained: KeptOut[] } = { noDate: [], unexplained: [] };
   for (const s of spools) {
     const price = pricePerG(s);
     const foreign = s.currency !== null && s.currency !== currency;
     const ppg = foreign ? null : price;
-    const value = ppg !== null && onShelf(s.status) && s.stockG !== null ? s.stockG * ppg : 0;
+    const held: KeptOut = { grams: s.stockG, value: ppg === null || s.stockG === null ? null : s.stockG * ppg };
     const acquired = monthOf(s.purchasedAt) ?? monthOf(s.receivedAt);
     if (acquired === null) {
-      leave(excluded.noDate, value);
-      if (onShelf(s.status)) keptOut.noDate.push(s.stockG);
+      leave(excluded.noDate);
+      if (onShelf(s.status)) keptOut.noDate.push(held);
       continue;
     }
     const facts = [...s.events].sort(compareEvents);
@@ -182,18 +198,18 @@ export function stockHistory(spools: HistorySpool[], currency: string, now: stri
     });
     const { checkpoints, final } = replay(facts, months, s.initialWeightG);
     if (final.onShelf !== onShelf(s.status) || !sameGrams(final.stockG, s.stockG)) {
-      leave(excluded.unexplained, value);
-      if (onShelf(s.status)) keptOut.unexplained.push(s.stockG);
+      leave(excluded.unexplained);
+      if (onShelf(s.status)) keptOut.unexplained.push(held);
       continue;
     }
-    if (price === null) leave(excluded.noPrice, 0);
-    else if (foreign) leave(excluded.otherCurrency, 0);
+    if (price === null) leave(excluded.noPrice);
+    else if (foreign) leave(excluded.otherCurrency);
     // a date ahead of today starts in the running month
     const start = [acquired, checkpoints[0]?.month ?? now, now].sort()[0] as string;
     counted.push({ start, ppg, checkpoints, base: shelfOf(BASE_EVENT_STATE, s.initialWeightG) });
   }
-  excluded.noDate.grams = keptOutGrams(keptOut.noDate);
-  excluded.unexplained.grams = keptOutGrams(keptOut.unexplained);
+  Object.assign(excluded.noDate, keptOutFigures(keptOut.noDate));
+  Object.assign(excluded.unexplained, keptOutFigures(keptOut.unexplained));
   return { history: monthsOfShelf(counted, now), historyExcluded: excluded };
 }
 

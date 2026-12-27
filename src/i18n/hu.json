@@ -1394,6 +1394,8 @@
   "stock.history.noPrice_other": "{n} tekercsnek nincs ismert ára vagy tömege: az értékben nincsenek benne, a grammjuk igen, ahol ismert.",
   "stock.history.otherCurrency_one": "{n} tekercset más pénznemben vettek: az értékben nincs benne, a grammja igen, ahol ismert.",
   "stock.history.otherCurrency_other": "{n} tekercset más pénznemben vettek: az értékben nincsenek benne, a grammjuk igen, ahol ismert.",
+  "stock.history.partial_one": "{n} tekercsnek itt nem ismert a grammja, vagy nincs használható ára: a számok csak az ismertet tartalmazzák.",
+  "stock.history.partial_other": "{n} tekercsnek itt nem ismert a grammja, vagy nincs használható ára: a számok csak az ismertet tartalmazzák.",
   "stock.history.title": "Az érték alakulása",
   "stock.history.unexplained_one": "{n} tekercs nincs benne a történetben: az eseményei nem adják ki a róla tárolt állapotot. Ennyi van belőle a mostani készletben: {grams}, értékben {value}. Javítás: rögzítsd a tekercsen, ami az eseményeiből hiányzik: a grammot méréssel, a kézzel átírt állapotot (például üres vagy selejtezett) állapotváltozással.",
   "stock.history.unexplained_other": "{n} tekercs nincs benne a történetben: az eseményeik nem adják ki a róluk tárolt állapotot. Ennyi van belőlük a mostani készletben: {grams}, értékben {value}. Javítás: rögzítsd mindegyik tekercsen, ami az eseményeiből hiányzik: a grammot méréssel, a kézzel átírt állapotot (például üres vagy selejtezett) állapotváltozással.",

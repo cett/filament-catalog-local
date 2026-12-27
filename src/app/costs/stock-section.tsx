@@ -8,7 +8,7 @@ import type { Supply } from "@/server/stats/coverage";
 import { Tile } from "./tile";
 import { PRICE_LINES, UNASSIGNED_LINES, type StockView } from "@/server/costs/stock-view";
 import type { CostsParams } from "@/server/costs/params";
-import { historyByYear, type StockHistory, type StockHistoryMonth } from "@/server/stats/stock-history";
+import { historyByYear, type ExcludedSpools, type StockHistory, type StockHistoryMonth } from "@/server/stats/stock-history";
 import { ScaleChips } from "./scale";
 
 // The shelf: what the spools are worth, how long they last, what left a spool without a print, and what a gram of each filament
@@ -124,14 +124,16 @@ function historyNotes({ data }: HistoryProps, f: F, t: TFn, cur: string): string
   const notes: string[] = [];
   if (noPrice.spools > 0) notes.push(t("stock.history.noPrice", count(noPrice.spools)));
   if (otherCurrency.spools > 0) notes.push(t("stock.history.otherCurrency", count(otherCurrency.spools)));
-  const part = (x: { spools: number; value: number; grams: number | null }) => ({
-    ...count(x.spools),
-    grams: f.g(x.grams),
-    // with no known grams the value is unknown too, not 0
-    value: x.grams === null ? "—" : f.money(x.value, cur),
-  });
-  if (noDate.spools > 0) notes.push(t("stock.history.noDate", part(noDate)));
-  if (unexplained.spools > 0) notes.push(t("stock.history.unexplained", part(unexplained)));
+  // the sentence of a reason that keeps spools off the shelf out: an unknown figure is a dash, and a sum of the known ones only says so
+  const keptOut = (key: "stock.history.noDate" | "stock.history.unexplained", x: ExcludedSpools) => {
+    if (x.spools === 0) return;
+    const value = x.value === null ? "—" : f.money(x.value, cur);
+    const sentence = t(key, { ...count(x.spools), grams: f.g(x.grams), value });
+    const partial = x.grams !== null && x.unvaluedSpools > 0 ? ` ${t("stock.history.partial", count(x.unvaluedSpools))}` : "";
+    notes.push(sentence + partial);
+  };
+  keptOut("stock.history.noDate", noDate);
+  keptOut("stock.history.unexplained", unexplained);
   return notes;
 }
 

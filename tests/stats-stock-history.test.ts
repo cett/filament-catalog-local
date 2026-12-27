@@ -280,7 +280,7 @@ describe("the grams of the spools that have no value", () => {
     ]);
   });
 
-  it("unexplained and no date come before no price and another currency: their grams are left out", () => {
+  it("unexplained and no date come before no price and another currency: their grams are left out, their value unknown", () => {
     const hand = { status: "open", stockG: 250, remainingG: 250, remainingOrigin: "measured", stockBasis: "measured" } as const;
     for (const over of [{ price: null }, { currency: "EUR" }] as const) {
       const rows = [spool({ ...hand, ...over }), spool({ ...over, purchasedAt: null })];
@@ -289,8 +289,8 @@ describe("the grams of the spools that have no value", () => {
         historyExcluded: {
           noPrice: { spools: 0 },
           otherCurrency: { spools: 0 },
-          noDate: { spools: 1, value: 0, grams: 1000 },
-          unexplained: { spools: 1, value: 0, grams: 250 },
+          noDate: { spools: 1, value: null, grams: 1000, unvaluedSpools: 1 },
+          unexplained: { spools: 1, value: null, grams: 250, unvaluedSpools: 1 },
         },
       });
     }
@@ -302,24 +302,32 @@ describe("unknown grams of the spools left out are not 0", () => {
   const noDate = (over: Partial<HistorySpool> = {}) => spool({ purchasedAt: null, ...over });
   const openedByHand = () => spool({ status: "open", stockG: null, stockBasis: "unknown" });
   const emptied = (over: Partial<HistorySpool> = {}) => spool({ status: "empty", stockG: 0, stockBasis: "measured", ...over });
-  const grams = (rows: HistorySpool[]) => {
-    const { noDate: a, unexplained: b } = run(rows).historyExcluded;
-    return [a.grams, b.grams];
-  };
+  const left = (rows: HistorySpool[]) => run(rows).historyExcluded;
 
-  it("a reason with spools on the shelf and none of known grams has no grams", () => {
-    expect(grams([noDate(unweighed), openedByHand()])).toEqual([null, null]);
+  it("a reason with spools on the shelf and none of known grams has no grams and no value", () => {
+    const unknown = { spools: 1, value: null, grams: null, unvaluedSpools: 1 };
+    expect(left([noDate(unweighed), openedByHand()])).toMatchObject({ noDate: unknown, unexplained: unknown });
     // a spool that holds nothing does not turn the unknown one into a 0
-    expect(grams([noDate(unweighed), emptied({ purchasedAt: null })])).toEqual([null, 0]);
+    expect(left([noDate(unweighed), emptied({ purchasedAt: null })]).noDate).toEqual({ ...unknown, spools: 2 });
   });
 
-  it("with one known spool it gives the known grams", () => {
-    expect(grams([noDate(unweighed), noDate()])).toEqual([1000, 0]);
+  it("with known spools too it gives the known sums, and counts the ones that are not in the value", () => {
+    // known + unknown grams
+    expect(left([noDate(unweighed), noDate(), noDate(unweighed)]).noDate).toEqual({
+      spools: 3,
+      value: 6000,
+      grams: 1000,
+      unvaluedSpools: 2,
+    });
+    // priced + unpriced: the value of the priced one, the grams of both
+    expect(left([noDate(), noDate({ price: null })]).noDate).toEqual({ spools: 2, value: 6000, grams: 2000, unvaluedSpools: 1 });
   });
 
-  it("a reason that keeps nothing off the shelf has 0 grams", () => {
+  it("a reason that keeps nothing off the shelf has 0 grams and 0 value", () => {
     // no date: an empty spool; unexplained: discarded with no event
-    expect(grams([emptied({ purchasedAt: null }), spool({ status: "discarded", stockG: 0, stockBasis: "measured" })])).toEqual([0, 0]);
+    const nothing = { spools: 1, value: 0, grams: 0, unvaluedSpools: 0 };
+    const rows = [emptied({ purchasedAt: null }), spool({ status: "discarded", stockG: 0, stockBasis: "measured" })];
+    expect(left(rows)).toMatchObject({ noDate: nothing, unexplained: nothing });
   });
 });
 
@@ -358,7 +366,7 @@ describe("the spools that are left out, and the sum that must hold", () => {
   it("the running month and the excluded values add up to the value of the shelf", () => {
     const rows = fixture();
     const { history, historyExcluded } = run(rows);
-    const left = Object.values(historyExcluded).reduce((a, x) => a + x.value, 0);
+    const left = Object.values(historyExcluded).reduce((a, x) => a + (x.value ?? 0), 0);
     expect((history.at(-1)?.value ?? 0) + left).toBe(stockValue(rows, "HUF").value);
     expect(stockValue(rows, "HUF").value).toBe(17700);
   });
