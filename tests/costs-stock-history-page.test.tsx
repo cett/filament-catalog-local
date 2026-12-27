@@ -153,6 +153,12 @@ describe("what the page leaves out of the history", () => {
     expect(s).toContain("record a measurement or a status event on the spool");
     // left out of the whole history: the months still hold the one explained spool
     expect(rowsOf(s).at(-1)).toEqual(["June 2026", money("8,000"), "1", "0"]);
+
+    // the fix the page offers: a measurement recorded on the spool brings it in
+    addSpoolEvent(byHand, { ...noEv, type: "measure", at: "2026-06-10", remainingG: "500" } as never);
+    const fixed = history(await page());
+    expect(fixed).not.toContain("do not give what is stored");
+    expect(rowsOf(fixed).at(-1)).toEqual(["June 2026", money("9,500"), "2", "0"]);
   });
 
   it("renders with an event dated ahead and one whose date is not a date", async () => {
@@ -162,14 +168,14 @@ describe("what the page leaves out of the history", () => {
     getDb().insert(schema.spoolEvents).values({ spoolId: row.spoolId, type: "dry", at: "not-a-date" }).run();
 
     const s = history(await page());
-    // May: the spool is full; the running month has every event
+    // May: the two spools printed or measured later are still full (3000 and 1000 on top of 8000); the running month has every event
     expect(
       rowsOf(s)
         .map((r) => r.slice(0, 2))
         .slice(-2),
     ).toEqual([
-      ["May 2026", money("9,000")],
-      ["June 2026", money("8,900")],
+      ["May 2026", money("12,000")],
+      ["June 2026", money("10,400")],
     ]);
   });
 });
