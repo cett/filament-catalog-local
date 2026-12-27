@@ -49,7 +49,7 @@ function bought(family = "PLA", colorName = "Black"): number {
 }
 
 /** A print_use on a new print, or on the print `join`; returns the newest print's id. */
-function use(spoolId: number, at: string, usedG: number, over: Record<string, unknown> = {}, join: number | null = null): number {
+function record(spoolId: number, at: string, usedG: number, over: Record<string, unknown> = {}, join: number | null = null): number {
   addSpoolEvent(spoolId, { ...noEv, type: "print_use", at, usedG: String(usedG), note: "Part", ...over } as never, db(), join);
   const prints = db().select({ id: schema.prints.id }).from(schema.prints).all();
   return Math.max(...prints.map((p) => p.id));
@@ -57,8 +57,8 @@ function use(spoolId: number, at: string, usedG: number, over: Record<string, un
 
 /** One print of two events: 100 g on `a`, then 300 g on `b`, 40 g of the whole print wasted. */
 function splitPrint(a: number, b: number, atA: string, atB: string): void {
-  const printId = use(a, atA, 100);
-  use(b, atB, 300, {}, printId);
+  const printId = record(a, atA, 100);
+  record(b, atB, 300, {}, printId);
   db().update(schema.prints).set({ wasteG: 40 }).where(eq(schema.prints.id, printId)).run();
 }
 
@@ -67,9 +67,9 @@ const wasteOf = (filter: UsageFilter = {}) => summarise(usageRows(filter, db()),
 describe("usageRows: the waste share of a print", () => {
   it("is the whole of a failed print, the entered part of a successful one, and nothing without a figure", () => {
     const s = bought();
-    use(s, "2026-08-01", 50, { printFailed: true, printFailReason: "clog" });
-    use(s, "2026-08-02", 80, { printWasteG: "20" });
-    use(s, "2026-08-03", 10);
+    record(s, "2026-08-01", 50, { printFailed: true, printFailReason: "clog" });
+    record(s, "2026-08-02", 80, { printWasteG: "20" });
+    record(s, "2026-08-03", 10);
     const rows = usageRows({}, db());
     expect(rows.map((r) => r.wasteShare)).toEqual([1, 0.25, 0]);
     expect(rows.map((r) => r.failReason)).toEqual(["clog", null, null]);
@@ -77,7 +77,7 @@ describe("usageRows: the waste share of a print", () => {
 
   it("is never above the print, when an event was taken off it after the waste was entered", () => {
     const s = bought();
-    const id = use(s, "2026-08-01", 30);
+    const id = record(s, "2026-08-01", 30);
     db().update(schema.prints).set({ wasteG: 90 }).where(eq(schema.prints.id, id)).run();
     expect(usageRows({}, db())[0].wasteShare).toBe(1);
     expect(wasteOf().grams).toBe(30);
@@ -85,8 +85,8 @@ describe("usageRows: the waste share of a print", () => {
 
   it("of a print of no grams is all when it failed and nothing otherwise", () => {
     const s = bought();
-    const ok = use(s, "2026-08-01", 5, { printWasteG: "5" });
-    const failed = use(s, "2026-08-02", 5, { printFailed: true });
+    const ok = record(s, "2026-08-01", 5, { printWasteG: "5" });
+    const failed = record(s, "2026-08-02", 5, { printFailed: true });
     db().update(schema.spoolEvents).set({ deltaG: 0 }).run();
     const rows = usageRows({}, db());
     expect(rows.find((r) => r.printId === ok)?.wasteShare).toBe(0);
@@ -108,7 +108,7 @@ describe("usageRows: the waste share of a print", () => {
 
   it("adds up over the months and the materials to the total", () => {
     splitPrint(bought("PLA"), bought("PETG"), "2026-07-31", "2026-08-01");
-    use(bought("PLA"), "2026-08-02", 25, { printFailed: true });
+    record(bought("PLA"), "2026-08-02", 25, { printFailed: true });
     const view = buildCostsView(usageRows({}, db()), "HUF", { startMonth: null, endMonth: "2026-08" });
     expect(view.summary.waste.grams).toBeCloseTo(65, 10);
     expect(view.months.map((m) => m.summary.waste.grams)).toEqual([10, 55]);
