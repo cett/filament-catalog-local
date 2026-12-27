@@ -97,7 +97,7 @@ describe("where a spool starts", () => {
 
   it("nowhere without a purchase and a receipt date, even with events: counted with its current value", () => {
     const rows = [printed(900, [print("2026-10-05", 100)], { purchasedAt: null, receivedAt: "soon" })];
-    expect(run(rows)).toMatchObject({ history: [], historyExcluded: { noDate: { spools: 1, value: 5400 } } });
+    expect(run(rows)).toMatchObject({ history: [], historyExcluded: { noDate: { spools: 1, value: 5400, grams: 900 } } });
     expect(excludedCounts(rows)).toEqual({ ...NONE, noDate: 1 });
   });
 
@@ -183,7 +183,7 @@ describe("a spool the events do not explain", () => {
       spool({ status: "discarded", stockG: 0, stockBasis: "measured" }),
       spool({ status: "open", stockG: 500, remainingG: 500, remainingOrigin: "measured", stockBasis: "measured" }),
     ];
-    expect(run(rows)).toMatchObject({ history: [], historyExcluded: { unexplained: { spools: 3, value: 7800 } } });
+    expect(run(rows)).toMatchObject({ history: [], historyExcluded: { unexplained: { spools: 3, value: 7800, grams: 1300 } } });
     expect(excludedCounts(rows)).toEqual({ ...NONE, unexplained: 3 });
   });
 
@@ -212,13 +212,19 @@ describe("unknown is not zero", () => {
 
   it("a month with spools on the shelf and none of known grams has no value", () => {
     expect(run([unknown({ purchasedAt: "2026-11-01" })]).history).toEqual([
-      { month: "2026-11", value: null, valuedSpools: 0, unknownSpools: 1 },
-      { month: "2026-12", value: null, valuedSpools: 0, unknownSpools: 1 },
+      { month: "2026-11", value: null, grams: null, valuedSpools: 0, unknownSpools: 1 },
+      { month: "2026-12", value: null, grams: null, valuedSpools: 0, unknownSpools: 1 },
     ]);
   });
 
-  it("a month with one known spool has its value, and counts the unknown one", () => {
-    expect(run([unknown(), spool()]).history.at(-1)).toEqual({ month: "2026-12", value: 6000, valuedSpools: 1, unknownSpools: 1 });
+  it("a month with one known spool has its value and grams, and counts the unknown one", () => {
+    expect(run([unknown(), spool()]).history.at(-1)).toEqual({
+      month: "2026-12",
+      value: 6000,
+      grams: 1000,
+      valuedSpools: 1,
+      unknownSpools: 1,
+    });
   });
 
   it("an empty shelf is 0, and the months between two purchases are filled", () => {
@@ -237,6 +243,57 @@ describe("unknown is not zero", () => {
       ["2026-11", 6000],
       ["2026-12", 6000],
     ]);
+    // an empty shelf is a known zero in grams too
+    expect(run([old, spool({ purchasedAt: "2026-11-01" })]).history.map((m) => m.grams)).toEqual([1000, 0, 0, 0, 1000, 1000]);
+  });
+});
+
+describe("the grams of the spools that have no value", () => {
+  const december = { purchasedAt: "2026-12-01" };
+
+  it("a spool with no price or in another currency is in the grams, not in the value", () => {
+    const rows = [spool(december), spool({ ...december, price: null }), spool({ ...december, currency: "EUR" })];
+    expect(run(rows).history).toEqual([{ month: "2026-12", value: 6000, grams: 3000, valuedSpools: 1, unknownSpools: 0 }]);
+    expect(run(rows).historyExcluded).toMatchObject({
+      noPrice: { spools: 1, value: 0, grams: 0 },
+      otherCurrency: { spools: 1, value: 0, grams: 0 },
+    });
+  });
+
+  it("only unpriced spools on the shelf: the value is unknown, not 0, and the grams are known", () => {
+    expect(run([spool({ ...december, price: null })]).history).toEqual([
+      { month: "2026-12", value: null, grams: 1000, valuedSpools: 0, unknownSpools: 0 },
+    ]);
+  });
+
+  it("an unpriced spool of unknown grams is counted as unknown", () => {
+    const rows = [spool({ ...december, price: null, initialWeightG: null, stockG: null, stockBasis: "unknown" })];
+    expect(run(rows).history).toEqual([{ month: "2026-12", value: null, grams: null, valuedSpools: 0, unknownSpools: 1 }]);
+  });
+
+  it("an unpriced spool with the earliest start opens the history", () => {
+    const rows = [spool({ purchasedAt: "2026-10-01", price: null }), spool(december)];
+    expect(run(rows).history.map((m) => [m.month, m.value, m.grams])).toEqual([
+      ["2026-10", null, 1000],
+      ["2026-11", null, 1000],
+      ["2026-12", 6000, 2000],
+    ]);
+  });
+
+  it("unexplained and no date come before no price and another currency: their grams are left out", () => {
+    const hand = { status: "open", stockG: 250, remainingG: 250, remainingOrigin: "measured", stockBasis: "measured" } as const;
+    for (const over of [{ price: null }, { currency: "EUR" }] as const) {
+      const rows = [spool({ ...hand, ...over }), spool({ ...over, purchasedAt: null })];
+      expect(run(rows)).toMatchObject({
+        history: [],
+        historyExcluded: {
+          noPrice: { spools: 0 },
+          otherCurrency: { spools: 0 },
+          noDate: { spools: 1, value: 0, grams: 1000 },
+          unexplained: { spools: 1, value: 0, grams: 250 },
+        },
+      });
+    }
   });
 });
 
@@ -256,11 +313,20 @@ describe("the spools that are left out, and the sum that must hold", () => {
   it("every spool is counted or in one reason", () => {
     expect(excludedCounts(fixture())).toEqual({ noPrice: 2, otherCurrency: 1, noDate: 1, unexplained: 1 });
     expect(run(fixture()).historyExcluded).toMatchObject({
-      noPrice: { value: 0 },
-      otherCurrency: { value: 0 },
-      noDate: { value: 6000 },
-      unexplained: { value: 1500 },
+      noPrice: { value: 0, grams: 0 },
+      otherCurrency: { value: 0, grams: 0 },
+      noDate: { value: 6000, grams: 1000 },
+      unexplained: { value: 1500, grams: 250 },
     });
+  });
+
+  it("the running month and the excluded grams add up to the grams on the shelf", () => {
+    const rows = fixture();
+    const { history, historyExcluded } = run(rows);
+    const left = Object.values(historyExcluded).reduce((a, x) => a + x.grams, 0);
+    const shelf = stockValue(rows, "HUF").byMaterial.reduce((a, m) => a + m.grams, 0);
+    expect((history.at(-1)?.grams ?? 0) + left).toBe(shelf);
+    expect(shelf).toBe(4950);
   });
 
   it("the running month and the excluded values add up to the value of the shelf", () => {
@@ -294,6 +360,8 @@ describe("the scope", () => {
   it("the material filter cuts the history", () => {
     expect(last(rows(), "PETG")).toBe(6000);
     expect(last(rows(), "ASA")).toBeUndefined();
+    expect(buildStockHistory(rows(), "HUF", NOW, "").history.at(-1)?.grams).toBe(2000);
+    expect(buildStockHistory(rows(), "HUF", NOW, "PETG").history.at(-1)?.grams).toBe(1000);
   });
 });
 
@@ -412,16 +480,16 @@ describe("the length and the years", () => {
   it("a year is its last month, never the sum, and the running year is now", () => {
     const rows = [printed(600, [print("2025-12-15", 100), print("2026-03-01", 300)], { purchasedAt: "2025-11-01" })];
     const years = historyByYear(run(rows).history);
-    expect(years.map((y) => [y.year, y.month, y.value])).toEqual([
-      ["2025", "2025-12", 5400],
-      ["2026", "2026-12", 3600],
+    expect(years.map((y) => [y.year, y.month, y.value, y.grams])).toEqual([
+      ["2025", "2025-12", 5400, 900],
+      ["2026", "2026-12", 3600, 600],
     ]);
   });
 
   it("a year cut short is the last month given of it", () => {
     const { history } = run([spool({ purchasedAt: "2026-01-01" })]);
     expect(historyByYear(history.filter((m) => m.month <= "2026-05"))).toEqual([
-      { year: "2026", month: "2026-05", value: 6000, valuedSpools: 1, unknownSpools: 0 },
+      { year: "2026", month: "2026-05", value: 6000, grams: 1000, valuedSpools: 1, unknownSpools: 0 },
     ]);
     expect(historyByYear([])).toEqual([]);
   });

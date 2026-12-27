@@ -200,10 +200,11 @@ export const costReadCapabilities = [
       "The filament on the shelf for a material (all when omitted): the known grams and value per material, the price of each " +
       "profile, and the forecast of the use with its replacement prices. The forecast is null when no active spool exists. The value " +
       "left on the discarded spools is given apart, in total and by the month of the discard, over all time, at the purchase price " +
-      "as it is today. history is the value of the shelf at the end of each month (the running month: now), counted back from the " +
-      "events of the spools at today's purchase data, at most 600 months; value is null when spools are on the shelf and none has " +
-      "known grams. A spool with no price, another currency, no purchase or receipt date, or events that do not give its stored " +
-      "state is left out of the whole history: historyExcluded counts them with their value now. Writes nothing.",
+      "as it is today. history is the value and the grams of the shelf at the end of each month (the running month: now), counted " +
+      "back from the events of the spools at today's purchase data, at most 600 months; value is null when spools are on the shelf " +
+      "and none is valued, grams is null when none of them has known grams. A spool with no price or in another currency is in the " +
+      "grams but not in the value. A spool with no purchase or receipt date, or events that do not give its stored state, is left " +
+      "out of the whole history. historyExcluded counts each of these with the value and the grams it keeps out now. Writes nothing.",
     kind: "read",
     actions: [],
     input: z.object({

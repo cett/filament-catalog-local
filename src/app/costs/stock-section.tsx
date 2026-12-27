@@ -124,10 +124,13 @@ function historyNotes({ data }: HistoryProps, f: F, t: TFn, cur: string): string
   const notes: string[] = [];
   if (noPrice.spools > 0) notes.push(t("stock.history.noPrice", count(noPrice.spools)));
   if (otherCurrency.spools > 0) notes.push(t("stock.history.otherCurrency", count(otherCurrency.spools)));
-  if (noDate.spools > 0) notes.push(t("stock.history.noDate", { ...count(noDate.spools), value: f.money(noDate.value, cur) }));
-  if (unexplained.spools > 0) {
-    notes.push(t("stock.history.unexplained", { ...count(unexplained.spools), value: f.money(unexplained.value, cur) }));
-  }
+  const part = (x: { spools: number; value: number; grams: number }) => ({
+    ...count(x.spools),
+    grams: f.g(x.grams),
+    value: f.money(x.value, cur),
+  });
+  if (noDate.spools > 0) notes.push(t("stock.history.noDate", part(noDate)));
+  if (unexplained.spools > 0) notes.push(t("stock.history.unexplained", part(unexplained)));
   return notes;
 }
 
@@ -165,6 +168,7 @@ function History({ history, cur, f, t, locale }: { history: HistoryProps; cur: s
               <tr>
                 <th>{t(yearly ? "costs.col.year" : "costs.col.month")}</th>
                 <th className="text-right">{t("stock.col.value")}</th>
+                <th className="text-right">{t("costs.col.grams")}</th>
                 <th className="text-right">{t("stock.history.col.spools")}</th>
                 <th className="text-right">{t("stock.history.col.unknown")}</th>
               </tr>
@@ -177,6 +181,7 @@ function History({ history, cur, f, t, locale }: { history: HistoryProps; cur: s
                     {r.asOf ? <span className="block text-xs text-faint">{r.asOf}</span> : null}
                   </td>
                   <td className="text-right tabular-nums">{money(r.value)}</td>
+                  <td className="text-right tabular-nums">{r.grams === null ? "—" : f.g(r.grams)}</td>
                   <td className="text-right tabular-nums">{f.num(r.valuedSpools)}</td>
                   <td className="text-right tabular-nums">{f.num(r.unknownSpools)}</td>
                 </tr>

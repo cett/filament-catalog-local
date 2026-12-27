@@ -295,11 +295,22 @@ describe("the numbers are the page's own", () => {
     expect(v.history).toEqual(expected.history);
     expect(v.historyExcluded).toEqual(expected.historyExcluded);
     // the four seeded spools are explained by their events; the first was bought in February 2020 and printed in March
-    const history = v.history as { month: string; value: number }[];
-    expect(history[0]).toMatchObject({ month: "2020-02", value: 10000 });
+    const history = v.history as { month: string; value: number; grams: number }[];
+    expect(history[0]).toMatchObject({ month: "2020-02", value: 10000, grams: expect.any(Number) });
     expect(history.find((m) => m.month === "2020-03")).toMatchObject({ value: 8500 });
-    expect(history.at(-1)).toMatchObject({ month: now, value: (v.stock as { stock: { value: number } }).stock.value });
-    expect(Object.values(v.historyExcluded as Record<string, { spools: number }>).map((x) => x.spools)).toEqual([0, 0, 0, 0]);
+    const shelf = v.stock as { stock: { value: number; byMaterial: { grams: number }[] } };
+    expect(history.at(-1)).toMatchObject({
+      month: now,
+      value: shelf.stock.value,
+      grams: shelf.stock.byMaterial.reduce((a, m) => a + m.grams, 0),
+    });
+    const excluded = Object.values(v.historyExcluded as Record<string, { spools: number; grams: number }>);
+    expect(excluded.map((x) => [x.spools, x.grams])).toEqual([
+      [0, 0],
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ]);
   });
 
   it("costs_stock with no spool in scope has an empty history and nothing left out", async () => {

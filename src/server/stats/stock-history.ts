@@ -12,8 +12,8 @@ import { addMonths, monthsBetween } from "./forecast";
 import { monthOf } from "./spend";
 import { ACTIVE_STATUSES, pricePerG, type StockRow } from "./stock-value";
 
-// The history of the stock value: what the shelf was worth at the end of each month, counted back from the events of the spools.
-// A READ model, like stock-value.ts: nothing is stored, so an edited purchase, an edited or deleted event and a deleted spool
+// The history of the stock: what the shelf was worth and how many grams it held at the end of each month, counted back from the
+// events of the spools. A READ model, like stock-value.ts: nothing is stored, so an edited purchase, an edited or deleted event and a deleted spool
 // change the past too. The value is always worked out at TODAY'S purchase data.
 //
 // The parts: stockHistory and historyByYear are pure; loadHistorySpools is the reader.
@@ -21,12 +21,14 @@ import { ACTIVE_STATUSES, pricePerG, type StockRow } from "./stock-value";
 // The rules:
 //   - A spool is replayed from its events. Where the replay does not give what is stored now (the grams, or whether it is on the
 //     shelf), the events do not explain the spool: it is left out of the WHOLE history and counted apart.
-//   - A spool starts at the earlier of its purchase (else receipt) month and its first event. With neither date it is counted
-//     apart, even with events.
+//   - A spool starts at the earlier of its purchase (else receipt) month and its first event. With neither date it is left out of
+//     the WHOLE history too, even with events.
+//   - A spool with no price or in another currency is left out of the VALUE only: its grams are in the history.
 //   - The running month replays every event, the ones dated ahead too, so it is the shelf as it is today. An event whose date
 //     is not a date counts in the running month.
-//   - Unknown is never zero: a month with spools on the shelf and none of known grams has no value; an empty shelf is 0.
-//   - A value is a level, not a flow: a year shows its last month, never a sum.
+//   - Unknown is never zero: a month with spools on the shelf and none valued has no value, one with none of known grams has no
+//     grams either; an empty shelf is 0 and 0.
+//   - A value and the grams are levels, not flows: a year shows its last month, never a sum.
 
 /** The history is at most this many months long: the latest ones. */
 export const HISTORY_MONTHS = 600;
@@ -40,18 +42,26 @@ export interface HistorySpool extends StockRow {
 export interface StockHistoryMonth {
   /** YYYY-MM */
   month: string;
-  /** the value at the end of the month (the running month: now); null = spools are on the shelf and none has known grams */
+  /**
+   * the value at the end of the month (the running month: now); null = spools are on the shelf and none is valued (a price in
+   * the page's currency and known grams)
+   */
   value: number | null;
+  /** the grams on the shelf at the end of the month, priced or not; null = spools are on the shelf and none has known grams */
+  grams: number | null;
   /** the spools on the shelf that the value rests on */
   valuedSpools: number;
-  /** the spools on the shelf whose grams are unknown in that month: not in the value */
+  /** the spools on the shelf whose grams are unknown in that month, priced or not: in neither figure */
   unknownSpools: number;
 }
 
-/** The spools one reason keeps out of the history, and what they are worth NOW (0 where no value can be told). */
+/** The spools of one reason, and what that reason keeps out of the history NOW. */
 export interface ExcludedSpools {
   spools: number;
+  /** what they are worth now; 0 where no value can be told */
   value: number;
+  /** the known grams on the shelf that are not in the history; 0 for no price and another currency, whose grams are in it */
+  grams: number;
 }
 
 export interface HistoryExcluded {
@@ -62,16 +72,16 @@ export interface HistoryExcluded {
 }
 
 export interface StockHistory {
-  /** every month from the first start to the running month, oldest first; empty when no spool can be counted */
+  /** every month from the first start to the running month, oldest first; empty when no spool can be counted back */
   history: StockHistoryMonth[];
   historyExcluded: HistoryExcluded;
 }
 
 export const noHistoryExcluded = (): HistoryExcluded => ({
-  noPrice: { spools: 0, value: 0 },
-  otherCurrency: { spools: 0, value: 0 },
-  noDate: { spools: 0, value: 0 },
-  unexplained: { spools: 0, value: 0 },
+  noPrice: { spools: 0, value: 0, grams: 0 },
+  otherCurrency: { spools: 0, value: 0, grams: 0 },
+  noDate: { spools: 0, value: 0, grams: 0 },
+  unexplained: { spools: 0, value: 0, grams: 0 },
 });
 
 const onShelf = (status: string): boolean => (ACTIVE_STATUSES as readonly string[]).includes(status);
@@ -125,36 +135,34 @@ function replay(facts: EventFacts[], months: string[], initialWeightG: number | 
 
 interface Counted {
   start: string;
-  ppg: number;
+  /** null = no price, or one in another currency: the grams count, the value does not */
+  ppg: number | null;
   checkpoints: Checkpoint[];
   base: Shelf;
 }
 
 /**
- * The value of the shelf by month up to `now` (YYYY-MM). The spools are those of the page's scope already (demo and material):
- * this function takes every one it is given. Each spool lands in exactly one place: counted, or one of the excluded reasons.
+ * The value and the grams of the shelf by month up to `now` (YYYY-MM). The spools are those of the page's scope already (demo and
+ * material): this function takes every one it is given. Each spool lands in exactly one place, in this order: no date,
+ * unexplained (both left out altogether), no price, another currency (both in the grams, not in the value), else in both.
  */
 export function stockHistory(spools: HistorySpool[], currency: string, now: string): StockHistory {
   const excluded = noHistoryExcluded();
   const counted: Counted[] = [];
-  const leave = (bucket: ExcludedSpools, value: number) => {
+  const leave = (bucket: ExcludedSpools, value: number, grams: number) => {
     bucket.spools += 1;
     bucket.value += value;
+    bucket.grams += grams;
   };
   for (const s of spools) {
-    const ppg = pricePerG(s);
-    if (ppg === null) {
-      leave(excluded.noPrice, 0);
-      continue;
-    }
-    if (s.currency !== null && s.currency !== currency) {
-      leave(excluded.otherCurrency, 0);
-      continue;
-    }
-    const current = onShelf(s.status) && s.stockG !== null ? s.stockG * ppg : 0;
+    const price = pricePerG(s);
+    const foreign = s.currency !== null && s.currency !== currency;
+    const ppg = foreign ? null : price;
+    const grams = onShelf(s.status) && s.stockG !== null ? s.stockG : 0;
+    const value = ppg === null ? 0 : grams * ppg;
     const acquired = monthOf(s.purchasedAt) ?? monthOf(s.receivedAt);
     if (acquired === null) {
-      leave(excluded.noDate, current);
+      leave(excluded.noDate, value, grams);
       continue;
     }
     const facts = [...s.events].sort(compareEvents);
@@ -164,9 +172,11 @@ export function stockHistory(spools: HistorySpool[], currency: string, now: stri
     });
     const { checkpoints, final } = replay(facts, months, s.initialWeightG);
     if (final.onShelf !== onShelf(s.status) || !sameGrams(final.stockG, s.stockG)) {
-      leave(excluded.unexplained, current);
+      leave(excluded.unexplained, value, grams);
       continue;
     }
+    if (price === null) leave(excluded.noPrice, 0, 0);
+    else if (foreign) leave(excluded.otherCurrency, 0, 0);
     // a date ahead of today starts in the running month
     const start = [acquired, checkpoints[0]?.month ?? now, now].sort()[0] as string;
     counted.push({ start, ppg, checkpoints, base: shelfOf(BASE_EVENT_STATE, s.initialWeightG) });
@@ -182,7 +192,7 @@ function monthsOfShelf(counted: Counted[], now: string): StockHistoryMonth[] {
   const from = first > cap ? first : cap;
   const months: string[] = [];
   for (let m = from; m <= now; m = addMonths(m, 1)) months.push(m);
-  const sums = months.map(() => ({ value: 0, onShelf: 0, valued: 0 }));
+  const sums = months.map(() => ({ value: 0, grams: 0, onShelf: 0, known: 0, valued: 0 }));
 
   for (const spool of counted) {
     let shelf = spool.base;
@@ -196,6 +206,9 @@ function monthsOfShelf(counted: Counted[], now: string): StockHistoryMonth[] {
       const sum = sums[i] as (typeof sums)[number];
       sum.onShelf += 1;
       if (shelf.stockG === null) continue;
+      sum.known += 1;
+      sum.grams += shelf.stockG;
+      if (spool.ppg === null) continue;
       sum.valued += 1;
       sum.value += shelf.stockG * spool.ppg;
     }
@@ -206,8 +219,9 @@ function monthsOfShelf(counted: Counted[], now: string): StockHistoryMonth[] {
     return {
       month,
       value: sum.onShelf > 0 && sum.valued === 0 ? null : sum.value,
+      grams: sum.onShelf > 0 && sum.known === 0 ? null : sum.grams,
       valuedSpools: sum.valued,
-      unknownSpools: sum.onShelf - sum.valued,
+      unknownSpools: sum.onShelf - sum.known,
     };
   });
 }

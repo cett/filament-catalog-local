@@ -7,6 +7,7 @@ import { setSetting } from "@/server/settings";
 import { createProfile } from "@/server/profiles";
 import { addSpoolEvent, createPurchase } from "@/server/stock";
 import { LOCALES, makeT } from "@/i18n/core";
+import { fmtG } from "@/lib/format";
 import { profile } from "./helpers";
 import { renderPage } from "./render-page";
 import { routerStub } from "./next-stubs";
@@ -82,8 +83,9 @@ describe("the history on the page", () => {
   it("shows the months of the page's period, while the tiles stay as they are", async () => {
     const twelve = history(await page());
     expect(rowsOf(twelve)).toHaveLength(12);
-    expect(rowsOf(twelve)[0]).toEqual(["July 2025", money("9,000"), "1", "0"]);
-    expect(rowsOf(twelve).at(-1)).toEqual(["June 2026", money("8,000"), "1", "0"]);
+    expect(rowsOf(twelve)[0]).toEqual(["July 2025", money("9,000"), "900 g", "1", "0"]);
+    expect(rowsOf(twelve).at(-1)).toEqual(["June 2026", money("8,000"), "800 g", "1", "0"]);
+    expect(twelve).toMatch(/<th[^>]*>Value<\/th><th[^>]*>Grams<\/th>/);
     expect(twelve).toContain('aria-label="Stock value by month"');
 
     const cut = await page({ from: "2025-02-10", to: "2025-03-05" });
@@ -104,15 +106,15 @@ describe("the history on the page", () => {
   it("gives a year its last month, never a sum, and names a month that is not December", async () => {
     const s = history(await page({ scale: "year", period: "all" }));
     expect(rowsOf(s)).toEqual([
-      ["2024", money("10,000"), "1", "0"],
-      ["2025", money("9,000"), "1", "0"],
-      ["2026as of June 2026", money("8,000"), "1", "0"],
+      ["2024", money("10,000"), fmtG(1000, "en"), "1", "0"],
+      ["2025", money("9,000"), "900 g", "1", "0"],
+      ["2026as of June 2026", money("8,000"), "800 g", "1", "0"],
     ]);
     expect(s).toContain('aria-label="Stock value by year"');
     expect(s).toContain("the months are not added up");
     // a window that ends mid-year names its last month
     const cut = history(await page({ scale: "year", from: "2025-01-01", to: "2025-05-31" }));
-    expect(rowsOf(cut)).toEqual([["2025as of May 2025", money("9,000"), "1", "0"]]);
+    expect(rowsOf(cut)).toEqual([["2025as of May 2025", money("9,000"), "900 g", "1", "0"]]);
   });
 
   it("says when the period has no month of the history", async () => {
@@ -124,9 +126,10 @@ describe("the history on the page", () => {
   it("answers the capability's figures", async () => {
     const r = await execute(getCapability("costs_stock")!, {}, { source: "rest", actor: "agent-a" });
     if (!r.ok) throw new Error(`refused: ${JSON.stringify(r.error)}`);
-    const v = r.value as { history: { month: string; value: number }[] };
+    const v = r.value as { history: { month: string; value: number; grams: number }[] };
     const rows = rowsOf(history(await page({ period: "all" })));
     expect(v.history.map((m) => m.value)).toEqual(rows.map((row) => Number((row[1] as string).replace(/[^\d]/g, ""))));
+    expect(v.history.map((m) => fmtG(m.grams, "en"))).toEqual(rows.map((row) => row[2]));
   });
 
   it("has a text for every key in every language", () => {
@@ -147,18 +150,19 @@ describe("what the page leaves out of the history", () => {
     getDb().update(schema.spools).set({ remainingG: 500, remainingOrigin: "measured" }).where(eq(schema.spools.id, byHand)).run();
 
     const s = history(await page());
-    expect(s).toContain("1 spool is not in the history: it has no known price or weight.");
-    expect(s).toMatch(/no purchase or receipt date\. Its part of the stock value now: HUF\s2,000\./);
-    expect(s).toMatch(/do not give what is stored for it\. Its part of the stock value now: HUF\s1,500\./);
+    expect(s).toContain("1 spool has no known price or weight: it is not in the value; its grams are counted where known.");
+    expect(s).toContain(`no purchase or receipt date. Its part of the stock now: ${fmtG(1000, "en")}, in value HUF`);
+    expect(s).toMatch(/in value HUF\s2,000\./);
+    expect(s).toMatch(/do not give what is stored for it\. Its part of the stock now: 500 g, in value HUF\s1,500\./);
     expect(s).toContain("the grams with a measurement, a status set by hand (for example empty or discarded) with a status event");
-    // left out of the whole history: the months still hold the one explained spool
-    expect(rowsOf(s).at(-1)).toEqual(["June 2026", money("8,000"), "1", "0"]);
+    // the months hold the explained spool, and the grams of the unpriced one (800 + 1000), not its value
+    expect(rowsOf(s).at(-1)).toEqual(["June 2026", money("8,000"), fmtG(1800, "en"), "1", "0"]);
 
     // the fix the page offers: a measurement recorded on the spool brings it in
     addSpoolEvent(byHand, { ...noEv, type: "measure", at: "2026-06-10", remainingG: "500" } as never);
     const fixed = history(await page());
     expect(fixed).not.toContain("do not give what is stored");
-    expect(rowsOf(fixed).at(-1)).toEqual(["June 2026", money("9,500"), "2", "0"]);
+    expect(rowsOf(fixed).at(-1)).toEqual(["June 2026", money("9,500"), fmtG(2300, "en"), "2", "0"]);
   });
 
   it("renders with an event dated ahead and one whose date is not a date", async () => {
@@ -171,11 +175,34 @@ describe("what the page leaves out of the history", () => {
     // May: the two spools printed or measured later are still full (3000 and 1000 on top of 8000); the running month has every event
     expect(
       rowsOf(s)
-        .map((r) => r.slice(0, 2))
+        .map((r) => r.slice(0, 3))
         .slice(-2),
     ).toEqual([
-      ["May 2026", money("12,000")],
-      ["June 2026", money("10,400")],
+      ["May 2026", money("12,000"), fmtG(3800, "en")],
+      ["June 2026", money("10,400"), fmtG(3200, "en")],
     ]);
+  });
+
+  it("shows a dash, never 0, where the grams of the shelf are unknown", async () => {
+    const profileId = createProfile(profile({ sku: "SH-NOW", materialFamily: "PETG", materialNameRaw: "PETG" }));
+    const id = createPurchase({
+      purchasedAt: "2026-06-01",
+      seller: null,
+      orderReference: null,
+      currency: "HUF",
+      shippingTotal: null,
+      discountTotal: null,
+      orderTotal: null,
+      sourceKind: "manual",
+      sourceReference: null,
+      notes: null,
+      receivedAt: null,
+      location: null,
+      items: [{ profileId, variant: null, quantity: 1, unitPrice: 1000, shippingShare: 0, discountShare: 0 }],
+    }).spoolIds[0] as number;
+    getDb().update(schema.spools).set({ initialWeightG: null }).where(eq(schema.spools.id, id)).run();
+
+    expect(rowsOf(history(await page({ material: "PETG" })))).toEqual([["June 2026", "—", "—", "0", "1"]]);
+    expect(rowsOf(history(await page({ material: "PETG", scale: "year" })))).toEqual([["2026as of June 2026", "—", "—", "0", "1"]]);
   });
 });
