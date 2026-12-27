@@ -23,6 +23,7 @@ const spool = (over: Partial<StockRow> = {}): StockRow => {
     materialFamily: "PLA",
     profileLabel: "Brand PLA Black",
     status: "sealed",
+    discardedAt: null,
     isDemo: false,
     initialWeightG: 1000,
     stockG: 1000,
