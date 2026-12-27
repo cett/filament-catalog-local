@@ -11,6 +11,7 @@ import {
   type StockValue,
   type UnassignedUse,
 } from "@/server/stats/stock-value";
+import { stockHistory, type HistorySpool, type StockHistory } from "@/server/stats/stock-history";
 
 // The view of the stock and the forecast sections of the cost statistics page: the rows of the shelf and the use, cut into what
 // the two sections show. Pure: no database and no clock (the running month comes in), so the tests pin every number. The sums
@@ -104,6 +105,11 @@ export function buildStockView(
     excludedDemoSpools: stockValue(all, currency).excludedDemoSpools,
     hasSpools: rows.length > 0,
   };
+}
+
+/** The history of the stock value in the scope of the page: the same demo and material rule as the shelf above it. */
+export function buildStockHistory(all: HistorySpool[], currency: string, now: string, material: string): StockHistory {
+  return stockHistory(scopeRows(all, material), currency, now);
 }
 
 export interface ForecastView {
