@@ -21,6 +21,8 @@ function usage(): UsageRow {
     at: "2026-12-05T10:00:00Z",
     printId: 1,
     printFailed: false,
+    printName: "Part",
+    printProject: null,
     printerProfileId: null,
     spoolId: 1,
     profileId: 1,

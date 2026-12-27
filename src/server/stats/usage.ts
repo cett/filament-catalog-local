@@ -20,6 +20,9 @@ export interface UsageRow {
   month: string;
   printId: number;
   printFailed: boolean;
+  /** the print's name as stored (empty: unnamed) and its project: what the grouping by project reads */
+  printName: string;
+  printProject: string | null;
   printerProfileId: number | null;
   spoolId: number;
   profileId: number;
@@ -71,6 +74,8 @@ export function usageRows(filter: UsageFilter = {}, db: DBX = getDb()): UsageRow
       costCurrency: schema.spoolEvents.costCurrency,
       printId: schema.prints.id,
       printFailed: schema.prints.failed,
+      printName: schema.prints.name,
+      printProject: schema.prints.project,
       printerProfileId: schema.prints.printerProfileId,
       spoolId: schema.spools.id,
       profileId: schema.materialProfiles.id,
@@ -106,6 +111,8 @@ export function usageRows(filter: UsageFilter = {}, db: DBX = getDb()): UsageRow
     month: r.at.slice(0, 7),
     printId: r.printId,
     printFailed: r.printFailed,
+    printName: r.printName,
+    printProject: r.printProject,
     printerProfileId: r.printerProfileId,
     spoolId: r.spoolId,
     profileId: r.profileId,

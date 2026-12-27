@@ -2,6 +2,7 @@ import { eq, inArray, isNotNull, not, sql } from "drizzle-orm";
 import { getDb, schema, type DBX } from "@/db/client";
 import { norm } from "@/lib/normalize";
 import { storedT } from "./settings";
+import { cleanProject, foldKey, groupKeyOf } from "./stock/print-project";
 
 // The print list: one row per print, with what its spool events add up to. Read-only: the writes are in stock/prints.ts.
 
@@ -19,6 +20,8 @@ export interface PrintListRow {
   /** as stored (stock/print-waste.ts): the grams of a successful print that went to waste, why a failed one failed */
   wasteG: number | null;
   failReason: string | null;
+  /** the project it belongs to, or null */
+  project: string | null;
   /** the date of its latest event (YYYY-MM-DD) */
   at: string;
   /** grams used, summed over its events */
@@ -61,6 +64,10 @@ export interface PrintListOptions {
   q?: string;
   /** only the failed prints */
   failedOnly?: boolean;
+  /** only the prints of this project: case, accent and edge space blind, the whole text (stock/print-project.ts) */
+  project?: string;
+  /** only the prints of this group of the cost statistics (groupKeyOf): a project, or a print name without a project */
+  group?: string;
   /** recent (the default: latest date first), name (A to Z) or used (most grams first) */
   sort?: PrintSort;
   /** the date range, on the print's date (its latest event), both ends inclusive, YYYY-MM-DD; a value not in that form is ignored */
@@ -216,6 +223,7 @@ export function listPrints(db: DBX = getDb(), opts: PrintListOptions = {}): Prin
       failed: schema.prints.failed,
       wasteG: schema.prints.wasteG,
       failReason: schema.prints.failReason,
+      project: schema.prints.project,
       // the latest date; an imported event may carry a time, the list shows the date only (the first 10 characters)
       at: sql<string>`substr(MAX(${schema.spoolEvents.at}), 1, 10)`,
       usedG: sql<number>`-COALESCE(SUM(${schema.spoolEvents.deltaG}), 0)`,
@@ -238,6 +246,8 @@ export function listPrints(db: DBX = getDb(), opts: PrintListOptions = {}): Prin
   const costs = printCosts(db);
   const needle = norm(opts.q);
   const literal = (opts.q ?? "").trim().toLowerCase();
+  const project = cleanProject(opts.project);
+  const projectKey = project === null ? null : foldKey(project);
   const listed: PrintListRow[] = rows
     .map((r) => {
       const unnamed = r.name.trim() === "";
@@ -256,7 +266,9 @@ export function listPrints(db: DBX = getDb(), opts: PrintListOptions = {}): Prin
     .filter((r) => !opts.maker || detail.get(r.id)?.makers.has(opts.maker) === true)
     .filter((r) => opts.spoolId == null || detail.get(r.id)?.spools.has(opts.spoolId) === true)
     .filter((r) => !opts.failedOnly || r.failed)
-    .filter((r) => !opts.costUnknown || r.cost === null);
+    .filter((r) => !opts.costUnknown || r.cost === null)
+    .filter((r) => projectKey === null || (r.project !== null && foldKey(r.project) === projectKey))
+    .filter((r) => !opts.group || groupKeyOf(r) === opts.group);
 
   const sort = opts.sort ?? "recent";
   listed.sort((a, b) => {
@@ -265,6 +277,31 @@ export function listPrints(db: DBX = getDb(), opts: PrintListOptions = {}): Prin
     return b.at.localeCompare(a.at) || b.id - a.id;
   });
   return listed;
+}
+
+/**
+ * The projects of the listed prints, one per project whatever its case or accents, in the spelling of its newest print (latest
+ * date, then highest id), sorted: the choices of the project inputs and of the list filter.
+ */
+export function listProjects(db: DBX = getDb()): string[] {
+  const rows = db
+    .select({
+      id: schema.prints.id,
+      project: schema.prints.project,
+      at: sql<string>`substr(MAX(${schema.spoolEvents.at}), 1, 10)`,
+    })
+    .from(schema.prints)
+    .innerJoin(schema.spoolEvents, eq(schema.spoolEvents.printId, schema.prints.id))
+    .where(isNotNull(schema.prints.project))
+    .groupBy(schema.prints.id)
+    .all();
+  rows.sort((a, b) => b.at.localeCompare(a.at) || b.id - a.id);
+  const byKey = new Map<string, string>();
+  for (const r of rows) {
+    const project = cleanProject(r.project);
+    if (project !== null && !byKey.has(foldKey(project))) byKey.set(foldKey(project), project);
+  }
+  return [...byKey.values()].sort((a, b) => a.localeCompare(b));
 }
 
 /** The labels of the given prints, as the list shows them (an unnamed print gets the fallback label). Ids not in the database are left out. */
@@ -320,7 +357,10 @@ export function listSpoolChoices(db: DBX = getDb()): { id: number; label: string
 export function loadPrint(
   id: number,
   db: DBX = getDb(),
-): Pick<typeof schema.prints.$inferSelect, "id" | "name" | "note" | "failed" | "wasteG" | "failReason" | "printerProfileId"> | null {
+): Pick<
+  typeof schema.prints.$inferSelect,
+  "id" | "name" | "note" | "failed" | "wasteG" | "failReason" | "project" | "printerProfileId"
+> | null {
   return (
     db
       .select({
@@ -330,6 +370,7 @@ export function loadPrint(
         failed: schema.prints.failed,
         wasteG: schema.prints.wasteG,
         failReason: schema.prints.failReason,
+        project: schema.prints.project,
         printerProfileId: schema.prints.printerProfileId,
       })
       .from(schema.prints)
