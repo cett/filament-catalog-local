@@ -262,7 +262,7 @@
   "costs.section.color.title": "By colour and filament",
   "costs.section.maker.explain": "Click a maker to see this page filtered to that maker. A print with spools of two makers counts under both, so the print counts can add up to more than the total; the grams and the cost add up to it.",
   "costs.section.maker.title": "By maker",
-  "costs.section.material.explain":"Click a material to see its prints in the print list, for the same dates.",
+  "costs.section.material.explain": "Click a material to see its prints in the print list, for the same dates.",
   "costs.section.material.title": "By material",
   "costs.section.monthly.explain": "Each column is a month, split by material family. Click a month name to see that month's prints.",
   "costs.section.monthly.title": "By month",

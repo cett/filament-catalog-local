@@ -262,7 +262,7 @@
   "costs.section.color.title": "Szín és filament szerint",
   "costs.section.maker.explain": "A gyártóra kattintva ez az oldal arra a gyártóra szűrve nyílik meg. A több gyártó tekercséből készült nyomtatás mindegyik gyártónál számít, ezért a nyomtatások száma együtt több lehet az összesnél; a gramm és a költség kiadja az összeget.",
   "costs.section.maker.title": "Gyártó szerint",
-  "costs.section.material.explain":"Az anyagra kattintva a nyomtatások listája ugyanarra az időszakra nyílik.",
+  "costs.section.material.explain": "Az anyagra kattintva a nyomtatások listája ugyanarra az időszakra nyílik.",
   "costs.section.material.title": "Anyag szerint",
   "costs.section.monthly.explain": "Minden oszlop egy hónap, anyagcsaládonként bontva. A hónap nevére kattintva az a hónap nyomtatásai látszanak.",
   "costs.section.monthly.title": "Havi bontás",
