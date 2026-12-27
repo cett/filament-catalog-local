@@ -47,6 +47,7 @@ export const readTools = (): readonly Capability[] => CAPABILITIES.filter((c) =>
 export const EXPOSED_WRITE_TOOLS: readonly string[] = [
   "print_add",
   "print_update",
+  "print_set_project",
   "spool_event_add",
   "spool_event_apply",
   "profile_update",

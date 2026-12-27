@@ -883,6 +883,8 @@
   "prints.error.noneTicked": "Jelölj ki legalább egy nyomtatást",
   "prints.error.projectEmpty": "A projekt neve üres. Adj meg nevet, vagy inkább töröld a projektet.",
   "prints.project": "Projekt",
+  "prints.project.cleared": "Projekt törölve",
+  "prints.project.saved": "Projekt beállítva",
   "prints.error.notFound": "A nyomtatás nem található",
   "prints.error.pickSpool": "Minden sorhoz válassz tekercset",
   "prints.error.tooLong":"A név és a megjegyzés legfeljebb 2000 karakter lehet",

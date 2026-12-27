@@ -226,6 +226,7 @@ describe("the print's own facts: its name, note and failed flag can be edited", 
       failed: true,
       wasteG: null,
       failReason: "clog",
+      project: null,
       printerProfileId: null,
     });
     expect(loadPrint(999999, db())).toBeNull();

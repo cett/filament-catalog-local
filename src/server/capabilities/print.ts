@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { addPrintEntry } from "../stock/print-entry";
-import { updateListedPrintFacts } from "../stock/prints";
+import { setListedPrintsProject, updateListedPrintFacts } from "../stock/prints";
 import { FAIL_REASONS } from "../stock/print-waste";
 import { applyPrintCostRecalc, mergeSelectedPrints, planPrintCostRecalc, spoolIdByCode } from "../stock";
 import { printRecalcView } from "./plan-views";
@@ -18,6 +18,13 @@ const wasteG = z
   .optional()
   .describe("a successful print only: grams of it that went to waste, a part of the grams used (not on top), at most their sum");
 const failReason = z.enum(FAIL_REASONS).nullable().optional().describe("a failed print only: why it failed");
+const project = z
+  .string()
+  .nullable()
+  .optional()
+  .describe("the project the print belongs to, at most 200 characters; blank or null: none");
+/** The most prints one print_set_project call takes. */
+const SET_PROJECT_MAX_PRINTS = 200;
 
 export const printCapabilities = [
   defineCapability({
@@ -32,6 +39,7 @@ export const printCapabilities = [
       name: z.string().min(1).describe("what was printed"),
       at: z.string().describe("a date or date-time"),
       note: z.string().nullable().optional(),
+      project,
       failed: z.boolean().optional(),
       waste_g: wasteG,
       fail_reason: failReason,
@@ -52,6 +60,7 @@ export const printCapabilities = [
         name: a.name,
         at: a.at,
         note: a.note,
+        project: a.project,
         failed: a.failed,
         wasteG: a.waste_g,
         failReason: a.fail_reason,
@@ -67,7 +76,8 @@ export const printCapabilities = [
     description:
       "Replace the name, the note and the failed flag of a print: send all three, a missing one is not kept. " +
       "An empty name is the unnamed print. Leave printer_profile_id out to keep the printer, send null for none. " +
-      "Leave waste_g or fail_reason out to keep it, send null to clear it; the one the failed flag does not allow is cleared.",
+      "Leave waste_g or fail_reason out to keep it, send null to clear it; the one the failed flag does not allow is cleared. " +
+      "Leave project out to keep it, send null or a blank text to clear it.",
     kind: "write",
     actions: ["updatePrintAction"],
     idempotent: true,
@@ -79,6 +89,7 @@ export const printCapabilities = [
       waste_g: wasteG,
       fail_reason: failReason,
       printer_profile_id: z.number().int().positive().nullable().optional(),
+      project,
     }),
     run: (a) =>
       updateListedPrintFacts(a.print_id, {
@@ -88,7 +99,22 @@ export const printCapabilities = [
         wasteG: a.waste_g,
         failReason: a.fail_reason,
         printerProfileId: a.printer_profile_id,
+        ...(a.project === undefined ? {} : { project: a.project }),
       }),
+  }),
+  defineCapability({
+    name: "print_set_project",
+    description:
+      `Set the project of up to ${SET_PROJECT_MAX_PRINTS} prints at once, replacing the project each of them has; ` +
+      "null clears it, a blank text is refused. All or nothing: one unknown id and nothing changes.",
+    kind: "write",
+    actions: ["setPrintProjectAction"],
+    idempotent: true,
+    input: z.object({
+      print_ids: z.array(printId).min(1).max(SET_PROJECT_MAX_PRINTS),
+      project: z.string().max(200).nullable().describe("the project, at most 200 characters; null clears it"),
+    }),
+    run: (a) => setListedPrintsProject(a.print_ids, a.project),
   }),
   defineCapability({
     name: "print_merge",

@@ -32,7 +32,7 @@ import {
 } from "@/server/profiles";
 import { formPositiveInt, formString } from "@/server/form-data";
 import { optFailReason, optWasteG } from "@/server/stock/input";
-import { updateListedPrintFacts } from "@/server/stock/prints";
+import { setListedPrintsProject, updateListedPrintFacts } from "@/server/stock/prints";
 import { addPrintEntry } from "@/server/stock/print-entry";
 import { changeText, eventReviewUrl, parseChange, readChangeForm, readEventInput } from "@/server/spool-event-form";
 import {
@@ -347,8 +347,23 @@ export async function mergePrintsAction(fd: FormData) {
 }
 
 /**
- * The edit page's save: the name, the note, the failed flag and the waste or failure reason of one print. An empty name is the
- * unnamed print.
+ * The list's bulk project: "Set" gives every ticked print the typed project (an empty one is refused), "Clear" removes theirs.
+ * No ticked print writes nothing.
+ */
+export async function setPrintProjectAction(fd: FormData) {
+  const ids = fd
+    .getAll("ids")
+    .map((v) => Number(v))
+    .filter((n) => Number.isInteger(n) && n > 0);
+  const clear = fd.get("projectMode") === "clear";
+  await guard("/prints", "", clear ? "prints.project.cleared" : "prints.project.saved", () =>
+    setListedPrintsProject(ids, clear ? null : str(fd, "setProject")),
+  );
+}
+
+/**
+ * The edit page's save: the name, the note, the project, the failed flag and the waste or failure reason of one print. An empty
+ * name is the unnamed print.
  */
 export async function updatePrintAction(fd: FormData) {
   const id = int(fd, "id"); // a hidden field the page writes: a bad value is a broken form, not a user error
@@ -366,6 +381,7 @@ export async function updatePrintAction(fd: FormData) {
       note,
       failed,
       printerProfileId,
+      project: fd.has("project") ? str(fd, "project") : undefined,
       wasteG: !failed && fd.has("wasteG") ? optWasteG.parse(str(fd, "wasteG")) : undefined,
       failReason: failed && fd.has("failReason") ? optFailReason.parse(str(fd, "failReason")) : undefined,
     }),
@@ -389,6 +405,7 @@ export async function addPrintEntryAction(fd: FormData) {
       name: str(fd, "name"),
       at: str(fd, "at"),
       note: str(fd, "note"),
+      project: str(fd, "project"),
       failed,
       wasteG: failed ? null : str(fd, "wasteG"),
       failReason: failed ? str(fd, "failReason") : null,

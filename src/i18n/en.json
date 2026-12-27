@@ -883,6 +883,8 @@
   "prints.error.noneTicked": "Tick at least one print",
   "prints.error.projectEmpty": "The project is empty. Give a name, or clear the project instead.",
   "prints.project": "Project",
+  "prints.project.cleared": "Project cleared",
+  "prints.project.saved": "Project set",
   "prints.error.notFound": "Print not found",
   "prints.error.pickSpool": "Pick a spool on every line",
   "prints.error.tooLong":"The name and the note can be at most 2000 characters",

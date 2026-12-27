@@ -31,10 +31,10 @@ export const printReadCapabilities = [
   defineCapability({
     name: "print_list",
     description:
-      "The prints, latest date first by default: label, note, failed flag, waste grams and failure reason (as stored), date, grams " +
-      "used, event and spool counts, the spools " +
+      "The prints, latest date first by default: label, note, project, failed flag, waste grams and failure reason (as stored), " +
+      "date, grams used, event and spool counts, the spools " +
       "(by code), the printer and the material cost (null when unknown). Filter by a name search, failed only, a date range, a " +
-      "material, a maker, a spool code, or unknown cost. limit is 1 to 200 (default 50), offset the rows to skip; the answer " +
+      "material, a maker, a spool code, a project, or unknown cost. limit is 1 to 200 (default 50), offset the rows to skip; the answer " +
       "carries the total, has_more and the totals of all rows the filters leave. Writes nothing.",
     kind: "read",
     actions: [],
@@ -53,6 +53,7 @@ export const printReadCapabilities = [
           .optional()
           .describe("only the prints with an event on this spool; the code is the spool's code, as spool_list and spool_get give it"),
         cost_unknown: z.boolean().optional().describe("only the prints whose material cost is unknown"),
+        project: z.string().optional().describe("only the prints of this project: the whole name, case and accent blind"),
         limit: z.number().int().min(1).max(MAX_LIMIT).optional().describe(`rows to return, 1 to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}`),
         offset: z.number().int().min(0).optional().describe("rows to skip; default 0"),
       })
@@ -69,6 +70,7 @@ export const printReadCapabilities = [
         // The domain filters by id: the code is resolved here, and an unknown code is stock.error.spoolNotFound (not_found).
         spoolId: a.spool_code === undefined ? undefined : spoolIdByCode(a.spool_code),
         costUnknown: a.cost_unknown ?? false,
+        project: a.project,
       });
       const limit = a.limit ?? DEFAULT_LIMIT;
       const offset = a.offset ?? 0;
@@ -85,6 +87,7 @@ export const printReadCapabilities = [
           label: r.label,
           unnamed: r.unnamed,
           note: r.note,
+          project: r.project,
           failed: r.failed,
           wasteG: r.wasteG,
           failReason: r.failReason,
@@ -103,7 +106,7 @@ export const printReadCapabilities = [
   defineCapability({
     name: "print_get",
     description:
-      "One print the way its edit page shows it: name, note, failed flag, waste grams, failure reason, printer profile id, the " +
+      "One print the way its edit page shows it: name, note, project, failed flag, waste grams, failure reason, printer profile id, the " +
       "spools by code, and the material cost (null when unknown). wasteG and failReason are the stored values: a failed print has " +
       "no wasteG (all of its grams are waste). An unknown id is not_found. Writes nothing.",
     kind: "read",
@@ -116,6 +119,7 @@ export const printReadCapabilities = [
         id: print.id,
         name: print.name,
         note: print.note,
+        project: print.project,
         failed: print.failed,
         wasteG: print.wasteG,
         failReason: print.failReason,

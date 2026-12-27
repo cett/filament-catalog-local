@@ -142,6 +142,11 @@ export function setPrintsProject(db: DBX, printIds: number[], project: string | 
   else db.transaction((tx) => write(tx));
 }
 
+/** setPrintsProject on the application database (the form action and the capability call this). */
+export function setListedPrintsProject(printIds: number[], project: string | null) {
+  setPrintsProject(getDb(), printIds, project);
+}
+
 /** Deletes the prints no spool event refers to any more. Idempotent: a call where nothing is orphaned is a no-op. */
 export function pruneEmptyPrints(db: DBX) {
   db.delete(schema.prints)
@@ -191,8 +196,10 @@ export function joinNotes(notes: (string | null)[]): string | null {
 export function updateListedPrintFacts(printId: number, p: PrintFacts) {
   const db = getDb();
   const name = p.name.trim();
+  // the same rule as every other input: cleaned, a blank one clears, a too long one is refused; left out keeps the stored one
+  const project = p.project === undefined ? undefined : optProject.parse(p.project);
   db.transaction((tx) => {
-    updatePrintFacts(tx, printId, { ...p, name, note: p.note?.trim() || null });
+    updatePrintFacts(tx, printId, { ...p, name, note: p.note?.trim() || null, project });
     audit("print", printId, "print-update", storedT(tx)("audit.print.update", { name: printLabel(tx, name) }), tx);
   });
 }
