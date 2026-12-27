@@ -635,6 +635,16 @@ describe("an opening date entered by hand survives a change of another event", (
     expect(managed(sp.id)).toMatchObject({ status: "open", openedAt: "2026-01-10" });
   });
 
+  it("a stored sealed state with no opening date is not kept: the replay's date is written and reported as drift", () => {
+    const sp = spoolWith([print("2026-02-01", 100), ev({ type: "dry", at: "2026-02-02", dryTempC: "50", dryHours: "5" })]);
+    getDb().update(schema.spools).set({ status: "sealed", openedAt: null }).where(eq(schema.spools.id, sp.id)).run();
+    const change = edit(eventRows(sp.id)[1].id, ev({ type: "dry", at: "2026-02-02", dryTempC: "60", dryHours: "5" }));
+    const plan = planSpoolEventChange(sp.id, change);
+    expect(plan.drift.map((d) => d.field)).toContain("openedAt");
+    applySpoolEventChange(sp.id, change, plan.fingerprint);
+    expect(managed(sp.id)).toMatchObject({ status: "open", openedAt: "2026-02-01" });
+  });
+
   it("editing the date of the first opening event still moves the opening date", () => {
     const sp = spoolOpenedByHand([print("2026-02-01", 100), print("2026-02-05", 50)], "2026-01-10");
     run(sp.id, edit(eventRows(sp.id)[0].id, print("2026-02-03", 100)));
