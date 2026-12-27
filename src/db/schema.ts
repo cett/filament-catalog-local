@@ -306,6 +306,8 @@ export const prints = sqliteTable("prints", {
   wasteG: real("waste_g"),
   /** why the print failed, one of FAIL_REASONS; only a failed print keeps it */
   failReason: text("fail_reason"),
+  /** the project the print belongs to, a free text; NULL = none (print-project.ts holds the cleaning and the grouping) */
+  project: text("project"),
   createdAt: createdAt(),
 });
 
