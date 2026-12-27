@@ -1237,7 +1237,8 @@
     "created_at": "<sql-now>",
     "printer_profile_id": null,
     "waste_g": null,
-    "fail_reason": null
+    "fail_reason": null,
+    "project": null
    },
    {
     "id": 2,
@@ -1247,7 +1248,8 @@
     "created_at": "<sql-now>",
     "printer_profile_id": null,
     "waste_g": null,
-    "fail_reason": null
+    "fail_reason": null,
+    "project": null
    },
    {
     "id": 3,
@@ -1257,7 +1259,8 @@
     "created_at": "<sql-now>",
     "printer_profile_id": null,
     "waste_g": null,
-    "fail_reason": null
+    "fail_reason": null,
+    "project": null
    }
   ],
   "purchase_items": [
