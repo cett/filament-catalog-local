@@ -171,7 +171,13 @@ describe("costs_projects", () => {
     expect(await names({ outcome: "failed" })).toEqual(["Lid"]);
     expect(await names({ outcome: "ok" })).toEqual(["Garage", "Vase"]);
     expect(await names({ from: "2026-07-01" })).toEqual(["Garage", "Vase"]);
-    for (const filter of [{ material: "none" }, { maker: "none" }, { color: "none" }, { profile_id: 987654 }, { printer_profile_id: 987654 }])
+    for (const filter of [
+      { material: "none" },
+      { maker: "none" },
+      { color: "none" },
+      { profile_id: 987654 },
+      { printer_profile_id: 987654 },
+    ])
       expect(await names(filter)).toEqual([]);
     expect(await code("costs_projects", { from: "2026-02-01", to: "2026-01-01" })).toBe("invalid_input");
   });

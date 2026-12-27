@@ -131,7 +131,9 @@ describe("the project suggestions", () => {
     expect(renderToStaticMarkup(<ProjectDatalist />)).toBe("");
     add("Chair", "Garage");
     add("Table", "garage ");
-    expect(renderToStaticMarkup(<ProjectDatalist />)).toMatch(/^<datalist id="print-projects"><option value="garage"(\/>|><\/option>)<\/datalist>$/i);
+    expect(renderToStaticMarkup(<ProjectDatalist />)).toMatch(
+      /^<datalist id="print-projects"><option value="garage"(\/>|><\/option>)<\/datalist>$/i,
+    );
     const html = await prints({});
     expect(html.match(/<datalist/g)).toHaveLength(1);
     db().delete(schema.spoolEvents).run();

@@ -86,7 +86,11 @@ describe("the cost lines per project or print name", () => {
     print({ name: "Vase" });
     print({ name: "Ваза" });
     print({ name: "Крышка" });
-    expect(lines().map((l) => `${l.kind}:${l.name}`).sort()).toEqual(["name:Vase", "name:Ваза", "name:Крышка", "project:Vase"]);
+    expect(
+      lines()
+        .map((l) => `${l.kind}:${l.name}`)
+        .sort(),
+    ).toEqual(["name:Vase", "name:Ваза", "name:Крышка", "project:Vase"]);
   });
 
   it("makes one line of the unnamed prints without a project", () => {
@@ -165,7 +169,14 @@ describe("the usage rows by filament", () => {
   it("narrows to one filament profile, and to one colour by its exact name", () => {
     const red = addSpool(createProfile(profile({ sku: "F-RED", colorName: "Red" })), { ...noSpool }).id;
     const blue = addSpool(createProfile(profile({ sku: "F-BLUE", colorName: "Blue" })), { ...noSpool }).id;
-    addPrintEntry({ name: "Both", at: "2026-08-01", lines: [{ spoolId: red, usedG: 3 }, { spoolId: blue, usedG: 4 }] });
+    addPrintEntry({
+      name: "Both",
+      at: "2026-08-01",
+      lines: [
+        { spoolId: red, usedG: 3 },
+        { spoolId: blue, usedG: 4 },
+      ],
+    });
     const profileOf = (spoolId: number) => db().select().from(schema.spools).where(eq(schema.spools.id, spoolId)).get()!.profileId;
     expect(usageRows({ profileId: profileOf(red) }).map((r) => r.grams)).toEqual([3]);
     expect(usageRows({ color: "Blue" }).map((r) => r.grams)).toEqual([4]);

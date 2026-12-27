@@ -111,7 +111,13 @@ beforeAll(async () => {
 
 describe("the cost reads are registered as reads, with flat inputs", () => {
   it("five reads, each GET with a flat input and no write", () => {
-    expect(costReadCapabilities.map((c) => c.name)).toEqual(["costs_summary", "costs_projects", "costs_stock", "costs_spend", "costs_suppliers"]);
+    expect(costReadCapabilities.map((c) => c.name)).toEqual([
+      "costs_summary",
+      "costs_projects",
+      "costs_stock",
+      "costs_spend",
+      "costs_suppliers",
+    ]);
     for (const c of costReadCapabilities) {
       expect(c.kind).toBe("read");
       expect(c.method).toBe("GET");

@@ -425,10 +425,7 @@ export function mergePrints(db: DBX, targetId: number, sourceIds: number[]) {
     const wasteG = Math.round(wasted * 1e6) / 1e6 || null;
     const failReason = target.failed ? (merged.find((p) => p.failReason)?.failReason ?? null) : null;
     const project = target.project ?? ordered.find((x) => x.project != null)?.project ?? null;
-    tx.update(schema.prints)
-      .set({ name, note, printerProfileId, wasteG, failReason, project })
-      .where(eq(schema.prints.id, targetId))
-      .run();
+    tx.update(schema.prints).set({ name, note, printerProfileId, wasteG, failReason, project }).where(eq(schema.prints.id, targetId)).run();
     tx.update(schema.spoolEvents).set({ printId: targetId }).where(inArray(schema.spoolEvents.printId, sources)).run();
     pruneEmptyPrints(tx);
     logPrintsMerged(tx, targetId, name, sources.length);

@@ -139,8 +139,7 @@ describe("the count follows the rows on the page", () => {
 });
 
 describe("the project of the ticked prints", () => {
-  const button = (key: "prints.project.set" | "prints.project.clear") =>
-    screen.getByRole("button", { name: t(key) }) as HTMLButtonElement;
+  const button = (key: "prints.project.set" | "prints.project.clear") => screen.getByRole("button", { name: t(key) }) as HTMLButtonElement;
 
   it("works from one ticked print on", () => {
     mount([alpha, beta]);

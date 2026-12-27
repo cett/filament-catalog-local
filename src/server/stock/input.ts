@@ -10,7 +10,10 @@ export const optText = (max: number) => z.preprocess(emptyToNull, z.string().tri
 /** A print's project, or none (empty or blank). The one input rule of every path that writes it. */
 export const optProject = z.preprocess(
   (v) => (typeof v === "string" ? cleanProject(v) : (v ?? null)),
-  z.string().max(PROJECT_MAX, appMsg("validation.max", { field: tk("prints.project"), max: PROJECT_MAX })).nullable(),
+  z
+    .string()
+    .max(PROJECT_MAX, appMsg("validation.max", { field: tk("prints.project"), max: PROJECT_MAX }))
+    .nullable(),
 );
 /** Opcionális http(s) link. A hibaüzenet a `labelKey` mezőt nevezi meg (ugyanaz a szöveg, mint a profil url-mezőinél). */
 export const optHttpUrl = (max: number, labelKey: string) => {

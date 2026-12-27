@@ -81,7 +81,19 @@ export default async function PrintsPage({
   // the key of a line of the Costs page: with it the list holds that line's prints (see PrintListOptions.group)
   const group = sp.group ?? "";
   const filtered = Boolean(
-    q || outcome !== "all" || from || to || material || maker || spoolId || costUnknown || project || printerProfileId || profileId || color || group,
+    q ||
+    outcome !== "all" ||
+    from ||
+    to ||
+    material ||
+    maker ||
+    spoolId ||
+    costUnknown ||
+    project ||
+    printerProfileId ||
+    profileId ||
+    color ||
+    group,
   );
   const choices = listPrintFilterChoices();
   const projects = listProjects();

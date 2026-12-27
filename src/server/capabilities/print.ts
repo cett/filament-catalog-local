@@ -18,11 +18,7 @@ const wasteG = z
   .optional()
   .describe("a successful print only: grams of it that went to waste, a part of the grams used (not on top), at most their sum");
 const failReason = z.enum(FAIL_REASONS).nullable().optional().describe("a failed print only: why it failed");
-const project = z
-  .string()
-  .nullable()
-  .optional()
-  .describe("the project the print belongs to, at most 200 characters; blank or null: none");
+const project = z.string().nullable().optional().describe("the project the print belongs to, at most 200 characters; blank or null: none");
 /** The most prints one print_set_project call takes. */
 const SET_PROJECT_MAX_PRINTS = 200;
 
