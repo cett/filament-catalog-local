@@ -3,7 +3,7 @@ import { getLowStockG } from "../app-settings";
 import { todayIso } from "@/lib/format";
 import { OUTCOMES, PERIODS, usageFilterOf, windowOf, type CostsParams } from "../costs/params";
 import { projectLines } from "../costs/projects";
-import { buildCostsView, type CostsView } from "../costs/view";
+import { buildCostsView, makerLine, type CostsView } from "../costs/view";
 import { buildForecastView, buildStockView } from "../costs/stock-view";
 import { buildSpendView } from "../costs/spend-view";
 import { buildSupplierView } from "../costs/supplier-view";
@@ -106,9 +106,10 @@ export const costReadCapabilities = [
   defineCapability({
     name: "costs_summary",
     description:
-      "The cost statistics of the prints for a window and filters: the totals, the months, the material and colour lines, the most " +
-      "expensive prints (with their labels) and the failed prints. Money is in the system currency; an unknown cost is null, not zero. " +
-      "Writes nothing.",
+      "The cost statistics of the prints for a window and filters: the totals, the months, the material, maker and colour lines, the " +
+      "most expensive prints (with their labels) and the failed prints. A print with spools of two makers counts under both. The " +
+      "material lines are paged with limit and offset, the maker lines with maker_limit and maker_offset. Money is in the system " +
+      "currency; an unknown cost is null, not zero. Writes nothing.",
     kind: "read",
     actions: [],
     input: z
@@ -123,6 +124,14 @@ export const costReadCapabilities = [
           .optional()
           .describe(`materials to return, 1 to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}`),
         offset: z.number().int().min(0).optional().describe("materials to skip; default 0"),
+        maker_limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(MAX_LIMIT)
+          .optional()
+          .describe(`maker lines to return, 1 to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}`),
+        maker_offset: z.number().int().min(0).optional().describe("maker lines to skip; default 0"),
       })
       .refine(notAfter, FROM_AFTER_TO),
     run: (a) => {
@@ -137,8 +146,9 @@ export const costReadCapabilities = [
         to: win.to ?? null,
         ...view,
         // the domain caps the most expensive prints at TOP_PRINTS (10) and the colour lines at COLOR_LINES: those lists stay as the view
-        // gives them; the material lines grow with the materials, so they are paged
+        // gives them; the material and the maker lines grow with the data, so each is paged on its own
         byMaterial: pageOf(view.byMaterial, a.limit, a.offset),
+        byMaker: pageOf(view.byMaker.map(makerLine), a.maker_limit, a.maker_offset),
         topPrints: view.topPrints.map((x) => ({
           ...x,
           label: labels.get(x.printId)?.label ?? null,
