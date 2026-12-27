@@ -46,7 +46,9 @@ type Locale = "hu" | "en";
 
 function stock(rows: StockRow[], use: ReturnType<typeof g>[], locale: Locale, material = ""): string {
   const f = makeFormat(locale, { currency: "HUF", uniform: true });
-  return renderToStaticMarkup(<StockSection view={buildStockView(rows, use, "HUF", NOW, LOW, material)} f={f} t={makeT(locale)} />);
+  return renderToStaticMarkup(
+    <StockSection view={buildStockView(rows, use, "HUF", NOW, LOW, material)} f={f} t={makeT(locale)} locale={locale} />,
+  );
 }
 
 function forecast(rows: StockRow[], use: ReturnType<typeof g>[], locale: Locale, material = ""): string {
@@ -304,6 +306,32 @@ describe("the stock section says nothing it has no ground for", () => {
     const html = stock(rows, steady("PLA", 300), "en");
     expect(html).toContain("2 more filaments are not listed (20 are shown)");
     expect(html).toContain("1 spool was bought in another currency: it is not in these prices");
+  });
+});
+
+describe("the discarded spools by month", () => {
+  // 500 g left of 1000 g bought for 6000: 3000 lost
+  const gone = (discardedAt: string | null, over: Partial<StockRow> = {}) =>
+    spool({ status: "discarded", discardedAt, stockG: 0, remainingG: 500, remainingOrigin: "measured", ...over });
+
+  it("has a line per month, the unknown month named, and a wide first column", () => {
+    const html = stock([gone(null), gone("2026-07-10")], [], "en");
+    expect(cellsOf(html, "July 2026")).toEqual(["July 2026", "1", "500 g", expect.stringMatching(/^HUF\s3,000$/)]);
+    expect(cellsOf(html, "no date")[1]).toBe("1");
+    expect(html.indexOf("July 2026")).toBeLessThan(html.indexOf("no date"));
+    expect(html).toContain("Discarded spools by month");
+    expect(html).toMatch(/<td class="min-w-\[10rem\]">July 2026</);
+  });
+
+  it("shows a dash for a month of unknown value, and counts the unknown ones under a partly known value", () => {
+    const rows = [gone("2026-07-10", { price: null }), gone("2026-08-10"), gone("2026-08-11", { price: null })];
+    const html = stock(rows, [], "hu");
+    expect(cellsOf(html, "2026. július")[3]).toBe("—");
+    expect(cellsOf(html, "2026. augusztus")[3]).toMatch(/^3\s?000\sFt1 tekercs értéke ismeretlen$/);
+  });
+
+  it("is not there without a discarded spool", () => {
+    expect(stock([spool()], [], "en")).not.toContain("Discarded spools by month");
   });
 });
 
