@@ -19,6 +19,8 @@ function row(over: Partial<UsageRow> & { printId: number; grams: number }): Usag
     at,
     month: at.slice(0, 7),
     printFailed: false,
+    wasteShare: over.printFailed ? 1 : 0,
+    failReason: null,
     printName: "Part",
     printProject: null,
     printerProfileId: null,

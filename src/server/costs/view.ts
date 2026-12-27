@@ -1,4 +1,5 @@
 import { groupBy, summarise, type UsageRow, type UsageSummary } from "@/server/stats/usage";
+import { FAIL_REASONS, isFailReason, type FailReason } from "@/server/stock/print-waste";
 
 // The view of the cost statistics page: the rows of the page's filters, cut into the sections the page shows. Pure: no
 // database and no clock, so the tests pin every number. The sums come from the read model (summarise); this file only groups.
@@ -38,6 +39,16 @@ export interface PrintLine {
   failed: boolean;
 }
 
+/** The failed prints of one failure reason; `reason` null = no reason given. All of a failed print is waste. */
+export interface ReasonLine {
+  reason: FailReason | null;
+  printCount: number;
+  grams: number;
+  /** null when none of the grams has a cost in the currency */
+  costAmount: number | null;
+  unknownPrintCount: number;
+}
+
 export interface CostsView {
   currency: string;
   summary: UsageSummary;
@@ -54,9 +65,35 @@ export interface CostsView {
   topPrints: PrintLine[];
   /** the failed prints alone, as a summary: its cost is unknown (a dash) when none of its rows has a cost */
   failed: UsageSummary;
+  /** the failed prints by reason, the most expensive first, the ones with no reason last */
+  byReason: ReasonLine[];
+  /** the waste of the prints that did not fail (they have no reason): with byReason it adds up to summary.waste */
+  successfulWaste: Omit<UsageSummary["waste"], "costShare">;
 }
 
 const byCostThenGrams = (a: UsageSummary, b: UsageSummary): number => b.costAmount - a.costAmount || b.grams - a.grams;
+
+/** The failed rows cut by reason; a text this app does not know counts as no reason. */
+function reasonLines(failedRows: UsageRow[], currency: string): ReasonLine[] {
+  const lines: ReasonLine[] = [...groupBy(failedRows, (r) => (isFailReason(r.failReason) ? r.failReason : null))].map(([reason, list]) => {
+    const s = summarise(list, currency);
+    return {
+      reason,
+      printCount: s.printCount,
+      grams: s.waste.grams,
+      costAmount: s.waste.costAmount,
+      unknownPrintCount: s.waste.unknownPrintCount,
+    };
+  });
+  const order = (r: ReasonLine) => (r.reason === null ? FAIL_REASONS.length : FAIL_REASONS.indexOf(r.reason));
+  return lines.sort(
+    (a, b) =>
+      Number(a.reason === null) - Number(b.reason === null) ||
+      (b.costAmount ?? -1) - (a.costAmount ?? -1) ||
+      b.grams - a.grams ||
+      order(a) - order(b),
+  );
+}
 
 /** The label of a profile line: maker, product and colour, as the lists show them. */
 export function profileLabel(r: Pick<UsageRow, "manufacturer" | "productName" | "colorName">): string {
@@ -209,6 +246,12 @@ export function buildCostsView(rows: UsageRow[], currency: string, range: { star
   });
   topPrints.sort((a, b) => (b.cost ?? -1) - (a.cost ?? -1) || b.at.localeCompare(a.at) || b.printId - a.printId);
 
+  const failedRows = rows.filter((r) => r.printFailed);
+  const ok = summarise(
+    rows.filter((r) => !r.printFailed),
+    currency,
+  ).waste;
+
   return {
     currency,
     summary,
@@ -218,9 +261,8 @@ export function buildCostsView(rows: UsageRow[], currency: string, range: { star
     byMaker,
     byColor,
     topPrints: topPrints.slice(0, TOP_PRINTS),
-    failed: summarise(
-      rows.filter((r) => r.printFailed),
-      currency,
-    ),
+    failed: summarise(failedRows, currency),
+    byReason: reasonLines(failedRows, currency),
+    successfulWaste: { grams: ok.grams, costAmount: ok.costAmount, unknownPrintCount: ok.unknownPrintCount },
   };
 }

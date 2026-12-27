@@ -383,6 +383,8 @@ describe("purchaseVsUsage: the price change in one number", () => {
     month: "2026-12",
     printId: 1,
     printFailed: false,
+    wasteShare: 0,
+    failReason: null,
     printName: "Part",
     printProject: null,
     printerProfileId: null,
