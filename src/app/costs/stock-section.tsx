@@ -48,7 +48,7 @@ function DiscardedMonths({ view, f, t, locale }: { view: StockView; f: F; t: TFn
             <tr key={m.month ?? ""}>
               <td className="min-w-[10rem]">{m.month === null ? t("stock.discardedMonths.noDate") : monthTitle(m.month, locale)}</td>
               <td className="text-right tabular-nums">{f.num(m.spools)}</td>
-              <td className="text-right tabular-nums">{f.g(m.grams)}</td>
+              <td className="text-right tabular-nums">{m.grams === null ? "—" : f.g(m.grams)}</td>
               <td className="text-right tabular-nums">
                 {m.value === null ? "—" : f.money(m.value, view.currency)}
                 {m.value !== null && m.unknownSpools > 0 ? (

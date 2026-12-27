@@ -1363,7 +1363,7 @@
   "stock.discardedMonths.title": "Selejtezett tekercsek havonta",
   "stock.discardedMonths.unknown_one": "{n} tekercs értéke ismeretlen",
   "stock.discardedMonths.unknown_other": "{n} tekercs értéke ismeretlen",
-  "stock.explain":"Mennyit érnek a polcon lévő tekercsek, és meddig elég a készlet. A készlet nem függ az időszaktól: az időszak, a nyomtató és az eredmény szűrője nem hat rá, csak az anyag szűrője. Az érték a mostani adatokból számolódik, ezért egy módosított vásárlás azonnal látszik.",
+  "stock.explain": "Mennyit érnek a polcon lévő tekercsek, és meddig elég a készlet. A készlet nem függ az időszaktól: az időszak, a nyomtató és az eredmény szűrője nem hat rá, csak az anyag szűrője. Az érték a mostani adatokból számolódik, ezért egy módosított vásárlás azonnal látszik.",
   "stock.lost.checked": "Kiszámolt tekercs",
   "stock.lost.col.spool": "Tekercs",
   "stock.lost.explain": "A tekercsből fogyott, de nyomtatáshoz nem kötött gramm: a kezdő tömeg, levonva a tekercsen lévő nyomtatások tömegét és a lemért maradékot. Lehet tisztítás, szárítási veszteség, mérési hiba vagy elveszett anyag. Csak a lemért maradékú tekercsekből számolható. Külön sor, nincs benne a nyomtatások költségében.",

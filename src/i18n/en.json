@@ -1363,7 +1363,7 @@
   "stock.discardedMonths.title": "Discarded spools by month",
   "stock.discardedMonths.unknown_one": "{n} spool of unknown value",
   "stock.discardedMonths.unknown_other": "{n} spools of unknown value",
-  "stock.explain":"What the spools on the shelf are worth, and how long the stock lasts. The stock does not depend on the period: the period, printer and outcome filters do not apply, only the material filter does. The value is worked out from today's data, so an edited purchase shows at once.",
+  "stock.explain": "What the spools on the shelf are worth, and how long the stock lasts. The stock does not depend on the period: the period, printer and outcome filters do not apply, only the material filter does. The value is worked out from today's data, so an edited purchase shows at once.",
   "stock.lost.checked": "Spools worked out",
   "stock.lost.col.spool": "Spool",
   "stock.lost.explain": "Grams that left a spool but belong to no print: the initial weight, minus the prints on the spool, minus the weighed remainder. It can be cleaning, drying loss, a measuring error or lost material. Only spools with a weighed remainder can be worked out. It is shown on its own and is not in the cost of the prints.",

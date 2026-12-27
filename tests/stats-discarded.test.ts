@@ -201,6 +201,15 @@ describe("stockValue: the discarded spools by month", () => {
     expectSameAsTotal(v);
   });
 
+  it("has unknown grams, not zero, for a month where no spool has a known remainder", () => {
+    const v = stockValue([gone({ remainingG: null }), gone({ remainingG: null })], "HUF");
+    expect(v.discardedByMonth).toEqual([{ month: "2026-07", spools: 2, grams: null, value: null, unknownSpools: 2 }]);
+  });
+
+  it.each(["2026-13-01", "2026-00-10"])("has no date for %s, which is no month", (discardedAt) => {
+    expect(stockValue([gone({ discardedAt })], "HUF").discardedByMonth.map((m) => m.month)).toEqual([null]);
+  });
+
   it("holds only the material the view is cut to", () => {
     const rows = [gone(), gone({ materialFamily: "PETG", discardedAt: "2026-08-01" })];
     const view = buildStockView(rows, [], "HUF", "2026-12", 200, "PETG");

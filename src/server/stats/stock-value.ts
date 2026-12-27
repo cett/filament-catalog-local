@@ -118,8 +118,8 @@ export interface DiscardedMonth {
   /** YYYY-MM, or null when the day of the discard is not known */
   month: string | null;
   spools: number;
-  /** the remaining grams of the spools that have a known remainder */
-  grams: number;
+  /** the remaining grams of the spools that have a known remainder; null when none of the month has one */
+  grams: number | null;
   /** null when the value of every spool of the month is unknown */
   value: number | null;
   unknownSpools: number;
@@ -136,8 +136,12 @@ function discardedLoss(r: StockRow, currency: string): { grams: number | null; v
   return { grams, value: known ? grams * ppg : null };
 }
 
-/** The month of a stored event date, or null when there is none or it is not a date. */
-const monthOfDay = (day: string | null): string | null => (day !== null && /^\d{4}-\d{2}-\d{2}/.test(day) ? day.slice(0, 7) : null);
+/**
+ * The month of a stored event date, or null when there is none or it is not a date. The month must be 01 to 12: an imported
+ * date is any text, and the page cannot name a thirteenth month.
+ */
+const monthOfDay = (day: string | null): string | null =>
+  day !== null && /^\d{4}-(0[1-9]|1[0-2])-\d{2}/.test(day) ? day.slice(0, 7) : null;
 
 /**
  * The value of the shelf. A spool's value is its stock grams times its price per gram, so a sealed spool is worth what it cost
@@ -167,11 +171,11 @@ export function stockValue(allRows: StockRow[], currency: string): StockValue {
     if (r.status === "discarded") {
       const month = monthOfDay(r.discardedAt);
       let line = discardedMonths.get(month);
-      if (!line) discardedMonths.set(month, (line = { month, spools: 0, grams: 0, value: null, unknownSpools: 0 }));
+      if (!line) discardedMonths.set(month, (line = { month, spools: 0, grams: null, value: null, unknownSpools: 0 }));
       const loss = discardedLoss(r, currency);
       out.discarded.spools += 1;
       line.spools += 1;
-      line.grams += loss.grams ?? 0;
+      if (loss.grams !== null) line.grams = (line.grams ?? 0) + loss.grams;
       if (loss.value === null) {
         out.discarded.unknownSpools += 1;
         line.unknownSpools += 1;

@@ -330,6 +330,12 @@ describe("the discarded spools by month", () => {
     expect(cellsOf(html, "2026. augusztus")[3]).toMatch(/^3\s?000\sFt1 tekercs értéke ismeretlen$/);
   });
 
+  it("shows a dash for unknown grams, and renders an imported date with no such month as no date", () => {
+    const html = stock([gone("2026-07-10", { remainingG: null }), gone("2026-13-01")], [], "en");
+    expect(cellsOf(html, "July 2026")).toEqual(["July 2026", "1", "—", "—"]);
+    expect(cellsOf(html, "no date")[2]).toBe("500 g");
+  });
+
   it("is not there without a discarded spool", () => {
     expect(stock([spool()], [], "en")).not.toContain("Discarded spools by month");
   });
