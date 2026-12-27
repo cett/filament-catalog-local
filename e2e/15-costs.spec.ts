@@ -108,7 +108,7 @@ test.describe.serial("cost statistics", () => {
         }
       }
       // 10rem: the first column is not squeezed, so a name is not broken letter by letter
-      for (const table of ["#costs-material", "#costs-color"]) {
+      for (const table of ["#costs-material", "#costs-maker", "#costs-color"]) {
         const width = await page
           .locator(`${table} tbody tr td:first-child`)
           .first()
