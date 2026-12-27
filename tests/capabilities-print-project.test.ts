@@ -90,6 +90,37 @@ describe("spool events", () => {
   });
 });
 
+describe("the preview of a change that creates a print", () => {
+  const preview = async (over: Record<string, unknown>, spool_code: string) =>
+    (await ok("spool_event_preview", { spool_code, change: "add", ...event(over) })).print;
+
+  it("gives the new print's facts as they will be stored", async () => {
+    const spool = newSpool();
+    await ok("spool_event_add", { spool_code: spool.code, ...event({ at: "2026-08-10" }) });
+    expect(await preview({ print_project: " Garage ", print_waste_g: 2 }, spool.code)).toEqual({
+      failed: false,
+      wasteG: 2,
+      failReason: null,
+      project: "Garage",
+    });
+    expect(await preview({ print_failed: true, print_fail_reason: "clog" }, spool.code)).toEqual({
+      failed: true,
+      wasteG: null,
+      failReason: "clog",
+      project: null,
+    });
+  });
+
+  it("is null for the edit and the delete of an existing print", async () => {
+    const { spool } = await add({ project: "Garage" });
+    const stored = getDb().select().from(schema.spoolEvents).where(eq(schema.spoolEvents.type, "print_use")).get()!;
+    const of = async (change: Record<string, unknown>) =>
+      (await ok("spool_event_preview", { spool_code: spool.code, event_id: stored.id, ...change })).print;
+    expect(await of({ change: "edit", ...event({ used_g: 7 }) })).toBeNull();
+    expect(await of({ change: "delete" })).toBeNull();
+  });
+});
+
 describe("print_set_project", () => {
   const two = async () => [(await add()).id, (await add({ project: "Old" })).id] as const;
 
