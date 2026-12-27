@@ -3,9 +3,15 @@ import { tk } from "@/i18n/core";
 import { appMsg } from "@/i18n/errors";
 import { isHttpUrl } from "@/lib/normalize";
 import { emptyToNull, optionalDecimal } from "@/lib/parse";
+import { cleanProject, PROJECT_MAX } from "./print-project";
 import { FAIL_REASONS } from "./print-waste";
 
 export const optText = (max: number) => z.preprocess(emptyToNull, z.string().trim().max(max).nullable());
+/** A print's project, or none (empty or blank). The one input rule of every path that writes it. */
+export const optProject = z.preprocess(
+  (v) => (typeof v === "string" ? cleanProject(v) : (v ?? null)),
+  z.string().max(PROJECT_MAX, appMsg("validation.max", { field: tk("prints.project"), max: PROJECT_MAX })).nullable(),
+);
 /** Opcionális http(s) link. A hibaüzenet a `labelKey` mezőt nevezi meg (ugyanaz a szöveg, mint a profil url-mezőinél). */
 export const optHttpUrl = (max: number, labelKey: string) => {
   const field = tk(labelKey);

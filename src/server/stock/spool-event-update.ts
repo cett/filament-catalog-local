@@ -297,8 +297,8 @@ export function applySpoolEventChange(
     if (edited) {
       const snap = derived.events.find((e) => e.id === eventId)?.snapshot as EventSnapshot;
       const target = eventId === null ? null : (rows.find((r) => r.id === eventId) ?? null);
-      // A print_use event belongs to a print. An edit renames the print it already has (its note, failed flag, waste and reason
-      // are not on this form); a new print_use event, or one that just became print_use, creates its print with the form's.
+      // A print_use event belongs to a print. An edit renames the print it already has (its note, project, failed flag, waste and
+      // reason are not on this form); a new print_use event, or one that just became print_use, creates its print with the form's.
       const printed = edited.type === "print_use";
       let printId: number | null = null;
       if (printed) {
@@ -311,6 +311,7 @@ export function applySpoolEventChange(
           printId = createPrint(tx, {
             name: edited.note ?? "",
             note: print.printNote ?? null,
+            project: print.printProject,
             failed: print.printFailed,
             wasteG: print.printWasteG ?? null,
             failReason: print.printFailReason,
