@@ -80,7 +80,9 @@ test.describe.serial("cost statistics", () => {
     await expect(page.locator("select[name=material]")).toHaveValue("");
   });
 
-  test("Clear filters empties the boxes on the print list and the catalogue, and typing in the search keeps the focus", async ({ page }) => {
+  test("Clear filters empties the boxes on the print list and the catalogue, and typing in the search keeps the focus", async ({
+    page,
+  }) => {
     await page.goto("/prints?material=PLA&q=abc");
     await page.getByRole("link", { name: "Clear" }).click();
     await expect(page).toHaveURL(/\/prints$/);
