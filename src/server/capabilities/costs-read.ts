@@ -90,6 +90,7 @@ function paramsOf(a: FilterInput): CostsParams {
     color: (a.color ?? "").trim(),
     outcome: a.outcome ?? "all",
     metric: "cost",
+    scale: "month",
   };
 }
 
