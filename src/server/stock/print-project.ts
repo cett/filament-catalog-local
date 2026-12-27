@@ -12,6 +12,12 @@ export function cleanProject(v: string | null | undefined): string | null {
   return v?.trim() || null;
 }
 
+/** The project an imported file gives: a text over the length limit is dropped (the file is never refused for it). */
+export function importedProject(v: string | null | undefined): string | null {
+  const project = cleanProject(v);
+  return project !== null && project.length > PROJECT_MAX ? null : project;
+}
+
 /**
  * The comparison key of a text: case, accents and edge spaces do not matter. It keeps every script (norm() in lib/normalize
  * does not: it drops everything outside a-z0-9, so two Cyrillic or Greek names would be the same empty key).
