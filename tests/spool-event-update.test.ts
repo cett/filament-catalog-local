@@ -627,7 +627,10 @@ function spoolOpenedByHand(events: Record<string, unknown>[], openedAt: string) 
 
 describe("an opening date entered by hand survives a change of another event", () => {
   it("editing a drying keeps the opening date typed in by hand, and the preview says the same", () => {
-    const sp = spoolOpenedByHand([print("2026-02-01", 100), ev({ type: "dry", at: "2026-02-02", dryTempC: "50", dryHours: "5" })], "2026-01-10");
+    const sp = spoolOpenedByHand(
+      [print("2026-02-01", 100), ev({ type: "dry", at: "2026-02-02", dryTempC: "50", dryHours: "5" })],
+      "2026-01-10",
+    );
     const change = edit(eventRows(sp.id)[1].id, ev({ type: "dry", at: "2026-02-02", dryTempC: "60", dryHours: "5" }));
     const plan = planSpoolEventChange(sp.id, change);
     expect(plan.drift.map((d) => d.field)).not.toContain("openedAt");

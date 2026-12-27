@@ -193,10 +193,7 @@ function computeChange(spoolId: number, change: SpoolEventChange, db: DBX): Comp
   // The stored opening date stays under the same kind of rule, when it is set (not null), the replay before and after agree on
   // the date, and the spool is not sealed. A stored null is not kept: the replay's date is what the save writes then.
   const keptOpenedAt =
-    storedState.openedAt !== null &&
-    before !== null &&
-    before.state.openedAt === after.state.openedAt &&
-    after.state.status !== "sealed";
+    storedState.openedAt !== null && before !== null && before.state.openedAt === after.state.openedAt && after.state.status !== "sealed";
   if (keptOpenedAt) after.state.openedAt = storedState.openedAt;
   const fields = EVENT_STATE_FIELDS.map((field) => ({
     field,
