@@ -62,7 +62,7 @@ export function SpoolBagActions({
           codes={[code]}
           places={movePlaces}
           bagPlaces={bagPlaces}
-          start={{ text: "" }}
+          start={null}
           returnTo={returnTo}
           onClose={() => setOpen(null)}
         />
