@@ -184,6 +184,7 @@ describe("print_list: the page's rows, one page at a time", () => {
         "at",
         "cost",
         "eventCount",
+        "failReason",
         "failed",
         "id",
         "label",
@@ -191,10 +192,12 @@ describe("print_list: the page's rows, one page at a time", () => {
         "note",
         "printerName",
         "printerProfileId",
+        "project",
         "spoolCount",
         "spools",
         "unnamed",
         "usedG",
+        "wasteG",
       ].sort(),
     );
   });
@@ -212,7 +215,18 @@ describe("print_get: one print the way its edit page shows it", () => {
     const v = await okOf("print_get", { print_id: boltId });
     expect(v).toMatchObject({ id: boltId, name: "Bolt", failed: false, spools: [{ code: pricedCode }] });
     expect(v.cost).toEqual({ amount: expect.any(Number), currency: "HUF" });
-    expect(Object.keys(v).sort()).toEqual(["cost", "failed", "id", "name", "note", "printerProfileId", "spools"]);
+    expect(Object.keys(v).sort()).toEqual([
+      "cost",
+      "failReason",
+      "failed",
+      "id",
+      "name",
+      "note",
+      "printerProfileId",
+      "project",
+      "spools",
+      "wasteG",
+    ]);
     // a spool is named by its code (and the profile it belongs to): the keys are exactly these two, no database id
     expect((v.spools as Record<string, unknown>[]).map((s) => Object.keys(s).sort())).toEqual([["code", "profileId"]]);
   });

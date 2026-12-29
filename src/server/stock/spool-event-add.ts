@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import { getDb, schema, type DBX } from "@/db/client";
-import { eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { AppError } from "@/i18n/errors";
 import { addSpoolEvent, eventGoesLast, spoolEventInput } from "./spools";
 import { planSpoolEventChange, type SpoolEventPlan } from "./spool-event-update";
@@ -40,9 +40,33 @@ export function recordEventOnSpools(spoolIds: readonly number[], input: z.input<
   else db.transaction((tx) => write(tx));
 }
 
+/** The most codes an "unknown spool code" refusal names; the stock can hold many more, and spool_list shows them all. */
+const MAX_LISTED_CODES = 20;
+/** The unknown code is echoed back cut to this many characters: the input has no length limit of its own. */
+const MAX_ECHOED_CHARS = 40;
+
+/**
+ * The refusal of an unknown spool code. It names the codes of the sealed and open spools, so the caller can correct the call without
+ * a second one; an empty or discarded spool is still found by its code, it is only left out of the list.
+ */
+function unknownSpoolCode(code: string, db: DBX): AppError {
+  const codes = db
+    .select({ code: schema.spools.code })
+    .from(schema.spools)
+    .where(inArray(schema.spools.status, ["sealed", "open"]))
+    .orderBy(asc(schema.spools.code))
+    .all()
+    .map((r) => r.code);
+  const asked = code.length > MAX_ECHOED_CHARS ? `${code.slice(0, MAX_ECHOED_CHARS)}...` : code;
+  if (codes.length === 0) return new AppError("stock.error.spoolCodeNotFoundNoStock", { code: asked });
+  const listed = codes.slice(0, MAX_LISTED_CODES).join(", ");
+  if (codes.length <= MAX_LISTED_CODES) return new AppError("stock.error.spoolCodeNotFound", { code: asked, codes: listed });
+  return new AppError("stock.error.spoolCodeNotFoundMore", { code: asked, codes: listed, more: codes.length - MAX_LISTED_CODES });
+}
+
 /** The id of the spool with this code (the code is what an agent sees; the id is what the domain functions take). */
 export function spoolIdByCode(code: string, db: DBX = getDb()): number {
   const row = db.select({ id: schema.spools.id }).from(schema.spools).where(eq(schema.spools.code, code)).get();
-  if (!row) throw new AppError("stock.error.spoolNotFound");
+  if (!row) throw unknownSpoolCode(code, db);
   return row.id;
 }

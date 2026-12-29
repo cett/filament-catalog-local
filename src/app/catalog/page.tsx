@@ -3,6 +3,7 @@ import { FilterBar } from "@/components/catalog-page/filter-bar";
 import { ProfileCard } from "@/components/catalog-page/profile-card";
 import { ProfilesTable } from "@/components/catalog-page/profiles-table";
 import { SpoolsTable } from "@/components/catalog-page/spools-table";
+import { ProjectDatalist } from "@/components/project-datalist";
 import { EmptyStart } from "@/components/empty-start";
 import { Empty, Flash, PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
@@ -11,6 +12,7 @@ import { getMoneyScope } from "@/server/system-currency";
 import { makeFormat } from "@/lib/format";
 import { dryingAdviceMap, type DryingAdvice } from "@/lib/drying-advice";
 import { parsePaging, setPaging, sliceOf } from "@/lib/paging";
+import { queryOf } from "@/lib/query";
 import { Pagination } from "@/components/pagination";
 import { catalogFacets, filterCatalog, loadCatalog, type CatalogFilters } from "@/server/catalog";
 import { getLowStockG } from "@/server/app-settings";
@@ -110,7 +112,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       {/* `one` gives "" for an absent parameter; Flash is given nothing then, not an empty message */}
       <Flash ok={one(sp.ok) || undefined} err={one(sp.err) || undefined} />
 
-      <FilterBar f={f} view={view} size={paging.size} facets={facets} t={t} />
+      <FilterBar f={f} view={view} size={paging.size} facets={facets} t={t} drawn={queryOf(sp)} />
 
       {all.length === 0 ? (
         <EmptyStart title={t("catalog.empty.none")} />
@@ -135,7 +137,10 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       ) : spoolRows.length === 0 ? (
         <Empty title={t("catalog.spools.empty")} />
       ) : (
-        <SpoolsTable spoolRows={pageSpoolRows} returnTo={qs({}, paging)} advice={advice} t={t} fm={fm} />
+        <>
+          <SpoolsTable spoolRows={pageSpoolRows} returnTo={qs({}, paging)} advice={advice} t={t} fm={fm} />
+          <ProjectDatalist />
+        </>
       )}
       <Pagination paging={paging} href={(over) => qs({}, { page: over.page ?? 1, size: over.size ?? paging.size })} t={t} f={fm} />
     </>

@@ -13,6 +13,11 @@ export const exportFileSchema = z.object({
         name: z.string().nullish(),
         note: z.string().nullish(),
         failed: z.boolean().default(false),
+        // optional keys; a reason is any string here: an unknown one is dropped by the importer, it does not refuse the file
+        waste_g: z.number().nullish(),
+        fail_reason: z.string().nullish(),
+        // a project over the length limit is dropped by the importer, it does not refuse the file either
+        project: z.string().nullish(),
         // the printer's name (an optional key: the printer profile it names must be in the file or already there; unknown is none)
         printer: z.string().nullish(),
       }),

@@ -1,4 +1,5 @@
 import { addMonths } from "@/server/stats/forecast";
+import type { UsageFilter } from "@/server/stats/usage";
 
 // The address of the cost statistics page holds the whole state of its filters, so a link can be shared and the back button
 // works. Every value is read here, once, and an invalid one is ignored (the default applies), never shown as an error.
@@ -21,6 +22,8 @@ export interface CostsParams {
   outcome: Outcome;
   /** the monthly chart shows the cost (default) or the grams */
   metric: "cost" | "g";
+  /** the print cost and the spend by month (default) or by year; one choice for both sections */
+  scale: "month" | "year";
 }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -52,6 +55,7 @@ export function parseParams(sp: Record<string, string | undefined>): CostsParams
     color: (sp.color ?? "").trim(),
     outcome,
     metric: sp.metric === "g" ? "g" : "cost",
+    scale: sp.scale === "year" ? "year" : "month",
   };
 }
 
@@ -64,6 +68,23 @@ export function windowOf(p: CostsParams, today: string): { from?: string; to?: s
   if (p.period === "all") return {};
   const thisMonth = today.slice(0, 7);
   return { from: `${addMonths(thisMonth, -(Number(p.period) - 1))}-01` };
+}
+
+/**
+ * The filter of the usage rows for the page's state and its window. The page and the cost capabilities build it here, so they
+ * cut the same rows.
+ */
+export function usageFilterOf(p: CostsParams, win: { from?: string; to?: string }): UsageFilter {
+  return {
+    from: win.from,
+    to: win.to,
+    materialFamily: p.material || undefined,
+    manufacturer: p.maker || undefined,
+    printerProfileId: p.printerProfileId,
+    profileId: p.profileId,
+    color: p.color || undefined,
+    outcome: p.outcome,
+  };
 }
 
 /** The query string of the page for the given state; the default values are left out, so the plain address stays short. */
@@ -80,8 +101,18 @@ export function hrefOf(p: CostsParams, over: Partial<CostsParams> = {}): string 
   if (s.color) q.set("color", s.color);
   if (s.outcome !== "all") q.set("outcome", s.outcome);
   if (s.metric !== "cost") q.set("metric", s.metric);
+  if (s.scale !== "month") q.set("scale", s.scale);
   const text = q.toString();
   return text ? `/costs?${text}` : "/costs";
+}
+
+/**
+ * True when a year's figures do not stand for the whole year: the window starts after 1 January or ends before 31 December of
+ * it, or the year is not over yet (the running one, or a later one an explicit end reaches into).
+ */
+export function isPartialYear(year: string, win: { from?: string; to?: string }, runningYear: string): boolean {
+  if (year >= runningYear) return true;
+  return (win.from !== undefined && win.from > `${year}-01-01`) || (win.to !== undefined && win.to < `${year}-12-31`);
 }
 
 /** The last day of a YYYY-MM month, as YYYY-MM-DD. */

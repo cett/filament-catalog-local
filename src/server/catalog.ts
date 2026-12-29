@@ -30,7 +30,9 @@ export interface CatalogRow {
   rank: number;
 }
 
-export function spoolStock(s: schema.Spool): Pick<SpoolView, "stockG" | "stockBasis"> {
+export function spoolStock(
+  s: Pick<schema.Spool, "status" | "remainingG" | "remainingOrigin" | "initialWeightG">,
+): Pick<SpoolView, "stockG" | "stockBasis"> {
   if (s.status === "empty" || s.status === "discarded") return { stockG: 0, stockBasis: "measured" };
   if (s.remainingG !== null) return { stockG: s.remainingG, stockBasis: s.remainingOrigin === "measured" ? "measured" : "estimate" };
   if (s.status === "sealed" && s.initialWeightG !== null) return { stockG: s.initialWeightG, stockBasis: "nominal" };

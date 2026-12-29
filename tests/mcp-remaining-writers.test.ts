@@ -146,6 +146,7 @@ const FIRST_SEVEN = [
   "spool_dry_batch",
 ];
 const CALLS: Record<string, () => Promise<unknown>> = {
+  print_set_project: async () => ({ print_ids: [(await pricedPrint()).printId], project: "Project A" }),
   spool_add: async () => ({ profile_id: newProfile() }),
   purchase_create: async () => ({
     purchased_at: "2026-05-01",

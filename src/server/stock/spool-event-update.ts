@@ -9,6 +9,7 @@ import { audit } from "../audit";
 import { reindexProfile } from "../search";
 import { storedT } from "../settings";
 import { storedEventCost } from "./cost";
+import { NO_OUTCOME_FACTS, resolveFacts } from "./print-waste";
 import { createPrint, pruneEmptyPrints, renamePrint, withPrintNames } from "./prints";
 import { spoolEventEditInput, spoolEventInput, spoolStepContext, storedEventNote, writeDerivedSpool } from "./spools";
 import {
@@ -66,6 +67,8 @@ export interface SpoolEventPlan {
   drift: { field: EventStateField; stored: FieldValue; after: FieldValue }[];
   /** events whose status is unknown (the note carries no status label): the replay cannot be done, nothing is saved */
   blocked: { reason: "statusUnknown"; eventIds: number[] }[];
+  /** the facts of the print this change creates, as they will be stored; null when it creates none */
+  print: { failed: boolean; wasteG: number | null; failReason: string | null; project: string | null } | null;
   fingerprint: string;
 }
 
@@ -168,6 +171,15 @@ function computeChange(spoolId: number, change: SpoolEventChange, db: DBX): Comp
   // the form creates a new print unless it edits a print_use event that already has its print
   const newPrint = change.kind === "add" || target?.type !== "print_use" || target.printId == null;
   const typed = change.kind === "delete" ? null : editedInput(target?.id ?? null, change.input, newPrint);
+  // A new print's waste and reason are judged here too: the summary must not offer a change the save would refuse. The same
+  // parsed values are what the summary shows of the new print.
+  let newFacts: SpoolEventPlan["print"] = null;
+  if (newPrint && change.kind !== "delete" && typed?.type === "print_use") {
+    const print = spoolEventInput.parse(change.input);
+    const facts = { failed: print.printFailed, wasteG: print.printWasteG ?? null, failReason: print.printFailReason };
+    const { wasteG, failReason } = resolveFacts(NO_OUTCOME_FACTS, facts, typed.usedG ?? 0);
+    newFacts = { failed: print.printFailed, wasteG, failReason, project: print.printProject ?? null };
+  }
   // The edit form holds the DATE of the stored event (YYYY-MM-DD). A stored date that carries a time (an import) is kept as it
   // is when the date is the same, so an untouched event is not rewritten and shows no false date row.
   const edited = typed && target && typed.at === target.at.slice(0, 10) ? { ...typed, at: target.at } : typed;
@@ -185,6 +197,16 @@ function computeChange(spoolId: number, change: SpoolEventChange, db: DBX): Comp
     : null;
 
   const storedState = eventStateOf(spool);
+  // A status and an opening date typed in by hand are not made by an event alone: the replay would give them what the events
+  // say, and a change of any other event would overwrite them. When the stored status is not sealed, the replay before and after
+  // the change agree on the status, the stored status stays, in the save and in the preview (no drift is reported for it).
+  const keptStatus = before !== null && storedState.status !== "sealed" && before.state.status === after.state.status;
+  if (keptStatus) after.state.status = storedState.status;
+  // The stored opening date stays under the same kind of rule, when it is set (not null), the replay before and after agree on
+  // the date, and the spool is not sealed. A stored null is not kept: the replay's date is what the save writes then.
+  const keptOpenedAt =
+    storedState.openedAt !== null && before !== null && before.state.openedAt === after.state.openedAt && after.state.status !== "sealed";
+  if (keptOpenedAt) after.state.openedAt = storedState.openedAt;
   const fields = EVENT_STATE_FIELDS.map((field) => ({
     field,
     before: storedState[field] as FieldValue,
@@ -192,7 +214,9 @@ function computeChange(spoolId: number, change: SpoolEventChange, db: DBX): Comp
     changed: storedState[field] !== after.state[field],
   }));
   const drift = before
-    ? spoolDrift(storedState, before.state).map((d) => ({ field: d.field, stored: d.stored, after: after.state[d.field] as FieldValue }))
+    ? spoolDrift(storedState, before.state)
+        .filter((d) => !(keptStatus && d.field === "status") && !(keptOpenedAt && d.field === "openedAt"))
+        .map((d) => ({ field: d.field, stored: d.stored, after: after.state[d.field] as FieldValue }))
     : [];
 
   const storedSnapshot = new Map(rows.map((r) => [r.id, snapshotOf(r)]));
@@ -234,6 +258,7 @@ function computeChange(spoolId: number, change: SpoolEventChange, db: DBX): Comp
     laterEvents,
     drift,
     blocked: unknownOthers.length ? [{ reason: "statusUnknown", eventIds: unknownOthers }] : [],
+    print: newFacts,
     fingerprint: "",
   };
 
@@ -290,8 +315,8 @@ export function applySpoolEventChange(
     if (edited) {
       const snap = derived.events.find((e) => e.id === eventId)?.snapshot as EventSnapshot;
       const target = eventId === null ? null : (rows.find((r) => r.id === eventId) ?? null);
-      // A print_use event belongs to a print. An edit renames the print it already has (its note and failed flag are not on
-      // this form); a new print_use event, or one that just became print_use, creates its print with the form's note and flag.
+      // A print_use event belongs to a print. An edit renames the print it already has (its note, project, failed flag, waste and
+      // reason are not on this form); a new print_use event, or one that just became print_use, creates its print with the form's.
       const printed = edited.type === "print_use";
       let printId: number | null = null;
       if (printed) {
@@ -301,7 +326,15 @@ export function applySpoolEventChange(
         } else {
           // a new print: the form carries its name, its note and its flag (the plan already refused an unnamed one)
           const print = spoolEventInput.parse("input" in change ? change.input : {});
-          printId = createPrint(tx, { name: edited.note ?? "", note: print.printNote ?? null, failed: print.printFailed });
+          printId = createPrint(tx, {
+            name: edited.note ?? "",
+            note: print.printNote ?? null,
+            project: print.printProject,
+            failed: print.printFailed,
+            wasteG: print.printWasteG ?? null,
+            failReason: print.printFailReason,
+            totalG: edited.usedG ?? 0,
+          });
         }
       }
       const values = {

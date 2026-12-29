@@ -19,7 +19,12 @@ vi.mock("next/form", async () => {
 /** Counts the submits of the form; the submit is stopped here, as a real navigation is not part of jsdom. */
 function renderFilter(children: ReactNode) {
   const submits: string[] = [];
-  const view = renderLocalized(<FilterForm action="/catalog">{children}</FilterForm>, "en");
+  const view = renderLocalized(
+    <FilterForm action="/catalog" drawn="">
+      {children}
+    </FilterForm>,
+    "en",
+  );
   const form = view.container.querySelector("form") as HTMLFormElement;
   form.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -74,7 +79,7 @@ describe("the filter form: the list refreshes as the filter changes", () => {
 
   it("renders its children inside the form with the class it was given", () => {
     const { container } = renderLocalized(
-      <FilterForm action="/catalog" className="card mb-5">
+      <FilterForm action="/catalog" drawn="" className="card mb-5">
         <span>inside</span>
       </FilterForm>,
       "en",

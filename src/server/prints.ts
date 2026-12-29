@@ -1,7 +1,11 @@
 import { eq, inArray, isNotNull, not, sql } from "drizzle-orm";
 import { getDb, schema, type DBX } from "@/db/client";
 import { norm } from "@/lib/normalize";
+import { rowKeyOf } from "./costs/projects";
+import { profileChoices } from "./costs/view";
 import { storedT } from "./settings";
+import { profileSkus, usageRows, type UsageFilter } from "./stats/usage";
+import { cleanProject, foldKey } from "./stock/print-project";
 
 // The print list: one row per print, with what its spool events add up to. Read-only: the writes are in stock/prints.ts.
 
@@ -16,6 +20,11 @@ export interface PrintListRow {
   unnamed: boolean;
   note: string | null;
   failed: boolean;
+  /** as stored (stock/print-waste.ts): the grams of a successful print that went to waste, why a failed one failed */
+  wasteG: number | null;
+  failReason: string | null;
+  /** the project it belongs to, or null */
+  project: string | null;
   /** the date of its latest event (YYYY-MM-DD) */
   at: string;
   /** grams used, summed over its events */
@@ -58,15 +67,30 @@ export interface PrintListOptions {
   q?: string;
   /** only the failed prints */
   failedOnly?: boolean;
+  /** only the prints of this project: case, accent and edge space blind, the whole text (stock/print-project.ts) */
+  project?: string;
+  /**
+   * Only the prints of this group of the cost statistics (groupKeyOf): a project, or a print name without a project. It is
+   * the drill-down of one cost line, so from, to, material, maker, printerProfileId, profileId, color and outcome then work
+   * as on the costs page: the list holds the prints of the usage rows they leave (one logged use matches all of them, dated
+   * by that use, demo spools left out as there), and the count is the line's count.
+   */
+  group?: string;
   /** recent (the default: latest date first), name (A to Z) or used (most grams first) */
   sort?: PrintSort;
   /** the date range, on the print's date (its latest event), both ends inclusive, YYYY-MM-DD; a value not in that form is ignored */
   from?: string;
   to?: string;
-  /** a material family, a maker, or a spool: the print has at least one event on a spool of it */
+  /** a material family, a maker, a filament profile, a colour name or a spool: the print has at least one event on a spool of it */
   material?: string;
   maker?: string;
+  profileId?: number;
+  color?: string;
   spoolId?: number;
+  /** only the prints made on this printer profile */
+  printerProfileId?: number;
+  /** all prints (the default), only the ones that were not failed, or only the failed ones */
+  outcome?: UsageFilter["outcome"];
   /** only the prints whose material cost is unknown (see printCosts): the cost statistics link here */
   costUnknown?: boolean;
 }
@@ -76,6 +100,9 @@ export interface PrintFilterChoices {
   makers: string[];
   /** the spools that have a print on them */
   spools: { id: number; label: string }[];
+  /** the filament profiles of those spools as [profile id, label], labelled as on the costs page, and their colour names */
+  profiles: [number, string][];
+  colors: string[];
 }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -84,9 +111,10 @@ interface PrintDetail {
   spools: Map<number, { code: string; profileId: number }>;
   makers: Set<string>;
   materials: Set<string>;
+  profiles: Map<number, { manufacturer: string; productName: string; colorName: string | null }>;
 }
 
-/** Per print: the spools its events are on, and their makers and material families. The filters read this. */
+/** Per print: the spools its events are on, and their profiles, makers and material families. The filters read this. */
 function printDetail(db: DBX): Map<number, PrintDetail> {
   const map = new Map<number, PrintDetail>();
   const rows = db
@@ -97,6 +125,8 @@ function printDetail(db: DBX): Map<number, PrintDetail> {
       profileId: schema.spools.profileId,
       maker: schema.materialProfiles.manufacturer,
       material: schema.materialProfiles.materialFamily,
+      productName: schema.materialProfiles.productName,
+      colorName: schema.materialProfiles.colorName,
     })
     .from(schema.spoolEvents)
     .innerJoin(schema.spools, eq(schema.spools.id, schema.spoolEvents.spoolId))
@@ -107,10 +137,11 @@ function printDetail(db: DBX): Map<number, PrintDetail> {
     if (r.printId == null) continue;
     let d = map.get(r.printId);
     if (!d) {
-      d = { spools: new Map(), makers: new Set(), materials: new Set() };
+      d = { spools: new Map(), makers: new Set(), materials: new Set(), profiles: new Map() };
       map.set(r.printId, d);
     }
     d.spools.set(r.spoolId, { code: r.spoolCode, profileId: r.profileId });
+    d.profiles.set(r.profileId, { manufacturer: r.maker, productName: r.productName, colorName: r.colorName });
     d.makers.add(r.maker);
     d.materials.add(r.material);
   }
@@ -169,11 +200,14 @@ export function listPrintFilterChoices(db: DBX = getDb()): PrintFilterChoices {
   const materials = new Set<string>();
   const makers = new Set<string>();
   const spoolIds = new Set<number>();
+  const profiles = new Map<number, { profileId: number; manufacturer: string; productName: string; colorName: string | null }>();
   for (const d of detail.values()) {
     d.materials.forEach((m) => materials.add(m));
     d.makers.forEach((m) => makers.add(m));
     d.spools.forEach((_spool, id) => spoolIds.add(id));
+    d.profiles.forEach((p, id) => profiles.set(id, { profileId: id, ...p }));
   }
+  const colors = new Set([...profiles.values()].map((p) => p.colorName).filter((c): c is string => c !== null && c !== ""));
   // not listSpoolChoices: that one leaves out the empty and discarded spools, and a print can sit on those too
   const spools =
     spoolIds.size === 0
@@ -196,7 +230,18 @@ export function listPrintFilterChoices(db: DBX = getDb()): PrintFilterChoices {
     materials: [...materials].sort((a, b) => a.localeCompare(b)),
     makers: [...makers].sort((a, b) => a.localeCompare(b)),
     spools,
+    profiles: profileChoices([...profiles.values()], profileSkus(db)),
+    colors: [...colors].sort((a, b) => a.localeCompare(b)),
   };
+}
+
+/** The prints of one cost line: those of the usage rows the filter leaves that fall in the group. */
+function groupPrintIds(db: DBX, group: string, filter: UsageFilter): Set<number> {
+  return new Set(
+    usageRows(filter, db)
+      .filter((r) => rowKeyOf(r) === group)
+      .map((r) => r.printId),
+  );
 }
 
 /**
@@ -211,6 +256,9 @@ export function listPrints(db: DBX = getDb(), opts: PrintListOptions = {}): Prin
       name: schema.prints.name,
       note: schema.prints.note,
       failed: schema.prints.failed,
+      wasteG: schema.prints.wasteG,
+      failReason: schema.prints.failReason,
+      project: schema.prints.project,
       // the latest date; an imported event may carry a time, the list shows the date only (the first 10 characters)
       at: sql<string>`substr(MAX(${schema.spoolEvents.at}), 1, 10)`,
       usedG: sql<number>`-COALESCE(SUM(${schema.spoolEvents.deltaG}), 0)`,
@@ -233,6 +281,37 @@ export function listPrints(db: DBX = getDb(), opts: PrintListOptions = {}): Prin
   const costs = printCosts(db);
   const needle = norm(opts.q);
   const literal = (opts.q ?? "").trim().toLowerCase();
+  const project = cleanProject(opts.project);
+  const projectKey = project === null ? null : foldKey(project);
+  const outcome = opts.outcome ?? "all";
+  // With a group the dates, the filament, the printer and the outcome are read from the cost line's own rows (see PrintListOptions);
+  // without one they are read from the print as the list shows it.
+  const inGroup = opts.group
+    ? groupPrintIds(db, opts.group, {
+        from: from ?? undefined,
+        to: to ?? undefined,
+        materialFamily: opts.material || undefined,
+        manufacturer: opts.maker || undefined,
+        printerProfileId: opts.printerProfileId,
+        profileId: opts.profileId,
+        color: opts.color || undefined,
+        outcome,
+      })
+    : null;
+  const matches = (r: PrintListRow): boolean => {
+    if (inGroup) return inGroup.has(r.id);
+    const d = detail.get(r.id);
+    return (
+      (!from || r.at >= from) &&
+      (!to || r.at <= to) &&
+      (!opts.material || d?.materials.has(opts.material) === true) &&
+      (!opts.maker || d?.makers.has(opts.maker) === true) &&
+      (opts.printerProfileId == null || r.printerProfileId === opts.printerProfileId) &&
+      (opts.profileId == null || d?.profiles.has(opts.profileId) === true) &&
+      (!opts.color || [...(d?.profiles.values() ?? [])].some((p) => p.colorName === opts.color)) &&
+      (outcome === "all" || r.failed === (outcome === "failed"))
+    );
+  };
   const listed: PrintListRow[] = rows
     .map((r) => {
       const unnamed = r.name.trim() === "";
@@ -245,13 +324,11 @@ export function listPrints(db: DBX = getDb(), opts: PrintListOptions = {}): Prin
       };
     })
     .filter((r) => !literal || (!r.unnamed && ((needle !== "" && norm(r.name).includes(needle)) || r.name.toLowerCase().includes(literal))))
-    .filter((r) => !from || r.at >= from)
-    .filter((r) => !to || r.at <= to)
-    .filter((r) => !opts.material || detail.get(r.id)?.materials.has(opts.material) === true)
-    .filter((r) => !opts.maker || detail.get(r.id)?.makers.has(opts.maker) === true)
+    .filter(matches)
     .filter((r) => opts.spoolId == null || detail.get(r.id)?.spools.has(opts.spoolId) === true)
     .filter((r) => !opts.failedOnly || r.failed)
-    .filter((r) => !opts.costUnknown || r.cost === null);
+    .filter((r) => !opts.costUnknown || r.cost === null)
+    .filter((r) => projectKey === null || (r.project !== null && foldKey(r.project) === projectKey));
 
   const sort = opts.sort ?? "recent";
   listed.sort((a, b) => {
@@ -260,6 +337,31 @@ export function listPrints(db: DBX = getDb(), opts: PrintListOptions = {}): Prin
     return b.at.localeCompare(a.at) || b.id - a.id;
   });
   return listed;
+}
+
+/**
+ * The projects of the listed prints, one per project whatever its case or accents, in the spelling of its newest print (latest
+ * date, then highest id), sorted: the choices of the project inputs and of the list filter.
+ */
+export function listProjects(db: DBX = getDb()): string[] {
+  const rows = db
+    .select({
+      id: schema.prints.id,
+      project: schema.prints.project,
+      at: sql<string>`substr(MAX(${schema.spoolEvents.at}), 1, 10)`,
+    })
+    .from(schema.prints)
+    .innerJoin(schema.spoolEvents, eq(schema.spoolEvents.printId, schema.prints.id))
+    .where(isNotNull(schema.prints.project))
+    .groupBy(schema.prints.id)
+    .all();
+  rows.sort((a, b) => b.at.localeCompare(a.at) || b.id - a.id);
+  const byKey = new Map<string, string>();
+  for (const r of rows) {
+    const project = cleanProject(r.project);
+    if (project !== null && !byKey.has(foldKey(project))) byKey.set(foldKey(project), project);
+  }
+  return [...byKey.values()].sort((a, b) => a.localeCompare(b));
 }
 
 /** The labels of the given prints, as the list shows them (an unnamed print gets the fallback label). Ids not in the database are left out. */
@@ -315,7 +417,10 @@ export function listSpoolChoices(db: DBX = getDb()): { id: number; label: string
 export function loadPrint(
   id: number,
   db: DBX = getDb(),
-): { id: number; name: string; note: string | null; failed: boolean; printerProfileId: number | null } | null {
+): Pick<
+  typeof schema.prints.$inferSelect,
+  "id" | "name" | "note" | "failed" | "wasteG" | "failReason" | "project" | "printerProfileId"
+> | null {
   return (
     db
       .select({
@@ -323,6 +428,9 @@ export function loadPrint(
         name: schema.prints.name,
         note: schema.prints.note,
         failed: schema.prints.failed,
+        wasteG: schema.prints.wasteG,
+        failReason: schema.prints.failReason,
+        project: schema.prints.project,
         printerProfileId: schema.prints.printerProfileId,
       })
       .from(schema.prints)

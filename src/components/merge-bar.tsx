@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Dialog } from "@/components/dialog";
+import { Field } from "@/components/field";
 import { useLocale, useT } from "@/i18n/client";
 import { makeFormat } from "@/lib/format";
+import { PROJECT_LIST_ID, PROJECT_MAX } from "@/server/stock/print-project";
 
 /**
  * The header checkbox of the merge column: ticks or clears every print checkbox of the page. It clicks each one, not sets
@@ -41,14 +43,17 @@ export interface MergeRow {
 /**
  * The merge form of the print list. The table is a server component passed in as children: its first column holds one
  * checkbox per print (name `ids`), and this bar counts the ticked ones. Two or more open the merge dialog, where one
- * ticked print is kept (name `target`) and the rest are merged into it through `action`.
+ * ticked print is kept (name `target`) and the rest are merged into it through `action`. The same ticks take a project
+ * through `projectAction`, from one ticked print on.
  */
 export function MergeBar({
   action,
+  projectAction,
   rows,
   children,
 }: {
   action: (fd: FormData) => void | Promise<void>;
+  projectAction: (mode: "set" | "clear", fd: FormData) => void | Promise<void>;
   rows: MergeRow[];
   children: ReactNode;
 }) {
@@ -163,6 +168,20 @@ export function MergeBar({
           </div>
         </Dialog>
       )}
+
+      {/* after the dialog on purpose: Enter submits with the form's first submit button, which in the open dialog must be Merge */}
+      <div className="mt-3 flex flex-wrap items-end gap-3">
+        <Field label={t("prints.project.bulk")}>
+          <input name="setProject" list={PROJECT_LIST_ID} className="input" maxLength={PROJECT_MAX} autoComplete="off" />
+        </Field>
+        {/* the mode goes in the call: React does not send the name of a button that has its own formAction */}
+        <button type="submit" className="btn" disabled={ticked.length === 0} formAction={(fd) => projectAction("set", fd)}>
+          {t("prints.project.set")}
+        </button>
+        <button type="submit" className="btn btn-ghost" disabled={ticked.length === 0} formAction={(fd) => projectAction("clear", fd)}>
+          {t("prints.project.clear")}
+        </button>
+      </div>
     </form>
   );
 }

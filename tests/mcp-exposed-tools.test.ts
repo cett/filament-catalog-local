@@ -22,6 +22,7 @@ import { newSpool } from "./capabilities-helpers";
 const EXPOSED = [
   "print_add",
   "print_update",
+  "print_set_project",
   "spool_event_add",
   "spool_event_apply",
   "profile_update",

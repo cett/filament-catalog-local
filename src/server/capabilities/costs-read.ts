@@ -1,13 +1,15 @@
 import { z } from "zod";
 import { getLowStockG } from "../app-settings";
 import { todayIso } from "@/lib/format";
-import { OUTCOMES, PERIODS, windowOf, type CostsParams } from "../costs/params";
-import { buildCostsView, type CostsView } from "../costs/view";
-import { buildForecastView, buildStockView } from "../costs/stock-view";
+import { OUTCOMES, PERIODS, usageFilterOf, windowOf, type CostsParams } from "../costs/params";
+import { projectLines } from "../costs/projects";
+import { buildCostsView, makerLine, type CostsView } from "../costs/view";
+import { buildForecastView, buildStockHistory, buildStockView } from "../costs/stock-view";
 import { buildSpendView } from "../costs/spend-view";
 import { buildSupplierView } from "../costs/supplier-view";
 import { loadSpendOrders } from "../stats/spend";
 import { loadStockRows } from "../stats/stock-value";
+import { loadHistorySpools, noHistoryExcluded } from "../stats/stock-history";
 import { loadSupplierOrders } from "../stats/suppliers";
 import { usageRows } from "../stats/usage";
 import { getMoneyScope } from "../system-currency";
@@ -89,6 +91,7 @@ function paramsOf(a: FilterInput): CostsParams {
     color: (a.color ?? "").trim(),
     outcome: a.outcome ?? "all",
     metric: "cost",
+    scale: "month",
   };
 }
 
@@ -105,9 +108,15 @@ export const costReadCapabilities = [
   defineCapability({
     name: "costs_summary",
     description:
-      "The cost statistics of the prints for a window and filters: the totals, the months, the material and colour lines, the most " +
-      "expensive prints (with their labels) and the failed prints. Money is in the system currency; an unknown cost is null, not zero. " +
-      "Writes nothing.",
+      "The cost statistics of the prints for a window and filters: the totals, the months, the material, maker and colour lines, the " +
+      "most expensive prints (with their labels) and the failed prints. A print with spools of two makers counts under both. The " +
+      "material lines are paged with limit and offset, the maker lines with maker_limit and maker_offset. Every summary has the " +
+      "waste (failed prints in full, of successful ones the part entered): grams, cost and share. byReason is the failed prints by " +
+      "failure reason, successfulWaste the waste of the successful prints; together they are summary.waste. undated is the total of " +
+      "the rows whose date is no month (null when there is none); they are in the summary too, and not in the months or years. " +
+      "years is the figures of the months by year: a year holds only what the window holds, and its print counts are not the sum " +
+      "of the months', as a print with use in two months counts once. Money is in the system currency; an unknown cost is null, " +
+      "not zero. Writes nothing.",
     kind: "read",
     actions: [],
     input: z
@@ -122,6 +131,14 @@ export const costReadCapabilities = [
           .optional()
           .describe(`materials to return, 1 to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}`),
         offset: z.number().int().min(0).optional().describe("materials to skip; default 0"),
+        maker_limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(MAX_LIMIT)
+          .optional()
+          .describe(`maker lines to return, 1 to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}`),
+        maker_offset: z.number().int().min(0).optional().describe("maker lines to skip; default 0"),
       })
       .refine(notAfter, FROM_AFTER_TO),
     run: (a) => {
@@ -129,23 +146,16 @@ export const costReadCapabilities = [
       const today = todayIso();
       const win = windowOf(p, today);
       const currency = getMoneyScope().currency;
-      const rows = usageRows({
-        from: win.from,
-        to: win.to,
-        materialFamily: p.material || undefined,
-        manufacturer: p.maker || undefined,
-        printerProfileId: p.printerProfileId,
-        outcome: p.outcome,
-      }).filter((r) => (p.profileId === undefined || r.profileId === p.profileId) && (p.color === "" || r.colorName === p.color));
-      const view: CostsView = buildCostsView(rows, currency, monthsOf(win, today.slice(0, 7)));
+      const view: CostsView = buildCostsView(usageRows(usageFilterOf(p, win)), currency, monthsOf(win, today.slice(0, 7)));
       const labels = printLabels(view.topPrints.map((x) => x.printId));
       return {
         from: win.from ?? null,
         to: win.to ?? null,
         ...view,
         // the domain caps the most expensive prints at TOP_PRINTS (10) and the colour lines at COLOR_LINES: those lists stay as the view
-        // gives them; the material lines grow with the materials, so they are paged
+        // gives them; the material and the maker lines grow with the data, so each is paged on its own
         byMaterial: pageOf(view.byMaterial, a.limit, a.offset),
+        byMaker: pageOf(view.byMaker.map(makerLine), a.maker_limit, a.maker_offset),
         topPrints: view.topPrints.map((x) => ({
           ...x,
           label: labels.get(x.printId)?.label ?? null,
@@ -155,10 +165,48 @@ export const costReadCapabilities = [
     },
   }),
   defineCapability({
+    name: "costs_projects",
+    description:
+      "The cost of the prints per project, and per print name for the prints without a project, for a window and filters: the " +
+      "kind of each line, its name (null for the unnamed prints), prints, grams, cost (null when unknown, not zero), prints with " +
+      "an unknown price, failed prints and the first and last date; the largest cost first. Case, accents and edge spaces do not " +
+      `split a group. Paged over all groups: limit 1 to ${MAX_LIMIT} (default ${DEFAULT_LIMIT}) and offset. Money is in the ` +
+      "system currency. Writes nothing.",
+    kind: "read",
+    actions: [],
+    input: z
+      .object({
+        ...windowFields,
+        ...filterFields,
+        limit: z.number().int().min(1).max(MAX_LIMIT).optional().describe(`lines to return, 1 to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}`),
+        offset: z.number().int().min(0).optional().describe("lines to skip; default 0"),
+      })
+      .refine(notAfter, FROM_AFTER_TO),
+    run: (a) => {
+      const p = paramsOf(a);
+      const win = windowOf(p, todayIso());
+      const currency = getMoneyScope().currency;
+      return {
+        currency,
+        from: win.from ?? null,
+        to: win.to ?? null,
+        projects: pageOf(projectLines(usageRows(usageFilterOf(p, win)), currency), a.limit, a.offset),
+      };
+    },
+  }),
+  defineCapability({
     name: "costs_stock",
     description:
       "The filament on the shelf for a material (all when omitted): the known grams and value per material, the price of each " +
-      "profile, and the forecast of the use with its replacement prices. The forecast is null when no active spool exists. Writes nothing.",
+      "profile, and the forecast of the use with its replacement prices. The forecast is null when no active spool exists. The value " +
+      "left on the discarded spools is given apart, in total and by the month of the discard, over all time, at the purchase price " +
+      "as it is today. history is the value and the grams of the shelf at the end of each month (the running month: now), counted " +
+      "back from the events of the spools at today's purchase data, at most 600 months; value is null when spools are on the shelf " +
+      "and none is valued, grams is null when none of them has known grams. A spool with no price or in another currency is in the " +
+      "grams but not in the value. A spool with no purchase or receipt date, or events that do not give its stored state, is left " +
+      "out of the whole history. historyExcluded counts each of these with the value and the grams it keeps out now; for no date " +
+      "and unexplained they are null when none on the shelf is known, and unvaluedSpools counts the spools on the shelf that are " +
+      "not in the value. Writes nothing.",
     kind: "read",
     actions: [],
     input: z.object({
@@ -172,16 +220,22 @@ export const costReadCapabilities = [
       const stockRows = loadStockRows();
       const allUse = usageRows({});
       const stock = buildStockView(stockRows, allUse, currency, now, getLowStockG(), material);
-      if (!stock.hasSpools) return { currency, stock, forecast: null };
+      if (!stock.hasSpools) return { currency, stock, forecast: null, history: [], historyExcluded: noHistoryExcluded() };
       const forecast = buildForecastView(stockRows, allUse, currency, now, material);
-      return { currency, stock, forecast: { ...forecast, replacement: plainReplacement(forecast.replacement) } };
+      return {
+        currency,
+        stock,
+        forecast: { ...forecast, replacement: plainReplacement(forecast.replacement) },
+        ...buildStockHistory(loadHistorySpools(stockRows), currency, now, material),
+      };
     },
   }),
   defineCapability({
     name: "costs_spend",
     description:
       "The money spent on filament per month for a window: the monthly rows with a total, the orders with no date, the summary, " +
-      "the purchase price per kg over time and the purchase against the usage per material. Not paged: the price points are one per " +
+      "the purchase price per kg over time and the purchase against the usage per material. years is the monthly rows added up by " +
+      "year: a year holds only the months of the window. Not paged: the price points are one per " +
       "material and month, so the window bounds them (at most 600 months), and the gaps are one per material. Writes nothing.",
     kind: "read",
     actions: [],

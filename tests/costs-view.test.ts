@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { allUnknown, buildCostsView, COLOR_LINES, MAX_MONTHS, TOP_PRINTS } from "@/server/costs/view";
+import { allUnknown, buildCostsView, COLOR_LINES, makerLine, MAX_MONTHS, profileChoices, TOP_PRINTS } from "@/server/costs/view";
 import { hrefOf, lastDayOf, parseParams, windowOf } from "@/server/costs/params";
+import { buildSpendView } from "@/server/costs/spend-view";
+import type { SpendOrder } from "@/server/stats/spend";
 import type { UsageRow } from "@/server/stats/usage";
 
 // The cost statistics page: its pure view (the sections, the sums and the order) and its address (the filters). Every number
@@ -19,6 +21,10 @@ function row(over: Partial<UsageRow> & { printId: number; grams: number }): Usag
     at,
     month: at.slice(0, 7),
     printFailed: false,
+    wasteShare: over.printFailed ? 1 : 0,
+    failReason: null,
+    printName: "Part",
+    printProject: null,
     printerProfileId: null,
     spoolId: 1,
     profileId: 1,
@@ -35,6 +41,82 @@ function row(over: Partial<UsageRow> & { printId: number; grams: number }): Usag
 }
 
 const huf = (amount: number) => ({ costAmount: amount, costCurrency: "HUF" });
+
+describe("the choices of the filament filter", () => {
+  const use = (profileId: number, over: Partial<UsageRow> = {}) => row({ printId: 1, grams: 10, profileId, ...over });
+  const skus = (entries: [number, string | null][] = []) => new Map(entries);
+
+  it("names two colours of one product apart, with the label of the filament table, once per profile", () => {
+    const rows = [use(2, { colorName: "White" }), use(1), use(1)];
+    const choices = profileChoices(
+      rows,
+      skus([
+        [1, "A-BK"],
+        [2, "A-WH"],
+      ]),
+    );
+    expect(choices).toEqual([
+      [1, "TestCo Test PLA · Black"],
+      [2, "TestCo Test PLA · White"],
+    ]);
+    expect(choices.map(([, label]) => label)).toEqual(
+      buildCostsView(rows, "HUF", RANGE)
+        .byColor.lines.map((l) => l.label)
+        .sort(),
+    );
+  });
+
+  it("leaves the colour out when there is none", () => {
+    expect(profileChoices([use(1, { colorName: null })], skus())).toEqual([[1, "TestCo Test PLA"]]);
+  });
+
+  it("adds the SKU to labels that would read the same, and only to those", () => {
+    const rows = [use(1), use(2), use(3, { colorName: "Red" })];
+    expect(
+      profileChoices(
+        rows,
+        skus([
+          [1, "A-1"],
+          [2, " A-2 "],
+          [3, "A-3"],
+        ]),
+      ),
+    ).toEqual([
+      [1, "TestCo Test PLA · Black (A-1)"],
+      [2, "TestCo Test PLA · Black (A-2)"],
+      [3, "TestCo Test PLA · Red"],
+    ]);
+  });
+
+  it("falls back to the profile number when there is no SKU", () => {
+    expect(profileChoices([use(7), use(4)], skus([[7, "  "]]))).toEqual([
+      [4, "TestCo Test PLA · Black (#4)"],
+      [7, "TestCo Test PLA · Black (#7)"],
+    ]);
+  });
+
+  it("adds the number after a SKU that the two share", () => {
+    expect(
+      profileChoices(
+        [use(1), use(2)],
+        skus([
+          [1, "SAME"],
+          [2, "SAME"],
+        ]),
+      ),
+    ).toEqual([
+      [1, "TestCo Test PLA · Black (SAME) (#1)"],
+      [2, "TestCo Test PLA · Black (SAME) (#2)"],
+    ]);
+  });
+
+  it("needs no number where only one of the two has a SKU", () => {
+    expect(profileChoices([use(1), use(2)], skus([[2, "B-2"]]))).toEqual([
+      [1, "TestCo Test PLA · Black"],
+      [2, "TestCo Test PLA · Black (B-2)"],
+    ]);
+  });
+});
 
 describe("the view: the sums agree with each other", () => {
   const rows: UsageRow[] = [
@@ -175,6 +257,93 @@ describe("the view: the months of the range and the unknown groups", () => {
   });
 });
 
+describe("the view: the lines per maker", () => {
+  const rows: UsageRow[] = [
+    // print 1 uses spools of two makers
+    row({ printId: 1, manufacturer: "Maker A", grams: 100, ...huf(100) }),
+    row({ printId: 1, manufacturer: "Maker B", grams: 40, ...huf(300) }),
+    row({ printId: 2, manufacturer: "Maker A", grams: 60, ...huf(60) }),
+    row({ printId: 3, manufacturer: "Maker A", grams: 20 }),
+    row({ printId: 4, manufacturer: "Maker Unknown", grams: 500 }),
+    row({ printId: 5, manufacturer: "Maker Euro", grams: 5, costAmount: 3, costCurrency: "EUR" }),
+    row({ printId: 6, manufacturer: "Maker Zero", grams: 9, ...huf(0) }),
+  ];
+  const v = buildCostsView(rows, "HUF", RANGE);
+  const line = (maker: string) => {
+    const found = v.byMaker.find((l) => l.label === maker);
+    if (!found) throw new Error(`no line for ${maker}`);
+    return found;
+  };
+
+  it("the grams and the known cost add up to the totals", () => {
+    expect(v.byMaker.reduce((a, l) => a + l.summary.grams, 0)).toBe(v.summary.grams);
+    expect(v.byMaker.reduce((a, l) => a + l.summary.costAmount, 0)).toBe(v.summary.costAmount);
+    expect(v.summary.costAmount).toBe(460);
+  });
+
+  it("a print with two makers counts under both, and once in the total", () => {
+    expect(line("Maker A").summary.printCount).toBe(3);
+    expect(line("Maker B").summary.printCount).toBe(1);
+    expect(v.byMaker.reduce((a, l) => a + l.summary.printCount, 0)).toBe(v.summary.printCount + 1);
+  });
+
+  it("orders by cost, then by grams, then by name", () => {
+    expect(v.byMaker.map((l) => l.label)).toEqual(["Maker B", "Maker A", "Maker Unknown", "Maker Zero", "Maker Euro"]);
+    const tied = buildCostsView(
+      [
+        row({ printId: 1, manufacturer: "Beta", grams: 10, ...huf(5) }),
+        row({ printId: 2, manufacturer: "Alpha", grams: 10, ...huf(5) }),
+        row({ printId: 3, manufacturer: "Gamma", grams: 30, ...huf(5) }),
+      ],
+      "HUF",
+      RANGE,
+    );
+    expect(tied.byMaker.map((l) => l.label)).toEqual(["Gamma", "Alpha", "Beta"]);
+  });
+
+  it("groups by the exact maker text, as the maker filter does", () => {
+    const exact = buildCostsView(
+      [row({ printId: 1, manufacturer: "Acme", grams: 1 }), row({ printId: 2, manufacturer: "ACME", grams: 2 })],
+      "HUF",
+      RANGE,
+    );
+    expect(exact.byMaker.map((l) => l.key)).toEqual(["ACME", "Acme"]);
+  });
+
+  it("answers a maker with no cost in the currency as unknown, not zero", () => {
+    for (const maker of ["Maker Unknown", "Maker Euro"]) {
+      expect(line(maker).share).toBeNull();
+      expect(makerLine(line(maker))).toMatchObject({ costAmount: null, usageRate: null, share: null });
+    }
+    expect(makerLine(line("Maker Unknown")).unknownPrintCount).toBe(1);
+  });
+
+  it("a known zero stays zero, and a partly unknown maker has its known sum and the unknown count", () => {
+    expect(makerLine(line("Maker Zero"))).toEqual({
+      maker: "Maker Zero",
+      grams: 9,
+      costAmount: 0,
+      usageRate: 0,
+      printCount: 1,
+      unknownPrintCount: 0,
+      share: 0,
+    });
+    expect(makerLine(line("Maker A"))).toEqual({
+      maker: "Maker A",
+      grams: 180,
+      costAmount: 160,
+      usageRate: 1,
+      printCount: 3,
+      unknownPrintCount: 1,
+      share: 160 / 460,
+    });
+  });
+
+  it("has no line without data", () => {
+    expect(buildCostsView([], "HUF", RANGE).byMaker).toEqual([]);
+  });
+});
+
 describe("the address of the page", () => {
   it("reads the filters from the address and ignores the values it does not know", () => {
     const p = parseParams({ period: "9", outcome: "maybe", from: "2026-1-5", printer: "0", profile: "7", metric: "g" });
@@ -213,5 +382,103 @@ describe("the address of the page", () => {
     expect(lastDayOf("2026-02")).toBe("2026-02-28");
     expect(lastDayOf("2028-02")).toBe("2028-02-29");
     expect(lastDayOf("2026-12")).toBe("2026-12-31");
+  });
+});
+
+describe("the years of the print view", () => {
+  it("adds up the months: the grams, the cost, the unknown rows and the waste", () => {
+    const rows = [
+      row({ printId: 1, at: "2025-02-01", grams: 100, wasteShare: 0.1, ...huf(1000) }),
+      row({ printId: 2, at: "2025-05-01", grams: 50, printFailed: true, ...huf(500) }),
+      row({ printId: 3, at: "2025-09-01", grams: 30 }),
+      row({ printId: 4, at: "2026-01-01", grams: 7, ...huf(70) }),
+    ];
+    const v = buildCostsView(rows, "HUF", RANGE);
+    expect(v.years.map((y) => y.year)).toEqual(["2025", "2026"]);
+    for (const y of v.years) {
+      const months = v.months.filter((m) => m.month.startsWith(y.year));
+      const sum = (pick: (s: (typeof months)[number]["summary"]) => number) => months.reduce((a, m) => a + pick(m.summary), 0);
+      expect(y.summary.grams).toBe(sum((s) => s.grams));
+      expect(y.summary.costAmount).toBe(sum((s) => s.costAmount));
+      expect(y.summary.unknownRows).toBe(sum((s) => s.unknownRows));
+      expect(y.summary.waste.grams).toBe(sum((s) => s.waste.grams));
+      expect(y.summary.waste.costAmount).toBe(sum((s) => s.waste.costAmount ?? 0));
+    }
+    expect(v.years[0].summary).toMatchObject({ grams: 180, costAmount: 1500, unknownRows: 1 });
+    expect(v.years[0].summary.waste).toMatchObject({ grams: 60, costAmount: 600 });
+    expect(v.years[0].families.PLA).toEqual({ costAmount: 1500, grams: 180 });
+  });
+
+  it("counts a print once in its year, not once for each month it used filament in", () => {
+    const rows = [
+      row({ printId: 1, at: "2026-01-10", grams: 10, wasteShare: 0.5 }),
+      row({ printId: 1, at: "2026-02-10", grams: 10, wasteShare: 0.5 }),
+    ];
+    const v = buildCostsView(rows, "HUF", RANGE);
+    expect(v.months.map((m) => m.summary.printCount)).toEqual([1, 1]);
+    expect(v.years[0].summary.printCount).toBe(1);
+    expect(v.years[0].summary.unknownPrintCount).toBe(1);
+    expect(v.years[0].summary.waste.unknownPrintCount).toBe(1);
+  });
+
+  it("counts a print across New Year in both years, and takes the average and median from the print totals", () => {
+    const rows = [
+      row({ printId: 1, at: "2025-12-31", grams: 10, ...huf(100) }),
+      row({ printId: 1, at: "2026-01-01", grams: 10, ...huf(100) }),
+      row({ printId: 2, at: "2026-01-05", grams: 10, ...huf(10) }),
+      row({ printId: 2, at: "2026-02-05", grams: 10, ...huf(20) }),
+      row({ printId: 3, at: "2026-02-06", grams: 10, ...huf(900) }),
+    ];
+    const v = buildCostsView(rows, "HUF", RANGE);
+    expect(v.years.map((y) => y.summary.printCount)).toEqual([1, 3]);
+    // the prints of 2026 cost 100, 30 and 900: a median of the rows or of the month figures would be another number
+    expect(v.years[1].summary.printMedian).toBe(100);
+    expect(v.years[1].summary.printAverage).toBeCloseTo(1030 / 3);
+  });
+
+  it("keeps an empty year between two years with data as a zero row, and a year of unknown cost as unknown", () => {
+    const rows = [row({ printId: 1, at: "2024-06-01", grams: 10, ...huf(10) }), row({ printId: 2, at: "2026-01-01", grams: 20 })];
+    const v = buildCostsView(rows, "HUF", RANGE);
+    expect(v.years.map((y) => [y.year, y.summary.grams, y.summary.printCount])).toEqual([
+      ["2024", 10, 1],
+      ["2025", 0, 0],
+      ["2026", 20, 1],
+    ]);
+    expect(v.years.map((y) => allUnknown(y.summary))).toEqual([false, false, true]);
+  });
+});
+
+describe("the years of the spend view", () => {
+  const order = (id: number, purchasedAt: string | null, total: number | null, currency = "HUF", isDemo = false): SpendOrder => ({
+    purchaseId: id,
+    purchasedAt,
+    currency,
+    orderTotal: total,
+    isDemo,
+    items: [{ materialFamily: "PLA", quantity: 2, unitPrice: null, shippingPerSpool: 5, discountPerSpool: 1, unitWeightG: 1000 }],
+  });
+
+  it("the years and the undated orders make the total, field by field, without the other currency", () => {
+    const orders = [
+      order(1, "2025-03-01", 100),
+      order(2, "2025-11-01", null),
+      order(3, "2026-01-15", 200),
+      order(4, null, 40),
+      order(5, "2026-02-01", 999, "EUR"),
+    ];
+    const v = buildSpendView(orders, [], "HUF", "2026-12", { startMonth: null, endMonth: "2026-12" });
+    expect(v.years.map((y) => y.year)).toEqual(["2025", "2026"]);
+    expect(v.years[0]).toMatchObject({ orders: 2, spend: 100, unknownValueOrders: 1 });
+    expect(v.years[1]).toMatchObject({ orders: 1, spend: 200 });
+    for (const field of Object.keys(v.total) as (keyof typeof v.total)[]) {
+      expect(v.years.reduce((a, y) => a + y[field], 0) + v.undated[field], field).toBe(v.total[field]);
+    }
+  });
+
+  it("follows the month rows, also where the window holds only demo orders", () => {
+    const orders = [order(1, "2024-05-01", 100), order(2, "2026-05-01", 700, "HUF", true)];
+    const v = buildSpendView(orders, [], "HUF", "2026-12", { startMonth: "2026-01", endMonth: "2026-12" });
+    expect(v.months.every((m) => m.orders === 0)).toBe(true);
+    expect(v.years).toEqual([expect.objectContaining({ year: "2026", orders: 0, spend: 0 })]);
   });
 });

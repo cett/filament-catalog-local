@@ -6,9 +6,15 @@ import type { AnchorHTMLAttributes } from "react";
  * next/link without the app router: a plain anchor with the same href. Use in a test file as
  * `vi.mock("next/link", async () => ({ default: (await import("./next-stubs")).LinkStub }))`.
  */
-export function LinkStub({ href, children, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
+export function LinkStub({
+  href,
+  children,
+  scroll,
+  ...rest
+}: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; scroll?: boolean }) {
   return (
-    <a href={href} {...rest}>
+    // scroll={false} is no HTML attribute: it is kept as a data attribute, so a test can see that the link keeps the position
+    <a href={href} data-scroll={scroll === false ? "false" : undefined} {...rest}>
       {children}
     </a>
   );

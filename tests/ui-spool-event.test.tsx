@@ -54,6 +54,7 @@ const planOf = (over: Partial<SpoolEventPlan> = {}): SpoolEventPlan => ({
   laterEvents: [],
   drift: [],
   blocked: [],
+  print: null,
   fingerprint: "a".repeat(64),
   ...over,
 });
@@ -233,6 +234,24 @@ describe("the summary", () => {
       />,
       "en",
     );
+
+  it("lists the filled facts of a new print, and nothing for the empty ones", () => {
+    const added = planOf({ kind: "add", event: { id: null, before: null, after: view() } });
+    panel({ ...added, print: { failed: false, wasteG: 12.5, failReason: null, project: "Garage" } });
+    const ev = within(screen.getByTestId("spool-event-review-event"));
+    expect(ev.getByText(t("prints.waste.label")).closest("tr")!.textContent).toContain("12.5 g");
+    expect(ev.getByText(t("prints.project")).closest("tr")!.textContent).toContain("Garage");
+    expect(ev.queryByText(t("spool.use.failed"))).toBeNull();
+    expect(ev.queryByText(t("prints.reason.label"))).toBeNull();
+  });
+
+  it("shows a failed new print with its reason", () => {
+    panel(planOf({ print: { failed: true, wasteG: null, failReason: "clog", project: null } }));
+    const ev = within(screen.getByTestId("spool-event-review-event"));
+    expect(ev.getByText(t("spool.use.failed")).closest("tr")!.textContent).toContain(t("common.yes"));
+    expect(ev.getByText(t("prints.reason.label")).closest("tr")!.textContent).toContain(t("prints.reason.clog"));
+    expect(ev.queryByText(t("prints.waste.label"))).toBeNull();
+  });
 
   it("an edit lists what differs in the event, the spool before and after, and the confirm button sends the change and the fingerprint", () => {
     const { container } = panel(planOf());

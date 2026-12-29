@@ -1,14 +1,15 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { getDb, schema, type DBX } from "@/db/client";
 import { spoolStock } from "../catalog";
 import { spoolCost } from "../stock/cost";
+import { compareEvents, readStatusNote } from "../stock/spool-state";
 
 // The stock side of the cost statistics: what the spools on the shelf are worth, what was lost without a print, and what a
 // replacement costs. A READ model: it computes from the spools and their purchases as they are now and stores nothing, so an
 // edited purchase shows at once (unlike the cost of a print, which is frozen when the print is recorded).
 //
 // The parts:
-//   - loadStockRows: the spools as plain rows (bulk queries, no N+1);
+//   - loadStockRows: the spools as plain rows (bulk queries, no N+1), a thrown away one with the day it was thrown away;
 //   - stockValue, unassignedUse, priceByProfile, replacementPrices: pure functions over those rows, no database.
 //
 // Rules shared by every function here:
@@ -34,6 +35,8 @@ export interface StockRow {
   /** brand, product and colour of the profile, for a table row */
   profileLabel: string;
   status: "sealed" | "open" | "empty" | "discarded";
+  /** a discarded spool only: the day of the status event that last moved it there; null = no such event */
+  discardedAt: string | null;
   isDemo: boolean;
   initialWeightG: number | null;
   /** the grams on the shelf by the one stock rule of the app (spoolStock), and what that figure rests on */
@@ -106,8 +109,39 @@ export interface StockValue {
   byMaterial: MaterialStockValue[];
   /** the spools thrown away: their remaining value is a loss, not a consumption, so it is a line of its own */
   discarded: { spools: number; value: number; unknownSpools: number };
+  /** the same loss by the month of the discard, oldest first, the one with no known month last; it adds up to `discarded` */
+  discardedByMonth: DiscardedMonth[];
   excludedDemoSpools: number;
 }
+
+export interface DiscardedMonth {
+  /** YYYY-MM, or null when the day of the discard is not known */
+  month: string | null;
+  spools: number;
+  /** the remaining grams of the spools that have a known remainder; null when none of the month has one */
+  grams: number | null;
+  /** null when the value of every spool of the month is unknown */
+  value: number | null;
+  unknownSpools: number;
+}
+
+/**
+ * What a thrown away spool took with it: its remaining grams at its own price per gram. The value is unknown with no known
+ * grams, no price, or a price in another currency.
+ */
+function discardedLoss(r: StockRow, currency: string): { grams: number | null; value: number | null } {
+  const ppg = pricePerG(r);
+  const grams = r.remainingG;
+  const known = grams !== null && ppg !== null && (r.currency === null || r.currency === currency);
+  return { grams, value: known ? grams * ppg : null };
+}
+
+/**
+ * The month of a stored event date, or null when there is none or it is not a date. The month must be 01 to 12: an imported
+ * date is any text, and the page cannot name a thirteenth month.
+ */
+const monthOfDay = (day: string | null): string | null =>
+  day !== null && /^\d{4}-(0[1-9]|1[0-2])-\d{2}/.test(day) ? day.slice(0, 7) : null;
 
 /**
  * The value of the shelf. A spool's value is its stock grams times its price per gram, so a sealed spool is worth what it cost
@@ -128,16 +162,27 @@ export function stockValue(allRows: StockRow[], currency: string): StockValue {
     otherCurrencySpools: 0,
     byMaterial: [],
     discarded: { spools: 0, value: 0, unknownSpools: 0 },
+    discardedByMonth: [],
     excludedDemoSpools: excludedDemo,
   };
   const materials = new Map<string, MaterialStockValue>();
+  const discardedMonths = new Map<string | null, DiscardedMonth>();
   for (const r of rows) {
     if (r.status === "discarded") {
+      const month = monthOfDay(r.discardedAt);
+      let line = discardedMonths.get(month);
+      if (!line) discardedMonths.set(month, (line = { month, spools: 0, grams: null, value: null, unknownSpools: 0 }));
+      const loss = discardedLoss(r, currency);
       out.discarded.spools += 1;
-      const ppg = pricePerG(r);
-      const grams = r.remainingG;
-      if (grams === null || ppg === null || (r.currency !== null && r.currency !== currency)) out.discarded.unknownSpools += 1;
-      else out.discarded.value += grams * ppg;
+      line.spools += 1;
+      if (loss.grams !== null) line.grams = (line.grams ?? 0) + loss.grams;
+      if (loss.value === null) {
+        out.discarded.unknownSpools += 1;
+        line.unknownSpools += 1;
+      } else {
+        out.discarded.value += loss.value;
+        line.value = (line.value ?? 0) + loss.value;
+      }
       continue;
     }
     if (!isActive(r)) continue;
@@ -179,6 +224,8 @@ export function stockValue(allRows: StockRow[], currency: string): StockValue {
   out.byMaterial = [...materials.values()].sort((a, b) =>
     a.materialFamily < b.materialFamily ? -1 : a.materialFamily > b.materialFamily ? 1 : 0,
   );
+  // a YYYY-MM text sorts by date; "~" is after every digit, so the unknown month is last
+  out.discardedByMonth = [...discardedMonths.values()].sort((a, b) => ((a.month ?? "~") < (b.month ?? "~") ? -1 : 1));
   return out;
 }
 
@@ -374,6 +421,33 @@ export function replacementPrices(allRows: StockRow[], currency: string): Map<st
 // ---- the reader -----------------------------------------------------------------------------------------------------------
 
 /**
+ * The day each discarded spool was thrown away: of its status events whose status can be read, the first one of the run of
+ * "discarded" at the end. A spool whose last such event says something else (or has none) was discarded some other way (an
+ * edit, an import): it has no day.
+ */
+function discardDays(db: DBX): Map<number, string> {
+  const events = db
+    .select({
+      id: schema.spoolEvents.id,
+      spoolId: schema.spoolEvents.spoolId,
+      at: schema.spoolEvents.at,
+      note: schema.spoolEvents.note,
+    })
+    .from(schema.spoolEvents)
+    .innerJoin(schema.spools, eq(schema.spools.id, schema.spoolEvents.spoolId))
+    .where(and(eq(schema.spoolEvents.type, "status"), eq(schema.spools.status, "discarded")))
+    .all();
+  const days = new Map<number, string>();
+  for (const ev of events.sort(compareEvents)) {
+    const read = readStatusNote(ev.note);
+    if (!read) continue;
+    if (read.status !== "discarded") days.delete(ev.spoolId);
+    else if (!days.has(ev.spoolId)) days.set(ev.spoolId, ev.at);
+  }
+  return days;
+}
+
+/**
  * Every spool as a StockRow: bulk queries (spools with profile, items, purchases, the print grams per spool), grouped in
  * memory. The grams on the shelf come from spoolStock and the price from spoolCost: the rules the catalogue and the purchases
  * page already use, not copies of them.
@@ -399,6 +473,7 @@ export function loadStockRows(db: DBX = getDb()): StockRow[] {
     .groupBy(schema.spoolEvents.spoolId)
     .all();
 
+  const discardedOn = discardDays(db);
   const usedBySpool = new Map(used.map((u) => [u.spoolId, Number(u.grams)] as const));
   const itemById = new Map(items.map((i) => [i.id, i] as const));
   const purchaseById = new Map(purchases.map((p) => [p.id, p] as const));
@@ -420,6 +495,7 @@ export function loadStockRows(db: DBX = getDb()): StockRow[] {
       materialFamily,
       profileLabel: [brand, productName, colorName].filter((x): x is string => !!x).join(" "),
       status: s.status as StockRow["status"],
+      discardedAt: discardedOn.get(s.id) ?? null,
       isDemo: s.isDemo,
       initialWeightG: s.initialWeightG,
       stockG: stock.stockG,
