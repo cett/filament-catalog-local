@@ -111,6 +111,33 @@ describe("the new place dialog", () => {
   });
 });
 
+// a hidden field must not take the focus: it stands first in the panel of three of these dialogs
+describe("where the focus is after a dialog opens", () => {
+  it.each([
+    ["locations.action.new", (d: HTMLElement) => nameField(d)],
+    ["locations.action.rename", (d: HTMLElement) => nameField(d)],
+    ["locations.action.move", (d: HTMLElement) => d.querySelector('input[type="radio"]:not(:disabled)')],
+    ["locations.action.delete", (d: HTMLElement) => button(d, t("common.cancel"))],
+  ])("%s", (label, expected) => {
+    actionsFor(3);
+    const { dialog } = open(t(label));
+    expect(document.activeElement).toBe(expected(dialog));
+  });
+});
+
+describe("the focus trap of the move list", () => {
+  // the browser stops only on the chosen radio of a group: it is the first stop, whichever place it has in the list
+  it("Shift+Tab from a chosen target that is not the first one wraps to the last button", () => {
+    actionsFor(3);
+    const { dialog } = open(t("locations.action.move"));
+    const second = [...dialog.querySelectorAll<HTMLInputElement>('input[type="radio"]:not(:disabled)')][1];
+    fireEvent.click(second);
+    second.focus();
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(button(dialog, t("locations.action.move")));
+  });
+});
+
 describe("the buttons of a place", () => {
   it("nothing can be made in a slot", () => {
     actionsFor(4);

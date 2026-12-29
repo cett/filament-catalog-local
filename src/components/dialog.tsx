@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
 const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 interface DialogProps {
   /** Called on Escape and on a mousedown on the backdrop itself. */
@@ -49,7 +49,11 @@ export function Dialog({ onClose, labelledBy, describedBy, className, children }
         return;
       }
       if (e.key !== "Tab" || !panel.current) return;
-      const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      // of a radio group with a chosen radio the browser stops on that one only, so the others are no ends of the trap
+      const chosen = [...panel.current.querySelectorAll<HTMLInputElement>('input[type="radio"]:checked')].map((r) => r.name);
+      const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+        (el) => !(el instanceof HTMLInputElement && el.type === "radio" && !el.checked && chosen.includes(el.name)),
+      );
       if (items.length === 0) return;
       const first = items[0];
       const last = items[items.length - 1];

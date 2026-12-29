@@ -122,6 +122,14 @@ test.describe.serial("storage places", () => {
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(390);
       expect(await dialog(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+      // the keyboard starts inside and stays inside; in the move list with a target chosen that is not the first one
+      const inside = () => dialog(page).evaluate((el) => el.contains(document.activeElement));
+      expect(await inside()).toBe(true);
+      if (name === "Move") await dialog(page).locator('input[type="radio"]:not(:disabled)').last().check();
+      for (const key of [...Array(6).fill("Tab"), ...Array(6).fill("Shift+Tab")]) {
+        await page.keyboard.press(key);
+        expect(await inside(), `${name}: ${key}`).toBe(true);
+      }
       await page.keyboard.press("Escape");
       await expect(dialog(page)).toHaveCount(0);
     }
