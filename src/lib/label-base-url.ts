@@ -28,4 +28,4 @@ export function isLoopbackUrl(origin: string): boolean {
 }
 
 /** What the user is told about an address that is valid but probably not reachable. Nothing here refuses it. */
-export type LabelUrlWarning = "loopback" | "hostNotAllowed";
+export type LabelUrlWarning = "loopback" | "hostNotAllowed" | "notLanAddress" | "reserveAddress";

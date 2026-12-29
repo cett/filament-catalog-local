@@ -72,7 +72,7 @@ function assembleApp() {
   fs.cpSync(path.join(root, ".next", "static"), path.join(app, ".next", "static"), { recursive: true });
   if (fs.existsSync(path.join(root, "public"))) fs.cpSync(path.join(root, "public"), path.join(app, "public"), { recursive: true });
   fs.cpSync(path.join(root, "drizzle"), path.join(app, "drizzle"), { recursive: true });
-  fs.copyFileSync(path.join(root, "scripts", "win", "launcher.cjs"), path.join(app, "launcher.cjs"));
+  for (const file of ["launcher.cjs", "lan.cjs"]) fs.copyFileSync(path.join(root, "scripts", "win", file), path.join(app, file));
 
   // Ami nem kell a csomagba: más platformok natív binárisai, a (nem használt) képoptimalizáló, esetleges .env
   let nativeCopies = 0;
@@ -132,11 +132,12 @@ async function addRuntime() {
 
 // ── 4. indító + leírás ───────────────────────────────────────────────────────
 function addLauncherFiles() {
-  step("start.bat, stop.bat, README.txt, licencek");
+  step("start.bat, stop.bat, lan-on.bat, lan-off.bat, README.txt, licencek");
   const crlf = (s) => s.replace(/\r?\n/g, "\r\n");
   // A .bat CRLF nélkül hibásan ugrik a címkékre; BOM NEM kerülhet bele (a cmd parancsnak nézné).
-  fs.writeFileSync(path.join(outDir, "start.bat"), crlf(fs.readFileSync(path.join(root, "scripts", "win", "start.bat"), "utf8")));
-  fs.writeFileSync(path.join(outDir, "stop.bat"), crlf(fs.readFileSync(path.join(root, "scripts", "win", "stop.bat"), "utf8")));
+  for (const bat of ["start.bat", "stop.bat", "lan-on.bat", "lan-off.bat"]) {
+    fs.writeFileSync(path.join(outDir, bat), crlf(fs.readFileSync(path.join(root, "scripts", "win", bat), "utf8")));
+  }
   const readme = fs.readFileSync(path.join(root, "scripts", "win", "README.txt"), "utf8")
     .replaceAll("{{VERSION}}", pkg.version).replaceAll("{{NODE}}", NODE_VERSION).replaceAll("{{PORT}}", String(FIRST_PORT));
   // BOM: a régebbi Jegyzettömb így biztosan UTF-8-ként nyitja meg

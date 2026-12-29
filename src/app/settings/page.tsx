@@ -11,7 +11,7 @@ import { SystemCurrencyForm } from "@/components/system-currency-form";
 import { PageHeader, Section } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { getAdvancedValues, getCatalogAddress, getCatalogEnabled, getLabelBaseUrl, getLowStockG } from "@/server/app-settings";
-import { labelUrlWarnings } from "@/server/label-url";
+import { labelUrlWarnings, lanAddress } from "@/server/label-url";
 import { requestOrigin } from "@/server/request-origin";
 import { countPurchasesOutside, hasFinancialData, resolveSystemCurrency } from "@/server/system-currency";
 
@@ -47,7 +47,11 @@ export default async function SettingsPage() {
         <LowStockForm stored={getLowStockG()} />
         <CatalogSettingsForm address={getCatalogAddress()} enabled={getCatalogEnabled()} />
         <AdvancedSettingsForm stored={getAdvancedValues()} />
-        <LabelBaseUrlForm stored={labelUrl} viewed={origin} warnings={labelUrl === null ? [] : labelUrlWarnings(labelUrl)} />
+        <LabelBaseUrlForm
+          stored={labelUrl}
+          viewed={lanAddress() ?? origin}
+          warnings={labelUrl === null ? [] : labelUrlWarnings(labelUrl)}
+        />
         <McpSettings endpoint={`${origin}/api/mcp`} />
       </div>
     </>

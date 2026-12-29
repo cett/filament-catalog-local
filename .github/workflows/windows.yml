@@ -1,0 +1,43 @@
+name: Windows package
+
+# Builds the Windows package and runs the local network smoke test on it, when the launcher or the packager changes.
+on:
+  pull_request:
+    paths:
+      - "scripts/win/**"
+      - "scripts/package-win.mjs"
+      - ".github/workflows/windows.yml"
+  workflow_dispatch:
+
+# The workflow only reads the repository; nothing here needs write access.
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Build the Windows package
+        run: npm run package:win
+
+      - name: Extract the package
+        shell: pwsh
+        run: |
+          Expand-Archive -Path dist\*.zip -DestinationPath "$env:RUNNER_TEMP\pkg"
+          $dir = Get-ChildItem "$env:RUNNER_TEMP\pkg" -Directory | Select-Object -First 1
+          "PACKAGE_DIR=$($dir.FullName)" >> $env:GITHUB_ENV
+
+      - name: Local network smoke test on the extracted package
+        shell: pwsh
+        run: node scripts/win/smoke-lan.mjs --package "$env:PACKAGE_DIR"

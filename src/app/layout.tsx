@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { LanBanner } from "@/components/lan-banner";
 import { LanguagePicker } from "@/components/language-picker";
 import { Nav } from "@/components/nav";
 import { TopBar } from "@/components/top-bar";
 import { MoneyScopeProvider } from "@/components/money-scope";
 import { I18nProvider } from "@/i18n/client";
 import { getT, savedLanguage } from "@/i18n/server";
+import { lanAddress } from "@/server/label-url";
 import { getMoneyScope } from "@/server/system-currency";
 import { APP_VERSION } from "@/lib/app-version";
 import "./globals.css";
@@ -39,6 +41,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               </a>
               <Nav version={APP_VERSION} />
               <main id="main" className="mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 lg:pl-[17rem] lg:pr-8 lg:py-8">
+                <LanBanner t={t} address={lanAddress()} />
                 <TopBar />
                 {children}
               </main>

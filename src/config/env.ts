@@ -51,6 +51,13 @@ export const ENV_VARS: readonly EnvVarSpec[] = [
       "Optional comma separated host names (no port, no scheme, no wildcard) the app answers to besides 127.0.0.1, localhost and [::1], for example filament.home,192.168.1.20. Needed behind a reverse proxy or on the address of the machine; it is not a sign-in. An invalid item is skipped with one warning at start-up.",
   },
   {
+    name: "FILAMENT_CATALOG_LAN_URL",
+    owner: "app",
+    defaultValue: null,
+    description:
+      "The address of this machine on the local network, set by the Windows launcher in local network mode; leave it unset everywhere else. The app then shows the warning bar and puts this address on the labels while no base address is saved.",
+  },
+  {
     name: "NODE_ENV",
     owner: "app",
     defaultValue: null,
@@ -73,6 +80,13 @@ export const ENV_VARS: readonly EnvVarSpec[] = [
     owner: "launcher",
     defaultValue: null,
     description: 'Windows launcher: "1" does not open a browser.',
+  },
+  {
+    name: "FILAMENT_CATALOG_LAN_IP",
+    owner: "launcher",
+    defaultValue: null,
+    description:
+      "Windows launcher, local network mode: the IPv4 address to put on the labels and in the messages (default: the address of this machine).",
   },
   {
     name: "PORT",
@@ -124,6 +138,9 @@ export const allowedHostsSetting = (): string => process.env.FILAMENT_CATALOG_AL
 
 /** True only for the exact value "1". */
 export const quitEnabled = (): boolean => process.env.FILAMENT_CATALOG_ALLOW_QUIT === "1";
+
+/** The local network address of the Windows launcher's LAN mode as given, or null when the mode is off. */
+export const lanUrlSetting = (): string | null => process.env.FILAMENT_CATALOG_LAN_URL ?? null;
 
 /** True only in `next dev`. */
 export const isDevelopment = (): boolean => process.env.NODE_ENV === "development";
