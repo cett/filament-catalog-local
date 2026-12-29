@@ -18,7 +18,7 @@ import {
 import { audit } from "./audit";
 import { reindexProfile } from "./search";
 import { storedT } from "./settings";
-import { setSpoolLocation } from "./stock/spool-location";
+import { setSpoolLocation, SLOT_OCCUPYING_STATUSES } from "./stock/spool-location";
 
 // The tree of storage places. Every change is one transaction. The text copy a spool keeps of its place (spools.location) is
 // kept right here too: a rename or a move of a place rewrites it for every spool below, through the one spool writer.
@@ -308,8 +308,16 @@ export function updateLocation(id: number, patch: Partial<LocationFields>, db: D
       checkFreeName(before.parentId, next.nameKey, id, tx);
       checkPathLength(pathBelow(before.parentId, next.name, tx), id, tx);
     }
-    if (next.kind === "slot" && before.kind !== "slot" && locationSubtreeIds(id, tx).length > 1)
-      throw new AppError("location.error.slotHasChildren");
+    if (next.kind === "slot" && before.kind !== "slot") {
+      if (locationSubtreeIds(id, tx).length > 1) throw new AppError("location.error.slotHasChildren");
+      const held = tx
+        .select({ id: schema.spools.id })
+        .from(schema.spools)
+        .where(and(eq(schema.spools.locationId, id), inArray(schema.spools.status, [...SLOT_OCCUPYING_STATUSES])))
+        .limit(2)
+        .all();
+      if (held.length > 1) throw new AppError("location.error.slotCrowded");
+    }
     checkEquipment(patch, tx);
     tx.update(schema.locations)
       .set({ ...next, updatedAt: new Date().toISOString() })

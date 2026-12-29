@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import { schema, type DBX } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 import { locationPath, resolveLocationText } from "../locations";
@@ -22,6 +22,30 @@ export type SpoolTarget = { locationId: number } | { text: string | null };
 export const spoolTargetOf = (locationId: number | null | undefined, text: string | null): SpoolTarget =>
   locationId == null ? { text } : { locationId };
 
+/** Only these take up a slot: an empty or a discarded spool left in one does not. */
+export const SLOT_OCCUPYING_STATUSES = ["sealed", "open"] as const;
+
+export const occupiesSlot = (status: string): boolean => (SLOT_OCCUPYING_STATUSES as readonly string[]).includes(status);
+
+/** The code of a spool that holds the slot, `except` aside; undefined when the place is no slot or nothing holds it. */
+function slotHolder(locationId: number, except: number, db: DBX): string | undefined {
+  return db
+    .select({ code: schema.spools.code })
+    .from(schema.spools)
+    .innerJoin(schema.locations, eq(schema.locations.id, schema.spools.locationId))
+    .where(
+      and(
+        eq(schema.locations.id, locationId),
+        eq(schema.locations.kind, "slot"),
+        inArray(schema.spools.status, [...SLOT_OCCUPYING_STATUSES]),
+        ne(schema.spools.id, except),
+      ),
+    )
+    .orderBy(asc(schema.spools.code))
+    .limit(1)
+    .get()?.code;
+}
+
 export interface SetLocationOptions {
   /** of the history row; `move` when not given */
   reason?: MoveReason;
@@ -31,6 +55,11 @@ export interface SetLocationOptions {
   record?: boolean;
   /** false: the caller indexes the profile itself, at the end of its batch */
   reindex?: boolean;
+  /**
+   * The batch move's only (spool-move.ts): a slot may hold two spools between two of its moves, so it checks the slots itself,
+   * on the state the whole batch leaves behind.
+   */
+  slotsCheckedByCaller?: boolean;
   /**
    * The import's only: a text that links to no place is stored exactly as given (blank and outer spaces included), because an
    * import restores data. It is still resolved trimmed, and a linked place gives its path as everywhere.
@@ -51,7 +80,12 @@ const trimmed = (text: string | null): string | null => text?.trim() || null;
 export function setSpoolLocation(tx: DBX, spoolId: number, target: SpoolTarget, opts: SetLocationOptions = {}): { changed: boolean } {
   const write = (db: DBX) => {
     const spool = db
-      .select({ profileId: schema.spools.profileId, location: schema.spools.location, locationId: schema.spools.locationId })
+      .select({
+        profileId: schema.spools.profileId,
+        status: schema.spools.status,
+        location: schema.spools.location,
+        locationId: schema.spools.locationId,
+      })
       .from(schema.spools)
       .where(eq(schema.spools.id, spoolId))
       .get();
@@ -71,6 +105,13 @@ export function setSpoolLocation(tx: DBX, spoolId: number, target: SpoolTarget, 
       else text = opts.verbatim ? target.text : typed;
     }
     if (locationId === spool.locationId && text === (opts.verbatim ? spool.location : before)) return { changed: false };
+    // Only a spool that comes to a slot is judged: one that stays where it is may share it (an undone "empty" leaves two), and
+    // the import restores what the file holds.
+    const judged = opts.source !== "import" && !opts.slotsCheckedByCaller && occupiesSlot(spool.status);
+    if (judged && locationId !== null && locationId !== spool.locationId) {
+      const code = slotHolder(locationId, spoolId, db);
+      if (code !== undefined) throw new AppError("location.error.slotOccupied", { code });
+    }
 
     db.update(schema.spools).set({ location: text, locationId }).where(eq(schema.spools.id, spoolId)).run();
     // a blank text and no text are the same place (none): no history row for the difference
