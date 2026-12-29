@@ -134,6 +134,8 @@ describe("the place picker: what it shows and sends", () => {
     fireEvent.click(screen.getByRole("button", { name: t("picker.clear") }));
     expect(fields(container)).toEqual({ location: "" });
     expect(trigger().textContent).toContain(t("picker.none"));
+    // none of the picker's buttons is the surrounding form's submit
+    expect(sent).not.toHaveBeenCalled();
   });
 });
 
@@ -229,10 +231,26 @@ describe("the place picker: a new place on the spot", () => {
     ]);
   });
 
-  it("a chosen slot is not offered as the parent", () => {
+  it("a chosen slot is not offered as the parent, and is not sent as one", async () => {
     show({ locationId: 4 });
-    startNew();
+    startNew("Nook");
     expect(parentBox().value).toBe("");
+    // the select shows the root for a value it has no option for, so what is sent is what counts
+    await act(async () => {
+      fireEvent.click(createButton());
+    });
+    expect(sentFields().parentId).toBe("");
+  });
+
+  it("a click on the button makes it without sending the surrounding form", async () => {
+    const { container } = show();
+    startNew("Nook");
+    await act(async () => {
+      fireEvent.click(createButton());
+    });
+    expect(actions.create).toHaveBeenCalledTimes(1);
+    expect(fields(container)).toEqual({ locationId: "9" });
+    expect(sent).not.toHaveBeenCalled();
   });
 
   it("makes it by its own call, picks it, and does not send or empty the surrounding form", async () => {
@@ -299,6 +317,7 @@ describe("the place picker: a new place on the spot", () => {
     fireEvent.click(screen.getByRole("button", { name: t("common.cancel") }));
     expect(screen.queryByRole("textbox", { name: t("picker.new.name") })).toBeNull();
     expect(screen.getByRole("listbox")).toBeTruthy();
+    expect(sent).not.toHaveBeenCalled();
   });
 });
 
