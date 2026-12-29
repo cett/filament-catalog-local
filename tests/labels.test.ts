@@ -4,7 +4,7 @@ import LabelPage from "@/app/locations/labels/page";
 import SpoolScanPage from "@/app/s/[code]/page";
 import { saveLabelBaseUrlAction } from "@/app/settings-actions";
 import { tFor } from "@/i18n/core";
-import { spoolLabel } from "@/lib/label-content";
+import { abovePath, spoolLabel } from "@/lib/label-content";
 import { qrDrawing } from "@/lib/qr";
 import { SAFE_RETURN } from "@/lib/safe-return";
 import { getLabelBaseUrl, saveLabelBaseUrl } from "@/server/app-settings";
@@ -132,16 +132,31 @@ describe("the base address of the labels", () => {
 });
 
 describe("the label content and its QR code", () => {
-  it("names a place by name, path, kind and code, a vacuum bag by name and code only", () => {
+  it("names a place by name, the places above, kind and code, a vacuum bag by name and code only", () => {
     const room = place("Room", null, "room");
+    const shelf = place("Shelf", room, "shelf");
     const bag = place("Bag 1", room, "vacbag");
-    expect(labelOf({ locationId: room }, "http://a.lan", "en")).toEqual({
-      code: codeOf(room),
-      url: `http://a.lan/l/${codeOf(room)}`,
-      title: "Room",
-      lines: ["Room", t("location.kind.room"), codeOf(room)],
+    expect(labelOf({ locationId: shelf }, "http://a.lan", "en")).toEqual({
+      code: codeOf(shelf),
+      url: `http://a.lan/l/${codeOf(shelf)}`,
+      title: "Shelf",
+      lines: ["Room", t("location.kind.shelf"), codeOf(shelf)],
     });
+    // a top level place has nothing above it: no empty line, and its name is not said twice
+    expect(labelOf({ locationId: room }, "http://a.lan", "en").lines).toEqual([t("location.kind.room"), codeOf(room)]);
     expect(labelOf({ locationId: bag }, "http://a.lan", "en").lines).toEqual([codeOf(bag)]);
+  });
+
+  it("cuts a long path of the places above at its start, so the nearest stay", () => {
+    expect(abovePath("Room / Rack / Shelf")).toBe("Room / Rack");
+    expect(abovePath("Room")).toBe("");
+    const deep = "Hobby room in the cellar / Metal rack by the window / Second shelf / Box";
+    expect(abovePath(deep)).toBe("… / Second shelf");
+    expect(abovePath(`${"a".repeat(30)} / ${"b".repeat(8)} / X`)).toBe(`… / ${"b".repeat(8)}`);
+    const long = `${"c".repeat(20)}${"d".repeat(40)}`;
+    expect(abovePath(`${long} / X`)).toBe(`…${"d".repeat(39)}`);
+    // exactly as long as the line is kept whole
+    expect(abovePath(`${"e".repeat(40)} / X`)).toBe("e".repeat(40));
   });
 
   it("names a spool by its code, in any case, and leaves out what is not known", () => {

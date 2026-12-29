@@ -51,12 +51,12 @@ describe("the base address of the labels", () => {
 describe("the content of a label", () => {
   const place = { code: "ABCD2345", name: "Shelf A", path: "Room / Rack / Shelf A", kind: "shelf" as const };
 
-  it("a place: the name large, then the path, the kind and the code; the QR opens its page", () => {
+  it("a place: the name large, then the places above, the kind and the code; the QR opens its page", () => {
     expect(placeLabel(place, "Shelf", "http://filament.home")).toEqual({
       code: "ABCD2345",
       url: "http://filament.home/l/ABCD2345",
       title: "Shelf A",
-      lines: ["Room / Rack / Shelf A", "Shelf", "ABCD2345"],
+      lines: ["Room / Rack", "Shelf", "ABCD2345"],
     });
   });
 

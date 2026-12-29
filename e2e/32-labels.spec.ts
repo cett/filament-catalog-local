@@ -9,6 +9,17 @@ const PLACE = "Label Shelf With A Deliberately Long Name For The Sticker";
 const dialog = (page: Page) => page.getByRole("dialog");
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
+/** What the browser would print: the number of pages and the size of the paper in whole millimetres, read from the PDF. */
+const printed = async (page: Page) => {
+  // no emulated media: the PDF is made with the print rules
+  await page.emulateMedia({ media: null });
+  const pdf = (await page.pdf({ preferCSSPageSize: true })).toString("latin1");
+  const box = /\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)/.exec(pdf)!;
+  const mm = (points: string) => Math.round((Number(points) * 25.4) / 72);
+  return { pages: pdf.match(/\/Type\s*\/Page\b/g)?.length ?? 0, width: mm(box[1]!), height: mm(box[2]!) };
+};
+const ONE_LABEL = { pages: 1, width: 62, height: 29 };
+
 test.use({ viewport: { width: 360, height: 800 } });
 
 test("a place label is printed alone, and its page leads to a spool that is dried there", async ({ page }) => {
@@ -45,7 +56,8 @@ test("a place label is printed alone, and its page leads to a spool that is drie
   await expect(page.getByRole("button", { name: "Print" })).toBeHidden();
   await expect(page.getByRole("heading", { name: "Label" })).toBeHidden();
   await expect(page.locator("nav").first()).toBeHidden();
-  await page.emulateMedia({ media: "screen" });
+  // one label, one page: nothing of the app around it goes to the paper, not even at the width of a phone
+  expect(await printed(page)).toEqual(ONE_LABEL);
 
   // the code is taken in any case
   const path = new URL(url).pathname;
@@ -56,8 +68,23 @@ test("a place label is printed alone, and its page leads to a spool that is drie
   await expect(page).toHaveURL(/\/s\/FC-\d+$/);
   await expect(page.getByText(PLACE)).toBeVisible();
   await page.getByText("Record a drying", { exact: true }).click();
-  await page.getByRole("button", { name: "Record", exact: true }).click();
+  // a double tap records one drying, and the same one cannot be sent again
+  const record = page.getByRole("button", { name: "Record", exact: true });
+  await record.dblclick();
   await expect(page).toHaveURL(/\/s\/FC-\d+\?ok=/);
   await expect(page.getByRole("status")).toBeVisible();
+  // the answer is a page with the same values again: opened, it cannot be sent until something is changed
+  await page.getByText("Record a drying", { exact: true }).click();
+  await expect(record).toBeDisabled();
   expect(await sideways(page)).toBe(0);
+  const scanned = page.url();
+
+  await page.getByRole("link", { name: "Label", exact: true }).click();
+  await expect(page.locator(".label-sheet")).toBeVisible();
+  expect(await printed(page)).toEqual(ONE_LABEL);
+
+  await page.goto(scanned);
+  await page.getByRole("link", { name: "The filament page" }).click();
+  await page.locator("summary", { hasText: "Record event" }).click();
+  await expect(page.locator("ol li").filter({ hasText: "Drying" })).toHaveCount(1);
 });

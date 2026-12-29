@@ -17,7 +17,7 @@ import { requestOrigin } from "@/server/request-origin";
 const PRINT_CSS = `@media print {
   @page { size: ${LABEL_SIZE_MM.width}mm ${LABEL_SIZE_MM.height}mm; margin: 0; }
   html, body { margin: 0; padding: 0; background: #fff; min-height: 0; }
-  body > a, main > :not(.label-page), .label-page > :not(.label-sheet) { display: none !important; }
+  body *:not(:has(.label-sheet)):not(.label-sheet):not(.label-sheet *) { display: none !important; }
   main { margin: 0 !important; padding: 0 !important; max-width: none !important; }
   .label-sheet { outline: 0 !important; margin: 0 !important; break-inside: avoid; }
 }`;

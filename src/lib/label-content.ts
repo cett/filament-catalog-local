@@ -3,7 +3,7 @@
 
 import type { Locale } from "@/i18n/core";
 import { fmtNum } from "./format";
-import type { LocationKind } from "./location-path";
+import { joinLocationPath, type LocationKind } from "./location-path";
 
 /** The one label size there is: one label, one page. */
 export const LABEL_SIZE_MM = { width: 62, height: 29 } as const;
@@ -22,6 +22,24 @@ export interface LabelContent {
 export const placeScanPath = (code: string): string => `/l/${encodeURIComponent(code)}`;
 export const spoolScanPath = (code: string): string => `/s/${encodeURIComponent(code)}`;
 
+/** About two rows of a small line on a 62 x 29 mm label. */
+export const ABOVE_PATH_MAX = 40;
+
+/**
+ * The places above this one, for the small line: the name itself is the large line. A long path is cut at its start, because
+ * the nearest places say the most. Empty for a top level place.
+ */
+export function abovePath(path: string): string {
+  const above = path.split(" / ").slice(0, -1);
+  for (let from = 0; from < above.length; from++) {
+    const text = `${from > 0 ? "… / " : ""}${joinLocationPath(above.slice(from))}`;
+    if (text.length <= ABOVE_PATH_MAX) return text;
+  }
+  // one name longer than the line: its end
+  const nearest = above.at(-1);
+  return nearest === undefined ? "" : `…${nearest.slice(1 - ABOVE_PATH_MAX)}`;
+}
+
 export function placeLabel(
   place: { code: string; name: string; path: string; kind: LocationKind },
   kindName: string,
@@ -32,7 +50,7 @@ export function placeLabel(
     url: base + placeScanPath(place.code),
     title: place.name,
     // a vacuum bag is carried around and refilled: only what stays true is printed on it
-    lines: place.kind === "vacbag" ? [place.code] : [place.path, kindName, place.code],
+    lines: place.kind === "vacbag" ? [place.code] : [abovePath(place.path), kindName, place.code].filter(Boolean),
   };
 }
 

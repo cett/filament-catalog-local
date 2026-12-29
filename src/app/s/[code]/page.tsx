@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { addSpoolEventAction } from "@/app/actions";
 import { EMPTY_EVENT_FORM, SpoolEventFields } from "@/components/filament-page/spool-event-fields";
+import { OnceForm } from "@/components/once-form";
 import { DemoBadge, Flash, StatusBadge, StockValue, Swatch } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { makeFormat, todayIso } from "@/lib/format";
@@ -69,7 +70,14 @@ export default async function SpoolScanPage({
       {usable && (
         <details className="card">
           <summary className="btn btn-primary w-full justify-center">{t("scan.dryRecord")}</summary>
-          <form action={addSpoolEventAction} className="mt-3 grid gap-2 sm:grid-cols-2">
+          {/* a second tap would record a second drying */}
+          <OnceForm
+            action={addSpoolEventAction}
+            done={ok !== undefined}
+            error={err}
+            submit={t("spool.event.submit")}
+            className="mt-3 grid gap-2 sm:grid-cols-2"
+          >
             <input type="hidden" name="profileId" value={profile.id} />
             <input type="hidden" name="spoolId" value={spool.id} />
             <input type="hidden" name="returnTo" value={spoolScanPath(spool.code)} />
@@ -83,10 +91,7 @@ export default async function SpoolScanPage({
                 dryHours: profile.dryingTimeH === null ? "" : String(profile.dryingTimeH),
               }}
             />
-            <div className="flex items-end">
-              <button className="btn btn-primary w-full">{t("spool.event.submit")}</button>
-            </div>
-          </form>
+          </OnceForm>
         </details>
       )}
 

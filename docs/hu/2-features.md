@@ -477,7 +477,7 @@ A Slotok fülön a „Zsákba teszem” jelölő három választót ad: **ugyana
 
 A helynek és a tekercsnek is van QR-kódos címkéje. A **Címke** gomb a Helyek oldal kijelölt helyénél, a filament oldalán a tekercsnél, és a címkéről megnyíló két oldalon van.
 
-- **Mi van rajta.** Helynél: a név, az útvonal, a típus és a hely-kód. Vákuumzsáknál csak a név és a hely-kód, mert a tartalma és a helye változik. Tekercsnél: a kódja (`FC-0001`), a gyártó, az anyag és a szín, az átmérő és a nettó súly.
+- **Mi van rajta.** Helynél: a név, a fölötte lévő helyek (a hosszú útvonal az elejéből vágódik), a típus és a hely-kód. Vákuumzsáknál csak a név és a hely-kód, mert a tartalma és a helye változik. Tekercsnél: a kódja (`FC-0001`), a gyártó, az anyag és a szín, az átmérő és a nettó súly.
 - **A címkeoldal** valódi méretben (62 × 29 mm) mutatja a címkét, a QR-kódban lévő címet és a **Nyomtatás** gombot. A méretarány legyen 100%, és a nyomtató meghajtójában is ugyanez a papírméret; csak a címke nyomtatódik.
 - **A cím.** A QR-kód a `<alapcím>/l/<hely-kód>` vagy a `<alapcím>/s/<tekercs-kód>` oldalt nyitja meg. Az alapcímet a Beállítások oldal **Címkék alapcíme** kártyáján add meg (`http` vagy `https`, gépnév és port, útvonal nélkül). Amíg üres, a címkére az a cím kerül, amin az oldalt nézed. Figyelmeztetést látsz, ha a telefon nem tudná használni a címet. Ugyanez a cím NFC tagre is írható.
 - **Mit nyit meg a beolvasás.** Helynél a benne lévő helyeket és minden tekercset benne vagy alatta. Tekercsnél a maradékot, a helyét, az utolsó szárítást és a **Szárítás rögzítése** gombot.
