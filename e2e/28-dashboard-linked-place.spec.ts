@@ -13,6 +13,8 @@ const SHELF = "Hosszu polc neve az allvanyon belul nagyon hosszu";
 const SLOT = "Legbelso-rekesz-AMS-egyseg-szerszamfiok-tizenketto-nagyon-ho";
 const PARENT = "Rovid szulo 28";
 const SHORT = "Rovid doboz 28";
+// short innermost names under the long shelf: each must stay on one line at 360 px while the long parents are cut
+const ONE_LINE = ["AMS-1", "Zsák 0007"];
 const INFO_RGB = "rgb(122, 168, 255)"; // --color-info of the theme (#7aa8ff)
 
 const card = (page: Page) => page.locator("section").filter({ has: page.locator("#settings-rest-enabled") });
@@ -74,7 +76,7 @@ test.describe.serial("dashboard linked place", () => {
     await expect(page.getByRole("status")).toContainText("Event recorded");
 
     let place = page.locator("a");
-    for (const width of [390, 360]) {
+    for (const width of [390, 360, 1280]) {
       await page.setViewportSize({ width, height: 844 });
       await page.goto("/");
       await expect(page.getByRole("heading", { name: "Open spools" })).toBeVisible();
@@ -177,6 +179,59 @@ test.describe.serial("dashboard linked place", () => {
     await page.goto("/");
     await page.locator("div.group").filter({ hasText: "Journey Short PLA" }).first().getByRole("link", { name: SHORT }).click();
     await expect(page).toHaveURL(/\/locations\?id=\d+/);
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+  });
+
+  test("a short name under a long path stays on one line at 360 px, while the long parents are cut", async ({ page }) => {
+    for (const [i, name] of ONE_LINE.entries()) {
+      // a profile of its own: each profile page then holds one spool, so "Log filament used" names one button
+      const profileId = await createProfile(page, {
+        manufacturer: `Acme Oneline ${i}`,
+        // the product name must not contain the place name: the tile's own link would match the place link too
+        product: "Journey Oneline PLA",
+        family: "PLA",
+      });
+      await page.goto(`/filaments/${profileId}`);
+      await page.getByText("Add spool without a purchase").click();
+      const add = page.locator("form").filter({ has: page.getByRole("button", { name: "Add spool" }) });
+      await add.getByLabel("Purchased weight (g)").fill("1000");
+      const picker = add.getByRole("button", { name: /^Location/ }).first();
+      await picker.click();
+      await add.getByRole("button", { name: "+ New place…" }).click();
+      await add.getByRole("textbox", { name: "Name", exact: true }).fill(name);
+      await add.getByRole("combobox", { name: "Parent" }).selectOption({ label: SHELF });
+      await add.getByRole("textbox", { name: "Name", exact: true }).press("Enter");
+      await expect(picker).toContainText(`${SHELF} / ${name}`);
+      await add.getByRole("button", { name: "Add spool" }).click();
+      await expect(page).toHaveURL(new RegExp(`/filaments/${profileId}\\?ok=`));
+
+      // 5 g left: the spool is open and first in the dashboard's list
+      await page.getByLabel(/Log filament used/).click();
+      const used = page.locator("details").filter({ has: page.getByLabel(/Log filament used/) });
+      await used.getByLabel("Name (the item)").fill(`One line ${name}`);
+      await used.getByLabel("Used (g)").fill("995");
+      await used.getByRole("button", { name: "Log it" }).click();
+      await expect(page.getByRole("status")).toContainText("Event recorded");
+    }
+
+    await page.setViewportSize({ width: 360, height: 844 });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Open spools" })).toBeVisible();
+
+    for (const name of ONE_LINE) {
+      const tile = page
+        .locator("div.group")
+        .filter({ has: page.getByRole("link", { name }) })
+        .first();
+      const place = tile.getByRole("link", { name });
+      await expect(place).toHaveCount(1);
+      // the long parents are cut by the native ellipsis, so the cut is visible
+      expect(await isCut(place.locator("span.truncate").first())).toBe(true);
+      // the short name is one text line (text-xs: 16 px a line), not split over two
+      const last = await place.getByText(name, { exact: true }).boundingBox();
+      expect(last).not.toBeNull();
+      expect(last?.height ?? 0).toBeLessThan(24);
+    }
     expect(await sideways(page)).toBeLessThanOrEqual(0);
   });
 });

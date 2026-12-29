@@ -93,7 +93,7 @@ export function OpenSpoolPlace({ spool, locationKind, t }: { spool: OpenSpoolPla
       className={`relative z-10 flex w-max min-w-0 max-w-full items-center gap-1.5 text-xs hover:underline ${TONE[kind]}`}
     >
       <Icon d={icon} />
-      {parents && <span className="min-w-[3ch] truncate text-muted [flex-shrink:100]">{parents}</span>}
+      {parents && <span className="min-w-[3ch] flex-1 truncate text-muted">{parents}</span>}
       <span className="min-w-0 max-w-full break-words font-semibold">{last}</span>
       {kind === "slot" && <span className={`${tag} ${TAG_TONE.slot}`}>{t("dash.open.place.tag.slot")}</span>}
       {kind === "bag" && <span className={`${tag} ${TAG_TONE.bag}`}>{t("dash.open.place.tag.bag")}</span>}

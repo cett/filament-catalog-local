@@ -141,8 +141,10 @@ describe("a long place does not push the tile wider than the screen", () => {
     const parents = link.querySelector("span.truncate") as HTMLElement;
     // the native ellipsis (truncate) cuts the parents, and a minimum width keeps the cut visible
     expect(parents.className).toContain("min-w-[3ch]");
-    // the parents give way first: their shrink weight is far above the innermost name's, so the name keeps its room
-    expect(parents.className).toContain("[flex-shrink:100]");
+    // the innermost name starts at its full width and the parents take only the room left beside it: flex-1 starts the parents at
+    // zero width and grows them, so a short name is never split over two lines when the parents are cut
+    expect(parents.className).toContain("flex-1");
+    expect(parents.className).not.toContain("[flex-shrink:100]");
     const whole = screen.getByText("Legbelső elem nagyon hosszú neve itt van");
     expect(whole.className).toContain("min-w-0");
     expect(whole.className).toContain("break-words");
