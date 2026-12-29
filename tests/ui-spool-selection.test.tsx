@@ -60,6 +60,8 @@ describe("the catalog's spool selection", () => {
     expect(rowBox("FC-0001").checked).toBe(true);
     expect(rowBox("FC-0002").checked).toBe(false);
     expect(screen.getByText("Selected: 1")).toBeTruthy();
+    // the header box ticks the page only: the bar says so in plain words, as the merge bar does
+    expect(screen.getByText("The ticks cover this page only.")).toBeTruthy();
   });
 
   it("the header box ticks every spool of the page, shows the mixed state for some, and clears them all", () => {

@@ -192,6 +192,7 @@
   "catalog.spools.select": "Kijelölés: {code}",
   "catalog.spools.selectAll": "Az oldal összes tekercsének kijelölése",
   "catalog.spools.selected": "Kijelölve: {n}",
+  "catalog.spools.pageOnly": "A kijelölés csak az aktuális oldalra szól.",
   "catalog.spools.selection": "Kijelölt tekercsek",
   "catalog.spools.computedTitle": "Arányosított szállítással/kedvezménnyel számított érték",
   "catalog.spools.effectivePrice": "Tényleges ár",

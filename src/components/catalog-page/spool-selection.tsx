@@ -98,6 +98,7 @@ export function SelectionBar({ children }: { children?: ReactNode }) {
   return (
     <section aria-label={t("catalog.spools.selection")} className="card mb-3 flex flex-wrap items-center gap-3 !p-3 text-sm">
       <span className="font-medium">{t("catalog.spools.selected", { n: ids.size })}</span>
+      <span className="text-faint">{t("catalog.spools.pageOnly")}</span>
       {children}
       <button type="button" className="btn btn-sm ml-auto" onClick={clear}>
         {t("catalog.spools.clearSelection")}

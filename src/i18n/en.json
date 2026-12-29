@@ -192,6 +192,7 @@
   "catalog.spools.select": "Select {code}",
   "catalog.spools.selectAll": "Select all spools on this page",
   "catalog.spools.selected": "Selected: {n}",
+  "catalog.spools.pageOnly": "The ticks cover this page only.",
   "catalog.spools.selection": "Selected spools",
   "catalog.spools.computedTitle": "Value calculated with pro-rated shipping / discount",
   "catalog.spools.effectivePrice": "Effective price",
