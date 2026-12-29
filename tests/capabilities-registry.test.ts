@@ -128,6 +128,7 @@ describe("the input of a read capability is flat, unless it carries a body", () 
       "spool_event_preview",
       "spool_list",
       "spool_get",
+      "spool_move_history",
       "print_cost_recalc_preview",
       "print_list",
       "print_get",
@@ -271,7 +272,7 @@ describe("the machine description", () => {
   });
 
   it("lists the registry entries in order, with the schema version and the error codes", () => {
-    expect(catalog.schema_version).toBe("1.8");
+    expect(catalog.schema_version).toBe("1.9");
     expect(catalog.capabilities.map((c) => c.name)).toEqual(CAPABILITIES.map((c) => c.name));
     expect(catalog.error_codes).toEqual({ ...ERROR_CODES });
   });

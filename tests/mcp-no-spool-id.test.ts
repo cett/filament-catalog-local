@@ -112,6 +112,7 @@ describe("no exposed tool shows the id of a spool", () => {
     answers.push(print);
     // the reads that list or show a spool
     answers.push(await call("spool_get", { spool_code: s.code }));
+    answers.push(await call("spool_move_history", { spool_code: s.code }));
     answers.push(await call("spool_list", {}));
     answers.push(await call("profile_get", { profile_id: s.pid }));
     answers.push(await call("print_get", { print_id: (print.body as { id: number }).id }));

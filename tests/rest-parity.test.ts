@@ -96,6 +96,7 @@ describe("every exposed read answers the same on both channels", () => {
     const args: Record<string, Record<string, unknown>> = {
       spool_get: { spool_code: s.code },
       location_get: { location_id: createLocation({ name: "Shelf A", kind: "shelf" }).id },
+      spool_move_history: { spool_code: s.code },
       profile_get: { profile_id: s.pid },
       print_get: { print_id: printId },
       print_cost_recalc_preview: { print_id: printId },

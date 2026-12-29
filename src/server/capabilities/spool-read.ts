@@ -4,7 +4,7 @@ import { getDb, schema } from "@/db/client";
 import { SPOOL_STATUSES } from "@/lib/fields";
 import { loadCatalog, type SpoolView } from "../catalog";
 import { assertLocationExists, locationSubtreeIds } from "../locations";
-import { spoolIdByCode } from "../stock";
+import { spoolIdByCode, spoolMovesOf } from "../stock";
 import { pageInput, pageOf } from "./read-page";
 import { defineCapability } from "./types";
 
@@ -149,6 +149,33 @@ export const spoolReadCapabilities = [
           costCurrency: e.costCurrency,
         })),
       };
+    },
+  }),
+  defineCapability({
+    name: "spool_move_history",
+    description:
+      "Where one spool was, newest move first. One entry per change of its place: at (the time of the change), from_path and to_path " +
+      "(the place as a path, as it was written at that time; null = no place; a place renamed or removed since keeps its old path here), " +
+      "reason (move, swap, replaced or container: a place above it was moved), source (ui, mcp, rest or import) and actor (the name of " +
+      "the agent's token, null for the interface). The spool is named by its code; an unknown code is not_found. limit is 1 to 200 " +
+      "(default 50), offset the rows to skip; the answer carries the total and has_more. Writes nothing.",
+    kind: "read",
+    actions: [],
+    input: z.object({
+      spool_code: z.string().min(1).describe("the spool code, for example FC-0001"),
+      ...pageInput,
+    }),
+    run: (a) => {
+      const id = spoolIdByCode(a.spool_code);
+      const page = pageOf(spoolMovesOf([id]), a, (m) => ({
+        at: m.at,
+        from_path: m.fromPath,
+        to_path: m.toPath,
+        reason: m.reason,
+        source: m.source,
+        actor: m.actor,
+      }));
+      return { total: page.total, offset: page.offset, limit: page.limit, has_more: page.has_more, moves: page.items };
     },
   }),
 ];

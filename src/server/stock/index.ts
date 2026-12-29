@@ -45,6 +45,7 @@ export { applySpoolEventChange, planSpoolEventChange } from "./spool-event-updat
 export type { EventView, SpoolEventChange, SpoolEventPlan } from "./spool-event-update";
 export { BASE_EVENT_STATE, deriveSpoolState, eventInputFromRow, spoolDrift } from "./spool-state";
 export type { EventInput, EventSnapshot, SpoolEventState } from "./spool-state";
+export { spoolMovesOf } from "./spool-moves";
 export { spoolCost } from "./cost";
 export type { SpoolCost } from "./cost";
 export { applyPrintCostRecalc, planPrintCostRecalc } from "./print-recalc";
