@@ -9,20 +9,42 @@ const LONG = "Hobbiszoba / Fém állvány / 1. polc / Szárazdoboz A / Belső re
 
 const usedForm = (page: Page) => page.locator("details").filter({ has: page.getByLabel(/Log filament used/) });
 
+// the REST card: the switch and the token (the places are in the database by now, and the spool form then has only the picker, which
+// cannot take a place that is only text, so the spool is made through the REST endpoint)
+const card = (page: Page) => page.locator("section").filter({ has: page.locator("#settings-rest-enabled") });
+const restForm = (page: Page) => card(page).locator("form").filter({ has: page.locator("#settings-rest-enabled") });
+
 test.describe.serial("dashboard places", () => {
   let profileId = 0;
 
   test("a spool with a long place is opened, and on the dashboard at 390 px it fits, does not scroll sideways, and its place line opens it", async ({
     page,
+    request,
   }) => {
     profileId = await createProfile(page, { manufacturer: "Acme Testfil", product: "Journey Place PLA", family: "PLA" });
 
-    await page.getByText("Add spool without a purchase").click();
-    const add = page.locator("form").filter({ has: page.getByRole("button", { name: "Add spool" }) });
-    await add.getByLabel("Purchased weight (g)").fill("1000");
-    await add.getByLabel("Location", { exact: true }).fill(LONG);
-    await add.getByRole("button", { name: "Add spool" }).click();
-    await expect(page).toHaveURL(new RegExp(`/filaments/${profileId}\\?ok=`));
+    await page.goto("/settings");
+    await card(page).getByLabel("Token name").fill("e2e-long-place-agent");
+    await card(page).getByRole("button", { name: "Create token" }).click();
+    const token = await page.getByTestId("mcp-new-token").getByLabel("The new token").inputValue();
+    expect(token).toMatch(/^fcm_[A-Za-z0-9_-]{43}$/);
+    await card(page).locator("#settings-rest-enabled").check();
+    await restForm(page).getByRole("button", { name: "Save", exact: true }).click();
+    await expect(restForm(page).getByRole("status")).toHaveText("Saved.");
+
+    const spool = await request.post("/api/v1/spool_add", {
+      headers: { authorization: `Bearer ${token}` },
+      data: { profile_id: profileId, initial_weight_g: 1000, location: LONG },
+    });
+    expect(spool.status()).toBe(200);
+
+    // the REST switch goes back off at once: the token has done its work
+    await page.goto("/settings");
+    await card(page).locator("#settings-rest-enabled").uncheck();
+    await restForm(page).getByRole("button", { name: "Save", exact: true }).click();
+    await expect(restForm(page).getByRole("status")).toHaveText("Saved.");
+
+    await page.goto(`/filaments/${profileId}`);
 
     await page.getByLabel(/Log filament used/).click();
     const form = usedForm(page);

@@ -43,12 +43,17 @@ test.describe.serial("dashboard linked place", () => {
     const slot = await request.post("/api/v1/location_save", { headers: auth, data: { name: SLOT, kind: "slot", parent_id: shelfId } });
     expect(slot.status()).toBe(200);
 
-    // a spool with no purchase, placed by its full path: the text links to the slot
+    // a spool with no purchase, placed by the place picker: once there are places, the form shows the picker (a button), not a text
+    // field, so the slot is chosen in it from the list
     const profileId = await createProfile(page, { manufacturer: "Acme Linkfil", product: "Journey Linked PLA", family: "PLA" });
     await page.getByText("Add spool without a purchase").click();
     const add = page.locator("form").filter({ has: page.getByRole("button", { name: "Add spool" }) });
     await add.getByLabel("Purchased weight (g)").fill("1000");
-    await add.getByLabel("Location", { exact: true }).fill(`${SHELF} / ${SLOT}`);
+    const picker = add.getByRole("button", { name: /^Location/ }).first();
+    await picker.click();
+    await add.getByRole("combobox", { name: "Search the places" }).fill(SLOT);
+    await add.getByRole("option", { name: new RegExp(SLOT) }).click();
+    await expect(picker).toContainText(`${SHELF} / ${SLOT}`);
     await add.getByRole("button", { name: "Add spool" }).click();
     await expect(page).toHaveURL(new RegExp(`/filaments/${profileId}\\?ok=`));
 
