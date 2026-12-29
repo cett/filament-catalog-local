@@ -1,7 +1,17 @@
 import { z } from "zod";
 import { clearDryingThresholds, saveDryingThresholds } from "../drying-settings";
-import { clearDryer, clearPrinter, getEquipment, patchDryer, patchPrinter } from "../equipment";
-import { dryerClearText, dryingThresholdsResetText, printerClearText } from "./confirm-text";
+import {
+  addDryer,
+  clearDryer,
+  clearPrinter,
+  deleteDryer,
+  getEquipment,
+  listDryers,
+  patchDryer,
+  patchPrinter,
+  updateDryer,
+} from "../equipment";
+import { dryerClearText, dryerDeleteText, dryingThresholdsResetText, printerClearText } from "./confirm-text";
 import { defineCapability } from "./types";
 
 // The equipment profiles: the printer and the dryer of the owner, and the drying thresholds (the level of each hygroscopic class).
@@ -19,11 +29,13 @@ const threshold = z.union([z.number(), z.string().trim().min(1)]);
 export const equipmentCapabilities = [
   defineCapability({
     name: "equipment_get",
-    description: "Read the printer, the dryer and the drying thresholds of the owner. Writes nothing.",
+    description:
+      "Read the printer, the default dryer, the list of every dryer (dryers, each with its id and isDefault) and the drying " +
+      "thresholds of the owner. Writes nothing.",
     kind: "read",
     actions: ["getEquipmentAction"],
     input: z.object({}),
-    run: () => getEquipment(),
+    run: () => ({ ...getEquipment(), dryers: listDryers() }),
   }),
   defineCapability({
     name: "equipment_printer_save",
@@ -68,8 +80,8 @@ export const equipmentCapabilities = [
   defineCapability({
     name: "equipment_dryer_save",
     description:
-      "Save the given fields of the dryer profile; the others keep their stored value. Null empties a field; a profile " +
-      "left entirely empty is refused (use equipment_dryer_clear to remove it).",
+      "Save the given fields of the default dryer profile; the others keep their stored value. Null empties a field; a profile " +
+      "left entirely empty is refused (use equipment_dryer_clear to remove it). Other dryers: equipment_dryer_update.",
     kind: "write",
     actions: ["saveDryerAction"],
     input: z.object({
@@ -92,12 +104,79 @@ export const equipmentCapabilities = [
   }),
   defineCapability({
     name: "equipment_dryer_clear",
-    description: "Remove the dryer profile. The other profiles and the stock are not touched.",
+    description:
+      "Remove the default dryer profile; the next dryer by id becomes the default. The other profiles and the stock are not touched.",
     kind: "destructive",
     actions: ["clearDryerAction"],
     input: z.object({}),
     confirmText: dryerClearText,
     run: () => clearDryer(),
+  }),
+  defineCapability({
+    name: "equipment_dryer_add",
+    description:
+      "Add a dryer to the list. The name is required and unique among the dryers (letter case and surrounding spaces do not " +
+      "count). The first dryer added becomes the default one; later ones do not. Returns the new dryer with its id.",
+    kind: "write",
+    clientRef: true,
+    actions: ["addDryerAction"],
+    input: z.object({
+      name: z.string().trim().min(1).max(120),
+      min_c: num.describe("degrees Celsius, 20 to 150"),
+      max_c: num.describe("degrees Celsius, 20 to 200; not below min_c"),
+      zones: z.number().int().nullable().optional().describe("1 to 8"),
+      capacity_spools: z.number().int().nullable().optional().describe("1 to 16"),
+      power_w: num.describe("watts, 1 to 5000"),
+    }),
+    run: (a) =>
+      addDryer({
+        name: a.name,
+        minC: a.min_c,
+        maxC: a.max_c,
+        zones: a.zones,
+        capacitySpools: a.capacity_spools,
+        powerW: a.power_w,
+      }),
+  }),
+  defineCapability({
+    name: "equipment_dryer_update",
+    description:
+      "Save the given fields of one dryer, by id; the others keep their stored value. Null empties a field; a dryer left entirely " +
+      "empty is refused. default: true makes this dryer the default one (the others stop being it). Name rules as equipment_dryer_add.",
+    kind: "write",
+    idempotent: true,
+    actions: ["updateDryerAction"],
+    input: z.object({
+      dryer_id: z.number().int().describe("the dryer's id, from equipment_get"),
+      name: text,
+      min_c: num.describe("degrees Celsius, 20 to 150"),
+      max_c: num.describe("degrees Celsius, 20 to 200; not below min_c"),
+      zones: z.number().int().nullable().optional().describe("1 to 8"),
+      capacity_spools: z.number().int().nullable().optional().describe("1 to 16"),
+      power_w: num.describe("watts, 1 to 5000"),
+      default: z.literal(true).optional().describe("true makes this dryer the default one"),
+    }),
+    run: (a) =>
+      updateDryer(a.dryer_id, {
+        name: a.name,
+        minC: a.min_c,
+        maxC: a.max_c,
+        zones: a.zones,
+        capacitySpools: a.capacity_spools,
+        powerW: a.power_w,
+        default: a.default,
+      }),
+  }),
+  defineCapability({
+    name: "equipment_dryer_delete",
+    description:
+      "Remove one dryer, by id. If it was the default one, the next dryer by id becomes the default. The other profiles and the stock are not touched.",
+    kind: "destructive",
+    idempotent: true,
+    actions: ["deleteDryerAction"],
+    input: z.object({ dryer_id: z.number().int().describe("the dryer's id, from equipment_get") }),
+    confirmText: dryerDeleteText,
+    run: (a) => deleteDryer(a.dryer_id),
   }),
   defineCapability({
     name: "equipment_drying_thresholds_save",

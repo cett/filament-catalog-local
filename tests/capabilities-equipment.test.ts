@@ -9,7 +9,7 @@ import {
   savePrinterAction,
 } from "@/app/equipment-actions";
 import { getDryingThresholds } from "@/server/drying-settings";
-import { getEquipment } from "@/server/equipment";
+import { getEquipment, listDryers } from "@/server/equipment";
 import { execute } from "@/server/capabilities/execute";
 import { equipmentCapabilities } from "@/server/capabilities/equipment";
 import type { CapabilityContext } from "@/server/capabilities/types";
@@ -277,7 +277,7 @@ describe("equipment_get", () => {
     const r = await call("equipment_get", {});
     expect(r.ok).toBe(true);
     const before = getEquipment();
-    expect((r as { ok: true; value: unknown }).value).toEqual(await getEquipmentAction());
+    expect((r as { ok: true; value: unknown }).value).toEqual({ ...(await getEquipmentAction()), dryers: listDryers() });
     expect(getEquipment()).toEqual(before);
   });
 });

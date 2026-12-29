@@ -8,7 +8,7 @@ import { DRYER_FIELDS, PRINTER_FIELDS, type EquipFieldDef, type Equipment } from
 import type { FormState } from "@/lib/form-state";
 import { runForm } from "@/server/action";
 import { formString } from "@/server/form-data";
-import { clearDryer, clearPrinter, getEquipment, saveDryer, savePrinter } from "@/server/equipment";
+import { addDryer, clearDryer, clearPrinter, deleteDryer, getEquipment, saveDryer, savePrinter, updateDryer } from "@/server/equipment";
 import { clearDryingThresholds, saveDryingThresholds } from "@/server/drying-settings";
 
 // Felszerelés-profil Server Action-ök. Az űrlap mezőnevei = a PRINTER_FIELDS / DRYER_FIELDS kulcsai;
@@ -46,6 +46,21 @@ export async function clearPrinterAction(): Promise<void> {
 }
 export async function clearDryerAction(): Promise<void> {
   clearDryer();
+  revalidatePath("/", "layout");
+}
+
+// The dryer list: every dryer other than the default one has a card of its own, with its id in a hidden field. The submit button
+// "Legyen alapértelmezett" sends setDefault=yes with the same fields; a plain save leaves the default as it is.
+export async function addDryerAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  return save(fd, DRYER_FIELDS, addDryer);
+}
+export async function updateDryerAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const id = Number(formString(fd, "id"));
+  const makeDefault = formString(fd, "setDefault") === "yes";
+  return save(fd, DRYER_FIELDS, (v) => updateDryer(id, makeDefault ? { ...v, default: true } : v));
+}
+export async function deleteDryerAction(fd: FormData): Promise<void> {
+  deleteDryer(Number(formString(fd, "id")));
   revalidatePath("/", "layout");
 }
 

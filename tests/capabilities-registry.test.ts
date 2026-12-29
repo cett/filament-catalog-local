@@ -269,7 +269,7 @@ describe("the machine description", () => {
   });
 
   it("lists the registry entries in order, with the schema version and the error codes", () => {
-    expect(catalog.schema_version).toBe("1.6");
+    expect(catalog.schema_version).toBe("1.7");
     expect(catalog.capabilities.map((c) => c.name)).toEqual(CAPABILITIES.map((c) => c.name));
     expect(catalog.error_codes).toEqual({ ...ERROR_CODES });
   });
@@ -347,9 +347,9 @@ describe("the coverage guard: every server action has a capability or is on the 
   const actions = exportedActions();
   const covered = new Set(CAPABILITIES.flatMap((c) => c.actions));
 
-  it("finds the 43 actions of the three files", () => {
-    expect(actions).toHaveLength(43);
-    expect(new Set(actions).size).toBe(43);
+  it("finds the 46 actions of the three files", () => {
+    expect(actions).toHaveLength(46);
+    expect(new Set(actions).size).toBe(46);
   });
 
   it("an action is covered, pending or UI only, never two of them, never none", () => {
@@ -371,7 +371,7 @@ describe("the coverage guard: every server action has a capability or is on the 
 
   it("every action except the pending one and the UI only ones is covered", () => {
     expect([...covered].sort()).toEqual(actions.filter((a) => !PENDING_ACTIONS.includes(a) && !UI_ONLY_ACTIONS.includes(a)).sort());
-    expect(covered.size).toBe(39);
+    expect(covered.size).toBe(42);
     expect(PENDING_ACTIONS).toHaveLength(0);
     expect(UI_ONLY_ACTIONS).toHaveLength(4);
   });
