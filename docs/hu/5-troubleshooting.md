@@ -46,7 +46,7 @@ Ha a `start.bat` fájlra kétszer kattintasz, a második ablak nem indít újat.
 A telefonnak a kódban lévő címen kell elérnie az appot (a címkeoldalon látod). A `localhost` és a `127.0.0.1` magát a telefont jelenti, a `403` azt, hogy a gépnév nincs a `FILAMENT_CATALOG_ALLOWED_HOSTS` változóban, a Windows-csomag pedig telefonról egyáltalán nem érhető el. Lásd: [Címkék beolvasása telefonnal](3-operations.md#címkék-beolvasása-telefonnal). A régi címmel nyomtatott címkét újra kell nyomtatni.
 
 **A nyomtatott címke elcsúszik, levágódik vagy két oldalra kerül.**
-A nyomtatási ablakban a méretarány legyen 100%, margó nélkül, fejléc és lábléc nélkül. A nyomtató meghajtójában is 62 × 29 mm legyen a papírméret.
+A nyomtatási ablakban a méretarány legyen 100%, margó nélkül, fejléc és lábléc nélkül. A címkeoldalon választott papírméretet (ívnél: A4) a nyomtató meghajtójában is állítsd be. A 18.2 előtti Safari nem veszi át a papírméretet az oldalról: válaszd ki a nyomtatási ablakban. A címkeoldal **Teszt-lap** gombja megmutatja az elcsúszást, mielőtt matricát fogyasztasz.
 
 **Miért nem látok címkét (Ideális a géphez, Határeset…) a Tuttirialban?**
 Mert még nem adtad meg a felszerelésed. Nyisd meg a **Felszerelés** oldalt, add meg legalább a nyomtatód max. fúvóka- és asztalhőmérsékletét, és mentsd el. A címkék ezután megjelennek.

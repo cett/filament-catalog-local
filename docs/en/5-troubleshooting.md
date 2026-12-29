@@ -61,7 +61,7 @@ Its location is a text that names no storage place. It stays as it is until you 
 The phone has to reach the app at the address in the code (you see it on the label page). `localhost` and `127.0.0.1` mean the phone itself, a `403` means the host name is not in `FILAMENT_CATALOG_ALLOWED_HOSTS`, and the Windows package cannot be reached from a phone at all. See [Scanning labels with a phone](3-operations.md#scanning-labels-with-a-phone). A label printed with an old address has to be printed again.
 
 **The printed label is shifted, cut or spread over two pages.**
-In the print window set the scale to 100%, the margins to none and switch off headers and footers. Set the paper size to 62 × 29 mm in the printer driver too.
+In the print window set the scale to 100%, the margins to none and switch off headers and footers. Set the paper size you chose on the label page (for a sheet: A4) in the printer driver too. Safari before 18.2 does not take the paper size from the page: choose it in the print window. **Test sheet** on the label page shows the shift before you use up stickers.
 
 **I closed the browser, but is the app still running?**
 Yes. The app runs in the background until you click "Quit" (or run `stop.bat`). You can reopen the browser with `start.bat`, or at the address (usually `http://127.0.0.1:3210`).
