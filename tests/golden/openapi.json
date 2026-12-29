@@ -2,10 +2,10 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Filament catalog REST API",
-    "version": "1.6",
+    "version": "1.7",
     "description": "The REST projection of the capabilities an access token may call: GET for a read, POST for everything else, the input of a POST as a JSON object. The schemas here are ADVISORY (validation: advisory): they show the shape to send, and the server checks every call again with the full rules, so a call that fits a schema can still be refused. Every error is {\"error\":{\"code\",\"message\"}}; the HTTP status is the one of the code. A token is required for every call, this file included."
   },
-  "x-schema-version": "1.6",
+  "x-schema-version": "1.7",
   "security": [
     {
       "bearer": []
@@ -2502,7 +2502,7 @@
     "/api/v1/equipment_get": {
       "get": {
         "operationId": "equipment_get",
-        "summary": "Read the printer, the dryer and the drying thresholds of the owner. Writes nothing.",
+        "summary": "Read the printer, the default dryer, the list of every dryer (dryers, each with its id and isDefault) and the drying thresholds of the owner. Writes nothing.",
         "tags": [
           "equipment"
         ],
@@ -11707,7 +11707,7 @@
     "/api/v1/equipment_dryer_save": {
       "post": {
         "operationId": "equipment_dryer_save",
-        "summary": "Save the given fields of the dryer profile; the others keep their stored value. Null empties a field; a profile left entirely empty is refused (use equipment_dryer_clear to remove it).",
+        "summary": "Save the given fields of the default dryer profile; the others keep their stored value. Null empties a field; a profile left entirely empty is refused (use equipment_dryer_clear to remove it). Other dryers: equipment_dryer_update.",
         "tags": [
           "equipment"
         ],
@@ -11823,6 +11823,290 @@
                     ]
                   }
                 },
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/equipment_dryer_add": {
+      "post": {
+        "operationId": "equipment_dryer_add",
+        "summary": "Add a dryer to the list. The name is required and unique among the dryers (letter case and surrounding spaces do not count). The first dryer added becomes the default one; later ones do not. Returns the new dryer with its id.",
+        "tags": [
+          "equipment"
+        ],
+        "x-annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "min_c": {
+                    "description": "degrees Celsius, 20 to 150",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "max_c": {
+                    "description": "degrees Celsius, 20 to 200; not below min_c",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "zones": {
+                    "description": "1 to 8",
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "capacity_spools": {
+                    "description": "1 to 16",
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "power_w": {
+                    "description": "watts, 1 to 5000",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "client_ref": {
+                    "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "pattern": "^[\\x21-\\x7e]+$"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "The same reference as the client_ref of the body: repeating the call with it and the same input does not write twice.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[\\x21-\\x7e]+$"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/equipment_dryer_update": {
+      "post": {
+        "operationId": "equipment_dryer_update",
+        "summary": "Save the given fields of one dryer, by id; the others keep their stored value. Null empties a field; a dryer left entirely empty is refused. default: true makes this dryer the default one (the others stop being it). Name rules as equipment_dryer_add.",
+        "tags": [
+          "equipment"
+        ],
+        "x-annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "dryer_id": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "the dryer's id, from equipment_get"
+                  },
+                  "name": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "min_c": {
+                    "description": "degrees Celsius, 20 to 150",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "max_c": {
+                    "description": "degrees Celsius, 20 to 200; not below min_c",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "zones": {
+                    "description": "1 to 8",
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "capacity_spools": {
+                    "description": "1 to 16",
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "power_w": {
+                    "description": "watts, 1 to 5000",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "default": {
+                    "description": "true makes this dryer the default one",
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "dryer_id"
+                ],
                 "additionalProperties": false
               }
             }
@@ -13368,7 +13652,7 @@
     "/api/v1/equipment_dryer_clear": {
       "post": {
         "operationId": "equipment_dryer_clear",
-        "summary": "Remove the dryer profile. The other profiles and the stock are not touched.",
+        "summary": "Remove the default dryer profile; the next dryer by id becomes the default. The other profiles and the stock are not touched.",
         "tags": [
           "equipment"
         ],
@@ -13430,6 +13714,87 @@
                     "type": "boolean"
                   }
                 },
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/equipment_dryer_delete": {
+      "post": {
+        "operationId": "equipment_dryer_delete",
+        "summary": "Remove one dryer, by id. If it was the default one, the next dryer by id becomes the default. The other profiles and the stock are not touched.",
+        "tags": [
+          "equipment"
+        ],
+        "x-annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "dryer_id": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "the dryer's id, from equipment_get"
+                  },
+                  "confirm": {
+                    "description": "must be true: the call removes or overwrites data",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "dryer_id"
+                ],
                 "additionalProperties": false
               }
             }
