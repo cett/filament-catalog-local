@@ -164,7 +164,11 @@ const dryerRows = () =>
 
 /** What a removal also does to the storage places bound to the dryer; nothing when none is. */
 function unlinkedPlaces(dryerId: number): string {
-  const n = getDb().select({ id: schema.locations.id }).from(schema.locations).where(eq(schema.locations.dryerProfileId, dryerId)).all().length;
+  const n = getDb()
+    .select({ id: schema.locations.id })
+    .from(schema.locations)
+    .where(eq(schema.locations.dryerProfileId, dryerId))
+    .all().length;
   if (n === 0) return "";
   return n === 1 ? " 1 storage place loses its link to it." : ` ${n} storage places lose their link to it.`;
 }

@@ -22,7 +22,8 @@ describe("upgrade from 0.7.0: the export", () => {
     createDatabase070(dir, file);
     closeDb();
     process.env.DATABASE_URL = `file:${file}`;
-    const exported = { ...exportJson(), exported_at: "<now>" };
+    // the dryers are a key the export has gained since: what is pinned is what 0.7.0 wrote
+    const exported = { ...exportJson(), exported_at: "<now>", dryers: undefined };
     pinJson(path.join(import.meta.dirname, "golden"), "location-upgrade-export", exported);
   });
 });

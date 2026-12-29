@@ -313,7 +313,9 @@ function KindForm({
 /** What removing a dryer does, in the words of the question: who takes over, and which places lose their link. */
 function removalText(t: TFn, bound: BoundInfo): string {
   const name = bound.name ?? t("equipment.dryer.unnamed");
-  const unbound = bound.places.length ? ` ${t("equipment.dryer.confirm.unbind", { places: bound.places.map((p) => p.path).join(", ") })}` : "";
+  const unbound = bound.places.length
+    ? ` ${t("equipment.dryer.confirm.unbind", { places: bound.places.map((p) => p.path).join(", ") })}`
+    : "";
   if (bound.heir === undefined) return `${t("equipment.dryer.confirm.delete", { name })}${unbound}`;
   const head = bound.heir
     ? t("equipment.dryer.confirm.heir", { name, heir: bound.heir.name ?? t("equipment.dryer.unnamed") })

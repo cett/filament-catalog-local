@@ -40,13 +40,7 @@ export async function LocationTreeView({ params }: { params: TreeViewParams }) {
         <Empty title={t("locations.empty.title")}>
           <p>{t("locations.empty.body")}</p>
           <div className="mt-3">
-            <NewPlaceButton
-              places={places}
-              parent={null}
-              dryers={dryers}
-              label={t("locations.empty.add")}
-              className="btn btn-primary"
-            />
+            <NewPlaceButton places={places} parent={null} dryers={dryers} label={t("locations.empty.add")} className="btn btn-primary" />
           </div>
         </Empty>
       </>

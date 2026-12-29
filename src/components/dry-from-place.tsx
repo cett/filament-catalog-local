@@ -106,7 +106,9 @@ function DryForm({ view, today }: { view: DryFromView & { selected: NonNullable<
       <ul>
         {rows.map((s) => (
           <li key={s.code}>
-            <label className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm ${ticked.has(s.code) ? "bg-accent/10" : ""}`}>
+            <label
+              className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm ${ticked.has(s.code) ? "bg-accent/10" : ""}`}
+            >
               <input type="checkbox" name="code" value={s.code} checked={ticked.has(s.code)} onChange={() => toggle(s.code)} />
               <Dot hex={s.colorHex} />
               <SpoolText spool={s} />

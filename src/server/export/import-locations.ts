@@ -25,7 +25,13 @@ function dryerId(name: string | null | undefined, db: DBX) {
   const key = dryerNameKey(name ?? null);
   if (!key) return null;
   const T = schema.dryerProfiles;
-  return db.select({ id: T.id, name: T.name }).from(T).all().find((d) => dryerNameKey(d.name) === key)?.id ?? null;
+  return (
+    db
+      .select({ id: T.id, name: T.name })
+      .from(T)
+      .all()
+      .find((d) => dryerNameKey(d.name) === key)?.id ?? null
+  );
 }
 
 /** Brings the places in (parents first, whatever the order of the file) and returns which stored place each file ref is. */

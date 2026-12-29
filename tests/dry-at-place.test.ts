@@ -13,7 +13,7 @@ import { importJsonExport } from "@/server/export/import-json";
 import { createLocation, updateLocation } from "@/server/locations";
 import { createProfile } from "@/server/profiles";
 import { dryAtPlace, dryAtPlaceFromForm } from "@/server/stock/dry-at-place";
-import { addSpool } from "@/server/stock";
+import { newSpool } from "./capabilities-helpers";
 import { profile } from "./helpers";
 
 let db: DB;
@@ -41,8 +41,7 @@ beforeEach(() => {
 const place = (name: string, extra: Partial<Parameters<typeof createLocation>[0]> = {}) =>
   createLocation({ name, kind: "other", ...extra }).id;
 const spool = (locationId: number | null, status: "sealed" | "open" | "empty" | "discarded" = "open") => {
-  const { id } = addSpool(profileId, { status, locationId });
-  return db.select().from(S.spools).where(eq(S.spools.id, id)).get()!.code;
+  return newSpool({ status, locationId }, profileId).code;
 };
 const drying = (over: object = {}) => ({ type: "dry" as const, at: todayIso(), dryTempC: 50, dryHours: 4, note: null, ...base, ...over });
 const base = { remainingG: null, usedG: null, newStatus: null };
@@ -110,7 +109,14 @@ describe("the binding", () => {
     place("Two", { dryerProfileId: dryer });
     place("Three", { dryerProfileId: other });
     expect(deleteDryer(dryer)).toEqual({ deleted: true, unlinkedLocations: 2 });
-    expect(db.select().from(S.locations).all().map((l) => l.dryerProfileId).sort()).toEqual([other, null, null]);
+    expect(
+      db
+        .select()
+        .from(S.locations)
+        .all()
+        .map((l) => l.dryerProfileId)
+        .sort(),
+    ).toEqual([other, null, null]);
   });
 });
 
@@ -131,7 +137,11 @@ describe("drying from a place", () => {
     const out = (await run("spool_dry_batch", { location_id: top, dry_temp_c: 65, dry_hours: 4 })) as { spools: unknown[] };
     expect(out.spools).toHaveLength(2);
     expect(events().filter((e) => e.type === "dry")).toHaveLength(2);
-    expect(dryLines().slice(before).map((l) => l.summary)).toEqual([...codes].sort().map((c) => `spool_dry_batch ${c}`));
+    expect(
+      dryLines()
+        .slice(before)
+        .map((l) => l.summary),
+    ).toEqual([...codes].sort().map((c) => `spool_dry_batch ${c}`));
     expect(db.select().from(S.spools).where(eq(S.spools.code, codes[1])).get()!.locationId).toBe(below);
   });
 
@@ -209,7 +219,14 @@ describe("drying from a place", () => {
 
 describe("the suggestion of a drying", () => {
   it("takes the lowest temperature and the longest time, leaving out what a profile does not state", () => {
-    const out = suggestDrying([{ tempC: 55, hours: 4 }, { tempC: 70, hours: null }, { tempC: null, hours: 8 }], null);
+    const out = suggestDrying(
+      [
+        { tempC: 55, hours: 4 },
+        { tempC: 70, hours: null },
+        { tempC: null, hours: 8 },
+      ],
+      null,
+    );
     expect(out).toEqual({ tempC: 55, hours: 8, capped: false, noTemp: 1, mixed: true });
   });
 
@@ -245,7 +262,8 @@ describe("export and import of the dryers", () => {
     place("Unit", { dryerProfileId: second });
     const file = exported();
     emptied();
-    for (const _ of [1, 2]) expect(importJsonExport(file).errors).toEqual([]);
+    expect(importJsonExport(file).errors).toEqual([]);
+    expect(importJsonExport(file).errors).toEqual([]);
     expect(dryers().map((d) => [d.name, d.maxC, d.active])).toEqual([
       ["First", 60, false],
       ["Second", 70, true],

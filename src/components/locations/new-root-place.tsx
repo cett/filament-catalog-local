@@ -9,7 +9,5 @@ export async function NewRootPlace() {
   const { t } = await getT();
   const places = listLocations().map(placeRefOf);
   if (places.length === 0) return null;
-  return (
-    <NewPlaceButton places={places} parent={null} dryers={listDryers()} label={t("locations.newRoot")} className="btn btn-primary" />
-  );
+  return <NewPlaceButton places={places} parent={null} dryers={listDryers()} label={t("locations.newRoot")} className="btn btn-primary" />;
 }

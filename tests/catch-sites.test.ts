@@ -133,6 +133,8 @@ const EXPECTED: Record<string, number> = {
   "src/server/stock/print-entry.ts|catch": 1,
   // the answer that says what opening a bag would do: a reader that fails falls back to the general text (said in a comment)
   "src/server/stock/spool-bags.ts|catch": 1,
+  // a batch refused for one back-dated spool is rethrown with the code of that spool; anything else is rethrown as it is
+  "src/server/stock/spool-event-add.ts|catch": 1,
 };
 describe("every catch in src logs, rethrows, or says why", () => {
   it("the sites in src are exactly the expected list: a new one fails, and so does a removed one", () => {
