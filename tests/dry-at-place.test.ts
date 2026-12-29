@@ -41,7 +41,9 @@ beforeEach(() => {
 const place = (name: string, extra: Partial<Parameters<typeof createLocation>[0]> = {}) =>
   createLocation({ name, kind: "other", ...extra }).id;
 const spool = (locationId: number | null, status: "sealed" | "open" | "empty" | "discarded" = "open") => {
-  return newSpool({ status, locationId }, profileId).code;
+  const made = newSpool({ status }, profileId);
+  db.update(S.spools).set({ locationId }).where(eq(S.spools.id, made.id)).run();
+  return made.code;
 };
 const drying = (over: object = {}) => ({ type: "dry" as const, at: todayIso(), dryTempC: 50, dryHours: 4, note: null, ...base, ...over });
 const base = { remainingG: null, usedG: null, newStatus: null };
