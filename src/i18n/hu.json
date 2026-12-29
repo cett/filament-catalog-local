@@ -480,6 +480,7 @@
   "equipment.drying.sub": "Hány napig lehet nyitva hagyni egy tekercset, mielőtt érdemes újra szárítani. A számolás naptári napokban történik: az utolsó szárítástól, vagy ha még sosem szárítottad, a megnyitás napjától. A szárítási figyelmeztetés ettől a naptól jelenik meg.",
   "equipment.drying.title": "Szárítási küszöbök",
   "equipment.drying.unit": "nap",
+  "equipment.error.allEmpty": "Minden mező üres lenne: az eltávolításhoz használd a törlés műveletet",
   "equipment.error.dryerNameTaken": "Már van szárító ezzel a névvel",
   "equipment.error.dryerNotFound": "A szárító nem található",
   "equipment.error.dryerRange": "A szárító legkisebb hőfoka nem lehet nagyobb a legnagyobbnál",

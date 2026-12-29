@@ -71,6 +71,14 @@ describe("the dryer list on the equipment page", () => {
     expect(details.querySelector("summary")?.textContent).toBe("Add a dryer");
   });
 
+  it("the blank-save hint is only on the printer and the default dryer: a dryer of the list and a new one do not delete on a blank save", () => {
+    const { container } = renderLocalized(<EquipmentForms equipment={EQUIPMENT} dryers={ROWS} />, "en");
+    const hint = "If you leave every field blank, saving removes the details.";
+    expect(screen.getAllByText(hint)).toHaveLength(2);
+    expect(rowForm(container, 9).textContent).not.toContain(hint);
+    expect(container.querySelector("details")?.textContent).not.toContain(hint);
+  });
+
   it("with no default dryer there is no add form: the dryer card itself adds the first one", () => {
     const { container } = renderLocalized(<EquipmentForms equipment={{ printer: null, dryer: null }} dryers={[]} />, "en");
     expect(container.querySelector("details")).toBeNull();

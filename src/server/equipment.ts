@@ -240,10 +240,7 @@ export function deleteDryer(id: number, db: DBX = getDb()): { deleted: true } {
 /** The fields that are given (not undefined): the rest of a partial write keeps its stored value. */
 const givenOnly = (patch: object) => Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
 /** A write that would leave every field empty is refused: removing a profile is the clear capability's job, not a side effect. */
-const emptyRefusal = () =>
-  new z.ZodError([
-    { code: "custom", path: [], message: "Every field would be empty: use the clear capability to remove the profile.", input: null },
-  ]);
+const emptyRefusal = () => new z.ZodError([{ code: "custom", path: [], message: appMsg("equipment.error.allEmpty"), input: null }]);
 
 /**
  * A partial write of the printer profile, for the capability layer. A field that is not given (undefined) keeps its stored value;

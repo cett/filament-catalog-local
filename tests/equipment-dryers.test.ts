@@ -3,7 +3,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { ZodError } from "zod";
 import { getDb, schema } from "@/db/client";
-import { AppError } from "@/i18n/errors";
+import { tFor } from "@/i18n/core";
+import { AppError, translateError } from "@/i18n/errors";
 import { addDryer, clearDryer, deleteDryer, getEquipment, listDryers, saveDryer, updateDryer } from "@/server/equipment";
 
 /** The error key a call throws (AppError), or "none". A ZodError is reported as "zod". */
@@ -70,6 +71,14 @@ describe("több szárító-profil", () => {
     const a = addDryer({ name: "Alpha" });
     expect(keyOf(() => updateDryer(a.id, { name: null }))).toBe("zod");
     expect(listDryers()[0]?.name).toBe("Alpha");
+    // the refusal is a message key, so the page reads it in the user's language
+    let shown: string[] = [];
+    try {
+      updateDryer(a.id, { name: null });
+    } catch (e) {
+      shown = translateError(e, tFor("hu"));
+    }
+    expect(shown).toEqual(["Minden mező üres lenne: az eltávolításhoz használd a törlés műveletet"]);
   });
 
   it("alapértelmezett törlése után a legkisebb id-jű maradék lép elő", () => {

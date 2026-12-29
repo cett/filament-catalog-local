@@ -4,6 +4,7 @@
 
 import { revalidatePath } from "next/cache";
 import { HYGROSCOPIC_LEVELS } from "@/lib/drying";
+import { AppError } from "@/i18n/errors";
 import { DRYER_FIELDS, PRINTER_FIELDS, type EquipFieldDef, type Equipment } from "@/lib/equipment";
 import type { FormState } from "@/lib/form-state";
 import { runForm } from "@/server/action";
@@ -59,8 +60,13 @@ export async function updateDryerAction(_prev: FormState, fd: FormData): Promise
   const makeDefault = formString(fd, "setDefault") === "yes";
   return save(fd, DRYER_FIELDS, (v) => updateDryer(id, makeDefault ? { ...v, default: true } : v));
 }
+// A dryer that is already gone (a second tab, a double click) is not an error here: the page is revalidated and shows the list as it is.
 export async function deleteDryerAction(fd: FormData): Promise<void> {
-  deleteDryer(Number(formString(fd, "id")));
+  try {
+    deleteDryer(Number(formString(fd, "id")));
+  } catch (e) {
+    if (!(e instanceof AppError && e.key === "equipment.error.dryerNotFound")) throw e;
+  }
   revalidatePath("/", "layout");
 }
 

@@ -480,6 +480,7 @@
   "equipment.drying.sub": "How many days a spool may stay open before it is worth drying again. The count runs on the calendar: from the last drying, or from opening when the spool was never dried. The drying warning appears from that day on.",
   "equipment.drying.title": "Drying thresholds",
   "equipment.drying.unit": "days",
+  "equipment.error.allEmpty": "Every field would be empty: use the delete or clear action to remove it",
   "equipment.error.dryerNameTaken": "Another dryer already has this name",
   "equipment.error.dryerNotFound": "The dryer was not found",
   "equipment.error.dryerRange": "The dryer's minimum temperature cannot be higher than its maximum",

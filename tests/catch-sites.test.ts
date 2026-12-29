@@ -100,6 +100,7 @@ const SITES = sourceFiles("src").flatMap((f) => scanText(f, fs.readFileSync(path
 const EXPECTED: Record<string, number> = {
   "src/app/api/backup/route.ts|catch": 1,
   "src/app/api/health/route.ts|catch": 1,
+  "src/app/equipment-actions.ts|catch": 1,
   "src/components/mcp-settings-forms.tsx|catch": 1,
   "src/components/quit-button.tsx|.catch(": 1,
   "src/components/quit-button.tsx|catch": 1,

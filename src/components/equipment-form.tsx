@@ -182,7 +182,8 @@ function KindForm({
           </Field>
         ))}
       </div>
-      <p className="text-xs text-faint">{t("equipment.blankHint")}</p>
+      {/* only the printer and the default dryer: a blank save of those removes the profile; a dryer of the list or a new one does not */}
+      {!row && !idPrefix && <p className="text-xs text-faint">{t("equipment.blankHint")}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <button type="submit" className="btn btn-primary" disabled={pending}>
           {t("equipment.save")}
