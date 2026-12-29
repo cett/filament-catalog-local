@@ -397,7 +397,7 @@ describe("a missing id is not_found and writes nothing: the guard over the regis
     const listed = [...Object.keys(MISSING_ID), ...Object.keys(NO_ID)];
     expect(new Set(listed).size, "a tool is listed twice").toBe(listed.length);
     expect([...listed].sort()).toEqual([...registry].sort());
-    expect(registry).toHaveLength(15);
+    expect(registry).toHaveLength(16);
   });
 
   it("the tools of the table take an address, and the exceptions take none (a tool with an id cannot hide among them)", () => {

@@ -212,6 +212,9 @@ describe("no exposed tool shows the id of a spool", () => {
     const applied = await call("location_convert_apply", { ...choice, fingerprint: (shown.body as { fingerprint: string }).fingerprint });
     expect((applied.body as { plan: { bags: unknown[] } }).plan.bags, applied.text).toHaveLength(1);
     answers.push(applied);
+    // a bag made from a spool: its answer carries spools, and opening it is in the destructive part below
+    const bag = await call("location_bag_create", { spool_codes: [newSpool({}, s.pid).code], name: "Bag A" });
+    answers.push(bag);
 
     // the destructive tools that touch a spool: the refusal without confirm (it names what goes, by code and count) and the carried-out call
     const askAndDo = async (name: string, args: Record<string, unknown>) => {
@@ -222,6 +225,7 @@ describe("no exposed tool shows the id of a spool", () => {
       answers.push(await call(name, { ...args, confirm: true }));
     };
     await askAndDo("spool_delete", { spool_code: newSpool({}, s.pid).code });
+    await askAndDo("location_bag_open", { location_id: (bag.body as { location: { id: number } }).location.id });
     const merge = [await call("print_add", { name: "M1", at: "2026-06-03", lines: [{ spool_code: s.code, used_g: 1 }] })];
     merge.push(await call("print_add", { name: "M2", at: "2026-06-04", lines: [{ spool_code: s.code, used_g: 1 }] }));
     answers.push(...merge);

@@ -214,6 +214,7 @@ const CALLS: Record<string, () => Promise<unknown>> = {
     const shown = (await ok("location_convert_preview", choice)) as { fingerprint: string };
     return { ...choice, fingerprint: shown.fingerprint };
   },
+  location_bag_create: async () => ({ spool_codes: [newSpool().code], name: `Bag ${++seq}` }),
 };
 
 describe("the writers of this list", () => {
@@ -254,6 +255,7 @@ describe("a repeated client_ref writes once", () => {
     "location_save",
     "equipment_dryer_add",
     "spool_move",
+    "location_bag_create",
   ];
 
   it("the writers with a reference are exactly these", () => {
@@ -288,7 +290,9 @@ describe("a repeated client_ref writes once", () => {
                 ? { ...args, name: "Other dryer" }
                 : name === "spool_move"
                   ? { ...args, mark_opened: false }
-                  : other;
+                  : name === "location_bag_create"
+                    ? { ...args, name: "Other bag" }
+                    : other;
       const before = dump();
       const conflict = await call(name, { ...changed, client_ref: `ref-${name}` });
       expect(conflict.isError).toBe(true);

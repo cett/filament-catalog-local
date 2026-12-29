@@ -29,7 +29,7 @@ const withRef = () =>
     .sort();
 
 describe("the operations chapter lists the write tools that take a client_ref", () => {
-  it("the code side is what the chapter was written for: thirteen writers take one", () => {
+  it("the code side is what the chapter was written for: fourteen writers take one", () => {
     expect(withRef()).toEqual(
       [
         "location_save",
@@ -45,6 +45,7 @@ describe("the operations chapter lists the write tools that take a client_ref", 
         "spool_dry_batch",
         "spool_event_add",
         "spool_move",
+        "location_bag_create",
       ].sort(),
     );
   });
