@@ -451,3 +451,17 @@ A fa előtt beírt helyek szövegek maradnak, amíg át nem veszed őket. Amíg 
 3. **Előnézet készítése**, majd **Alkalmazás egy lépésben**. Az előnézet mutatja az új helyeket, a hozzárendeléseket, a zsákokat és azt, ami marad; nélküle semmi nem íródik. Ha hiba van (két tekercs egy slotba, 60 karakternél hosszabb név, 200-nál hosszabb útvonal), az egész nem fut le. Vagy minden beíródik, vagy semmi, tekercsenként egy előzménysorral, és bármikor újra futtatható.
 
 A demo tekercsek kimaradnak.
+
+### Zsákok és tömeges mozgatás
+
+A vákuumzsák a fában egy tárolóhely, típusa „zsák”. Egy zsákba bontatlan vagy nyitott tekercs kerülhet; a zsák a saját helyén áll, a tekercsei a zsákban. Üres vagy elfogyott tekercs nem kerül zsákba.
+
+A tekercslistákon (a Katalógusban, a filament oldal tekercseinél és a Helyek oldalon) minden sor elé jelölőnégyzet kerül. Egyesével vagy az oldal összes sorát egyszerre lehet jelölni; a jelölt darabszám a kijelölő sávban látszik, és a sáv indítja a műveleteket:
+
+- **Áthelyezés**: a jelölt tekercsek egy megadott helyre kerülnek. Slotba így nem kerül tekercs: a slotot a Slotok fülön töltöd.
+- **Zsákba**: a jelölt tekercsek egy új zsákba vagy egy meglévő zsákba kerülnek. Új zsáknál a név üres is lehet (ilyenkor a következő szabad nevet kapja). Ha nem választasz helyet, a zsák oda kerül, ahol a tekercs van; ha a tekercs már zsákban van, a zsák szülőhelyére.
+- **Zsák felbontása**: a jelölt zsákok törlődnek, a címke-kódjuk megszűnik, a tekercseik a zsák helyére kerülnek. A jelöletlen tekercsek is oda kerülnek.
+
+A tekercs kártyáján látszik, melyik zsákban van és mióta, a zsáktársainak kódjai, és van **Kivétel a zsákból** művelet.
+
+A Slotok fülön, ha a tekercs zsákból került a slotba, a „Vissza ide” a zsák helye, és a „Zsákba teszem” alapból be van jelölve: kivételkor új zsákba kerül ugyanarra a helyre.
