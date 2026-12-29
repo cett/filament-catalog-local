@@ -23,6 +23,7 @@ import { getUploadMaxBytes } from "@/server/app-settings";
 import { getDryingThresholds } from "@/server/drying-settings";
 import { pickerPlaces } from "@/server/location-view";
 import { getProfileFull } from "@/server/profiles";
+import { bagsOfSpools } from "@/server/stock/spool-bags";
 
 type SP = Promise<{ ok?: string; err?: string }>;
 
@@ -94,6 +95,7 @@ export default async function FilamentPage({ params, searchParams }: { params: P
             drying={{ tempC: p.dryingTempC, hours: p.dryingTimeH }}
             advice={advice}
             places={pickerPlaces()}
+            bags={bagsOfSpools(spools.map((s) => s.id))}
             hidden={hidden}
             t={t}
             fm={fm}

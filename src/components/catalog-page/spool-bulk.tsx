@@ -71,7 +71,8 @@ export function SpoolBulkButtons({
   );
 }
 
-function MoveDialog({
+/** The move dialog: the ticked codes, or one code from a spool card. */
+export function MoveDialog({
   codes,
   places,
   returnTo,
@@ -116,7 +117,8 @@ function MoveDialog({
   );
 }
 
-function BagDialog({
+/** The into-a-bag dialog: a new bag or an existing one, for the ticked codes or one code from a spool card. */
+export function BagDialog({
   codes,
   places,
   bagPlaces,

@@ -220,6 +220,7 @@ describe("filament page: the spool list", () => {
         drying={{ tempC: null, hours: null }}
         advice={advice}
         places={[]}
+        bags={new Map()}
         hidden={null}
         t={tFor("en")}
         fm={fm}

@@ -1,4 +1,4 @@
-import { asc, eq, inArray } from "drizzle-orm";
+import { asc, desc, eq, inArray } from "drizzle-orm";
 import { getDb, schema, type DBX } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 import { assertLocationExists, deleteLocation, locationPath } from "../locations";
@@ -128,6 +128,70 @@ export function openBags(locationIds: number[], db: DBX = getDb()): number {
     for (const id of locationIds) openBag(id, tx);
   });
   return locationIds.length;
+}
+
+/** The bag a spool is in, as its card shows it. */
+export interface BagOf {
+  bagId: number;
+  /** the bag's own name (its last level of the path) */
+  name: string;
+  /** the place the bag's spools go to when they are taken out; null: the top level */
+  parentId: number | null;
+  /** the time the spool was carried into this bag: the latest row that did it, a container row (the bag's own place moved) does not count */
+  since: string | null;
+  /** the whole days from `since` to `now` (null without a `since`) */
+  days: number | null;
+  /** the codes of the other spools of the bag */
+  mates: string[];
+}
+
+/** The bag of each of the given spools (only those in a bag have an entry). Reads only. */
+export function bagsOfSpools(spoolIds: readonly number[], db: DBX = getDb(), now: Date = new Date()): Map<number, BagOf> {
+  const out = new Map<number, BagOf>();
+  if (spoolIds.length === 0) return out;
+  const rows = db
+    .select({ id: schema.spools.id, code: schema.spools.code, locationId: schema.spools.locationId })
+    .from(schema.spools)
+    .where(inArray(schema.spools.id, [...spoolIds]))
+    .all();
+  const bagIds = [...new Set(rows.map((r) => r.locationId).filter((x): x is number => x !== null))];
+  if (bagIds.length === 0) return out;
+  const bags = new Map(
+    db
+      .select()
+      .from(schema.locations)
+      .where(inArray(schema.locations.id, bagIds))
+      .all()
+      .filter((l) => l.kind === "vacbag")
+      .map((l) => [l.id, l]),
+  );
+  const mates = new Map<number, string[]>();
+  for (const r of db
+    .select({ id: schema.spools.id, code: schema.spools.code, locationId: schema.spools.locationId })
+    .from(schema.spools)
+    .where(inArray(schema.spools.locationId, [...bags.keys()]))
+    .all())
+    mates.set(r.locationId!, [...(mates.get(r.locationId!) ?? []), r.code]);
+  for (const r of rows) {
+    const bag = r.locationId === null ? undefined : bags.get(r.locationId);
+    if (!bag) continue;
+    const carried = db
+      .select({ at: schema.spoolMoves.at, reason: schema.spoolMoves.reason, toLocationId: schema.spoolMoves.toLocationId })
+      .from(schema.spoolMoves)
+      .where(eq(schema.spoolMoves.spoolId, r.id))
+      .orderBy(desc(schema.spoolMoves.id))
+      .all()
+      .find((m) => m.toLocationId === bag.id && m.reason !== "container");
+    out.set(r.id, {
+      bagId: bag.id,
+      name: bag.name,
+      parentId: bag.parentId,
+      since: carried?.at ?? null,
+      days: carried ? Math.floor((now.getTime() - Date.parse(carried.at)) / 86_400_000) : null,
+      mates: (mates.get(bag.id) ?? []).filter((code) => code !== r.code).sort(),
+    });
+  }
+  return out;
 }
 
 /** What opening a bag would do, for the `confirm_required` answer. Only reads; never throws. */

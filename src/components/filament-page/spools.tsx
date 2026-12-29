@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { addSpoolEventAction, deleteSpoolAction } from "@/app/actions";
 import { AuditSourceBadge } from "@/components/audit-source-badge";
 import { Gauge } from "@/components/charts";
+import { SpoolBagActions } from "@/components/filament-page/spool-bag-actions";
 import { SpoolEventControls } from "@/components/filament-page/spool-event-controls";
 import { EMPTY_EVENT_FORM, SpoolEventFields } from "@/components/filament-page/spool-event-fields";
 import { SpoolForm } from "@/components/filament-page/spool-form";
@@ -22,6 +23,7 @@ import { spoolStock } from "@/server/catalog";
 import type { ProfileFull } from "@/server/profiles";
 import { eventFormValues } from "@/server/spool-event-form";
 import { spoolCost } from "@/server/stock";
+import type { BagOf } from "@/server/stock/spool-bags";
 
 type T = Awaited<ReturnType<typeof getT>>["t"];
 
@@ -36,6 +38,37 @@ const MOVE_REASON_KEY = {
   container: "spool.move.reason.container",
   undo: "spool.move.reason.undo",
 } as const;
+
+/** The bag line of a spool card: the bag it is in and since when, the other spools of that bag, and the bag buttons. */
+function BagLine({
+  bag,
+  code,
+  places,
+  returnTo,
+  t,
+  fm,
+}: {
+  bag: BagOf | null;
+  code: string;
+  places: readonly PickerPlace[];
+  returnTo: string;
+  t: T;
+  fm: ReturnType<typeof makeFormat>;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line/60 px-4 py-3 text-sm">
+      {bag && (
+        <span>
+          {bag.since && bag.days !== null
+            ? t("spool.bag.in", { name: bag.name, date: fm.date(bag.since.slice(0, 10)), days: bag.days })
+            : t("spool.bag.inName", { name: bag.name })}
+        </span>
+      )}
+      {bag && bag.mates.length > 0 && <span className="text-muted">{t("spool.bag.mates", { codes: bag.mates.join(", ") })}</span>}
+      <SpoolBagActions code={code} bag={bag} places={places} returnTo={returnTo} />
+    </div>
+  );
+}
 
 /**
  * The stock section (`#keszlet`): the spools of the profile with their gauge, cost, event log and edit forms, and the form
@@ -53,6 +86,7 @@ export function FilamentSpools({
   drying,
   advice,
   places,
+  bags,
   hidden,
   t,
   fm,
@@ -71,6 +105,8 @@ export function FilamentSpools({
   advice: ReadonlyMap<number, DryingAdvice>;
   /** the storage places, for the location picker of the spool forms */
   places: readonly PickerPlace[];
+  /** the bag of each spool that is in one (the others are absent) */
+  bags: ReadonlyMap<number, BagOf>;
   hidden: ReactNode;
   t: T;
   fm: ReturnType<typeof makeFormat>;
@@ -222,6 +258,7 @@ export function FilamentSpools({
                     <UsedForm spoolId={s.id} profileId={profileId} code={s.code} drying={noticeOf(advice.get(s.id))} />
                   )}
                 </div>
+                <BagLine bag={bags.get(s.id) ?? null} code={s.code} places={places} returnTo={`/filaments/${profileId}`} t={t} fm={fm} />
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-line/60 px-4 py-3 text-xs sm:grid-cols-4">
                   <div>
                     <dt className="text-faint">{t("spool.purchased")}</dt>

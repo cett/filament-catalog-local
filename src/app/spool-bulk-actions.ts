@@ -15,7 +15,7 @@ import { moveSpools } from "@/server/stock/spool-move";
 // goes back to the table with a message; a refusal comes back to the dialog as a translated error.
 
 /** Where the form goes back to: the catalog or the Locations page, with their query (the same kind of rule as the spool use form). */
-const SAFE_RETURN = /^\/(catalog|locations)(\?[A-Za-z0-9_=&%.,+-]*)?$/;
+const SAFE_RETURN = /^\/(catalog|locations|filaments\/\d+)(\?[A-Za-z0-9_=&%.,+-]*)?$/;
 
 const CODES = z.array(z.string().min(1).max(64)).min(1).max(50);
 

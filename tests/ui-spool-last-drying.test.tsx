@@ -93,6 +93,7 @@ async function renderSpools(
       drying={drying}
       advice={new Map()}
       places={[]}
+      bags={new Map()}
       hidden={null}
       t={tFor(locale)}
       fm={makeFormat(locale)}
