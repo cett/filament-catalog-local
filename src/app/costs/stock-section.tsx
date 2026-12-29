@@ -21,7 +21,51 @@ function SupplyText({ s, t, f }: { s: Supply; t: TFn; f: F }) {
   return <span className="italic text-faint">{s.status === "noUsage" ? t("stock.supply.noUsage") : t("stock.supply.notEnough")}</span>;
 }
 
-export function StockSection({ view, f, t }: { view: StockView; f: F; t: TFn }) {
+/** "2026-07" as the month's name and year; noon, so the local time zone cannot move the day across the month. */
+function monthTitle(month: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { year: "numeric", month: "long" }).format(new Date(`${month}-01T12:00:00`));
+}
+
+/** The loss of the discarded spools, a line per month. Nothing to show without a discard. */
+function DiscardedMonths({ view, f, t, locale }: { view: StockView; f: F; t: TFn; locale: string }) {
+  const months = view.stock.discardedByMonth;
+  if (months.length === 0) return null;
+  return (
+    <div className="mb-6">
+      <h3 className="mb-2 text-sm font-semibold">{t("stock.discardedMonths.title")}</h3>
+      <p className="mb-3 max-w-3xl text-sm text-muted">{t("stock.discardedMonths.explain")}</p>
+      <DataTable className="overflow-x-auto" tableClassName="min-w-[420px]">
+        <thead>
+          <tr>
+            <th>{t("costs.col.month")}</th>
+            <th className="text-right">{t("stock.col.spools")}</th>
+            <th className="text-right">{t("costs.col.grams")}</th>
+            <th className="text-right">{t("stock.col.value")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {months.map((m) => (
+            <tr key={m.month ?? ""}>
+              <td className="min-w-[10rem]">{m.month === null ? t("stock.discardedMonths.noDate") : monthTitle(m.month, locale)}</td>
+              <td className="text-right tabular-nums">{f.num(m.spools)}</td>
+              <td className="text-right tabular-nums">{m.grams === null ? "—" : f.g(m.grams)}</td>
+              <td className="text-right tabular-nums">
+                {m.value === null ? "—" : f.money(m.value, view.currency)}
+                {m.value !== null && m.unknownSpools > 0 ? (
+                  <span className="block text-xs text-faint">
+                    {t("stock.discardedMonths.unknown", { count: m.unknownSpools, n: f.num(m.unknownSpools) })}
+                  </span>
+                ) : null}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </DataTable>
+    </div>
+  );
+}
+
+export function StockSection({ view, f, t, locale }: { view: StockView; f: F; t: TFn; locale: string }) {
   const { stock, total, unassigned, prices } = view;
   const cur = view.currency;
   const money = (v: number | null) => (v === null ? "—" : f.money(v, cur));
@@ -83,6 +127,7 @@ export function StockSection({ view, f, t }: { view: StockView; f: F; t: TFn }) 
           ))}
         </ul>
       ) : null}
+      <DiscardedMonths view={view} f={f} t={t} locale={locale} />
 
       <DataTable className="overflow-x-auto" tableClassName="min-w-[560px]">
         <thead>

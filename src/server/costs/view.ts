@@ -1,4 +1,5 @@
 import { groupBy, summarise, type UsageRow, type UsageSummary } from "@/server/stats/usage";
+import { FAIL_REASONS, isFailReason, type FailReason } from "@/server/stock/print-waste";
 
 // The view of the cost statistics page: the rows of the page's filters, cut into the sections the page shows. Pure: no
 // database and no clock, so the tests pin every number. The sums come from the read model (summarise); this file only groups.
@@ -38,12 +39,28 @@ export interface PrintLine {
   failed: boolean;
 }
 
+/** The failed prints of one failure reason; `reason` null = no reason given. All of a failed print is waste. */
+export interface ReasonLine {
+  reason: FailReason | null;
+  printCount: number;
+  grams: number;
+  /** null when none of the grams has a cost in the currency */
+  costAmount: number | null;
+  unknownPrintCount: number;
+}
+
 export interface CostsView {
   currency: string;
   summary: UsageSummary;
   /** material families, the one with the largest cost first */
   families: string[];
+  /** the month cells: only the rows whose date is a month (see MONTH_KEY) */
   months: MonthCell[];
+  /**
+   * the rows whose date is no month (an imported row can hold any text). They are in the summary and in every other total, not
+   * in the months; null when there is no such row
+   */
+  undated: UsageSummary | null;
   byMaterial: GroupLine[];
   /**
    * one line per maker, by the exact maker text (the equality of the maker filter), the largest cost first. A print with
@@ -54,9 +71,35 @@ export interface CostsView {
   topPrints: PrintLine[];
   /** the failed prints alone, as a summary: its cost is unknown (a dash) when none of its rows has a cost */
   failed: UsageSummary;
+  /** the failed prints by reason, the most expensive first, the ones with no reason last */
+  byReason: ReasonLine[];
+  /** the waste of the prints that did not fail (they have no reason): with byReason it adds up to summary.waste */
+  successfulWaste: Omit<UsageSummary["waste"], "costShare">;
 }
 
 const byCostThenGrams = (a: UsageSummary, b: UsageSummary): number => b.costAmount - a.costAmount || b.grams - a.grams;
+
+/** The failed rows cut by reason; a text this app does not know counts as no reason. */
+function reasonLines(failedRows: UsageRow[], currency: string): ReasonLine[] {
+  const lines: ReasonLine[] = [...groupBy(failedRows, (r) => (isFailReason(r.failReason) ? r.failReason : null))].map(([reason, list]) => {
+    const s = summarise(list, currency);
+    return {
+      reason,
+      printCount: s.printCount,
+      grams: s.waste.grams,
+      costAmount: s.waste.costAmount,
+      unknownPrintCount: s.waste.unknownPrintCount,
+    };
+  });
+  const order = (r: ReasonLine) => (r.reason === null ? FAIL_REASONS.length : FAIL_REASONS.indexOf(r.reason));
+  return lines.sort(
+    (a, b) =>
+      Number(a.reason === null) - Number(b.reason === null) ||
+      (b.costAmount ?? -1) - (a.costAmount ?? -1) ||
+      b.grams - a.grams ||
+      order(a) - order(b),
+  );
+}
 
 /** The label of a profile line: maker, product and colour, as the lists show them. */
 export function profileLabel(r: Pick<UsageRow, "manufacturer" | "productName" | "colorName">): string {
@@ -92,6 +135,9 @@ function addWhereRepeated(choices: Choice[], extra: (c: Choice) => string | null
 
 /** The most months the page draws: a longer range, or an explicit start far in the past, is cut to this many months ending at the end. */
 export const MAX_MONTHS = 600;
+
+/** A month key: YYYY-MM with a month from 01 to 12. A row whose date text is no such month is not a month cell (see undated). */
+const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 /**
  * True when no row of the group has a cost in the currency, and it has rows: the group is unknown, not zero. The page shows a dash
@@ -148,7 +194,9 @@ export function buildCostsView(rows: UsageRow[], currency: string, range: { star
   });
   byMaker.sort((a, b) => byCostThenGrams(a.summary, b.summary) || a.label.localeCompare(b.label));
 
-  const byMonth = groupBy(rows, (r) => r.month);
+  const datedRows = rows.filter((r) => MONTH_KEY.test(r.month));
+  const undatedRows = rows.filter((r) => !MONTH_KEY.test(r.month));
+  const byMonth = groupBy(datedRows, (r) => r.month);
   const dataMonths = [...byMonth.keys()].sort();
   const startMonth = range.startMonth ?? dataMonths[0] ?? range.endMonth;
   // the index counts months from year 0, so the range is plain arithmetic; the start is clamped to MAX_MONTHS before the end
@@ -209,18 +257,24 @@ export function buildCostsView(rows: UsageRow[], currency: string, range: { star
   });
   topPrints.sort((a, b) => (b.cost ?? -1) - (a.cost ?? -1) || b.at.localeCompare(a.at) || b.printId - a.printId);
 
+  const failedRows = rows.filter((r) => r.printFailed);
+  const ok = summarise(
+    rows.filter((r) => !r.printFailed),
+    currency,
+  ).waste;
+
   return {
     currency,
     summary,
     families,
     months,
+    undated: undatedRows.length > 0 ? summarise(undatedRows, currency) : null,
     byMaterial,
     byMaker,
     byColor,
     topPrints: topPrints.slice(0, TOP_PRINTS),
-    failed: summarise(
-      rows.filter((r) => r.printFailed),
-      currency,
-    ),
+    failed: summarise(failedRows, currency),
+    byReason: reasonLines(failedRows, currency),
+    successfulWaste: { grams: ok.grams, costAmount: ok.costAmount, unknownPrintCount: ok.unknownPrintCount },
   };
 }

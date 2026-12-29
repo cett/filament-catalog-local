@@ -1,5 +1,6 @@
 import { and, eq, gte, lte, sql } from "drizzle-orm";
 import { getDb, schema, type DBX } from "@/db/client";
+import { effectiveWasteG } from "../stock/print-waste";
 
 // The read model of the cost statistics. One row per print_use event, joined to its print, its spool and its profile.
 // Read-only: the stored cost of a print (cost_amount and cost_currency on the event) is taken as it was recorded and is
@@ -11,6 +12,8 @@ import { getDb, schema, type DBX } from "@/db/client";
 // - A row with a stored cost in another currency is left out of the sums in the currency asked for, and counted apart.
 // - Months come from the text of the event date (YYYY-MM-DD): no time zone conversion.
 // - Demo data is left out as soon as there is real data: see usageRows.
+// - Waste belongs to the print, the sums are over events: each row carries its print's waste share, and its waste is
+//   grams x share (cost x share). Only summarise adds waste up.
 
 export interface UsageRow {
   eventId: number;
@@ -20,6 +23,10 @@ export interface UsageRow {
   month: string;
   printId: number;
   printFailed: boolean;
+  /** the part of the print's grams that is waste, 0..1, the same on every row of the print; 1 for a failed print */
+  wasteShare: number;
+  /** why the print failed, as stored; null when not given */
+  failReason: string | null;
   /** the print's name as stored (empty: unnamed) and its project: what the grouping by project reads */
   printName: string;
   printProject: string | null;
@@ -78,6 +85,8 @@ export function usageRows(filter: UsageFilter = {}, db: DBX = getDb()): UsageRow
       costCurrency: schema.spoolEvents.costCurrency,
       printId: schema.prints.id,
       printFailed: schema.prints.failed,
+      wasteG: schema.prints.wasteG,
+      failReason: schema.prints.failReason,
       printName: schema.prints.name,
       printProject: schema.prints.project,
       printerProfileId: schema.prints.printerProfileId,
@@ -111,12 +120,20 @@ export function usageRows(filter: UsageFilter = {}, db: DBX = getDb()): UsageRow
     )
     .orderBy(schema.spoolEvents.at, schema.spoolEvents.id)
     .all();
+  const totals = printTotals(db);
+  const wasteShare = (printId: number, failed: boolean, wasteG: number | null): number => {
+    const total = totals.get(printId) ?? 0;
+    // a print of no grams has no ratio: a failed one is still waste as a whole
+    return total > 0 ? effectiveWasteG({ failed, wasteG }, total) / total : failed ? 1 : 0;
+  };
   return rows.map((r) => ({
     eventId: r.eventId,
     at: r.at,
     month: r.at.slice(0, 7),
     printId: r.printId,
     printFailed: r.printFailed,
+    wasteShare: wasteShare(r.printId, r.printFailed, r.wasteG),
+    failReason: r.failReason,
     printName: r.printName,
     printProject: r.printProject,
     printerProfileId: r.printerProfileId,
@@ -132,6 +149,20 @@ export function usageRows(filter: UsageFilter = {}, db: DBX = getDb()): UsageRow
     costCurrency: r.costCurrency,
     isDemo: r.isDemo,
   }));
+}
+
+/**
+ * All the grams of every print, by print id. On purpose with no filter and no demo condition: the waste of a print is a part
+ * of everything it used, so the share must not move when the rows are cut to a month, a material or a maker.
+ */
+function printTotals(db: DBX): Map<number | null, number> {
+  const rows = db
+    .select({ printId: schema.spoolEvents.printId, grams: sql<number>`coalesce(sum(-${schema.spoolEvents.deltaG}), 0)` })
+    .from(schema.spoolEvents)
+    .where(eq(schema.spoolEvents.type, "print_use"))
+    .groupBy(schema.spoolEvents.printId)
+    .all();
+  return new Map(rows.map((r) => [r.printId, Number(r.grams)]));
 }
 
 /** The SKU of every profile, by profile id: what tells two filaments with the same name apart. */
@@ -199,6 +230,16 @@ export interface UsageSummary {
     /** failed prints / all prints, null when there are no prints */
     printShare: number | null;
   };
+  /** the waste of all prints: the failed ones in full, of the successful ones the figure entered; in the totals too */
+  waste: {
+    grams: number;
+    /** the stored cost of the wasted grams; 0 with no waste, null when there is waste and none of it has a cost */
+    costAmount: number | null;
+    /** waste cost / total cost, null when the waste cost is unknown or the total is zero */
+    costShare: number | null;
+    /** prints with at least one wasted row that has no stored cost */
+    unknownPrintCount: number;
+  };
 }
 
 /** The totals and the averages of a set of rows, in one currency. Sum over sum; see the rules at the top of the file. */
@@ -212,15 +253,32 @@ export function summarise(rows: UsageRow[], currency: string): UsageSummary {
   let otherCurrencyRows = 0;
   let failedCost = 0;
   let failedPrints = 0;
-  const printTotals: number[] = [];
+  const costedPrintTotals: number[] = [];
   let unknownPrintCount = 0;
+  let wasteGrams = 0;
+  let wasteCost = 0;
+  let wasteRows = 0;
+  let costedWasteRows = 0;
+  let unknownWastePrints = 0;
   for (const list of byPrint.values()) {
     let printCost = 0;
     let fullyCosted = true;
     let hasUnknown = false;
+    let hasUnknownWaste = false;
     for (const r of list) {
       grams += r.grams;
       const c = costIn(r, currency);
+      const wasted = r.grams * r.wasteShare;
+      if (wasted > 0) {
+        wasteRows += 1;
+        wasteGrams += wasted;
+        if (c !== null) {
+          wasteCost += c * r.wasteShare;
+          costedWasteRows += 1;
+        } else if (r.costAmount === null) {
+          hasUnknownWaste = true;
+        }
+      }
       if (c !== null) {
         costAmount += c;
         costedGrams += r.grams;
@@ -235,14 +293,16 @@ export function summarise(rows: UsageRow[], currency: string): UsageSummary {
       if (c === null) fullyCosted = false;
     }
     if (hasUnknown) unknownPrintCount += 1;
+    if (hasUnknownWaste) unknownWastePrints += 1;
     if (list[0].printFailed) {
       failedPrints += 1;
       failedCost += printCost;
     }
-    if (fullyCosted) printTotals.push(printCost);
+    if (fullyCosted) costedPrintTotals.push(printCost);
   }
   const printCount = byPrint.size;
-  const sumPrints = printTotals.reduce((a, b) => a + b, 0);
+  const sumPrints = costedPrintTotals.reduce((a, b) => a + b, 0);
+  const wasteCostAmount = wasteRows > 0 && costedWasteRows === 0 ? null : wasteCost;
   return {
     currency,
     rowCount: rows.length,
@@ -256,14 +316,20 @@ export function summarise(rows: UsageRow[], currency: string): UsageSummary {
     unknownGrams,
     unknownPrintCount,
     otherCurrencyRows,
-    costedPrintCount: printTotals.length,
-    printAverage: printTotals.length > 0 ? sumPrints / printTotals.length : null,
-    printMedian: median(printTotals),
+    costedPrintCount: costedPrintTotals.length,
+    printAverage: costedPrintTotals.length > 0 ? sumPrints / costedPrintTotals.length : null,
+    printMedian: median(costedPrintTotals),
     failed: {
       printCount: failedPrints,
       costAmount: failedCost,
       costShare: costAmount > 0 ? failedCost / costAmount : null,
       printShare: printCount > 0 ? failedPrints / printCount : null,
+    },
+    waste: {
+      grams: wasteGrams,
+      costAmount: wasteCostAmount,
+      costShare: wasteCostAmount !== null && costAmount > 0 ? wasteCostAmount / costAmount : null,
+      unknownPrintCount: unknownWastePrints,
     },
   };
 }

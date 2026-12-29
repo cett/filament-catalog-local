@@ -12,6 +12,7 @@ import { makeFormat, safeHex, todayIso } from "@/lib/format";
 import { hrefOf, lastDayOf, OUTCOMES, parseParams, PERIODS, usageFilterOf, windowOf, type CostsParams } from "@/server/costs/params";
 import { allUnknown, buildCostsView, COLOR_LINES, profileChoices, TOP_PRINTS, type GroupLine } from "@/server/costs/view";
 import { projectSection } from "@/server/costs/projects";
+import { failReasonKey } from "@/server/stock/print-waste";
 import { listPrinterChoices, printLabels } from "@/server/prints";
 import { loadStockRows } from "@/server/stats/stock-value";
 import { profileSkus, usageRows, type UsageSummary } from "@/server/stats/usage";
@@ -171,7 +172,7 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
       )}
       {shelf ? (
         <>
-          <StockSection view={shelf.stock} f={f} t={t} />
+          <StockSection view={shelf.stock} f={f} t={t} locale={locale} />
           <ForecastSection view={shelf.forecast} f={f} t={t} locale={locale} />
         </>
       ) : null}
@@ -279,12 +280,13 @@ function Body({
       >
         <p className="mb-4 text-sm text-muted">{t("costs.section.monthly.explain")}</p>
         <MonthlyChart view={view} metric={p.metric} f={f} locale={locale} t={t} />
-        <DataTable className="mt-4 overflow-x-auto" tableClassName="min-w-[520px]">
+        <DataTable className="mt-4 overflow-x-auto" tableClassName="min-w-[620px]">
           <thead>
             <tr>
               <th>{t("costs.col.month")}</th>
               <th className="text-right">{t("costs.col.cost")}</th>
               <th className="text-right">{t("costs.col.grams")}</th>
+              <th className="text-right">{t("costs.col.waste")}</th>
               <th className="text-right">{t("costs.col.rate")}</th>
               <th className="text-right">{t("costs.col.prints")}</th>
               <th className="text-right">{t("costs.col.unknown")}</th>
@@ -300,11 +302,32 @@ function Body({
                 </td>
                 <td className="text-right tabular-nums">{moneyOf(m.summary)}</td>
                 <td className="text-right tabular-nums">{f.g(m.summary.grams)}</td>
+                <td className="text-right tabular-nums">
+                  {f.g(m.summary.waste.grams)}
+                  {m.summary.waste.grams > 0 ? <span className="block text-xs text-faint">{money(m.summary.waste.costAmount)}</span> : null}
+                </td>
                 <td className="text-right tabular-nums">{m.summary.usageRate === null ? "—" : f.num(m.summary.usageRate, 2)}</td>
                 <td className="text-right tabular-nums">{f.num(m.summary.printCount)}</td>
                 <td className="text-right tabular-nums">{f.num(m.summary.unknownPrintCount)}</td>
               </tr>
             ))}
+            {view.undated ? (
+              // the rows whose date reads as no month: the totals of the page, with no link and no chart column
+              <tr>
+                <td>{t("costs.month.undated")}</td>
+                <td className="text-right tabular-nums">{moneyOf(view.undated)}</td>
+                <td className="text-right tabular-nums">{f.g(view.undated.grams)}</td>
+                <td className="text-right tabular-nums">
+                  {f.g(view.undated.waste.grams)}
+                  {view.undated.waste.grams > 0 ? (
+                    <span className="block text-xs text-faint">{money(view.undated.waste.costAmount)}</span>
+                  ) : null}
+                </td>
+                <td className="text-right tabular-nums">{view.undated.usageRate === null ? "—" : f.num(view.undated.usageRate, 2)}</td>
+                <td className="text-right tabular-nums">{f.num(view.undated.printCount)}</td>
+                <td className="text-right tabular-nums">{f.num(view.undated.unknownPrintCount)}</td>
+              </tr>
+            ) : null}
           </tbody>
         </DataTable>
       </Section>
@@ -403,7 +426,64 @@ function Body({
           </tbody>
         </DataTable>
       </Section>
+
+      <WasteSection view={view} f={f} t={t} />
     </>
+  );
+}
+
+/** The waste of the prints: in all, the failed ones by reason, and on a line of its own what the successful ones wasted. */
+function WasteSection({ view, f, t }: { view: ReturnType<typeof buildCostsView>; f: F; t: T }) {
+  const { waste } = view.summary;
+  const ok = view.successfulWaste;
+  const money = (v: number | null) => (v === null ? "—" : f.money(v, view.currency));
+  const unknown = (count: number) => (count > 0 ? t("costs.waste.unknown", { count, n: f.num(count) }) : null);
+  const costHint = [
+    waste.costShare === null ? null : t("costs.print.share", { percent: f.num(waste.costShare * 100, 0) }),
+    unknown(waste.unknownPrintCount),
+  ]
+    .filter((x) => x !== null)
+    .join(" · ");
+  const okUnknown = unknown(ok.unknownPrintCount);
+
+  return (
+    <Section id="costs-waste" title={t("costs.section.waste.title")} className="mb-6">
+      <p className="mb-4 text-sm text-muted">{t("costs.section.waste.explain")}</p>
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Tile label={t("costs.waste.grams")} value={f.g(waste.grams)} />
+        <Tile label={t("costs.waste.cost")} value={money(waste.costAmount)} hint={costHint || undefined} />
+      </dl>
+      {view.byReason.length > 0 ? (
+        <DataTable className="mt-4 overflow-x-auto" tableClassName="min-w-[520px]">
+          <thead>
+            <tr>
+              <th>{t("prints.reason.label")}</th>
+              <th className="text-right">{t("costs.col.prints")}</th>
+              <th className="text-right">{t("costs.col.grams")}</th>
+              <th className="text-right">{t("costs.col.cost")}</th>
+              <th className="text-right">{t("costs.col.unknown")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {view.byReason.map((r) => (
+              <tr key={r.reason ?? ""}>
+                <td className="min-w-[10rem]">{r.reason === null ? t("prints.reason.none") : t(failReasonKey(r.reason))}</td>
+                <td className="text-right tabular-nums">{f.num(r.printCount)}</td>
+                <td className="text-right tabular-nums">{f.g(r.grams)}</td>
+                <td className="text-right tabular-nums">{money(r.costAmount)}</td>
+                <td className="text-right tabular-nums">{f.num(r.unknownPrintCount)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </DataTable>
+      ) : null}
+      {ok.grams > 0 ? (
+        <p className="mt-3 text-sm text-muted">
+          {t("costs.waste.successful", { grams: f.g(ok.grams), cost: money(ok.costAmount) })}
+          {okUnknown ? ` · ${okUnknown}` : null}
+        </p>
+      ) : null}
+    </Section>
   );
 }
 

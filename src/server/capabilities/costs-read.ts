@@ -108,7 +108,10 @@ export const costReadCapabilities = [
     description:
       "The cost statistics of the prints for a window and filters: the totals, the months, the material, maker and colour lines, the " +
       "most expensive prints (with their labels) and the failed prints. A print with spools of two makers counts under both. The " +
-      "material lines are paged with limit and offset, the maker lines with maker_limit and maker_offset. Money is in the system " +
+      "material lines are paged with limit and offset, the maker lines with maker_limit and maker_offset. Every summary has the " +
+      "waste (failed prints in full, of successful ones the part entered): grams, cost and share. byReason is the failed prints by " +
+      "failure reason, successfulWaste the waste of the successful prints; together they are summary.waste. undated is the total of " +
+      "the rows whose date is no month (null when there is none); they are in the summary too, and not in the months. Money is in the system " +
       "currency; an unknown cost is null, not zero. Writes nothing.",
     kind: "read",
     actions: [],
@@ -191,7 +194,9 @@ export const costReadCapabilities = [
     name: "costs_stock",
     description:
       "The filament on the shelf for a material (all when omitted): the known grams and value per material, the price of each " +
-      "profile, and the forecast of the use with its replacement prices. The forecast is null when no active spool exists. Writes nothing.",
+      "profile, and the forecast of the use with its replacement prices. The forecast is null when no active spool exists. The value " +
+      "left on the discarded spools is given apart, in total and by the month of the discard, over all time, at the purchase price " +
+      "as it is today. Writes nothing.",
     kind: "read",
     actions: [],
     input: z.object({
