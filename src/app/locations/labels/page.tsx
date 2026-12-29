@@ -19,7 +19,7 @@ const PRINT_CSS = `@media print {
   html, body { margin: 0; padding: 0; background: #fff; min-height: 0; }
   body > a, main > :not(.label-page), .label-page > :not(.label-sheet) { display: none !important; }
   main { margin: 0 !important; padding: 0 !important; max-width: none !important; }
-  .label-sheet { border: 0 !important; margin: 0 !important; break-inside: avoid; }
+  .label-sheet { outline: 0 !important; margin: 0 !important; break-inside: avoid; }
 }`;
 
 export async function generateMetadata() {

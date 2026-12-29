@@ -7,7 +7,8 @@ import { LABEL_SIZE_MM, type LabelContent } from "@/lib/label-content";
 export function LabelSheet({ label, qrAlt }: { label: LabelContent; qrAlt: string }) {
   return (
     <div
-      className="label-sheet mx-auto flex items-center gap-[1.5mm] overflow-hidden rounded-sm border border-line bg-white p-[1.5mm] text-black"
+      // an outline, not a border: a border would take room from the sticker, and the QR code would not fit
+      className="label-sheet mx-auto flex items-center gap-[1.5mm] overflow-hidden rounded-sm bg-white p-[1.5mm] text-black outline outline-1 outline-line"
       style={{ width: `${LABEL_SIZE_MM.width}mm`, height: `${LABEL_SIZE_MM.height}mm` }}
     >
       <QrCode text={label.url} label={qrAlt} className="h-[26mm] w-[26mm] shrink-0" />
