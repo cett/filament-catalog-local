@@ -41,7 +41,6 @@ export async function PlaceSpools({ view, resetKey = "" }: { view: PlaceView; re
           rows={view.spools.map((s) => ({ id: s.id, code: s.code }))}
           places={places}
           returnTo={`/locations?id=${node.id}&page=${view.page}`}
-          startPlaceId={node.id}
           resetKey={resetKey}
         >
           <DataTable tableClassName="min-w-[600px]">

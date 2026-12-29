@@ -9,8 +9,9 @@ import { useT } from "@/i18n/client";
 import type { FormState } from "@/lib/form-state";
 import type { PickerPlace, PlaceChoice } from "@/lib/location-rules";
 
-// The spool list of the Locations page: the ticks of its rows, and the bar that moves the ticked spools to a place the user picks
-// (the current place to start with). The list is server-rendered; it goes in as the children of the selection.
+// The spool list of the Locations page: the ticks of its rows, and the bar that moves the ticked spools to a place the user picks.
+// The target starts empty and the move waits for a pick; a slot is never offered (the Slots tab loads them). The list is
+// server-rendered; it goes in as the children of the selection.
 
 const NO_STATE: FormState = { errors: [] };
 const placeField = (choice: PlaceChoice) => ("locationId" in choice ? String(choice.locationId) : "");
@@ -25,11 +26,9 @@ export function PlaceSpoolsSelection({
 }: {
   /** the spools of the list: the id and the code of each, the codes are what the move sends */
   rows: readonly { id: number; code: string }[];
-  /** the places the target picker offers (no slot: a slot is loaded from the Slots tab) */
+  /** the places the target picker offers (a slot is loaded from the Slots tab, so the picker drops it) */
   places: readonly PickerPlace[];
   returnTo: string;
-  /** the place the target starts on: the place the list is of */
-  startPlaceId: number;
   /** a new key when the page comes back with a message: the ticks start over */
   resetKey: string;
   children: ReactNode;
@@ -37,7 +36,7 @@ export function PlaceSpoolsSelection({
   return (
     <SpoolSelectionProvider key={resetKey}>
       <SelectionBar>
-        <PlaceMoveBar rows={rows} places={places} returnTo={returnTo} startPlaceId={startPlaceId} />
+        <PlaceMoveBar rows={rows} places={places} returnTo={returnTo} />
       </SelectionBar>
       {children}
     </SpoolSelectionProvider>
@@ -48,33 +47,33 @@ function PlaceMoveBar({
   rows,
   places,
   returnTo,
-  startPlaceId,
 }: {
   rows: readonly { id: number; code: string }[];
   places: readonly PickerPlace[];
   returnTo: string;
-  startPlaceId: number;
 }) {
   const t = useT();
   const { ids } = useSelection();
   const codes = rows.filter((r) => ids.has(r.id)).map((r) => r.code);
   const [state, action, pending] = useActionState(moveSpoolsBulkAction, NO_STATE);
-  const [choice, setChoice] = useState<PlaceChoice>({ locationId: startPlaceId });
+  // null until the user picks: "No place" is a pick too, but a move must not go to a place nobody chose
+  const [choice, setChoice] = useState<PlaceChoice | null>(null);
+  const offered = places.filter((p) => p.kind !== "slot");
   return (
     <form action={action} className="flex w-full flex-wrap items-end gap-3">
       <input type="hidden" name="codes" value={JSON.stringify(codes)} />
       <input type="hidden" name="returnTo" value={returnTo} />
-      <input type="hidden" name="locationId" value={placeField(choice)} />
+      <input type="hidden" name="locationId" value={choice ? placeField(choice) : ""} />
       <div className="min-w-[16rem] flex-1">
         <PlacePicker
-          places={places}
-          value={choice}
+          places={offered}
+          value={choice ?? { text: "" }}
           onChange={setChoice}
           label={t("catalog.bulk.moveTo")}
           hint={t("catalog.bulk.moveNoSlot")}
         />
       </div>
-      <button type="submit" className="btn btn-primary btn-sm" disabled={pending || codes.length === 0}>
+      <button type="submit" className="btn btn-primary btn-sm" disabled={pending || codes.length === 0 || choice === null}>
         {t("locations.bulk.move", { n: codes.length })}
       </button>
       <div className="w-full">

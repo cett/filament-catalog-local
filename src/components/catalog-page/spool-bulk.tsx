@@ -138,7 +138,8 @@ export function BagDialog({
   const titleId = useId();
   const [state, action, pending] = useActionState(bagSpoolsBulkAction, NO_STATE);
   const [mode, setMode] = useState<"new" | "existing">("new");
-  const [choice, setChoice] = useState<PlaceChoice>(start);
+  // null until the user picks a place: then the form sends no parent, and the domain puts the bag where the spool is
+  const [choice, setChoice] = useState<PlaceChoice | null>(null);
   const [bagId, setBagId] = useState(bagPlaces[0] ? String(bagPlaces[0].id) : "");
   return (
     <Dialog onClose={onClose} labelledBy={titleId} className="card w-full max-w-lg animate-fade !p-6 shadow-2xl">
@@ -170,8 +171,14 @@ export function BagDialog({
             <Field label={t("catalog.bulk.bagName")}>
               <input name="name" className="input" placeholder={t("catalog.bulk.bagNamePlaceholder")} />
             </Field>
-            <input type="hidden" name="parentId" value={placeField(choice)} />
-            <PlacePicker places={places} value={choice} onChange={setChoice} label={t("catalog.bulk.bagPlace")} />
+            {choice && <input type="hidden" name="parentId" value={placeField(choice)} />}
+            <PlacePicker
+              places={places}
+              value={choice ?? start}
+              onChange={setChoice}
+              label={t("catalog.bulk.bagPlace")}
+              hint={choice === null ? t("catalog.bulk.bagPlaceDefault") : undefined}
+            />
           </>
         ) : (
           <Field label={t("catalog.bulk.bagPick")}>

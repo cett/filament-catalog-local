@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SpoolCheck } from "@/components/catalog-page/spool-selection";
 import { PlaceSpoolsSelection } from "@/components/locations/place-spools-selection";
 import { I18nProvider } from "@/i18n/client";
+import type { PickerPlace } from "@/lib/location-rules";
 
 // The spool list of the Locations page: the ticks of its rows, and the bar that counts them for the move. The server action is not
 // run here: the module is replaced.
@@ -18,10 +19,15 @@ const ROWS = [
   { id: 2, code: "FC-0002" },
 ];
 
-function renderList(resetKey = "") {
+const PLACES: PickerPlace[] = [
+  { id: 3, parentId: null, name: "Shelf A", kind: "shelf", path: "Shelf A", spoolsDirect: 0, spoolsTotal: 0 },
+  { id: 7, parentId: 3, name: "Slot S1", kind: "slot", path: "Shelf A / Slot S1", spoolsDirect: 0, spoolsTotal: 0 },
+];
+
+function renderList(resetKey = "", places: PickerPlace[] = []) {
   return render(
     <I18nProvider locale="en">
-      <PlaceSpoolsSelection rows={ROWS} places={[]} returnTo="/locations?id=3&page=1" startPlaceId={3} resetKey={resetKey}>
+      <PlaceSpoolsSelection rows={ROWS} places={places} returnTo="/locations?id=3&page=1" resetKey={resetKey}>
         <table>
           <tbody>
             {ROWS.map((r) => (
@@ -58,5 +64,21 @@ describe("the spool list of the Locations page", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Select FC-0002" }));
     const codes = container.querySelector('input[name="codes"]') as HTMLInputElement;
     expect(JSON.parse(codes.value)).toEqual(["FC-0002"]);
+  });
+
+  it("sends no target and keeps its move button off until the user picks a place (not the current one)", () => {
+    const { container } = renderList();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select FC-0002" }));
+    const target = container.querySelector('input[name="locationId"]') as HTMLInputElement;
+    expect(target.value).toBe("");
+    expect((screen.getByRole("button", { name: "Move the ticked (1)" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("offers no slot as a target: a slot is filled from the Slots tab", () => {
+    renderList("", PLACES);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select FC-0002" }));
+    fireEvent.click(screen.getByRole("button", { name: /No place set/ }));
+    expect(screen.getByRole("option", { name: /Shelf A/ })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: /Slot S1/ })).toBeNull();
   });
 });

@@ -1,7 +1,9 @@
 "use server";
 
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { getDb, schema } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 import { getT } from "@/i18n/server";
 import type { FormState } from "@/lib/form-state";
@@ -41,12 +43,20 @@ const returnOf = (fd: FormData): string => {
   return SAFE_RETURN.test(ret) ? ret : "/catalog?view=spools";
 };
 
+/** A slot is filled from the Slots tab, never by a move: a move that names one is refused whatever the form shows. */
+function refuseSlot(to: number | null): void {
+  if (to === null) return;
+  const place = getDb().select({ kind: schema.locations.kind }).from(schema.locations).where(eq(schema.locations.id, to)).get();
+  if (place?.kind === "slot") throw new AppError("catalog.bulk.error.slotTarget");
+}
+
 /** Moves the ticked spools to a place (or to "no place"). A slot is never a target here: the slot tab loads them. */
 export async function moveSpoolsBulkAction(_prev: FormState, fd: FormData): Promise<FormState> {
   const raw = stringEntries(fd);
   const r = await runForm(() => {
     const codes = codesOf(fd);
     const to = placeOrNone(fd, "locationId");
+    refuseSlot(to);
     moveSpools({ moves: codes.map((spoolCode) => ({ spoolCode, toLocationId: to })) });
     return codes.length;
   }, raw);
@@ -67,7 +77,9 @@ export async function bagSpoolsBulkAction(_prev: FormState, fd: FormData): Promi
       moveIntoBag(codes, formPositiveInt(fd, "bagId"));
     } else {
       const name = formString(fd, "name").trim();
-      createBag({ spoolCodes: codes, name: name === "" ? undefined : name, parentId: placeOrNone(fd, "parentId") });
+      // no parentId field: the user did not pick a place, so the domain's default applies (where the spool is)
+      const parentId = fd.has("parentId") ? placeOrNone(fd, "parentId") : undefined;
+      createBag({ spoolCodes: codes, name: name === "" ? undefined : name, parentId });
     }
     return codes.length;
   }, raw);

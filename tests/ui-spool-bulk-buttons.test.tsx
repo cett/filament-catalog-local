@@ -91,6 +91,16 @@ describe("the bulk buttons of the selection bar", () => {
   });
 });
 
+describe("the bag dialog sends no parent place until the user has picked one", () => {
+  it("leaves the parent field out at the start, so the domain's default place applies", () => {
+    renderTable();
+    tick("FC-0001");
+    fireEvent.click(button("Into a bag")!);
+    const dialog = screen.getByRole("dialog", { name: "Into a bag (1 spools)" });
+    expect(dialog.querySelector('input[name="parentId"]')).toBeNull();
+  });
+});
+
 describe("the move dialog sends nothing until the user has picked a place", () => {
   it("keeps its move button off at the start, and 'No place' is a pick that turns it on", () => {
     renderTable();
