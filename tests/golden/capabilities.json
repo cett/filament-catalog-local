@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.13",
+  "schema_version": "1.14",
   "validation": "advisory",
   "capabilities": [
     {
@@ -588,6 +588,19 @@
       "input_fingerprint": "eb4c14ac8b3bf39d"
     },
     {
+      "name": "settings_label_base_url_save",
+      "kind": "write",
+      "method": "POST",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "9f8557d294033742"
+    },
+    {
       "name": "settings_catalog_save",
       "kind": "write",
       "method": "POST",
@@ -872,6 +885,19 @@
       },
       "client_ref": false,
       "input_fingerprint": "1160ee40fcdd2b50"
+    },
+    {
+      "name": "location_label",
+      "kind": "read",
+      "method": "GET",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "3fd62a5cdd756ae9"
     },
     {
       "name": "location_save",
