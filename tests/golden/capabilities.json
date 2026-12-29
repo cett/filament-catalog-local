@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.6",
+  "schema_version": "1.8",
   "validation": "advisory",
   "capabilities": [
     {
@@ -13,7 +13,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "54e51f27e24e672c"
+      "input_fingerprint": "cedb773a2edfc10b"
     },
     {
       "name": "spool_update",
@@ -26,7 +26,7 @@
         "openWorldHint": false
       },
       "client_ref": false,
-      "input_fingerprint": "ec21d66ca5322b1d"
+      "input_fingerprint": "56856ede428df34d"
     },
     {
       "name": "spool_delete",
@@ -104,7 +104,7 @@
         "openWorldHint": false
       },
       "client_ref": false,
-      "input_fingerprint": "35a6e8f1e2ce1f9a"
+      "input_fingerprint": "8765d06ad851f346"
     },
     {
       "name": "spool_get",
@@ -416,7 +416,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "3e0331e7c686cf2b"
+      "input_fingerprint": "3d0fd97ba95d311b"
     },
     {
       "name": "purchase_update_preview",
@@ -429,7 +429,7 @@
         "openWorldHint": false
       },
       "client_ref": false,
-      "input_fingerprint": "f98e847064e47cc8"
+      "input_fingerprint": "8de0477e5a132441"
     },
     {
       "name": "purchase_update_apply",
@@ -442,7 +442,7 @@
         "openWorldHint": false
       },
       "client_ref": false,
-      "input_fingerprint": "645233c0249c3c80"
+      "input_fingerprint": "117c7e329d34e7cd"
     },
     {
       "name": "purchase_delete",
@@ -794,6 +794,71 @@
       },
       "client_ref": false,
       "input_fingerprint": "25c7d85c859a6f78"
+    },
+    {
+      "name": "location_tree",
+      "kind": "read",
+      "method": "GET",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "25e8d011e6d9045f"
+    },
+    {
+      "name": "location_get",
+      "kind": "read",
+      "method": "GET",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "1160ee40fcdd2b50"
+    },
+    {
+      "name": "location_save",
+      "kind": "write",
+      "method": "POST",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": true,
+      "input_fingerprint": "b5ca2983d8d4c6cc"
+    },
+    {
+      "name": "location_move",
+      "kind": "write",
+      "method": "POST",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "c9531cecd152cb97"
+    },
+    {
+      "name": "location_delete",
+      "kind": "destructive",
+      "method": "POST",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "673e8ec01d09573e"
     },
     {
       "name": "describe",

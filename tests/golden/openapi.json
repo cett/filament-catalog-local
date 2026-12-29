@@ -2,10 +2,10 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Filament catalog REST API",
-    "version": "1.6",
+    "version": "1.8",
     "description": "The REST projection of the capabilities an access token may call: GET for a read, POST for everything else, the input of a POST as a JSON object. The schemas here are ADVISORY (validation: advisory): they show the shape to send, and the server checks every call again with the full rules, so a call that fits a schema can still be refused. Every error is {\"error\":{\"code\",\"message\"}}; the HTTP status is the one of the code. A token is required for every call, this file included."
   },
-  "x-schema-version": "1.6",
+  "x-schema-version": "1.8",
   "security": [
     {
       "bearer": []
@@ -32,6 +32,9 @@
     },
     {
       "name": "equipment"
+    },
+    {
+      "name": "location"
     },
     {
       "name": "describe"
@@ -326,7 +329,7 @@
     "/api/v1/spool_list": {
       "get": {
         "operationId": "spool_list",
-        "summary": "The spools of the stock, ordered by code: each with its material profile (id, maker, product, colour), status, the stock in grams (stockG) and where that number comes from (stockBasis: measured, estimate, nominal or unknown), location, dates, purchase date and seller, and the cost of a spool. Filter by status, location (exact, case blind), profile_id, or hide the demo spools. limit is 1 to 200 (default 50), offset the rows to skip; the answer carries the total and has_more. Writes nothing.",
+        "summary": "The spools of the stock, ordered by code: each with its material profile (id, maker, product, colour), status, the stock in grams (stockG) and where that number comes from (stockBasis: measured, estimate, nominal or unknown), location, dates, purchase date and seller, and the cost of a spool. Filter by status, location (exact, case blind), location_id (a storage place and, unless include_subtree is false, everything below it), profile_id, or hide the demo spools. limit is 1 to 200 (default 50), offset the rows to skip; the answer carries the total and has_more. Writes nothing.",
         "tags": [
           "spool"
         ],
@@ -396,6 +399,26 @@
               "description": "the storage place, compared case blind",
               "type": "string",
               "minLength": 1
+            }
+          },
+          {
+            "name": "location_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "only the spools of this storage place",
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "include_subtree",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "with location_id; false: not the places below it",
+              "type": "boolean"
             }
           },
           {
@@ -1414,6 +1437,12 @@
                       "null"
                     ]
                   },
+                  "location_id": {
+                    "description": "a storage place of the tree (see location_tree); not together with a location text",
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
                   "items": {
                     "minItems": 1,
                     "maxItems": 100,
@@ -1658,7 +1687,7 @@
     "/api/v1/purchase_suggestions": {
       "get": {
         "operationId": "purchase_suggestions",
-        "summary": "What the purchase form offers from the owner's own data (demo data left out), most used first: kind sellers gives the seller names, each with the shop address of that seller's latest purchase that has one (shopUrl, or null); kind locations gives the spool locations. Spellings that differ only in case or at the ends are one value. At most 200 values exist per kind. limit is 1 to 200 (default 50), offset the rows to skip; the answer carries the total and has_more. Writes nothing.",
+        "summary": "What the purchase form offers from the owner's own data (demo data left out), most used first: kind sellers gives the seller names, each with the shop address of that seller's latest purchase that has one (shopUrl, or null); kind locations gives the spool locations and the paths of the storage places.Spellings that differ only in case or at the ends are one value. At most 200 values exist per kind. limit is 1 to 200 (default 50), offset the rows to skip; the answer carries the total and has_more. Writes nothing.",
         "tags": [
           "purchase"
         ],
@@ -2550,6 +2579,186 @@
           }
         },
         "parameters": []
+      }
+    },
+    "/api/v1/location_tree": {
+      "get": {
+        "operationId": "location_tree",
+        "summary": "The storage places as a tree, parents before their children: each with its id, parent_id, name, kind, place code, full path, sort_order, notes and equipment ids, and the number of spools in it (spools_direct) and in it together with everything below (spools_total; empty and discarded spools count). With parent_id: that place and what is below it. An unknown id is not_found. Writes nothing.",
+        "tags": [
+          "location"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "parent_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "only this place and what is below it",
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/location_get": {
+      "get": {
+        "operationId": "location_get",
+        "summary": "One storage place, named by exactly one of location_id, code (the place code) or path (the full path from the top level, for example \"Room / Shelf\"): the place, the places directly in it with their spool counts, and its spools as spool_list shows them, ordered by code. include_subtree (default true) takes the spools of everything below as well. limit is 1 to 200 (default 50), offset the spools to skip; the answer carries the total and has_more. Writes nothing.",
+        "tags": [
+          "location"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "location_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "the place code",
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "the full path, levels separated by \" / \"",
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "include_subtree",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "false: only the spools of the place itself",
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "rows to return, 1 to 200; default 50",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "rows to skip; default 0",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ]
       }
     },
     "/api/v1/describe": {
@@ -6068,6 +6277,12 @@
                       }
                     ]
                   },
+                  "location_id": {
+                    "description": "a storage place of the tree (see location_tree); not together with a location text",
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
                   "storage_method": {
                     "anyOf": [
                       {
@@ -6353,6 +6568,12 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "location_id": {
+                    "description": "a storage place of the tree (see location_tree); not together with a location text",
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
                   },
                   "storage_method": {
                     "type": [
@@ -11134,6 +11355,12 @@
                       "null"
                     ]
                   },
+                  "location_id": {
+                    "description": "a storage place of the tree (see location_tree); not together with a location text",
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
                   "items": {
                     "minItems": 1,
                     "maxItems": 100,
@@ -11363,6 +11590,12 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "location_id": {
+                    "description": "a storage place of the tree (see location_tree); not together with a location text",
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
                   },
                   "items": {
                     "minItems": 1,
@@ -12462,6 +12695,246 @@
         }
       }
     },
+    "/api/v1/location_save": {
+      "post": {
+        "operationId": "location_save",
+        "summary": "Create a storage place (without location_id) or change one (with location_id). name and kind are always needed. parent_id is for a new place only: an existing one is moved with location_move. When changing, a notes or sort_order you leave out keeps its value and notes null clears it. A new name is written into the location text of every spool below. Returns the place.",
+        "tags": [
+          "location"
+        ],
+        "x-annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "location_id": {
+                    "description": "the place to change; left out: a new place",
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "1 to 60 characters, without \"/\""
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "room",
+                      "rack",
+                      "shelf",
+                      "box",
+                      "drybox",
+                      "vacbag",
+                      "dryer",
+                      "printer",
+                      "ams",
+                      "slot",
+                      "zone",
+                      "other"
+                    ]
+                  },
+                  "parent_id": {
+                    "description": "a new place only: where it goes; null or left out: the top level",
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "notes": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 4000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "sort_order": {
+                    "description": "the order among the places of one parent, lowest first",
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "client_ref": {
+                    "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "pattern": "^[\\x21-\\x7e]+$"
+                  }
+                },
+                "required": [
+                  "name",
+                  "kind"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "The same reference as the client_ref of the body: repeating the call with it and the same input does not write twice.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[\\x21-\\x7e]+$"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/location_move": {
+      "post": {
+        "operationId": "location_move",
+        "summary": "Put a storage place, with everything in it, into another one (parent_id null: to the top level). The location text of every spool below follows and each gets a history row. Returns the place and the number of spools moved (0 when the place is there already).",
+        "tags": [
+          "location"
+        ],
+        "x-annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "location_id": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "parent_id": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "the new parent; null: the top level"
+                  }
+                },
+                "required": [
+                  "location_id",
+                  "parent_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/document_delete": {
       "post": {
         "operationId": "document_delete",
@@ -13502,6 +13975,86 @@
                     "type": "boolean"
                   }
                 },
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location_delete": {
+      "post": {
+        "operationId": "location_delete",
+        "summary": "Delete an empty storage place (no place and no spool in it); its place code is gone with it. This cannot be undone.",
+        "tags": [
+          "location"
+        ],
+        "x-annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "location_id": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "confirm": {
+                    "description": "must be true: the call removes or overwrites data",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "location_id"
+                ],
                 "additionalProperties": false
               }
             }
