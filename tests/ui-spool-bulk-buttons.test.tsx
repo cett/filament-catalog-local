@@ -101,6 +101,37 @@ describe("the bag dialog sends no parent place until the user has picked one", (
   });
 });
 
+describe("the existing-bag picker shows how many spools each bag holds", () => {
+  it("names the count next to each bag", () => {
+    const bagPlaces = [{ id: 9, parentId: null, name: "Bag 0001", kind: "vacbag", path: "Bag 0001", spoolsDirect: 2, spoolsTotal: 2 }];
+    render(
+      <I18nProvider locale="en">
+        <SpoolSelectionProvider>
+          <SelectionBar>
+            <SpoolBulkButtons rows={ROWS} places={bagPlaces as never} returnTo="/catalog?view=spools" />
+          </SelectionBar>
+          <table>
+            <tbody>
+              {ROWS.map((r) => (
+                <tr key={r.s.id}>
+                  <td>
+                    <SpoolCheck id={r.s.id} code={r.s.code} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </SpoolSelectionProvider>
+      </I18nProvider>,
+    );
+    tick("FC-0001");
+    fireEvent.click(button("Into a bag")!);
+    const dialog = screen.getByRole("dialog", { name: "Into a bag (1 spools)" });
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Existing bag" }));
+    expect(within(dialog).getByRole("option", { name: "Bag 0001 (2 spools)" })).toBeTruthy();
+  });
+});
+
 describe("a successful bulk send closes its dialog and clears the ticks", () => {
   it("closes the move dialog once the send has gone through without errors", async () => {
     renderTable();

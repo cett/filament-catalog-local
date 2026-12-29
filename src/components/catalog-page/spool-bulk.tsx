@@ -222,7 +222,7 @@ export function BagDialog({
               name="bagId"
               value={bagId}
               onChange={(e) => setBagId(e.target.value)}
-              options={bagPlaces.map((p) => ({ value: String(p.id), label: p.path }))}
+              options={bagPlaces.map((p) => ({ value: String(p.id), label: t("catalog.bulk.bagCount", { path: p.path, n: p.spoolsDirect }) }))}
             />
           </Field>
         )}

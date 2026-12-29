@@ -18,12 +18,15 @@ export function SpoolBagActions({
   bag,
   places,
   returnTo,
+  bagable,
 }: {
   code: string;
   /** the bag the spool is in, when it is in one */
   bag: { parentId: number | null } | null;
   places: readonly PickerPlace[];
   returnTo: string;
+  /** only a sealed or open spool goes into a bag: an empty or discarded one is offered the move alone */
+  bagable: boolean;
 }) {
   const t = useT();
   const [open, setOpen] = useState<"move" | "bag" | null>(null);
@@ -47,9 +50,11 @@ export function SpoolBagActions({
           <FormErrors errors={state.errors} />
         </form>
       ) : (
-        <button type="button" className="btn btn-sm" onClick={() => setOpen("bag")}>
-          {t("catalog.bulk.toBag")}
-        </button>
+        bagable && (
+          <button type="button" className="btn btn-sm" onClick={() => setOpen("bag")}>
+            {t("catalog.bulk.toBag")}
+          </button>
+        )
       )}
       {open === "move" && <MoveDialog codes={[code]} places={movePlaces} returnTo={returnTo} onClose={() => setOpen(null)} />}
       {open === "bag" && (

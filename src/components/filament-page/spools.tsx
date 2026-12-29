@@ -45,11 +45,13 @@ function BagLine({
   code,
   places,
   returnTo,
+  bagable,
   t,
   fm,
 }: {
   bag: BagOf | null;
   code: string;
+  bagable: boolean;
   places: readonly PickerPlace[];
   returnTo: string;
   t: T;
@@ -65,7 +67,7 @@ function BagLine({
         </span>
       )}
       {bag && bag.mates.length > 0 && <span className="text-muted">{t("spool.bag.mates", { codes: bag.mates.join(", ") })}</span>}
-      <SpoolBagActions code={code} bag={bag} places={places} returnTo={returnTo} />
+      <SpoolBagActions code={code} bag={bag} places={places} returnTo={returnTo} bagable={bagable} />
     </div>
   );
 }
@@ -258,7 +260,15 @@ export function FilamentSpools({
                     <UsedForm spoolId={s.id} profileId={profileId} code={s.code} drying={noticeOf(advice.get(s.id))} />
                   )}
                 </div>
-                <BagLine bag={bags.get(s.id) ?? null} code={s.code} places={places} returnTo={`/filaments/${profileId}`} t={t} fm={fm} />
+                <BagLine
+                  bag={bags.get(s.id) ?? null}
+                  code={s.code}
+                  places={places}
+                  returnTo={`/filaments/${profileId}`}
+                  bagable={s.status === "sealed" || s.status === "open"}
+                  t={t}
+                  fm={fm}
+                />
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-line/60 px-4 py-3 text-xs sm:grid-cols-4">
                   <div>
                     <dt className="text-faint">{t("spool.purchased")}</dt>
