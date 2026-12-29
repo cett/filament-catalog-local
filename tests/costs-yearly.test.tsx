@@ -127,13 +127,13 @@ describe("the scale in the address", () => {
 describe("the month or year switch", () => {
   it("is in both sections, each with its own name, keeps the filters and the position, and marks the choice", async () => {
     const html = await page({ material: "PLA" });
-    for (const name of ["Print cost by month or year", "Spend by month or year"]) {
+    for (const name of ["Print cost by month or year", "Spend by month or year", "Stock value history by month or year"]) {
       expect(chips(html, name)).toEqual([
         ["Monthly", "/costs?material=PLA", true],
         ["Yearly", "/costs?material=PLA&scale=year", false],
       ]);
     }
-    expect(html.match(/data-scroll="false"/g)).toHaveLength(4);
+    expect(html.match(/data-scroll="false"/g)).toHaveLength(6);
     expect(chips(await page({ scale: "year" }), "Spend by month or year").map((c) => c[2])).toEqual([false, true]);
   });
 
@@ -268,6 +268,7 @@ describe("the texts of the yearly view", () => {
       "costs.scale.year",
       "costs.scale.print",
       "costs.scale.spend",
+      "costs.scale.stock",
       "costs.year.partial",
       "costs.yearly.prints",
       "costs.section.yearly.title",

@@ -4,11 +4,12 @@ import { todayIso } from "@/lib/format";
 import { OUTCOMES, PERIODS, usageFilterOf, windowOf, type CostsParams } from "../costs/params";
 import { projectLines } from "../costs/projects";
 import { buildCostsView, makerLine, type CostsView } from "../costs/view";
-import { buildForecastView, buildStockView } from "../costs/stock-view";
+import { buildForecastView, buildStockHistory, buildStockView } from "../costs/stock-view";
 import { buildSpendView } from "../costs/spend-view";
 import { buildSupplierView } from "../costs/supplier-view";
 import { loadSpendOrders } from "../stats/spend";
 import { loadStockRows } from "../stats/stock-value";
+import { loadHistorySpools, noHistoryExcluded } from "../stats/stock-history";
 import { loadSupplierOrders } from "../stats/suppliers";
 import { usageRows } from "../stats/usage";
 import { getMoneyScope } from "../system-currency";
@@ -199,7 +200,13 @@ export const costReadCapabilities = [
       "The filament on the shelf for a material (all when omitted): the known grams and value per material, the price of each " +
       "profile, and the forecast of the use with its replacement prices. The forecast is null when no active spool exists. The value " +
       "left on the discarded spools is given apart, in total and by the month of the discard, over all time, at the purchase price " +
-      "as it is today. Writes nothing.",
+      "as it is today. history is the value and the grams of the shelf at the end of each month (the running month: now), counted " +
+      "back from the events of the spools at today's purchase data, at most 600 months; value is null when spools are on the shelf " +
+      "and none is valued, grams is null when none of them has known grams. A spool with no price or in another currency is in the " +
+      "grams but not in the value. A spool with no purchase or receipt date, or events that do not give its stored state, is left " +
+      "out of the whole history. historyExcluded counts each of these with the value and the grams it keeps out now; for no date " +
+      "and unexplained they are null when none on the shelf is known, and unvaluedSpools counts the spools on the shelf that are " +
+      "not in the value. Writes nothing.",
     kind: "read",
     actions: [],
     input: z.object({
@@ -213,9 +220,14 @@ export const costReadCapabilities = [
       const stockRows = loadStockRows();
       const allUse = usageRows({});
       const stock = buildStockView(stockRows, allUse, currency, now, getLowStockG(), material);
-      if (!stock.hasSpools) return { currency, stock, forecast: null };
+      if (!stock.hasSpools) return { currency, stock, forecast: null, history: [], historyExcluded: noHistoryExcluded() };
       const forecast = buildForecastView(stockRows, allUse, currency, now, material);
-      return { currency, stock, forecast: { ...forecast, replacement: plainReplacement(forecast.replacement) } };
+      return {
+        currency,
+        stock,
+        forecast: { ...forecast, replacement: plainReplacement(forecast.replacement) },
+        ...buildStockHistory(loadHistorySpools(stockRows), currency, now, material),
+      };
     },
   }),
   defineCapability({

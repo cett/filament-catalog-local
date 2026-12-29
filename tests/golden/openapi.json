@@ -2,10 +2,10 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Filament catalog REST API",
-    "version": "1.5",
+    "version": "1.6",
     "description": "The REST projection of the capabilities an access token may call: GET for a read, POST for everything else, the input of a POST as a JSON object. The schemas here are ADVISORY (validation: advisory): they show the shape to send, and the server checks every call again with the full rules, so a call that fits a schema can still be refused. Every error is {\"error\":{\"code\",\"message\"}}; the HTTP status is the one of the code. A token is required for every call, this file included."
   },
-  "x-schema-version": "1.5",
+  "x-schema-version": "1.6",
   "security": [
     {
       "bearer": []
@@ -2217,7 +2217,7 @@
     "/api/v1/costs_stock": {
       "get": {
         "operationId": "costs_stock",
-        "summary": "The filament on the shelf for a material (all when omitted): the known grams and value per material, the price of each profile, and the forecast of the use with its replacement prices. The forecast is null when no active spool exists. The value left on the discarded spools is given apart, in total and by the month of the discard, over all time, at the purchase price as it is today. Writes nothing.",
+        "summary": "The filament on the shelf for a material (all when omitted): the known grams and value per material, the price of each profile, and the forecast of the use with its replacement prices. The forecast is null when no active spool exists. The value left on the discarded spools is given apart, in total and by the month of the discard, over all time, at the purchase price as it is today. history is the value and the grams of the shelf at the end of each month (the running month: now), counted back from the events of the spools at today's purchase data, at most 600 months; value is null when spools are on the shelf and none is valued, grams is null when none of them has known grams. A spool with no price or in another currency is in the grams but not in the value. A spool with no purchase or receipt date, or events that do not give its stored state, is left out of the whole history. historyExcluded counts each of these with the value and the grams it keeps out now; for no date and unexplained they are null when none on the shelf is known, and unvaluedSpools counts the spools on the shelf that are not in the value. Writes nothing.",
         "tags": [
           "costs"
         ],
