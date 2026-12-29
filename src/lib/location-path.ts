@@ -37,6 +37,12 @@ export const isLocationName = (name: string): boolean => name.length >= 1 && nam
 /** The path of a place from the names of its levels, the outermost first. */
 export const joinLocationPath = (names: readonly string[]): string => names.join(SEPARATOR);
 
+/** The path split at its last separator: the parents (with the separator after them, empty at the top) and the innermost name. */
+export function splitLocationPath(path: string): { parents: string; last: string } {
+  const i = path.lastIndexOf(SEPARATOR);
+  return i < 0 ? { parents: "", last: path } : { parents: path.slice(0, i + SEPARATOR.length), last: path.slice(i + SEPARATOR.length) };
+}
+
 /** The keys of the levels a path text names; null when a level is empty (such a text names no place). */
 export function locationPathKeys(text: string): string[] | null {
   const keys = text.split("/").map(locationNameKey);

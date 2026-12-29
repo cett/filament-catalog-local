@@ -1806,5 +1806,9 @@
   "prints.merge.preview.grams": "Total grams",
   "prints.merge.preview.spools": "Spools",
   "prints.merge.preview.cost": "Cost",
-  "prints.merge.preview.printer": "Printer"
+  "prints.merge.preview.printer": "Printer",
+  "dash.open.place.none": "not set",
+  "dash.open.place.unlinked": "not in the tree",
+  "dash.open.place.tag.slot": "slot",
+  "dash.open.place.tag.bag": "bag"
 }

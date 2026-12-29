@@ -1806,5 +1806,9 @@
   "prints.merge.preview.grams": "Összes gramm",
   "prints.merge.preview.spools": "Tekercsek",
   "prints.merge.preview.cost": "Költség",
-  "prints.merge.preview.printer": "Nyomtató"
+  "prints.merge.preview.printer": "Nyomtató",
+  "dash.open.place.none": "nincs megadva",
+  "dash.open.place.unlinked": "nincs a fában",
+  "dash.open.place.tag.slot": "slot",
+  "dash.open.place.tag.bag": "zsák"
 }

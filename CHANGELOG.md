@@ -27,6 +27,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
   HU: Tárolóhelyek az ügynököknek (MCP és REST): új eszközök a `location_tree`, a `location_get`, a `location_save`, a `location_move` és a `location_delete`, opcionális `location_id` a tekercs- és beszerzés-eszközökön és a tekercs-válaszokban; a beszerzés helyjavaslatai a helyeket is felsorolják. A képesség-séma verziója 1.8. A frissítés után csatlakoztasd újra az ügynök kliensét (#68)
 - Several dryers on the equipment page: add, edit, make the default one and delete each dryer. New MCP tools `equipment_dryer_add`, `equipment_dryer_update` and `equipment_dryer_delete`; the schema version is 1.7 (#68)
   HU: Több szárító a felszerelés oldalon: mindegyik hozzáadható, szerkeszthető, alapértelmezetté tehető és törölhető. Új MCP eszközök: `equipment_dryer_add`, `equipment_dryer_update` és `equipment_dryer_delete`; a séma verziója 1.7 (#68)
+- The dashboard's open spools show where each spool is, with a link to its storage place (#68)
+  HU: A Dashboard nyitott tekercsei megmutatják, hol van az adott tekercs, a tárolóhelyére mutató linkkel (#68)
 
 ## [0.7.0] - 2026-12-29
 

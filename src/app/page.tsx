@@ -9,12 +9,15 @@ import { dashboardStats } from "@/server/catalog";
 import { costCards } from "@/server/stats/dashboard-cards";
 import { stockCards } from "@/server/stats/stock-cards";
 import { CostCardRow } from "@/components/cost-cards";
+import { OpenSpoolPlace } from "@/components/open-spool-place";
+import { listLocations } from "@/server/locations";
 
 export default async function DashboardPage() {
   const { t, locale } = await getT();
   const scope = getMoneyScope();
   const f = makeFormat(locale, scope);
   const s = dashboardStats();
+  const locationKinds = new Map(listLocations().map((l) => [l.id, l.kind] as const));
   const today = todayIso();
   const cards = costCards(scope.currency, today);
   const stock = stockCards(scope.currency, today);
@@ -179,27 +182,37 @@ export default async function DashboardPage() {
           ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {s.openSpools.slice(0, 8).map((sp) => (
-                <Link
+                // the filament link covers the whole tile (after:), the place link is above it (z-10): two links, none inside the other
+                <div
                   key={sp.id}
-                  href={`/filaments/${sp.profileId}#keszlet`}
-                  className="flex min-w-0 items-center gap-3 rounded-xl border border-line bg-bg/40 p-3 transition hover:border-line-strong hover:bg-raised/60"
+                  className="group relative flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-bg/40 p-3 transition hover:border-line-strong hover:bg-raised/60"
                 >
-                  <Swatch hex={sp.profile.colorHex} size={38} />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2 text-sm font-medium">
-                      <span className="truncate">
-                        {sp.profile.manufacturer} {sp.profile.productName}
+                  <Link
+                    href={`/filaments/${sp.profileId}#keszlet`}
+                    className="flex min-w-0 items-center gap-3 after:absolute after:inset-0 after:rounded-xl after:content-['']"
+                  >
+                    <Swatch hex={sp.profile.colorHex} size={38} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2 text-sm font-medium">
+                        <span className="truncate">
+                          {sp.profile.manufacturer} {sp.profile.productName}
+                        </span>
+                      </span>
+                      <span className="mt-0.5 flex items-center justify-between gap-2 text-xs text-muted">
+                        <span className="mono">{sp.code}</span>
+                        <StockValue g={sp.stockG} basis={sp.stockBasis} />
+                      </span>
+                      <span className="mt-1.5 block">
+                        <Gauge value={sp.stockG} max={sp.initialWeightG} basis={sp.stockBasis} />
                       </span>
                     </span>
-                    <span className="mt-0.5 flex items-center justify-between gap-2 text-xs text-muted">
-                      <span className="mono">{sp.code}</span>
-                      <StockValue g={sp.stockG} basis={sp.stockBasis} />
-                    </span>
-                    <span className="mt-1.5 block">
-                      <Gauge value={sp.stockG} max={sp.initialWeightG} basis={sp.stockBasis} />
-                    </span>
-                  </span>
-                </Link>
+                  </Link>
+                  <OpenSpoolPlace
+                    spool={sp}
+                    locationKind={sp.locationId !== null ? (locationKinds.get(sp.locationId) ?? null) : null}
+                    t={t}
+                  />
+                </div>
               ))}
             </div>
           )}
