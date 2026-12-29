@@ -137,6 +137,24 @@ describe("the cards", () => {
   });
 });
 
+describe("the head of a unit", () => {
+  const link = "Dry the spools of Unit";
+
+  it("names the dryer and links to the drying of the place it is bound to; nothing without one", () => {
+    const [unit, external] = VIEW.groups;
+    const bound = { ...VIEW, groups: [{ ...unit, dryer: { placeId: 3, name: "DEMO Dryer" } }, external] };
+    renderLocalized(<SlotsBoard view={bound} today="2026-01-15" />, "en");
+    expect(screen.getByRole("link", { name: link }).getAttribute("href")).toBe("/equipment?place=3#dry-from");
+    expect(screen.getByText("DEMO Dryer").className).toContain("badge");
+    expect(screen.getAllByRole("link", { name: /^Dry the spools of/ })).toHaveLength(1);
+  });
+
+  it("has no dryer link for a unit with no dryer", () => {
+    show();
+    expect(screen.queryByRole("link", { name: link })).toBeNull();
+  });
+});
+
 describe("the dialogs", () => {
   it("load: nothing to send until a spool is picked, a sealed one is opened by default", async () => {
     show();

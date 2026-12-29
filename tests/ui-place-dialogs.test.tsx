@@ -49,6 +49,48 @@ const nameField = (dialog: HTMLElement) => dialog.querySelector<HTMLInputElement
 const actionsFor = (id: number, spools = NOTHING) =>
   renderLocalized(<PlaceActions places={places} node={places.find((p) => p.id === id)!} spools={spools} />, "en");
 
+describe("the dryer of a place in the dialogs", () => {
+  const dryers = [
+    { id: 5, name: "DEMO Dryer" },
+    { id: 6, name: null },
+  ];
+  const dryerField = (dialog: HTMLElement) => dialog.querySelector<HTMLSelectElement>('select[name="dryerId"]');
+  const rename = (dryerId: number | null, list = dryers) => {
+    renderLocalized(<PlaceActions places={places} node={places[2]} spools={NOTHING} dryers={list} dryerId={dryerId} />, "en");
+    return open(t("locations.action.rename")).dialog;
+  };
+
+  it("offers no field while there is no dryer", () => {
+    expect(dryerField(rename(null, []))).toBeNull();
+  });
+
+  it("a new place sends the chosen dryer, none by default", async () => {
+    renderLocalized(<NewPlaceButton places={places} parent={places[0]} dryers={dryers} label="add" className="btn" />, "en");
+    const { dialog } = open("add");
+    expect(dryerField(dialog)!.value).toBe("");
+    expect([...dryerField(dialog)!.options].map((o) => o.text)).toEqual([
+      t("locations.form.noDryer"),
+      "DEMO Dryer",
+      t("equipment.dryer.unnamed"),
+    ]);
+    fireEvent.change(nameField(dialog), { target: { value: "Drawer" } });
+    fireEvent.change(dryerField(dialog)!, { target: { value: "6" } });
+    await submit(dialog);
+    expect(sent(actions.create)).toEqual({ name: "Drawer", kind: "box", parentId: "1", dryerId: "6" });
+  });
+
+  it("the rename dialog starts with the bound dryer, and a change of it alone can be saved, the unbinding too", async () => {
+    const dialog = rename(5);
+    expect(dryerField(dialog)!.value).toBe("5");
+    const save = dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(dryerField(dialog)!, { target: { value: "" } });
+    expect(save.disabled).toBe(false);
+    await submit(dialog);
+    expect(sent(actions.rename)).toMatchObject({ id: "3", name: "Shelf", dryerId: "" });
+  });
+});
+
 describe("the new place dialog", () => {
   const show = () => renderLocalized(<NewPlaceButton places={places} parent={places[0]} label="add" className="btn" />, "en");
 
