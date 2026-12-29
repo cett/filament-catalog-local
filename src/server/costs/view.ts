@@ -45,6 +45,11 @@ export interface CostsView {
   families: string[];
   months: MonthCell[];
   byMaterial: GroupLine[];
+  /**
+   * one line per maker, by the exact maker text (the equality of the maker filter), the largest cost first. A print with
+   * spools of two makers counts under both, so the print counts do not add up to the total; the grams and the cost do
+   */
+  byMaker: GroupLine[];
   byColor: { lines: GroupLine[]; other: { profiles: number; summary: UsageSummary } | null };
   topPrints: PrintLine[];
   /** the failed prints alone, as a summary: its cost is unknown (a dash) when none of its rows has a cost */
@@ -97,6 +102,23 @@ export function allUnknown(s: UsageSummary): boolean {
 }
 
 /**
+ * A maker line as the capability answers it: flat, with a null cost (not zero) when no row of the maker has a cost in the
+ * currency. It only reshapes the line; the rules are the view's.
+ */
+export function makerLine(l: GroupLine) {
+  const s = l.summary;
+  return {
+    maker: l.label,
+    grams: s.grams,
+    costAmount: allUnknown(s) ? null : s.costAmount,
+    usageRate: s.usageRate,
+    printCount: s.printCount,
+    unknownPrintCount: s.unknownPrintCount,
+    share: l.share,
+  };
+}
+
+/**
  * The months of the page: from `startMonth` (null: the first month with data) to `endMonth`, both YYYY-MM and inclusive. Every
  * month of the range is a row, an empty one with zeros.
  */
@@ -118,6 +140,13 @@ export function buildCostsView(rows: UsageRow[], currency: string, range: { star
     summary: f.summary,
     share: share(f.summary),
   }));
+
+  const byMaker: GroupLine[] = [...groupBy(rows, (r) => r.manufacturer)].map(([maker, list]) => {
+    const s = summarise(list, currency);
+    // unlike a material line, an unknown maker has no share either: a dash, not 0 %
+    return { key: maker, label: maker, hex: null, profileId: null, summary: s, share: allUnknown(s) ? null : share(s) };
+  });
+  byMaker.sort((a, b) => byCostThenGrams(a.summary, b.summary) || a.label.localeCompare(b.label));
 
   const byMonth = groupBy(rows, (r) => r.month);
   const dataMonths = [...byMonth.keys()].sort();
@@ -186,6 +215,7 @@ export function buildCostsView(rows: UsageRow[], currency: string, range: { star
     families,
     months,
     byMaterial,
+    byMaker,
     byColor,
     topPrints: topPrints.slice(0, TOP_PRINTS),
     failed: summarise(

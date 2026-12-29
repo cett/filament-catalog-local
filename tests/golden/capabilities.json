@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2",
+  "schema_version": "1.3",
   "validation": "advisory",
   "capabilities": [
     {
@@ -637,7 +637,7 @@
         "openWorldHint": false
       },
       "client_ref": false,
-      "input_fingerprint": "419bdd655686e8fc"
+      "input_fingerprint": "90d472d1453c132b"
     },
     {
       "name": "costs_projects",

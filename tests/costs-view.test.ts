@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allUnknown, buildCostsView, COLOR_LINES, MAX_MONTHS, profileChoices, TOP_PRINTS } from "@/server/costs/view";
+import { allUnknown, buildCostsView, COLOR_LINES, makerLine, MAX_MONTHS, profileChoices, TOP_PRINTS } from "@/server/costs/view";
 import { hrefOf, lastDayOf, parseParams, windowOf } from "@/server/costs/params";
 import type { UsageRow } from "@/server/stats/usage";
 
@@ -250,6 +250,93 @@ describe("the view: the months of the range and the unknown groups", () => {
     const v = buildCostsView([row({ printId: 1, grams: 10, ...huf(10) }), row({ printId: 2, grams: 5, printFailed: true })], "HUF", RANGE);
     expect(v.failed.printCount).toBe(1);
     expect(allUnknown(v.failed)).toBe(true);
+  });
+});
+
+describe("the view: the lines per maker", () => {
+  const rows: UsageRow[] = [
+    // print 1 uses spools of two makers
+    row({ printId: 1, manufacturer: "Maker A", grams: 100, ...huf(100) }),
+    row({ printId: 1, manufacturer: "Maker B", grams: 40, ...huf(300) }),
+    row({ printId: 2, manufacturer: "Maker A", grams: 60, ...huf(60) }),
+    row({ printId: 3, manufacturer: "Maker A", grams: 20 }),
+    row({ printId: 4, manufacturer: "Maker Unknown", grams: 500 }),
+    row({ printId: 5, manufacturer: "Maker Euro", grams: 5, costAmount: 3, costCurrency: "EUR" }),
+    row({ printId: 6, manufacturer: "Maker Zero", grams: 9, ...huf(0) }),
+  ];
+  const v = buildCostsView(rows, "HUF", RANGE);
+  const line = (maker: string) => {
+    const found = v.byMaker.find((l) => l.label === maker);
+    if (!found) throw new Error(`no line for ${maker}`);
+    return found;
+  };
+
+  it("the grams and the known cost add up to the totals", () => {
+    expect(v.byMaker.reduce((a, l) => a + l.summary.grams, 0)).toBe(v.summary.grams);
+    expect(v.byMaker.reduce((a, l) => a + l.summary.costAmount, 0)).toBe(v.summary.costAmount);
+    expect(v.summary.costAmount).toBe(460);
+  });
+
+  it("a print with two makers counts under both, and once in the total", () => {
+    expect(line("Maker A").summary.printCount).toBe(3);
+    expect(line("Maker B").summary.printCount).toBe(1);
+    expect(v.byMaker.reduce((a, l) => a + l.summary.printCount, 0)).toBe(v.summary.printCount + 1);
+  });
+
+  it("orders by cost, then by grams, then by name", () => {
+    expect(v.byMaker.map((l) => l.label)).toEqual(["Maker B", "Maker A", "Maker Unknown", "Maker Zero", "Maker Euro"]);
+    const tied = buildCostsView(
+      [
+        row({ printId: 1, manufacturer: "Beta", grams: 10, ...huf(5) }),
+        row({ printId: 2, manufacturer: "Alpha", grams: 10, ...huf(5) }),
+        row({ printId: 3, manufacturer: "Gamma", grams: 30, ...huf(5) }),
+      ],
+      "HUF",
+      RANGE,
+    );
+    expect(tied.byMaker.map((l) => l.label)).toEqual(["Gamma", "Alpha", "Beta"]);
+  });
+
+  it("groups by the exact maker text, as the maker filter does", () => {
+    const exact = buildCostsView(
+      [row({ printId: 1, manufacturer: "Acme", grams: 1 }), row({ printId: 2, manufacturer: "ACME", grams: 2 })],
+      "HUF",
+      RANGE,
+    );
+    expect(exact.byMaker.map((l) => l.key)).toEqual(["ACME", "Acme"]);
+  });
+
+  it("answers a maker with no cost in the currency as unknown, not zero", () => {
+    for (const maker of ["Maker Unknown", "Maker Euro"]) {
+      expect(line(maker).share).toBeNull();
+      expect(makerLine(line(maker))).toMatchObject({ costAmount: null, usageRate: null, share: null });
+    }
+    expect(makerLine(line("Maker Unknown")).unknownPrintCount).toBe(1);
+  });
+
+  it("a known zero stays zero, and a partly unknown maker has its known sum and the unknown count", () => {
+    expect(makerLine(line("Maker Zero"))).toEqual({
+      maker: "Maker Zero",
+      grams: 9,
+      costAmount: 0,
+      usageRate: 0,
+      printCount: 1,
+      unknownPrintCount: 0,
+      share: 0,
+    });
+    expect(makerLine(line("Maker A"))).toEqual({
+      maker: "Maker A",
+      grams: 180,
+      costAmount: 160,
+      usageRate: 1,
+      printCount: 3,
+      unknownPrintCount: 1,
+      share: 160 / 460,
+    });
+  });
+
+  it("has no line without data", () => {
+    expect(buildCostsView([], "HUF", RANGE).byMaker).toEqual([]);
   });
 });
 

@@ -4,6 +4,7 @@ import { CostColumns, type CostColumn } from "@/components/cost-columns";
 import { DataTable } from "@/components/data-table";
 import { Field } from "@/components/field";
 import { FilterForm } from "@/components/filter-form";
+import { queryOf } from "@/lib/query";
 import { Select } from "@/components/select";
 import { Empty, PageHeader, Section } from "@/components/ui";
 import { getT } from "@/i18n/server";
@@ -87,7 +88,7 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
 
   const filterForm = (
     <div role="search" className="card mb-5 !p-4">
-      <FilterForm action="/costs" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end">
+      <FilterForm action="/costs" drawn={queryOf(sp)} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end">
         <input type="hidden" name="metric" value={p.metric} />
         <Field label={t("costs.filter.period")}>
           <Select name="period" defaultValue={p.period} options={PERIODS.map((v) => ({ value: v, label: t(periodKey(v)) }))} />
@@ -320,6 +321,20 @@ function Body({
         />
       </Section>
 
+      <Section id="costs-maker" title={t("costs.section.maker.title")} className="mb-6">
+        <p className="mb-4 text-sm text-muted">{t("costs.section.maker.explain")}</p>
+        <LineTable
+          lines={view.byMaker}
+          f={f}
+          money={moneyOf}
+          t={t}
+          // this page filtered to the maker, with the window, the other filters and the metric kept
+          linkFor={(l) => hrefOf(p, { maker: l.label })}
+          head={t("costs.col.maker")}
+          dot={false}
+        />
+      </Section>
+
       <Section id="costs-color" title={t("costs.section.color.title")} className="mb-6">
         <p className="mb-4 text-sm text-muted">{t("costs.section.color.explain", { count: f.num(COLOR_LINES) })}</p>
         <LineTable
@@ -400,6 +415,7 @@ function LineTable({
   linkFor,
   head,
   swatches = false,
+  dot = true,
   other = null,
 }: {
   lines: GroupLine[];
@@ -409,6 +425,8 @@ function LineTable({
   linkFor: (l: GroupLine) => string | null;
   head: string;
   swatches?: boolean;
+  /** the material family's colour dot before the label; a line that is not a material family has none */
+  dot?: boolean;
   other?: { profiles: number; summary: UsageSummary } | null;
 }) {
   return (
@@ -438,13 +456,13 @@ function LineTable({
                       className="inline-block h-3 w-3 shrink-0 rounded-full border border-line"
                       style={hex ? { background: hex } : undefined}
                     />
-                  ) : (
+                  ) : dot ? (
                     <span
                       aria-hidden="true"
                       className="inline-block h-3 w-3 shrink-0 rounded-full"
                       style={{ background: familyColor(l.label) }}
                     />
-                  )}
+                  ) : null}
                   {href ? (
                     <Link href={href} className="link">
                       {l.label}

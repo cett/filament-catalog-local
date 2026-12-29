@@ -5,7 +5,7 @@ import { getLowStockG } from "@/server/app-settings";
 import { execute, getCapability, type CapabilityContext } from "@/server/capabilities";
 import { costReadCapabilities } from "@/server/capabilities/costs-read";
 import { isFlatInput } from "@/server/capabilities/json-schema";
-import { buildCostsView, TOP_PRINTS } from "@/server/costs/view";
+import { buildCostsView, makerLine, TOP_PRINTS } from "@/server/costs/view";
 import { buildForecastView, buildStockView } from "@/server/costs/stock-view";
 import { buildSpendView } from "@/server/costs/spend-view";
 import { buildSupplierView } from "@/server/costs/supplier-view";
@@ -196,6 +196,7 @@ describe("the numbers are the page's own", () => {
       families: expected.families,
       months: expected.months,
       byMaterial: { total: expected.byMaterial.length, items: expected.byMaterial },
+      byMaker: { total: expected.byMaker.length, items: expected.byMaker.map(makerLine) },
       byColor: expected.byColor,
       failed: expected.failed,
     });
