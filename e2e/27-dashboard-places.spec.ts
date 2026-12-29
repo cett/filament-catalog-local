@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createProfile } from "./helpers";
 
-// Journey 25: the open spools on the dashboard show where a spool is. A spool with a long place that is only text (not in the places
+// Journey 27: the open spools on the dashboard show where a spool is. A spool with a long place that is only text (not in the places
 // tree) is opened by a use. At 390 px wide the tile fits the screen, the page does not scroll sideways, and a click on the place line
 // opens the spool, not the place. The place link itself is checked by the unit tests of the place line.
 

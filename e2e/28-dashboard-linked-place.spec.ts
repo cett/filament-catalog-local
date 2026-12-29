@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createProfile } from "./helpers";
 
-// Journey 27 (review of 68/2b, review): a spool whose place is a LINKED slot, with a 60-character innermost name
+// Journey 28 (review of 68/2b, review): a spool whose place is a LINKED slot, with a 60-character innermost name
 // that has no space to wrap at, under a shelf. On the dashboard at 390 px the tile fits, the page does not scroll sideways, the
 // innermost name stays inside the tile, and the place line takes the slot colour (the theme's info colour), not the default text
 // colour. The places are made through the REST endpoint (the places page comes in a later step), with a token from the REST card.
