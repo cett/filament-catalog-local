@@ -7,6 +7,7 @@
   "dryer_profiles": 0,
   "field_provenance": 0,
   "imports": 0,
+  "locations": 0,
   "material_profiles": 1,
   "notes": 1,
   "print_profiles": 0,
@@ -18,6 +19,7 @@
   "settings": 0,
   "sources": 1,
   "spool_events": 0,
+  "spool_moves": 0,
   "spools": 2,
   "technical_specs": 0
  },
@@ -310,6 +312,7 @@
   "dryer_profiles": [],
   "field_provenance": [],
   "imports": [],
+  "locations": [],
   "material_profiles": [
    {
     "id": 1,
@@ -482,6 +485,7 @@
    }
   ],
   "spool_events": [],
+  "spool_moves": [],
   "spools": [
    {
     "id": 1,
@@ -504,7 +508,8 @@
     "updated_at": "<sql-now>",
     "last_dried_at": null,
     "last_dry_temp_c": null,
-    "last_dry_hours": null
+    "last_dry_hours": null,
+    "location_id": null
    },
    {
     "id": 2,
@@ -527,7 +532,8 @@
     "updated_at": "<sql-now>",
     "last_dried_at": null,
     "last_dry_temp_c": null,
-    "last_dry_hours": null
+    "last_dry_hours": null,
+    "location_id": null
    }
   ],
   "technical_specs": []

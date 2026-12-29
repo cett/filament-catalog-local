@@ -170,6 +170,8 @@ A parancsok üzenetei magyarul íródnak ki.
 
 ## Frissítés
 
+A tárolóhelyeket bevezető verzió migrálja az adatbázist (0014-es migráció): egy táblát ad a helyeknek, egyet annak az előzményének, hogy a tekercs hol volt, és egy üres oszlopot a tekercsekhez. A meglévő adatok megmaradnak, a helyszövegek is. A frissítés előtt készíts [mentést](#mentés).
+
 A strukturált megjelenés-, kód- és címkemezőket ([a filament paraméterei](2-features.md#4-a-filament-paramétereinek-kézi-kitöltése)) bevezető verzió migrálja az adatbázist: tizenkét üres oszlopot ad az anyagprofilokhoz, a meglévő adatok megmaradnak. A frissítés előtt készíts [mentést](#mentés). A migráció után nem garantált, hogy a régebbi verzió megnyitja az adatbázist, ezért a mentést tartsd meg, ha vissza akarsz térni.
 
 ### Windows-csomag

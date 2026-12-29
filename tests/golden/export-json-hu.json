@@ -595,6 +595,18 @@
    "opened_at": "2026-03-11",
    "last_measured_at": "2026-03-10",
    "location": "Shelf 1",
+   "moves": [
+    {
+     "at": "2026-03-04T05:06:07.000Z",
+     "from_ref": null,
+     "to_ref": null,
+     "from_path": null,
+     "to_path": "Shelf 1",
+     "source": "ui",
+     "actor": null,
+     "reason": "move"
+    }
+   ],
    "storage_method": null,
    "moisture_state": "Szárítva: 2026-03-12",
    "notes": null,
@@ -660,6 +672,18 @@
    "opened_at": null,
    "last_measured_at": null,
    "location": "Shelf 1",
+   "moves": [
+    {
+     "at": "2026-03-04T05:06:07.000Z",
+     "from_ref": null,
+     "to_ref": null,
+     "from_path": null,
+     "to_path": "Shelf 1",
+     "source": "ui",
+     "actor": null,
+     "reason": "move"
+    }
+   ],
    "storage_method": null,
    "moisture_state": null,
    "notes": null,
@@ -690,6 +714,18 @@
    "opened_at": null,
    "last_measured_at": null,
    "location": "Shelf 1",
+   "moves": [
+    {
+     "at": "2026-03-04T05:06:07.000Z",
+     "from_ref": null,
+     "to_ref": null,
+     "from_path": null,
+     "to_path": "Shelf 1",
+     "source": "ui",
+     "actor": null,
+     "reason": "move"
+    }
+   ],
    "storage_method": null,
    "moisture_state": null,
    "notes": null,

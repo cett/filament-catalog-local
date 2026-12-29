@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { check, index, integer, real, sqliteTable, text, uniqueIndex, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 
 const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`;
 const id = () => integer("id").primaryKey({ autoIncrement: true });
@@ -254,6 +254,37 @@ export const purchaseItems = sqliteTable(
   (t) => [index("pi_purchase_idx").on(t.purchaseId), index("pi_profile_idx").on(t.profileId)],
 );
 
+/**
+ * A storage place: one tree of any depth (room, rack, shelf, box, printer, slot, ...). A spool may stand at any level. The
+ * kinds are not a CHECK constraint on purpose: a later kind must not need a table rebuild (server/locations.ts holds the rules).
+ */
+export const locations = sqliteTable(
+  "locations",
+  {
+    id: id(),
+    /** null = a root place */
+    parentId: integer("parent_id").references((): AnySQLiteColumn => locations.id, { onDelete: "restrict" }),
+    name: text("name").notNull(),
+    /** the name as two siblings are compared by it (lib/location-path.ts) */
+    nameKey: text("name_key").notNull(),
+    kind: text("kind").notNull(),
+    /** stable, random; labels and the export name a place by it */
+    code: text("code").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    notes: text("notes"),
+    printerProfileId: integer("printer_profile_id").references(() => printerProfiles.id, { onDelete: "set null" }),
+    dryerProfileId: integer("dryer_profile_id").references(() => dryerProfiles.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("loc_code_uq").on(t.code),
+    // the root places share one group: NULL parents would not collide in a plain unique index
+    uniqueIndex("loc_sibling_uq").on(sql`coalesce(${t.parentId}, 0)`, t.nameKey),
+    index("loc_parent_idx").on(t.parentId),
+  ],
+);
+
 /** Fizikai tekercs – a KÉSZLET. */
 export const spools = sqliteTable(
   "spools",
@@ -272,7 +303,12 @@ export const spools = sqliteTable(
     receivedAt: text("received_at"),
     openedAt: text("opened_at"),
     lastMeasuredAt: text("last_measured_at"),
+    /**
+     * The place as a text. With a `locationId` it is always the path of that place; without one it is a text the user typed
+     * that names no place. Only server/stock/spool-location.ts writes these two columns.
+     */
     location: text("location"),
+    locationId: integer("location_id").references(() => locations.id),
     storageMethod: text("storage_method"),
     moistureState: text("moisture_state"),
     /**
@@ -287,7 +323,38 @@ export const spools = sqliteTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [uniqueIndex("sp_code_uq").on(t.code), index("sp_profile_idx").on(t.profileId), index("sp_status_idx").on(t.status)],
+  (t) => [
+    uniqueIndex("sp_code_uq").on(t.code),
+    index("sp_profile_idx").on(t.profileId),
+    index("sp_status_idx").on(t.status),
+    index("sp_location_idx").on(t.locationId),
+  ],
+);
+
+/**
+ * The history of where a spool was. One row per change of its place (the link or the text). The paths are snapshots, so the
+ * history stays readable after a place is renamed or removed. Not a spool event: the event replay and the costs ignore it.
+ */
+export const spoolMoves = sqliteTable(
+  "spool_moves",
+  {
+    id: id(),
+    spoolId: integer("spool_id")
+      .notNull()
+      .references(() => spools.id, { onDelete: "cascade" }),
+    fromLocationId: integer("from_location_id").references(() => locations.id, { onDelete: "set null" }),
+    toLocationId: integer("to_location_id").references(() => locations.id, { onDelete: "set null" }),
+    /** null = no place */
+    fromPath: text("from_path"),
+    toPath: text("to_path"),
+    /** written by the application clock (not by SQLite), so a test can fix it */
+    at: text("at").notNull(),
+    source: text("source", { enum: ["ui", "mcp", "rest", "import"] }).notNull(),
+    actor: text("actor"),
+    /** move | swap | replaced | container (container: the place itself, or a place above it, was moved) */
+    reason: text("reason", { enum: ["move", "swap", "replaced", "container"] }).notNull(),
+  },
+  (t) => [index("sm_spool_idx").on(t.spoolId)],
 );
 
 /**
@@ -514,6 +581,7 @@ export interface ImportResult {
 export type MaterialProfile = typeof materialProfiles.$inferSelect;
 export type NewMaterialProfile = typeof materialProfiles.$inferInsert;
 export type Spool = typeof spools.$inferSelect;
+export type Location = typeof locations.$inferSelect;
 export type SpoolEvent = typeof spoolEvents.$inferSelect;
 export type Purchase = typeof purchases.$inferSelect;
 export type PurchaseItem = typeof purchaseItems.$inferSelect;

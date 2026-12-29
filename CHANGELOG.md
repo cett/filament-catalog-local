@@ -15,6 +15,11 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ## [Unreleased]
 
+### Added
+
+- The groundwork of storage places: a tree of places (room, rack, shelf, box, printer, slot and more), a link from a spool to its place and a history of where a spool was. A spool's location text stays as it was and is linked when it is saved with the path or the unique name of an existing place; the page to manage places comes in a later step. The JSON export and import carry the places and the history (new optional keys, the format version is unchanged). The database is migrated on the first start (migration 0014: two new tables and one new column), so make a backup before the update (#68)
+  HU: A tárolóhelyek alapja: helyek fája (szoba, állvány, polc, doboz, nyomtató, slot és más), a tekercs és a helye közötti kapcsolat, és annak előzménye, hogy a tekercs hol volt. A tekercs helyszövege úgy marad, ahogy volt, és akkor kapcsolódik, ha egy meglévő hely útvonalával vagy egyedi nevével mentik; a helyeket kezelő oldal egy későbbi lépésben jön. A JSON export és import viszi a helyeket és az előzményt (új, opcionális kulcsok, a formátum verziója nem változik). Az adatbázis az első indításkor migrálódik (0014-es migráció: két új tábla és egy új oszlop), ezért frissítés előtt készíts mentést (#68)
+
 ## [0.7.0] - 2026-12-29
 
 ### Added
