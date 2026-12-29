@@ -141,6 +141,12 @@ export function assertLocationExists(id: number, db: DBX = getDb()): void {
   requireLocation(id, db);
 }
 
+/** A slot is filled from the Slots tab, never by a move: a bulk move that names one is refused. */
+export function assertNotSlot(id: number, db: DBX = getDb()): void {
+  const place = db.select({ kind: schema.locations.kind }).from(schema.locations).where(eq(schema.locations.id, id)).get();
+  if (place?.kind === "slot") throw new AppError("catalog.bulk.error.slotTarget");
+}
+
 /** The place a full path names, from the top level down, or null. A part of a path names nothing. */
 export function resolveLocationPath(text: string, db: DBX = getDb()): number | null {
   const keys = locationPathKeys(text);

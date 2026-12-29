@@ -1,13 +1,12 @@
 "use server";
 
-import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getDb, schema } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 import { getT } from "@/i18n/server";
 import type { FormState } from "@/lib/form-state";
 import { back, runForm, stringEntries } from "@/server/action";
+import { assertNotSlot } from "@/server/locations";
 import { formPositiveInt, formString } from "@/server/form-data";
 import { createBag, moveIntoBag, openBags } from "@/server/stock/spool-bags";
 import { moveSpools } from "@/server/stock/spool-move";
@@ -43,20 +42,13 @@ const returnOf = (fd: FormData): string => {
   return SAFE_RETURN.test(ret) ? ret : "/catalog?view=spools";
 };
 
-/** A slot is filled from the Slots tab, never by a move: a move that names one is refused whatever the form shows. */
-function refuseSlot(to: number | null): void {
-  if (to === null) return;
-  const place = getDb().select({ kind: schema.locations.kind }).from(schema.locations).where(eq(schema.locations.id, to)).get();
-  if (place?.kind === "slot") throw new AppError("catalog.bulk.error.slotTarget");
-}
-
 /** Moves the ticked spools to a place (or to "no place"). A slot is never a target here: the slot tab loads them. */
 export async function moveSpoolsBulkAction(_prev: FormState, fd: FormData): Promise<FormState> {
   const raw = stringEntries(fd);
   const r = await runForm(() => {
     const codes = codesOf(fd);
     const to = placeOrNone(fd, "locationId");
-    refuseSlot(to);
+    if (to !== null) assertNotSlot(to);
     moveSpools({ moves: codes.map((spoolCode) => ({ spoolCode, toLocationId: to })) });
     return codes.length;
   }, raw);

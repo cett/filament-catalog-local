@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useId, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { bagSpoolsBulkAction, moveSpoolsBulkAction, openBagsBulkAction } from "@/app/spool-bulk-actions";
 import { Dialog } from "@/components/dialog";
 import { Field } from "@/components/field";
@@ -26,13 +26,15 @@ const placeField = (choice: PlaceChoice) => ("locationId" in choice ? String(cho
  * open with them.
  */
 function useCloseOnSend(state: FormState, pending: boolean, close: () => void): () => void {
-  const [sent, setSent] = useState(false);
+  const sent = useRef(false);
   useEffect(() => {
-    if (!sent || pending) return;
-    setSent(false);
+    if (!sent.current || pending) return;
+    sent.current = false;
     if (state.errors.length === 0) close();
-  }, [sent, pending, state, close]);
-  return () => setSent(true);
+  }, [pending, state, close]);
+  return () => {
+    sent.current = true;
+  };
 }
 
 type Open = "move" | "bag" | "open" | null;
@@ -234,7 +236,10 @@ export function BagDialog({
               name="bagId"
               value={bagId}
               onChange={(e) => setBagId(e.target.value)}
-              options={bagPlaces.map((p) => ({ value: String(p.id), label: t("catalog.bulk.bagCount", { path: p.path, n: p.spoolsDirect }) }))}
+              options={bagPlaces.map((p) => ({
+                value: String(p.id),
+                label: t("catalog.bulk.bagCount", { path: p.path, n: p.spoolsDirect }),
+              }))}
             />
           </Field>
         )}
