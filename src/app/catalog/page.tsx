@@ -22,7 +22,7 @@ import { getDryingThresholds } from "@/server/drying-settings";
 import { locationPath, placeSubtreeIds } from "@/server/locations";
 import { pickerPlaces } from "@/server/location-view";
 import { selectionKeyOf } from "@/lib/selection-key";
-import { bagsOfSpools } from "@/server/stock/spool-bags";
+import { bagNamesOf, bagParentsOf, bagsOfSpools } from "@/server/stock/spool-bags";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -71,6 +71,8 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   const placeSubtree = placeSubtreeIds(placeId);
   const placeLabel = placeSubtree && placeId !== null ? locationPath(placeId) : null;
   if (!placeSubtree) delete f.place;
+  // the places the spool table can be narrowed to, and the bulk actions' choices: read once for the spool table only
+  const places = view === "spools" ? pickerPlaces() : [];
   const all = loadCatalog();
   const facets = catalogFacets(all);
   const rows = filterCatalog(all, f, getLowStockG());
@@ -96,6 +98,15 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   const now = new Date();
   const advice = new Map<number, DryingAdvice>();
   for (const r of rows) for (const [id, a] of dryingAdviceMap(r.profile, r.spools, thresholds, now)) advice.set(id, a);
+
+  // what a new bag of the page's spools starts with: the place the domain would pick, and the default name under each place
+  const bagDefaults =
+    view === "spools"
+      ? {
+          parents: bagParentsOf(pageSpoolRows.map((r) => r.s.id)),
+          names: bagNamesOf([null, ...places.filter((p) => p.kind !== "vacbag").map((p) => p.id)]),
+        }
+      : undefined;
 
   return (
     <>
@@ -128,7 +139,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       {/* `one` gives "" for an absent parameter; Flash is given nothing then, not an empty message */}
       <Flash ok={one(sp.ok) || undefined} err={one(sp.err) || undefined} />
 
-      <FilterBar f={f} view={view} size={paging.size} facets={facets} t={t} drawn={queryOf(sp)} />
+      <FilterBar f={f} view={view} size={paging.size} facets={facets} places={places} t={t} drawn={queryOf(sp)} />
       {placeLabel !== null && (
         <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
           <span className="badge">{t("catalog.place.filter", { path: placeLabel })}</span>
@@ -166,9 +177,10 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
           <SelectionBar>
             <SpoolBulkButtons
               rows={pageSpoolRows}
-              places={pickerPlaces()}
+              places={places}
               returnTo={qs({}, paging)}
               bagOf={bagsOfSpools(pageSpoolRows.map((r) => r.s.id))}
+              bagDefaults={bagDefaults}
             />
           </SelectionBar>
           <SpoolsTable spoolRows={pageSpoolRows} returnTo={qs({}, paging)} advice={advice} t={t} fm={fm} />

@@ -79,9 +79,25 @@ describe("the place filter of the catalogue page", () => {
     expect(html).not.toContain(t("catalog.place.clear"));
   });
 
-  it("the page keeps the place in the filter form, so a later filter change keeps it", async () => {
+  it("the filter form has the place choice selected, so a later filter change keeps it", async () => {
     const { room } = seed();
     const html = await page({ view: "spools", place: String(room) });
-    expect(html).toMatch(new RegExp(`<input[^>]*name="place"[^>]*value="${room}"|<input[^>]*value="${room}"[^>]*name="place"`));
+    expect(html).toMatch(new RegExp(`<select[^>]*name="place"`));
+    expect(html).toContain(`<option value="${room}" selected`);
+  });
+
+  it("the choices name every place with its full path and its spool count", async () => {
+    seed();
+    const html = await page({ view: "spools" });
+    expect(html).toContain("Room (2)");
+    expect(html).toContain("Room / Shelf (1)");
+    expect(html).toContain("Other (1)");
+  });
+
+  it("the choice is only in the spool table: the other views have no place filter at all", async () => {
+    const { room } = seed();
+    const html = await page({ view: "cards", place: String(room) });
+    expect(html).not.toContain('name="place"');
+    expect(html).not.toContain(t("catalog.place.clear"));
   });
 });

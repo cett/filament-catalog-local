@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SpoolBulkButtons } from "@/components/catalog-page/spool-bulk";
+import { type BagDefaults, SpoolBulkButtons } from "@/components/catalog-page/spool-bulk";
 import { SelectionBar, SpoolCheck, SpoolSelectionProvider } from "@/components/catalog-page/spool-selection";
 import type { SpoolRow } from "@/components/catalog-page/spools-table";
 import { I18nProvider } from "@/i18n/client";
@@ -21,11 +21,11 @@ const row = (id: number, code: string, location: string | null, locationId: numb
 
 const ROWS = [row(1, "FC-0001", "Shelf", 5, "shelf"), row(2, "FC-0002", "Bag 0001", 9, "vacbag")];
 
-function Table() {
+function Table({ bagDefaults }: { bagDefaults?: BagDefaults } = {}) {
   return (
     <SpoolSelectionProvider>
       <SelectionBar>
-        <SpoolBulkButtons rows={ROWS} places={[]} returnTo="/catalog?view=spools" />
+        <SpoolBulkButtons rows={ROWS} places={[]} returnTo="/catalog?view=spools" bagDefaults={bagDefaults} />
       </SelectionBar>
       <table>
         <tbody>
@@ -42,15 +42,20 @@ function Table() {
   );
 }
 
-const renderTable = () =>
+const renderTable = (bagDefaults?: BagDefaults) =>
   render(
     <I18nProvider locale="en">
-      <Table />
+      <Table bagDefaults={bagDefaults} />
     </I18nProvider>,
   );
 
 const tick = (code: string) => fireEvent.click(screen.getByRole("checkbox", { name: `Select ${code}` }));
 const button = (name: string) => screen.queryByRole("button", { name });
+/** opens the bag dialog for the ticked spools, and returns it */
+const openBag = () => {
+  fireEvent.click(button("Into a bag")!);
+  return screen.getByRole("dialog", { name: "Into a bag (1 spools)" });
+};
 
 afterEach(() => cleanup());
 
@@ -91,13 +96,64 @@ describe("the bulk buttons of the selection bar", () => {
   });
 });
 
-describe("the bag dialog sends no parent place until the user has picked one", () => {
-  it("leaves the parent field out at the start, so the domain's default place applies", () => {
+describe("the bag dialog starts with the place the domain would pick, and a default name", () => {
+  // what the server reads for the page: FC-0001 would go under place 7, FC-0002 (in a bag) under place 3
+  const defaults: BagDefaults = {
+    parents: new Map([
+      [1, 7],
+      [2, 3],
+    ]),
+    names: new Map<number | null, string>([
+      [7, "Bag 0002"],
+      [3, "Bag 0003"],
+    ]),
+  };
+  it("sends the domain's place from the start, and fills the default name under it", () => {
+    renderTable(defaults);
+    tick("FC-0001");
+    const dialog = openBag();
+    expect((dialog.querySelector('input[name="parentId"]') as HTMLInputElement).value).toBe("7");
+    expect((dialog.querySelector('input[name="name"]') as HTMLInputElement).value).toBe("Bag 0002");
+  });
+
+  it("a spool in a bag starts under the bag's parent, not under the bag", () => {
+    renderTable(defaults);
+    tick("FC-0002");
+    const dialog = openBag();
+    expect((dialog.querySelector('input[name="parentId"]') as HTMLInputElement).value).toBe("3");
+  });
+
+  it("without a read from the server the start is the spool's own place", () => {
     renderTable();
     tick("FC-0001");
-    fireEvent.click(button("Into a bag")!);
-    const dialog = screen.getByRole("dialog", { name: "Into a bag (1 spools)" });
-    expect(dialog.querySelector('input[name="parentId"]')).toBeNull();
+    const dialog = openBag();
+    expect((dialog.querySelector('input[name="parentId"]') as HTMLInputElement).value).toBe("5");
+    expect((dialog.querySelector('input[name="name"]') as HTMLInputElement).value).toBe("");
+  });
+
+  it("a name the user typed is kept", () => {
+    renderTable(defaults);
+    tick("FC-0001");
+    const dialog = openBag();
+    const name = dialog.querySelector('input[name="name"]') as HTMLInputElement;
+    fireEvent.change(name, { target: { value: "Kedvenc" } });
+    expect(name.value).toBe("Kedvenc");
+  });
+});
+
+describe("the move and bag dialogs show the codes they act on, and the bag dialog says what a bag is", () => {
+  it("the move dialog lists the ticked codes", () => {
+    renderTable();
+    tick("FC-0001");
+    tick("FC-0002");
+    fireEvent.click(button("Move")!);
+    expect(screen.getByRole("dialog", { name: "Move (2 spools)" }).textContent).toContain("Spools: FC-0001, FC-0002");
+  });
+
+  it("the bag dialog says that the spools go into a bag, which is a place of its own", () => {
+    renderTable();
+    tick("FC-0001");
+    expect(openBag().textContent).toContain("The ticked spools go into one bag. The bag is a place of its own");
   });
 });
 

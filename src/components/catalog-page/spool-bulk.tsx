@@ -39,18 +39,30 @@ function useCloseOnSend(state: FormState, pending: boolean, close: () => void): 
 
 type Open = "move" | "bag" | "open" | null;
 
+/** The start of a new bag: the parent the domain picks per spool (null: the top level), and the default name under each parent. */
+export interface BagDefaults {
+  parents: ReadonlyMap<number, number | null>;
+  names: ReadonlyMap<number | null, string>;
+}
+
+/** The place a choice names: a place of the tree, or null for "no place". */
+const parentOfChoice = (c: PlaceChoice): number | null => ("locationId" in c ? c.locationId : null);
+
 /** The bulk buttons of the selection bar and the dialog they open. The ticked rows are read from the table's rows. */
 export function SpoolBulkButtons({
   rows,
   places,
   returnTo,
   bagOf = new Map(),
+  bagDefaults,
 }: {
   rows: readonly SpoolRow[];
   places: readonly PickerPlace[];
   returnTo: string;
   /** the bag of each spool that is in one (the server reads it): the other spools of the bag and its place */
   bagOf?: ReadonlyMap<number, BagOf>;
+  /** what a new bag starts with (the server reads it): the place the domain picks for each spool, and the default name under each place */
+  bagDefaults?: BagDefaults;
 }) {
   const t = useT();
   const { ids, clear } = useSelection();
@@ -66,11 +78,18 @@ export function SpoolBulkButtons({
   const bags = new Map<number, string>();
   for (const r of picked) if (r.s.locationKind === "vacbag" && r.s.locationId !== null) bags.set(r.s.locationId, r.s.location ?? "");
   // a new bag starts under the place the first ticked spool is in (a bag or a slot is not offered: its own place is the bag's)
+  // the place the bag dialog starts with is the one the domain would pick for the first ticked spool (the server reads it: a slot's
+  // home, a bag's parent); without that read, the spool's own place
   const first = picked[0]?.s;
+  const domainParent = first ? bagDefaults?.parents.get(first.id) : undefined;
   const startPlace: PlaceChoice =
-    first?.locationId != null && first.locationKind !== "vacbag" && first.locationKind !== "slot"
-      ? { locationId: first.locationId }
-      : { text: "" };
+    domainParent !== undefined
+      ? domainParent === null
+        ? { text: "" }
+        : { locationId: domainParent }
+      : first?.locationId != null && first.locationKind !== "vacbag" && first.locationKind !== "slot"
+        ? { locationId: first.locationId }
+        : { text: "" };
   // each ticked bag with every spool in it (the ticked and the others) and the place its spools go to when it is opened
   const openBags: OpenBag[] = [...bags].map(([id, text]) => {
     const mine = picked.map((r) => bagOf.get(r.s.id)).find((b) => b?.bagId === id);
@@ -103,6 +122,7 @@ export function SpoolBulkButtons({
           places={movePlaces}
           bagPlaces={bagPlaces}
           start={startPlace}
+          names={bagDefaults?.names ?? new Map()}
           returnTo={returnTo}
           onClose={close}
           onDone={finish}
@@ -140,6 +160,7 @@ export function MoveDialog({
         <h2 id={titleId} className="text-lg font-semibold">
           {t("catalog.bulk.moveTitle", { n: codes.length })}
         </h2>
+        <p className="text-sm text-muted">{t("catalog.bulk.codes", { codes: codes.join(", ") })}</p>
         <input type="hidden" name="codes" value={JSON.stringify(codes)} />
         <input type="hidden" name="returnTo" value={returnTo} />
         <input type="hidden" name="locationId" value={choice ? placeField(choice) : ""} />
@@ -170,6 +191,7 @@ export function BagDialog({
   places,
   bagPlaces,
   start,
+  names,
   returnTo,
   onClose,
   onDone,
@@ -177,7 +199,10 @@ export function BagDialog({
   codes: string[];
   places: readonly PickerPlace[];
   bagPlaces: readonly PickerPlace[];
+  /** the place the new bag starts under: the domain's pick for the first spool, sent as it is unless the user changes it */
   start: PlaceChoice;
+  /** the default name of a new bag under each place (null: the top level) */
+  names: ReadonlyMap<number | null, string>;
   returnTo: string;
   onClose: () => void;
   /** what a finished send does; the dialog closes by `onClose` when it is not given */
@@ -188,8 +213,15 @@ export function BagDialog({
   const [state, action, pending] = useActionState(bagSpoolsBulkAction, NO_STATE);
   const markSent = useCloseOnSend(state, pending, onDone ?? onClose);
   const [mode, setMode] = useState<"new" | "existing">("new");
-  // null until the user picks a place: then the form sends no parent, and the domain puts the bag where the spool is
-  const [choice, setChoice] = useState<PlaceChoice | null>(null);
+  // the place of the new bag: the domain's pick at the start, so the form always sends it
+  const [choice, setChoice] = useState<PlaceChoice>(start);
+  // the name starts as the default name of the place; a name the user typed stays, and a default follows a changed place
+  const suggested = (c: PlaceChoice) => names.get(parentOfChoice(c)) ?? "";
+  const [name, setName] = useState(() => suggested(start));
+  const pickPlace = (c: PlaceChoice) => {
+    if (name === suggested(choice)) setName(suggested(c));
+    setChoice(c);
+  };
   const [bagId, setBagId] = useState(bagPlaces[0] ? String(bagPlaces[0].id) : "");
   return (
     <Dialog onClose={onClose} labelledBy={titleId} className="card w-full max-w-lg animate-fade !p-6 shadow-2xl">
@@ -197,8 +229,10 @@ export function BagDialog({
         <h2 id={titleId} className="text-lg font-semibold">
           {t("catalog.bulk.bagTitle", { n: codes.length })}
         </h2>
+        <p className="text-sm text-muted">{t("catalog.bulk.bagExplain")}</p>
         <input type="hidden" name="codes" value={JSON.stringify(codes)} />
         <input type="hidden" name="returnTo" value={returnTo} />
+        {mode === "new" && <input type="hidden" name="parentId" value={placeField(choice)} />}
         <div className="flex flex-wrap gap-4 text-sm">
           <label className="flex items-center gap-2">
             <input type="radio" name="mode" value="new" checked={mode === "new"} onChange={() => setMode("new")} />
@@ -219,15 +253,19 @@ export function BagDialog({
         {mode === "new" ? (
           <>
             <Field label={t("catalog.bulk.bagName")}>
-              <input name="name" className="input" placeholder={t("catalog.bulk.bagNamePlaceholder")} />
+              <input
+                name="name"
+                className="input"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={t("catalog.bulk.bagNamePlaceholder")}
+              />
             </Field>
-            {choice && <input type="hidden" name="parentId" value={placeField(choice)} />}
             <PlacePicker
               places={places.filter((p) => p.kind !== "vacbag")}
-              value={choice ?? start}
-              onChange={setChoice}
+              value={choice}
+              onChange={pickPlace}
               label={t("catalog.bulk.bagPlace")}
-              hint={choice === null ? t("catalog.bulk.bagPlaceDefault") : undefined}
             />
           </>
         ) : (

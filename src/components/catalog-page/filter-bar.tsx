@@ -4,6 +4,7 @@ import { FilterForm } from "@/components/filter-form";
 import { Select } from "@/components/select";
 import type { TFn } from "@/i18n/core";
 import { FINISH_KINDS, MATERIAL_FAMILIES, PATTERNS, familyLabel, fieldOptionKey } from "@/lib/fields";
+import type { PickerPlace } from "@/lib/location-rules";
 import type { CatalogFilters, catalogFacets } from "@/server/catalog";
 import { DEFAULT_PAGE_SIZE } from "@/lib/paging";
 
@@ -22,6 +23,7 @@ export function FilterBar({
   view,
   size,
   facets,
+  places,
   t,
   drawn,
 }: {
@@ -29,6 +31,8 @@ export function FilterBar({
   view: string;
   size: number;
   facets: Facets;
+  /** The places the spool table can be narrowed to (empty outside the spool table): full path and spool count. */
+  places: readonly Pick<PickerPlace, "id" | "path" | "spoolsTotal">[];
   t: TFn;
   drawn: string;
 }) {
@@ -36,6 +40,7 @@ export function FilterBar({
   const advancedOn = [
     "seller",
     "location",
+    "place",
     "effect",
     "finishKind",
     "pattern",
@@ -59,7 +64,6 @@ export function FilterBar({
   return (
     <FilterForm action="/catalog" drawn={drawn} className="card mb-5 !p-4">
       <input type="hidden" name="view" value={view} />
-      {f.place ? <input type="hidden" name="place" value={f.place} /> : null}
       {size !== DEFAULT_PAGE_SIZE ? <input type="hidden" name="size" value={size} /> : null}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         <Field
@@ -196,6 +200,16 @@ export function FilterBar({
               options={facets.locations.map((m) => ({ value: m, label: familyLabel(t, m) }))}
             />
           </Field>
+          {view === "spools" && (
+            <Field label={t("catalog.filter.place")}>
+              <Select
+                name="place"
+                defaultValue={f.place}
+                placeholder={t("common.all")}
+                options={places.map((p) => ({ value: String(p.id), label: `${p.path} (${p.spoolsTotal})` }))}
+              />
+            </Field>
+          )}
           <Field
             label={
               <>

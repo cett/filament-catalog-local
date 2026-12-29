@@ -3,7 +3,7 @@ import { getDb, schema, type DBX } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 import { assertLocationExists, deleteLocation, locationPath } from "../locations";
 import { spoolIdByCode } from "./spool-event-add";
-import { newBagPlace } from "./spool-bag-place";
+import { defaultBagName, newBagPlace } from "./spool-bag-place";
 import { occupiesSlot } from "./spool-location";
 import { homeLocationsOf, moveSpools } from "./spool-move";
 
@@ -49,7 +49,7 @@ function outsideBag(locationId: number | null, db: DBX): number | null {
  * The place a new bag goes into when the caller names none: the place of the first spool. A spool in a slot is judged by its
  * home place, a spool in a bag by that bag's parent. No place at all: the top level.
  */
-function placeOf(spool: SpoolAt, db: DBX): number | null {
+function placeOf(spool: Pick<SpoolAt, "id" | "locationId">, db: DBX): number | null {
   if (spool.locationId === null) return null;
   const place = db
     .select({ kind: schema.locations.kind, parentId: schema.locations.parentId })
@@ -60,6 +60,27 @@ function placeOf(spool: SpoolAt, db: DBX): number | null {
   if (place.kind === "slot") return outsideBag(homeLocationsOf([spool.id], db).get(spool.id) ?? null, db);
   if (place.kind === "vacbag") return place.parentId;
   return spool.locationId;
+}
+
+/**
+ * The parent a new bag of each spool would get when no parent is named (the place the domain picks: the spool's own place, a
+ * slot's home, a bag's parent), read once for a page. null: the top level. A spool id that is not known is left out.
+ */
+export function bagParentsOf(spoolIds: readonly number[], db: DBX = getDb()): Map<number, number | null> {
+  const out = new Map<number, number | null>();
+  if (spoolIds.length === 0) return out;
+  const rows = db
+    .select({ id: schema.spools.id, locationId: schema.spools.locationId })
+    .from(schema.spools)
+    .where(inArray(schema.spools.id, [...spoolIds]))
+    .all();
+  for (const r of rows) out.set(r.id, placeOf(r, db));
+  return out;
+}
+
+/** The default name of a new bag under each of the given parents (null: the top level), read once for a page. */
+export function bagNamesOf(parentIds: readonly (number | null)[], db: DBX = getDb()): Map<number | null, string> {
+  return new Map(parentIds.map((id) => [id, defaultBagName(id, db)] as const));
 }
 
 export interface CreateBagInput {
