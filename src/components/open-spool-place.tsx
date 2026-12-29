@@ -25,12 +25,20 @@ const ICON = {
   none: "M5 12h14",
 } as const;
 
-const COLOR: Record<PlaceKind, string> = {
-  slot: "var(--info)",
-  bag: "var(--teal)",
-  place: "var(--fg)",
-  unlinked: "var(--warn)",
-  none: "var(--muted)",
+// The colours are the theme's own classes (the theme defines --color-*, and Tailwind turns each into text-*/border-*). A plain
+// var(--name) in a style would read a variable the theme does not define, and the colour would be lost.
+const TONE: Record<PlaceKind, string> = {
+  slot: "text-info",
+  bag: "text-teal",
+  place: "text-fg",
+  unlinked: "text-warn",
+  none: "text-muted",
+};
+
+const TAG_TONE: Record<"slot" | "bag" | "unlinked", string> = {
+  slot: "border-info text-info",
+  bag: "border-teal text-teal",
+  unlinked: "border-dashed border-warn text-warn",
 };
 
 function Icon({ d }: { d: string }) {
@@ -57,7 +65,7 @@ export function OpenSpoolPlace({ spool, locationKind, t }: { spool: OpenSpoolPla
   const tag = "inline-flex shrink-0 items-center rounded-full border px-2 text-[11px] font-medium leading-[18px] whitespace-nowrap";
   if (kind === "none") {
     return (
-      <span className="flex min-w-0 items-center gap-1.5 text-xs italic" style={{ color: COLOR.none }}>
+      <span className={`flex min-w-0 items-center gap-1.5 text-xs italic ${TONE.none}`}>
         <Icon d={ICON.none} />
         <span>{t("dash.open.place.none")}</span>
       </span>
@@ -66,12 +74,10 @@ export function OpenSpoolPlace({ spool, locationKind, t }: { spool: OpenSpoolPla
   const path = spool.location ?? "";
   if (kind === "unlinked") {
     return (
-      <span className="flex min-w-0 items-center gap-1.5 text-xs" style={{ color: COLOR.unlinked }} title={path}>
+      <span className={`flex min-w-0 items-center gap-1.5 text-xs ${TONE.unlinked}`} title={path}>
         <Icon d={ICON.place} />
-        <span className="min-w-0 break-words">{path}</span>
-        <span className={tag} style={{ borderStyle: "dashed", borderColor: COLOR.unlinked }}>
-          {t("dash.open.place.unlinked")}
-        </span>
+        <span className="min-w-0 flex-1 break-words">{path}</span>
+        <span className={`${tag} ${TAG_TONE.unlinked}`}>{t("dash.open.place.unlinked")}</span>
       </span>
     );
   }
@@ -81,22 +87,13 @@ export function OpenSpoolPlace({ spool, locationKind, t }: { spool: OpenSpoolPla
     <Link
       href={`/locations?id=${spool.locationId}`}
       title={path}
-      className="relative z-10 flex min-w-0 items-center gap-1.5 text-xs hover:underline"
-      style={{ color: COLOR[kind] }}
+      className={`relative z-10 flex min-w-0 max-w-full items-center gap-1.5 text-xs hover:underline ${TONE[kind]}`}
     >
       <Icon d={icon} />
-      {parents && <span className="min-w-0 shrink truncate text-muted">{parents}</span>}
-      <span className="max-w-full shrink-0 break-words font-semibold">{last}</span>
-      {kind === "slot" && (
-        <span className={tag} style={{ borderColor: COLOR.slot, color: COLOR.slot }}>
-          {t("dash.open.place.tag.slot")}
-        </span>
-      )}
-      {kind === "bag" && (
-        <span className={tag} style={{ borderColor: COLOR.bag, color: COLOR.bag }}>
-          {t("dash.open.place.tag.bag")}
-        </span>
-      )}
+      {parents && <span className="min-w-0 max-w-max flex-1 basis-0 truncate text-muted">{parents}</span>}
+      <span className="min-w-0 max-w-full break-words font-semibold">{last}</span>
+      {kind === "slot" && <span className={`${tag} ${TAG_TONE.slot}`}>{t("dash.open.place.tag.slot")}</span>}
+      {kind === "bag" && <span className={`${tag} ${TAG_TONE.bag}`}>{t("dash.open.place.tag.bag")}</span>}
     </Link>
   );
 }

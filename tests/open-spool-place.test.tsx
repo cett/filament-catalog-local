@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 // Reference slice: see docs/reference-slice.md
 
+import fs from "node:fs";
+import path from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { OpenSpoolPlace, placeKindOf } from "@/components/open-spool-place";
@@ -88,5 +90,68 @@ describe("splitting a path at its last separator", () => {
 
   it("a single name has no parents", () => {
     expect(splitLocationPath("Pince")).toEqual({ parents: "", last: "Pince" });
+  });
+});
+
+// ---- the two fixes of the review (review) ----------------------------------------------------------------
+
+describe("the colours are the theme's own: no style reads a variable the theme does not define", () => {
+  const KINDS: { spool: { location: string | null; locationId: number | null }; kind: string | null }[] = [
+    { spool: { location: SLOT, locationId: 7 }, kind: "slot" },
+    { spool: { location: BAG, locationId: 9 }, kind: "vacbag" },
+    { spool: { location: SHELF, locationId: 3 }, kind: "rack" },
+    { spool: { location: "pince", locationId: null }, kind: null },
+    { spool: { location: null, locationId: null }, kind: null },
+  ];
+
+  it("every kind of place renders with no inline var(--...) colour at all", () => {
+    for (const { spool, kind } of KINDS) {
+      const { container, unmount } = render(<OpenSpoolPlace spool={spool} locationKind={kind} t={t} />);
+      expect(container.innerHTML).not.toContain("var(--");
+      unmount();
+    }
+  });
+
+  it("the slot, the bag, the unlinked text and the plain place carry a theme colour class", () => {
+    const cls = (spool: (typeof KINDS)[number]["spool"], kind: string | null) => {
+      const { container, unmount } = render(<OpenSpoolPlace spool={spool} locationKind={kind} t={t} />);
+      const out = container.firstElementChild?.className ?? "";
+      unmount();
+      return out;
+    };
+    expect(cls({ location: SLOT, locationId: 7 }, "slot")).toContain("text-info");
+    expect(cls({ location: BAG, locationId: 9 }, "vacbag")).toContain("text-teal");
+    expect(cls({ location: SHELF, locationId: 3 }, "rack")).toContain("text-fg");
+    expect(cls({ location: "pince", locationId: null }, null)).toContain("text-warn");
+    expect(cls({ location: null, locationId: null }, null)).toContain("text-muted");
+  });
+
+  it("each of those classes is a colour the theme defines", () => {
+    const css = fs.readFileSync(path.join(__dirname, "..", "src/app/globals.css"), "utf8");
+    const theme = css.slice(css.indexOf("@theme"), css.indexOf("}", css.indexOf("@theme")));
+    for (const name of ["info", "teal", "warn", "fg", "muted"]) expect(theme).toContain(`--color-${name}:`);
+  });
+});
+
+describe("a long place does not push the tile wider than the screen", () => {
+  it("the parents may shrink and cut, and the innermost name may shrink and break its words", () => {
+    const { container } = render(<OpenSpoolPlace spool={{ location: LONG, locationId: 12 }} locationKind="box" t={t} />);
+    const link = screen.getByRole("link");
+    // flex children only shrink when their minimum width is zero: without min-w-0 a long word keeps its full width
+    const parents = link.querySelector("span.truncate") as HTMLElement;
+    expect(parents.className).toContain("min-w-0");
+    expect(parents.className).toContain("basis-0");
+    const whole = screen.getByText("Legbelső elem nagyon hosszú neve itt van");
+    expect(whole.className).toContain("min-w-0");
+    expect(whole.className).toContain("break-words");
+    expect(whole.className).not.toContain("shrink-0");
+    expect(container.innerHTML).not.toContain("style=");
+  });
+
+  it("an unlinked long text wraps inside its own line", () => {
+    render(<OpenSpoolPlace spool={{ location: "x".repeat(60), locationId: null }} locationKind={null} t={t} />);
+    const text = screen.getByText("x".repeat(60));
+    expect(text.className).toContain("min-w-0");
+    expect(text.className).toContain("break-words");
   });
 });
