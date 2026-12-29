@@ -12,7 +12,10 @@ const usedForm = (page: Page) => page.locator("details").filter({ has: page.getB
 // the REST card: the switch and the token (the places are in the database by now, and the spool form then has only the picker, which
 // cannot take a place that is only text, so the spool is made through the REST endpoint)
 const card = (page: Page) => page.locator("section").filter({ has: page.locator("#settings-rest-enabled") });
-const restForm = (page: Page) => card(page).locator("form").filter({ has: page.locator("#settings-rest-enabled") });
+const restForm = (page: Page) =>
+  card(page)
+    .locator("form")
+    .filter({ has: page.locator("#settings-rest-enabled") });
 
 test.describe.serial("dashboard places", () => {
   let profileId = 0;

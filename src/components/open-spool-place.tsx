@@ -83,14 +83,21 @@ export function OpenSpoolPlace({ spool, locationKind, t }: { spool: OpenSpoolPla
   }
   const { parents, last } = splitLocationPath(path);
   const icon = kind === "slot" ? ICON.slot : kind === "bag" ? ICON.bag : ICON.place;
+  // w-max: the link covers its text only, so the room beside it is the spool's own (the tile's overlay link); z-10 keeps the link
+  // itself above that overlay. The parents are clipped, never shrunk to nothing: the marker before the innermost name always shows.
   return (
     <Link
       href={`/locations?id=${spool.locationId}`}
       title={path}
-      className={`relative z-10 flex min-w-0 max-w-full items-center gap-1.5 text-xs hover:underline ${TONE[kind]}`}
+      className={`relative z-10 flex w-max min-w-0 max-w-full items-center gap-1.5 text-xs hover:underline ${TONE[kind]}`}
     >
       <Icon d={icon} />
-      {parents && <span className="min-w-0 max-w-max flex-1 basis-0 truncate text-muted">{parents}</span>}
+      {parents && <span className="min-w-0 shrink overflow-hidden whitespace-nowrap text-muted">{parents}</span>}
+      {parents && (
+        <span aria-hidden="true" className="shrink-0 text-muted">
+          …
+        </span>
+      )}
       <span className="min-w-0 max-w-full break-words font-semibold">{last}</span>
       {kind === "slot" && <span className={`${tag} ${TAG_TONE.slot}`}>{t("dash.open.place.tag.slot")}</span>}
       {kind === "bag" && <span className={`${tag} ${TAG_TONE.bag}`}>{t("dash.open.place.tag.bag")}</span>}
