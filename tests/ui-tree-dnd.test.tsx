@@ -104,11 +104,11 @@ describe("dragging a place in the tree", () => {
   it("shows the top-level band only while a place is dragged, and the rows are draggable on a fine pointer", () => {
     renderTree();
     expect(row(3).draggable).toBe(true);
-    expect(band()).toBeNull();
+    expect(band()!.className).toContain("invisible");
     const dt = drag(3);
-    expect(band()).not.toBeNull();
+    expect(band()!.className).not.toContain("invisible");
     fireEvent.dragEnd(row(3), { dataTransfer: dt });
-    expect(band()).toBeNull();
+    expect(band()!.className).toContain("invisible");
   });
 
   it("a drop on a row that accepts it opens the move window with that row chosen, and writes nothing before approval", async () => {
@@ -163,7 +163,7 @@ describe("dragging a place in the tree", () => {
     expect(row(3).draggable).toBe(false);
     expect(screen.queryByText(t("locations.drag.help"))).toBeNull();
     drag(3);
-    expect(band()).toBeNull();
+    expect(band()!.className).toContain("invisible");
     expect(screen.getByRole("button", { name: t("locations.action.move") })).toBeTruthy();
   });
 
