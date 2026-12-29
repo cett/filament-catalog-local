@@ -3,6 +3,7 @@ import { schema, type DBX } from "@/db/client";
 import type { TFn } from "@/i18n/core";
 import { AppError, translateError } from "@/i18n/errors";
 import { cleanLocationName, isLocationCode, isLocationKind, locationNameKey } from "@/lib/location-path";
+import { dryerNameKey } from "../equipment";
 import { createLocation, listLocations } from "../locations";
 import type { exportFileSchema } from "./import-schema";
 
@@ -12,10 +13,19 @@ import type { exportFileSchema } from "./import-schema";
 
 type FilePlace = ReturnType<typeof exportFileSchema.parse>["locations"][number];
 
-/** A printer or dryer profile by its name; a name no profile has here is none. */
-function equipmentId(table: typeof schema.printerProfiles | typeof schema.dryerProfiles, name: string | null | undefined, db: DBX) {
+/** A printer profile by its name; a name no profile has here is none. */
+function printerId(name: string | null | undefined, db: DBX) {
   if (!name) return null;
-  return db.select({ id: table.id }).from(table).where(eq(table.name, name)).get()?.id ?? null;
+  const T = schema.printerProfiles;
+  return db.select({ id: T.id }).from(T).where(eq(T.name, name)).get()?.id ?? null;
+}
+
+/** A dryer by its name, compared the way the dryer list compares names. */
+function dryerId(name: string | null | undefined, db: DBX) {
+  const key = dryerNameKey(name ?? null);
+  if (!key) return null;
+  const T = schema.dryerProfiles;
+  return db.select({ id: T.id, name: T.name }).from(T).all().find((d) => dryerNameKey(d.name) === key)?.id ?? null;
 }
 
 /** Brings the places in (parents first, whatever the order of the file) and returns which stored place each file ref is. */
@@ -55,8 +65,8 @@ export function importLocations(places: FilePlace[], tx: DBX, errors: string[], 
             parentId,
             sortOrder: place.sort_order ?? 0,
             notes: place.notes ?? null,
-            printerProfileId: equipmentId(schema.printerProfiles, place.printer, tx),
-            dryerProfileId: equipmentId(schema.dryerProfiles, place.dryer, tx),
+            printerProfileId: printerId(place.printer, tx),
+            dryerProfileId: dryerId(place.dryer, tx),
           },
           tx,
           { code: place.code && isLocationCode(place.code) ? place.code : undefined, log: false },

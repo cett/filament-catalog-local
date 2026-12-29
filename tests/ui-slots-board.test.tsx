@@ -64,6 +64,7 @@ const VIEW: SlotsView = {
       printerName: "Printer",
       path: "Printer / Unit",
       printerId: null,
+      dryer: null,
       slots: [
         slot(10, "Full", { holders: [{ ...spool(1, { stockG: 100, stockBasis: "estimate" }), homeId: 2, homeInBag: false }] }),
         slot(11, "Free"),
@@ -85,6 +86,7 @@ const VIEW: SlotsView = {
       printerName: "Printer",
       path: "Printer",
       printerId: 4,
+      dryer: null,
       slots: [],
     },
   ],
@@ -182,6 +184,7 @@ describe("the dialogs", () => {
           printerName: null,
           path: "",
           printerId: null,
+          dryer: null,
           slots: [slot(20, "A1", { path: "Room / A1" }), slot(21, "A1", { path: "Hall / A1" })],
         },
       ],

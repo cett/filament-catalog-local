@@ -435,6 +435,14 @@ function GroupHead({ group }: { group: SlotGroup }) {
       <h2 className="text-lg font-semibold">{name}</h2>
       {badge && <span className="badge">{badge}</span>}
       {group.path && <span className="text-sm text-muted">{group.path}</span>}
+      {group.dryer && (
+        <>
+          <span className="badge">{group.dryer.name ?? t("equipment.dryer.unnamed")}</span>
+          <Link href={`/equipment?place=${group.dryer.placeId}#dry-from`} className="link ml-auto text-sm">
+            {t("slots.dry", { unit: name })}
+          </Link>
+        </>
+      )}
     </div>
   );
 }

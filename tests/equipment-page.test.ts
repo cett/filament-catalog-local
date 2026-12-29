@@ -34,7 +34,7 @@ describe.each(["en", "hu"] as const)("the equipment page, language %s", (lang) =
   });
 
   it("the body carries the heading, the reason for the section and exactly three forms (printer, dryer, drying thresholds)", async () => {
-    const html = await renderPage(await EquipmentPage());
+    const html = await renderPage(await EquipmentPage({ searchParams: Promise.resolve({}) }));
     expect(html).toContain(t("nav.equipment"));
     expect(html).toContain(t("equipment.why.title"));
     // the form component is a client component: without a provider it labels in the default language, so count the forms

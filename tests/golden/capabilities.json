@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.12",
+  "schema_version": "1.13",
   "validation": "advisory",
   "capabilities": [
     {
@@ -65,7 +65,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "5f8a911954f050e8"
+      "input_fingerprint": "adee4b680efdc946"
     },
     {
       "name": "spool_event_preview",
@@ -884,7 +884,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "b5ca2983d8d4c6cc"
+      "input_fingerprint": "6a2a71b8070d2cf7"
     },
     {
       "name": "location_move",

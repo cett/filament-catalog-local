@@ -85,7 +85,7 @@ describe("több szárító-profil", () => {
     const a = addDryer({ name: "Alpha" });
     const b = addDryer({ name: "Beta" });
     const c = addDryer({ name: "Gamma" });
-    expect(deleteDryer(a.id)).toEqual({ deleted: true });
+    expect(deleteDryer(a.id)).toEqual({ deleted: true, unlinkedLocations: 0 });
     expect(defaultIds()).toEqual([b.id]);
     expect(listDryers().map((d) => d.id)).toEqual([b.id, c.id]);
   });

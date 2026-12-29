@@ -2,10 +2,10 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Filament catalog REST API",
-    "version": "1.12",
+    "version": "1.13",
     "description": "The REST projection of the capabilities an access token may call: GET for a read, POST for everything else, the input of a POST as a JSON object. The schemas here are ADVISORY (validation: advisory): they show the shape to send, and the server checks every call again with the full rules, so a call that fits a schema can still be refused. Every error is {\"error\":{\"code\",\"message\"}}; the HTTP status is the one of the code. A token is required for every call, this file included."
   },
-  "x-schema-version": "1.12",
+  "x-schema-version": "1.13",
   "security": [
     {
       "bearer": []
@@ -6597,7 +6597,7 @@
     "/api/v1/spool_dry_batch": {
       "post": {
         "operationId": "spool_dry_batch",
-        "summary": "Record one drying (temperature and hours) on 1 to 50 spools at once, by their codes, all or nothing: an unknown code, a bad value, or a spool that already has a later event (it needs spool_event_add and a review) refuses the whole batch and writes nothing. at defaults to today. Returns the new state of each spool, in the order of the codes.",
+        "summary": "Record one drying (temperature and hours) on 1 to 50 spools at once, all or nothing: the spools named in spool_codes, or with location_id instead every sealed and open spool in that storage place and below it (give exactly one of the two). With location_id a temperature above the max_c of the dryer of the place (its own, else that of the place above) is refused, and so is a place with no such spool or more than 50. An unknown code, a bad value, or a spool that already has a later event (it needs spool_event_add and a review) refuses the whole batch and writes nothing. The spools stay where they are. at defaults to today. Returns the new state of each spool, in the order of the codes (by code for a place).",
         "tags": [
           "spool"
         ],
@@ -6655,6 +6655,7 @@
                 "type": "object",
                 "properties": {
                   "spool_codes": {
+                    "description": "the spools that were dried together, each code once",
                     "minItems": 1,
                     "maxItems": 50,
                     "type": "array",
@@ -6662,8 +6663,13 @@
                       "type": "string",
                       "minLength": 1,
                       "description": "the spool code, for example FC-0001"
-                    },
-                    "description": "the spools that were dried together, each code once"
+                    }
+                  },
+                  "location_id": {
+                    "description": "instead of spool_codes: the place whose spools were dried",
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
                   },
                   "dry_temp_c": {
                     "type": "number"
@@ -6690,7 +6696,6 @@
                   }
                 },
                 "required": [
-                  "spool_codes",
                   "dry_temp_c",
                   "dry_hours"
                 ],
@@ -13249,7 +13254,7 @@
     "/api/v1/location_save": {
       "post": {
         "operationId": "location_save",
-        "summary": "Create a storage place (without location_id) or change one (with location_id). name and kind are always needed. parent_id is for a new place only: an existing one is moved with location_move. When changing, a notes or sort_order you leave out keeps its value and notes null clears it. A new name is written into the location text of every spool below. Returns the place.",
+        "summary": "Create a storage place (without location_id) or change one (with location_id). name and kind are always needed. parent_id is for a new place only: an existing one is moved with location_move. When changing, a notes, sort_order or dryer_profile_id you leave out keeps its value and notes null clears it. dryer_profile_id (a dryer id from equipment_get) binds the place to that dryer, null unbinds it. A new name is written into the location text of every spool below. Returns the place.",
         "tags": [
           "location"
         ],
@@ -13362,6 +13367,19 @@
                     "type": "integer",
                     "minimum": -9007199254740991,
                     "maximum": 9007199254740991
+                  },
+                  "dryer_profile_id": {
+                    "description": "the dryer of the place; null: none",
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "client_ref": {
                     "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
@@ -14838,7 +14856,7 @@
     "/api/v1/equipment_dryer_delete": {
       "post": {
         "operationId": "equipment_dryer_delete",
-        "summary": "Remove one dryer, by id. If it was the default one, the next dryer by id becomes the default. The other profiles and the stock are not touched.",
+        "summary": "Remove one dryer, by id. If it was the default one, the next dryer by id becomes the default. The storage places bound to it stay, without a dryer; unlinked_locations says how many there were. The other profiles and the stock are not touched.",
         "tags": [
           "equipment"
         ],

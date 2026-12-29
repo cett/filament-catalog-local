@@ -186,11 +186,47 @@ function NameFields({
   );
 }
 
-function NewPlaceDialog({ places, parent, onClose }: { places: readonly PlaceRef[]; parent: PlaceRef | null; onClose: () => void }) {
+/** A dryer as the dialogs offer it; a null name: it has none. */
+export interface DryerChoice {
+  id: number;
+  name: string | null;
+}
+
+/** The dryer of the place. No field while there is no dryer to choose: the form then says nothing about it. */
+function DryerField({ dryers, value, onChange }: { dryers: readonly DryerChoice[]; value: string; onChange: (v: string) => void }) {
+  const t = useT();
+  if (dryers.length === 0) return null;
+  return (
+    <Field label={t("locations.form.dryer")}>
+      <Select
+        name="dryerId"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        options={[
+          { value: "", label: t("locations.form.noDryer") },
+          ...dryers.map((d) => ({ value: String(d.id), label: d.name ?? t("equipment.dryer.unnamed") })),
+        ]}
+      />
+    </Field>
+  );
+}
+
+function NewPlaceDialog({
+  places,
+  parent,
+  dryers,
+  onClose,
+}: {
+  places: readonly PlaceRef[];
+  parent: PlaceRef | null;
+  dryers: readonly DryerChoice[];
+  onClose: () => void;
+}) {
   const t = useT();
   const parentId = parent?.id ?? null;
   const [name, setName] = useState("");
   const [kind, setKind] = useState<LocationKind>(parent ? "box" : "room");
+  const [dryer, setDryer] = useState("");
   return (
     <PlaceDialog
       title={parent ? t("locations.dialog.newIn", { name: parent.name }) : t("locations.dialog.newRoot")}
@@ -201,6 +237,7 @@ function NewPlaceDialog({ places, parent, onClose }: { places: readonly PlaceRef
     >
       <input type="hidden" name="parentId" value={parentId ?? ""} />
       <NameFields places={places} parentId={parentId} self={null} name={name} kind={kind} onName={setName} onKind={setKind} />
+      <DryerField dryers={dryers} value={dryer} onChange={setDryer} />
     </PlaceDialog>
   );
 }
@@ -208,19 +245,21 @@ function NewPlaceDialog({ places, parent, onClose }: { places: readonly PlaceRef
 export function NewPlaceButton({
   places,
   parent,
+  dryers = [],
   label,
   className,
   disabled,
 }: {
   places: readonly PlaceRef[];
   parent: PlaceRef | null;
+  dryers?: readonly DryerChoice[];
   label: string;
   className: string;
   disabled?: boolean;
 }) {
   return (
     <Opener label={label} className={className} disabled={disabled}>
-      {(close) => <NewPlaceDialog places={places} parent={parent} onClose={close} />}
+      {(close) => <NewPlaceDialog places={places} parent={parent} dryers={dryers} onClose={close} />}
     </Opener>
   );
 }
@@ -233,11 +272,19 @@ interface NodeProps {
   onClose: () => void;
 }
 
-function RenameDialog({ places, node, spools, onClose }: NodeProps) {
+function RenameDialog({
+  places,
+  node,
+  spools,
+  dryers,
+  dryerId,
+  onClose,
+}: NodeProps & { dryers: readonly DryerChoice[]; dryerId: number | null }) {
   const t = useT();
   const [name, setName] = useState(node.name);
   const [kind, setKind] = useState<LocationKind>(node.kind);
-  const unchanged = name.trim() === node.name && kind === node.kind;
+  const [dryer, setDryer] = useState(String(dryerId ?? ""));
+  const unchanged = name.trim() === node.name && kind === node.kind && dryer === String(dryerId ?? "");
   return (
     <PlaceDialog
       title={t("locations.dialog.rename", { name: node.name })}
@@ -248,6 +295,7 @@ function RenameDialog({ places, node, spools, onClose }: NodeProps) {
     >
       <input type="hidden" name="id" value={node.id} />
       <NameFields places={places} parentId={node.parentId} self={node.id} name={name} kind={kind} onName={setName} onKind={setKind} />
+      <DryerField dryers={dryers} value={dryer} onChange={setDryer} />
       <p className="text-sm text-muted">{t("locations.rename.note", { count: spools.total })}</p>
     </PlaceDialog>
   );
@@ -324,14 +372,27 @@ function DeleteDialog({ places, node, spools, onClose }: NodeProps) {
 }
 
 /** The buttons of the selected place. */
-export function PlaceActions({ places, node, spools }: Omit<NodeProps, "onClose">) {
+export function PlaceActions({
+  places,
+  node,
+  spools,
+  dryers = [],
+  dryerId = null,
+}: Omit<NodeProps, "onClose"> & { dryers?: readonly DryerChoice[]; dryerId?: number | null }) {
   const t = useT();
   const props = { places, node, spools };
   return (
     <div className="flex flex-wrap gap-2">
-      <NewPlaceButton places={places} parent={node} label={t("locations.action.new")} className="btn" disabled={node.kind === "slot"} />
+      <NewPlaceButton
+        places={places}
+        parent={node}
+        dryers={dryers}
+        label={t("locations.action.new")}
+        className="btn"
+        disabled={node.kind === "slot"}
+      />
       <Opener label={t("locations.action.rename")} className="btn">
-        {(close) => <RenameDialog {...props} onClose={close} />}
+        {(close) => <RenameDialog {...props} dryers={dryers} dryerId={dryerId} onClose={close} />}
       </Opener>
       <Opener label={t("locations.action.move")} className="btn">
         {(close) => <MoveDialog {...props} onClose={close} />}

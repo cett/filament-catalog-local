@@ -34,7 +34,16 @@ export function recordSpoolEvent(spoolId: number, input: z.input<typeof spoolEve
  */
 export function recordEventOnSpools(spoolIds: readonly number[], input: z.input<typeof spoolEventInput>, db: DBX = getDb()): void {
   const write = (tx: DBX) => {
-    for (const id of spoolIds) addSpoolEvent(id, input, tx);
+    for (const id of spoolIds) {
+      try {
+        addSpoolEvent(id, input, tx);
+      } catch (e) {
+        if (!(e instanceof AppError && e.key === "stock.error.eventBackdated")) throw e;
+        // in a batch the refusal has to say which of the spools it is about
+        const code = tx.select({ code: schema.spools.code }).from(schema.spools).where(eq(schema.spools.id, id)).get()!.code;
+        throw new AppError("stock.error.batchBackdated", { code });
+      }
+    }
   };
   if ("rollback" in db) write(db);
   else db.transaction((tx) => write(tx));

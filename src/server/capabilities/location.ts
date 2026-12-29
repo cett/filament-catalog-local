@@ -29,8 +29,8 @@ import { listItemOf, spoolRows, spoolStatesOf } from "./spool-read";
 import { defineCapability } from "./types";
 
 // The tree of storage places, and the spools in its slots. The rules are the domain's (server/locations.ts, server/slots.ts,
-// server/stock/spool-move.ts); an entry here only translates names and shapes. The equipment of a place (printer_profile_id,
-// dryer_profile_id) is shown but cannot be set yet: nothing an agent can call lists those ids.
+// server/stock/spool-move.ts); an entry here only translates names and shapes. The dryer of a place (dryer_profile_id, an id
+// equipment_get lists) can be set; its printer_profile_id is only shown: nothing an agent can call lists those ids.
 
 const locationId = z.number().int().positive();
 
@@ -182,9 +182,10 @@ export const locationCapabilities = [
     name: "location_save",
     description:
       "Create a storage place (without location_id) or change one (with location_id). name and kind are always needed. " +
-      "parent_id is for a new place only: an existing one is moved with location_move. When changing, a notes or sort_order " +
-      "you leave out keeps its value and notes null clears it. A new name is written into the location text of every spool " +
-      "below. Returns the place.",
+      "parent_id is for a new place only: an existing one is moved with location_move. When changing, a notes, sort_order or " +
+      "dryer_profile_id you leave out keeps its value and notes null clears it. dryer_profile_id (a dryer id from " +
+      "equipment_get) binds the place to that dryer, null unbinds it. A new name is written into the location text of every " +
+      "spool below. Returns the place.",
     kind: "write",
     actions: ["createLocationAction", "renameLocationAction", "addHolderAction"],
     clientRef: true,
@@ -195,9 +196,10 @@ export const locationCapabilities = [
       parent_id: locationId.nullable().optional().describe("a new place only: where it goes; null or left out: the top level"),
       notes: z.string().max(4000).nullable().optional(),
       sort_order: z.number().int().optional().describe("the order among the places of one parent, lowest first"),
+      dryer_profile_id: z.number().int().positive().nullable().optional().describe("the dryer of the place; null: none"),
     }),
     run: (a) => {
-      const fields = { name: a.name, kind: a.kind, notes: a.notes, sortOrder: a.sort_order };
+      const fields = { name: a.name, kind: a.kind, notes: a.notes, sortOrder: a.sort_order, dryerProfileId: a.dryer_profile_id };
       if (a.location_id === undefined) {
         const made = createLocation({ ...fields, parentId: a.parent_id ?? null });
         return { location: stateOf(made.id) };

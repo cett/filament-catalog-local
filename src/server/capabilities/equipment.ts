@@ -170,13 +170,17 @@ export const equipmentCapabilities = [
   defineCapability({
     name: "equipment_dryer_delete",
     description:
-      "Remove one dryer, by id. If it was the default one, the next dryer by id becomes the default. The other profiles and the stock are not touched.",
+      "Remove one dryer, by id. If it was the default one, the next dryer by id becomes the default. The storage places bound to " +
+      "it stay, without a dryer; unlinked_locations says how many there were. The other profiles and the stock are not touched.",
     kind: "destructive",
     idempotent: true,
     actions: ["deleteDryerAction"],
     input: z.object({ dryer_id: z.number().int().describe("the dryer's id, from equipment_get") }),
     confirmText: dryerDeleteText,
-    run: (a) => deleteDryer(a.dryer_id),
+    run: (a) => {
+      const { deleted, unlinkedLocations } = deleteDryer(a.dryer_id);
+      return { deleted, unlinked_locations: unlinkedLocations };
+    },
   }),
   defineCapability({
     name: "equipment_drying_thresholds_save",

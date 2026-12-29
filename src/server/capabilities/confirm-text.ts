@@ -162,6 +162,13 @@ const dryerRows = () =>
     .orderBy(asc(schema.dryerProfiles.id))
     .all();
 
+/** What a removal also does to the storage places bound to the dryer; nothing when none is. */
+function unlinkedPlaces(dryerId: number): string {
+  const n = getDb().select({ id: schema.locations.id }).from(schema.locations).where(eq(schema.locations.dryerProfileId, dryerId)).all().length;
+  if (n === 0) return "";
+  return n === 1 ? " 1 storage place loses its link to it." : ` ${n} storage places lose their link to it.`;
+}
+
 export function dryerClearText(): string {
   const plain = "Removes the dryer profile.";
   return text(plain, () => {
@@ -170,7 +177,8 @@ export function dryerClearText(): string {
     if (!d) return "Removes the dryer profile; none is stored now, so nothing changes.";
     const base = `Removes the dryer profile ${quoted(d.name, "unnamed")}.`;
     const next = rows.find((r) => r.id !== d.id);
-    return next ? `${base} ${quoted(next.name, "unnamed")} becomes the default dryer.` : base;
+    const heir = next ? ` ${quoted(next.name, "unnamed")} becomes the default dryer.` : "";
+    return `${base}${heir}${unlinkedPlaces(d.id)}`;
   });
 }
 
@@ -181,11 +189,12 @@ export function dryerDeleteText(input: { dryer_id: number }): string {
     const d = rows.find((r) => r.id === input.dryer_id);
     if (!d) return "Removes one dryer; no dryer has this id, so nothing changes.";
     const label = quoted(d.name, "unnamed");
-    if (!d.active) return `Removes the dryer ${label}.`;
+    const unlinked = unlinkedPlaces(d.id);
+    if (!d.active) return `Removes the dryer ${label}.${unlinked}`;
     const next = rows.find((r) => r.id !== d.id);
     return next
-      ? `Removes the dryer ${label}, the default one; ${quoted(next.name, "unnamed")} becomes the default dryer.`
-      : `Removes the dryer ${label}, the default one; no other dryer is left.`;
+      ? `Removes the dryer ${label}, the default one; ${quoted(next.name, "unnamed")} becomes the default dryer.${unlinked}`
+      : `Removes the dryer ${label}, the default one; no other dryer is left.${unlinked}`;
   });
 }
 

@@ -27,6 +27,10 @@ async function run<T>(fd: FormData, write: () => T) {
   return { errors: [], done: r.value };
 }
 
+/** The dryer field of a place dialog: the empty text is "none"; a dialog without the field (no dryer yet) changes nothing. */
+const dryerOf = (fd: FormData): number | null | undefined =>
+  !fd.has("dryerId") ? undefined : formString(fd, "dryerId") === "" ? null : formPositiveInt(fd, "dryerId");
+
 /** The field as a place: the empty text is "no place". A form without the field is refused, not read as that. */
 const placeOrNone = (fd: FormData, key: string): number | null =>
   fd.has(key) && formString(fd, key) === "" ? null : formPositiveInt(fd, key);
@@ -39,6 +43,7 @@ export async function createLocationAction(_prev: PlaceFormState, fd: FormData):
       name: formString(fd, "name"),
       kind: formString(fd, "kind") as LocationKind,
       parentId: parentOf(fd),
+      dryerProfileId: dryerOf(fd),
     });
     return { id: made.id, message: t("locations.done.created", { path: locationPath(made.id) }) };
   });
@@ -48,7 +53,7 @@ export async function renameLocationAction(_prev: PlaceFormState, fd: FormData):
   const { t } = await getT();
   return run(fd, () => {
     const id = formPositiveInt(fd, "id");
-    updateLocation(id, { name: formString(fd, "name"), kind: formString(fd, "kind") as LocationKind });
+    updateLocation(id, { name: formString(fd, "name"), kind: formString(fd, "kind") as LocationKind, dryerProfileId: dryerOf(fd) });
     return { id, message: t("locations.done.renamed", { path: locationPath(id) }) };
   });
 }

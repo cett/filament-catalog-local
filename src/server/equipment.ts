@@ -129,17 +129,17 @@ export function saveDryer(input: DryerInput, db: DBX = getDb()): DryerProfile | 
 }
 
 /** The name key of the uniqueness rule: trimmed, case-insensitive in Hungarian. A missing name has no key and clashes with nothing. */
-const nameKey = (name: string | null) => (name === null ? null : name.trim().toLocaleLowerCase("hu"));
+export const dryerNameKey = (name: string | null) => (name === null ? null : name.trim().toLocaleLowerCase("hu"));
 
 /** Throws when another dryer already has this name; `exceptId` is the row being written, which does not clash with itself. */
 function assertNameFree(name: string | null, exceptId: number | null, db: DBX): void {
-  const key = nameKey(name);
+  const key = dryerNameKey(name);
   if (key === null) return;
   const clash = db
     .select({ id: schema.dryerProfiles.id, name: schema.dryerProfiles.name })
     .from(schema.dryerProfiles)
     .all()
-    .some((r) => r.id !== exceptId && nameKey(r.name) === key);
+    .some((r) => r.id !== exceptId && dryerNameKey(r.name) === key);
   if (clash) throw new AppError("equipment.error.dryerNameTaken");
 }
 
@@ -221,20 +221,26 @@ export function updateDryer(id: number, patch: DryerPatch, db: DBX = getDb()): D
   });
 }
 
-/** Removes one dryer. When it was the default one, the lowest-id remaining dryer becomes the default, in the same transaction. */
-export function deleteDryer(id: number, db: DBX = getDb()): { deleted: true } {
-  inTx(db, (tx) => {
+/**
+ * Removes one dryer. When it was the default one, the lowest-id remaining dryer becomes the default, in the same transaction.
+ * The places bound to it stay, without a dryer (the foreign key does that); the answer says how many there were.
+ */
+export function deleteDryer(id: number, db: DBX = getDb()): { deleted: true; unlinkedLocations: number } {
+  const unlinkedLocations = inTx(db, (tx) => {
     const row = tx
       .select({ id: schema.dryerProfiles.id, active: schema.dryerProfiles.active })
       .from(schema.dryerProfiles)
       .where(eq(schema.dryerProfiles.id, id))
       .get();
     if (!row) throw new AppError("equipment.error.dryerNotFound");
+    // counted before the delete empties the column
+    const bound = tx.select({ id: schema.locations.id }).from(schema.locations).where(eq(schema.locations.dryerProfileId, id)).all();
     tx.delete(schema.dryerProfiles).where(eq(schema.dryerProfiles.id, id)).run();
     if (row.active) promoteLowest(tx);
     audit("equipment", id, "dryer-delete", storedT(tx)("audit.equipment.dryerDelete"), tx);
+    return bound.length;
   });
-  return { deleted: true };
+  return { deleted: true, unlinkedLocations };
 }
 
 /** The fields that are given (not undefined): the rest of a partial write keeps its stored value. */

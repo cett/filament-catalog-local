@@ -112,7 +112,7 @@ describe("the purchases pages", () => {
 
 describe("the equipment page", () => {
   it("shows the equipment title and the reason for the section", async () => {
-    const html = await renderPage(await EquipmentPage());
+    const html = await renderPage(await EquipmentPage({ searchParams: Promise.resolve({}) }));
     expect(html).toContain(t("nav.equipment"));
     expect(html).toContain(t("equipment.why.title"));
   });

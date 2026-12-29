@@ -6,11 +6,13 @@ import { revalidatePath } from "next/cache";
 import { HYGROSCOPIC_LEVELS } from "@/lib/drying";
 import { AppError } from "@/i18n/errors";
 import { DRYER_FIELDS, PRINTER_FIELDS, type EquipFieldDef, type Equipment } from "@/lib/equipment";
-import type { FormState } from "@/lib/form-state";
-import { runForm } from "@/server/action";
-import { formString } from "@/server/form-data";
+import type { DryFormState, FormState } from "@/lib/form-state";
+import { getT } from "@/i18n/server";
+import { runForm, stringEntries } from "@/server/action";
+import { formPositiveInt, formString } from "@/server/form-data";
 import { addDryer, clearDryer, clearPrinter, deleteDryer, getEquipment, saveDryer, savePrinter, updateDryer } from "@/server/equipment";
 import { clearDryingThresholds, saveDryingThresholds } from "@/server/drying-settings";
+import { dryAtPlaceFromForm } from "@/server/stock/dry-at-place";
 
 // Felszerelés-profil Server Action-ök. Az űrlap mezőnevei = a PRINTER_FIELDS / DRYER_FIELDS kulcsai;
 // a tristate mező értéke "yes" | "no" | "" (ismeretlen). useActionState-tel:
@@ -68,6 +70,31 @@ export async function deleteDryerAction(fd: FormData): Promise<void> {
     if (!(e instanceof AppError && e.key === "equipment.error.dryerNotFound")) throw e;
   }
   revalidatePath("/", "layout");
+}
+
+/**
+ * The drying started from a place on the equipment page: the ticked spools come as repeated "code" fields. All or nothing.
+ */
+export async function dryAtPlaceAction(_prev: DryFormState, fd: FormData): Promise<DryFormState> {
+  const { t } = await getT();
+  const codes = fd.getAll("code").map(String);
+  const r = await runForm(
+    () =>
+      dryAtPlaceFromForm(formPositiveInt(fd, "placeId"), codes, {
+        type: "dry",
+        at: formString(fd, "at"),
+        dryTempC: formString(fd, "dryTempC"),
+        dryHours: formString(fd, "dryHours"),
+        note: formString(fd, "note"),
+        remainingG: null,
+        usedG: null,
+        newStatus: null,
+      }),
+    stringEntries(fd),
+  );
+  if (r.failed) return r.failed;
+  revalidatePath("/", "layout");
+  return { errors: [], done: t("dryFrom.done", { count: r.value.length }) };
 }
 
 // The drying thresholds (the Drying thresholds card): four text fields, one per level. Each field is checked on the server;

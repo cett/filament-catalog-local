@@ -325,6 +325,19 @@ describe("the dryer removals name the dryer, and the dryer that takes over the d
     expect(await ask("equipment_dryer_delete", { dryer_id: 999999 })).toBe("Removes one dryer; no dryer has this id, so nothing changes.");
   });
 
+  it("a dryer with bound places says how many lose their link, and both removals say it", async () => {
+    db.delete(S.dryerProfiles).run();
+    const a = await dryer("Alpha");
+    const bind = (name: string) => run("location_save", { name, kind: "other", dryer_profile_id: a.id });
+    await bind("Bound one");
+    expect(await ask("equipment_dryer_delete", { dryer_id: a.id })).toBe(
+      'Removes the dryer "Alpha", the default one; no other dryer is left. 1 storage place loses its link to it.',
+    );
+    await bind("Bound two");
+    expect(await ask("equipment_dryer_clear")).toBe('Removes the dryer profile "Alpha". 2 storage places lose their link to it.');
+    db.delete(S.locations).run();
+  });
+
   it("the default dryer names the one that takes over", async () => {
     db.delete(S.dryerProfiles).run();
     const a = await dryer("Alpha");

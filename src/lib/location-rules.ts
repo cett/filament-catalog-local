@@ -63,6 +63,24 @@ export interface SlotFormState extends FormState {
   done?: { message: string; token?: string };
 }
 
+/**
+ * The place whose dryer a place uses: the place itself when it is bound to one, else the closest bound place above it (a slot
+ * of an AMS is dried by what the AMS is bound to). Null: no dryer. `seen` only ends a loop a hand-edited database could hold.
+ */
+export function nearestBound<T extends { id: number; parentId: number | null; dryerProfileId: number | null }>(
+  byId: ReadonlyMap<number, T>,
+  id: number,
+): (T & { dryerProfileId: number }) | null {
+  const seen = new Set<number>();
+  let place = byId.get(id);
+  while (place && !seen.has(place.id)) {
+    if (place.dryerProfileId !== null) return place as T & { dryerProfileId: number };
+    seen.add(place.id);
+    place = place.parentId === null ? undefined : byId.get(place.parentId);
+  }
+  return null;
+}
+
 /** "1 used up, 2 thrown out" for the spools of a place that are no longer stock; empty text when there is none. */
 export function goneList(t: TFn, empty: number, discarded: number): string {
   return [

@@ -1,6 +1,7 @@
 import type { SpoolStatus } from "@/lib/fields";
 import type { LocationKind } from "@/lib/location-path";
 import { loadCatalog, type SpoolView } from "./catalog";
+import { placeDryers, type PlaceDryer } from "./dryer-view";
 import { locationTree, type LocationNode } from "./locations";
 import { slotList, type Slot } from "./slots";
 import { bagNamesOf } from "./stock/spool-bags";
@@ -50,6 +51,8 @@ export interface SlotGroup {
   path: string;
   /** the printer an external holder is added under */
   printerId: number | null;
+  /** of a unit that has a dryer (its own or one above it), else null */
+  dryer: PlaceDryer | null;
   slots: SlotCard[];
 }
 
@@ -101,6 +104,7 @@ export function slotsView(): SlotsView {
       } satisfies SlotSpool,
     })),
   );
+  const dryers = placeDryers(tree);
   const spoolById = new Map(spools.map((s) => [s.view.id, s.view]));
   const slotIds = new Set(slots.map((s) => s.node.id));
 
@@ -149,6 +153,7 @@ export function slotsView(): SlotsView {
       printerName: printerOf(unit)?.name ?? null,
       path: unit.path,
       printerId: null,
+      dryer: dryers.get(id) ?? null,
       slots: units.get(id)!.map(cardOf),
     };
   };
@@ -164,6 +169,7 @@ export function slotsView(): SlotsView {
       printerName: printer.name,
       path: printer.path,
       printerId: printer.id,
+      dryer: null,
       slots: external.get(printer.id)!.map(cardOf),
     });
   }
@@ -177,6 +183,7 @@ export function slotsView(): SlotsView {
       printerName: null,
       path: "",
       printerId: null,
+      dryer: null,
       slots: loose.map(cardOf),
     });
 

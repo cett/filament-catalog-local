@@ -36,13 +36,8 @@ export function exportJson(t: TFn = tFor(DEFAULT_LOCALE)) {
   );
 
   const places = db.select().from(S.locations).orderBy(asc(S.locations.id)).all();
-  const dryerNameOf = new Map(
-    db
-      .select({ id: S.dryerProfiles.id, name: S.dryerProfiles.name })
-      .from(S.dryerProfiles)
-      .all()
-      .map((d) => [d.id, d.name?.trim() ? d.name : null] as const),
-  );
+  const dryerRows = db.select().from(S.dryerProfiles).orderBy(asc(S.dryerProfiles.id)).all();
+  const dryerNameOf = new Map(dryerRows.map((d) => [d.id, d.name?.trim() ? d.name : null] as const));
   const movesOf = new Map<number, (typeof S.spoolMoves.$inferSelect)[]>();
   for (const m of db.select().from(S.spoolMoves).orderBy(asc(S.spoolMoves.id)).all()) {
     const list = movesOf.get(m.spoolId) ?? [];
@@ -67,6 +62,20 @@ export function exportJson(t: TFn = tFor(DEFAULT_LOCALE)) {
       // the printer by its name (not its id); a printer with no name exports as none
       printer: p.printerProfileId == null ? null : (printerNameOf.get(p.printerProfileId) ?? null),
     })),
+    // the dryers (an optional key): the places below name theirs, so a file carries both
+    ...(dryerRows.length === 0
+      ? {}
+      : {
+          dryers: dryerRows.map((d) => ({
+            name: d.name,
+            min_c: d.minC,
+            max_c: d.maxC,
+            zones: d.zones,
+            capacity_spools: d.capacitySpools,
+            power_w: d.powerW,
+            default: d.active,
+          })),
+        }),
     // the storage places (optional keys, written only when there is something: locations here, location_ref and moves per spool)
     ...(places.length === 0
       ? {}

@@ -24,6 +24,7 @@ import { SYSTEM_CURRENCIES } from "@/lib/system-currency";
 import { nextSpoolCode, syncSpoolDrying } from "../stock";
 import { fillUnknownCosts } from "../stock/fill-costs";
 import { setSpoolLocation } from "../stock/spool-location";
+import { importDryers } from "./import-dryers";
 import { importLocations } from "./import-locations";
 import { importedProject } from "../stock/print-project";
 import { createPrint } from "../stock/prints";
@@ -66,7 +67,8 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
 
   db.transaction((tx) => {
     const stored = storedT(tx);
-    // the places first: the spools below link to them
+    // the dryers before the places that name them, and the places before the spools that link to them
+    importDryers(data.dryers, tx, report.errors, t);
     const placeMap = importLocations(data.locations, tx, report.errors, t);
     // profiles whose search text a spool of this file changes, the stored ones included
     const spoolProfiles = new Set<number>();

@@ -7,3 +7,8 @@ export interface FormState {
   /** Only the equipment actions set it (true on a successful save). */
   ok?: boolean;
 }
+
+/** What the drying from a place answers with: on success what to say. */
+export interface DryFormState extends FormState {
+  done?: string;
+}

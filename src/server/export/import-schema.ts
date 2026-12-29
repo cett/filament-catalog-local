@@ -23,6 +23,22 @@ export const exportFileSchema = z.object({
       }),
     )
     .default([]),
+  // The dryers (optional). Loose on purpose, like the places: the importer checks each row with the rules of the dryer list.
+  dryers: z
+    .array(
+      z.object({
+        // any value, or none: a key a row leaves out must not refuse the file
+        name: z.unknown().optional(),
+        min_c: z.unknown().optional(),
+        max_c: z.unknown().optional(),
+        zones: z.unknown().optional(),
+        capacity_spools: z.unknown().optional(),
+        power_w: z.unknown().optional(),
+        default: z.unknown().optional(),
+      }),
+    )
+    .max(100)
+    .default([]),
   // The storage places (optional). Loose on purpose: a place that breaks a rule (name, length, parent) is left out and named
   // by the importer, it does not refuse the file.
   locations: z

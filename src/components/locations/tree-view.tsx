@@ -10,6 +10,8 @@ import { Flash } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { LOCATION_PATH_MAX } from "@/lib/location-path";
 import { goneList, placeRefOf } from "@/lib/location-rules";
+import { placeDryers } from "@/server/dryer-view";
+import { listDryers } from "@/server/equipment";
 import { placeView } from "@/server/location-view";
 import type { LocationNode } from "@/server/locations";
 import { selectionKeyOf } from "@/lib/selection-key";
@@ -28,6 +30,8 @@ export async function LocationTreeView({ params }: { params: TreeViewParams }) {
   const view = placeView(Number(params.id) || null, Number(params.page) || 1);
   const places = view.nodes.map(placeRefOf);
   const node = view.selected;
+  const dryers = listDryers();
+  const dryer = node ? placeDryers(view.nodes, dryers).get(node.id) : undefined;
 
   if (!node)
     return (
@@ -36,7 +40,13 @@ export async function LocationTreeView({ params }: { params: TreeViewParams }) {
         <Empty title={t("locations.empty.title")}>
           <p>{t("locations.empty.body")}</p>
           <div className="mt-3">
-            <NewPlaceButton places={places} parent={null} label={t("locations.empty.add")} className="btn btn-primary" />
+            <NewPlaceButton
+              places={places}
+              parent={null}
+              dryers={dryers}
+              label={t("locations.empty.add")}
+              className="btn btn-primary"
+            />
           </div>
         </Empty>
       </>
@@ -125,6 +135,14 @@ export async function LocationTreeView({ params }: { params: TreeViewParams }) {
                 {node.name}
               </h2>
               <span className="badge badge-accent">{t(`location.kind.${node.kind}`)}</span>
+              {dryer && (
+                <>
+                  <span className="badge min-w-0 [overflow-wrap:anywhere]">{dryer.name ?? t("equipment.dryer.unnamed")}</span>
+                  <Link href={`/equipment?place=${dryer.placeId}#dry-from`} className="link text-sm">
+                    {t("locations.dry")}
+                  </Link>
+                </>
+              )}
             </div>
             {node.notes && <p className="prose-pre break-words text-sm text-muted">{node.notes}</p>}
             <dl className="kv !grid-cols-[minmax(0,7rem)_minmax(0,1fr)]">
@@ -148,6 +166,8 @@ export async function LocationTreeView({ params }: { params: TreeViewParams }) {
               places={places}
               node={placeRefOf(node)}
               spools={{ total: node.spoolsTotal, empty: view.empty, discarded: view.discarded }}
+              dryers={dryers}
+              dryerId={node.dryerProfileId}
             />
             {node.kind === "slot" && <p className="text-sm text-muted">{t("locations.slotNote")}</p>}
           </section>
