@@ -19,6 +19,7 @@ import { FAIL_REASONS } from "../stock/print-waste";
 import { audit } from "../audit";
 import { spoolStatesOf } from "./spool-read";
 import { spoolDeleteText } from "./confirm-text";
+import { locationIdInput, refuseTwoPlaces } from "./place-input";
 import { defineCapability } from "./types";
 
 // The spool and its events. The spool is named by its CODE (`FC-0001`, what the app shows), never by the database id. The
@@ -36,6 +37,7 @@ const spoolFields = {
   received_at: z.string().nullable().optional().describe("a date, YYYY-MM-DD"),
   opened_at: z.string().nullable().optional().describe("a date, YYYY-MM-DD"),
   location: z.string().nullable().optional(),
+  location_id: locationIdInput,
   storage_method: z.string().nullable().optional(),
   moisture_state: z.string().nullable().optional(),
   notes: z.string().nullable().optional(),
@@ -65,6 +67,7 @@ const spoolInputOf = (a: SpoolFields) => ({
   receivedAt: a.received_at,
   openedAt: a.opened_at,
   location: a.location,
+  locationId: a.location_id,
   storageMethod: a.storage_method,
   moistureState: a.moisture_state,
   notes: a.notes,
@@ -147,6 +150,7 @@ export const spoolCapabilities = [
     input: z.object({ profile_id: z.number().int().positive(), ...spoolFields }),
     run: (a) => {
       const { profile_id: profileId, ...fields } = a;
+      refuseTwoPlaces(fields);
       // the database id of the new spool stays on the server: the answer is the state spool_get shows, which names it by its code
       const { id } = addSpool(profileId, spoolInputOf(fields));
       return spoolStatesOf([id])[0];
@@ -165,6 +169,7 @@ export const spoolCapabilities = [
     input: z.object({ spool_code: spoolCode, ...patchFields }),
     run: (a) => {
       const { spool_code: code, ...fields } = a;
+      refuseTwoPlaces(fields);
       const id = spoolIdByCode(code);
       const patch = spoolInputOf(fields);
       // a call that changes nothing is a mistake of the caller (a misspelt field is refused already), not a silent success

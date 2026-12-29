@@ -14,7 +14,7 @@ import { dump } from "./capabilities-read-helpers";
 import { newSpool } from "./capabilities-helpers";
 import { profile } from "./helpers";
 
-// The destructive tools an agent may call: all 13 of the registry, each with `confirm: true` or nothing. Generated from the registry,
+// The destructive tools an agent may call: all 14 of the registry, each with `confirm: true` or nothing. Generated from the registry,
 // so a destructive capability that is added has to be named here (the list is pinned by name, and every one needs a setup). For EACH
 // tool, on BOTH channels: without confirm, with confirm false, and with a confirm that is not a boolean, the answer is confirm_required
 // (or invalid_input) and the database is byte for byte what it was (no row, no log line); with confirm true the call is carried out and the
@@ -34,6 +34,7 @@ const PINNED = [
   "equipment_printer_clear",
   "equipment_dryer_clear",
   "equipment_drying_thresholds_reset",
+  "location_delete",
 ];
 
 const HOST = "127.0.0.1:3210";
@@ -207,6 +208,11 @@ const FIXTURES: Record<string, () => Promise<Fixture>> = {
     expect(stored()).toBeGreaterThan(0);
     return { args: {}, done: () => stored() === 0 };
   },
+  location_delete: async () => {
+    const saved = await setup("location_save", { name: `Empty ${++seq}`, kind: "box" });
+    const id = (saved.location as { id: number }).id;
+    return { args: { location_id: id }, done: () => db.select().from(S.locations).where(eq(S.locations.id, id)).all().length === 0 };
+  },
 };
 
 const registry = CAPABILITIES.filter((c) => c.kind === "destructive").map((c) => c.name);
@@ -294,6 +300,7 @@ const REPEAT: Record<string, string> = {
   equipment_printer_clear: "ok",
   equipment_dryer_clear: "ok",
   equipment_drying_thresholds_reset: "ok",
+  location_delete: "not_found",
 };
 
 describe("a repeated call with confirm true removes nothing more", () => {
@@ -347,6 +354,7 @@ const MISSING_ID: Record<string, () => Record<string, unknown>[]> = {
   // a document of another profile is not found either: the profile id is part of the address
   document_delete: ofProfile("document_id"),
   print_merge: () => [{ target_print_id: GONE, source_print_ids: [GONE + 1] }],
+  location_delete: () => [{ location_id: GONE }],
 };
 const NO_ID: Record<string, string> = {
   data_import: "takes the text of a file, not an id: there is no entity to miss",
@@ -371,7 +379,7 @@ describe("a missing id is not_found and writes nothing: the guard over the regis
     const listed = [...Object.keys(MISSING_ID), ...Object.keys(NO_ID)];
     expect(new Set(listed).size, "a tool is listed twice").toBe(listed.length);
     expect([...listed].sort()).toEqual([...registry].sort());
-    expect(registry).toHaveLength(13);
+    expect(registry).toHaveLength(14);
   });
 
   it("the tools of the table take an address, and the exceptions take none (a tool with an id cannot hide among them)", () => {

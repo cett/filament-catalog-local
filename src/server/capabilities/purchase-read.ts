@@ -111,7 +111,7 @@ export const purchaseReadCapabilities = [
     description:
       "What the purchase form offers from the owner's own data (demo data left out), most used first: kind sellers gives the seller " +
       "names, each with the shop address of that seller's latest purchase that has one (shopUrl, or null); kind locations gives the " +
-      "spool locations. Spellings that differ only in case or at the ends are one value. At most 200 values exist per kind. limit is " +
+      "spool locations and the paths of the storage places.Spellings that differ only in case or at the ends are one value. At most 200 values exist per kind. limit is " +
       "1 to 200 (default 50), offset the rows to skip; the answer carries the total and has_more. Writes nothing.",
     kind: "read",
     actions: [],

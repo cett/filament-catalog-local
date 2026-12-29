@@ -4,6 +4,7 @@ import { createApiToken } from "@/server/api-tokens/store";
 import { saveRestEnabled } from "@/server/app-settings";
 import { getCapability } from "@/server/capabilities";
 import { toInputJsonSchema } from "@/server/capabilities/json-schema";
+import { createLocation } from "@/server/locations";
 import { exposedTools, handleMcpMessage } from "@/server/mcp/protocol";
 import { handleRestRequest } from "@/server/rest/endpoint";
 import { addSpoolEvent, createPurchase } from "@/server/stock";
@@ -94,6 +95,7 @@ describe("every exposed read answers the same on both channels", () => {
     // the arguments a read needs; a read with a required field and no entry here fails the test below
     const args: Record<string, Record<string, unknown>> = {
       spool_get: { spool_code: s.code },
+      location_get: { location_id: createLocation({ name: "Shelf A", kind: "shelf" }).id },
       profile_get: { profile_id: s.pid },
       print_get: { print_id: printId },
       print_cost_recalc_preview: { print_id: printId },

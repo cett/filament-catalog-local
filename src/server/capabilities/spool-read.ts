@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getDb, schema } from "@/db/client";
 import { SPOOL_STATUSES } from "@/lib/fields";
 import { loadCatalog, type SpoolView } from "../catalog";
+import { assertLocationExists, locationSubtreeIds } from "../locations";
 import { spoolIdByCode } from "../stock";
 import { pageInput, pageOf } from "./read-page";
 import { defineCapability } from "./types";
@@ -14,7 +15,7 @@ import { defineCapability } from "./types";
 type Row = { view: SpoolView; profileId: number; manufacturer: string; productName: string; colorName: string | null; isDemo: boolean };
 
 /** Every spool of the stock with its profile, ordered by code. */
-function allSpools(): Row[] {
+export function spoolRows(): Row[] {
   return loadCatalog()
     .flatMap((r) =>
       r.spools.map((view) => ({
@@ -42,6 +43,7 @@ const spoolOf = (s: SpoolView) => ({
   openedAt: s.openedAt,
   lastMeasuredAt: s.lastMeasuredAt,
   location: s.location,
+  location_id: s.locationId,
   storageMethod: s.storageMethod,
   moistureState: s.moistureState,
   lastDriedAt: s.lastDriedAt,
@@ -59,9 +61,16 @@ const spoolOf = (s: SpoolView) => ({
  * the stock functions accepted; the catalogue is loaded once whatever the number of ids.
  */
 export function spoolStatesOf(ids: readonly number[]) {
-  const byId = new Map(allSpools().map((r) => [r.view.id, spoolOf(r.view)]));
+  const byId = new Map(spoolRows().map((r) => [r.view.id, spoolOf(r.view)]));
   return ids.map((id) => byId.get(id)!);
 }
+
+/** One item of a spool list: the fields of the spool, whether it is demo data and its material profile. */
+export const listItemOf = (r: Row) => ({
+  ...spoolOf(r.view),
+  isDemo: r.view.isDemo,
+  profile: { id: r.profileId, manufacturer: r.manufacturer, productName: r.productName, colorName: r.colorName },
+});
 
 export const spoolReadCapabilities = [
   defineCapability({
@@ -69,31 +78,36 @@ export const spoolReadCapabilities = [
     description:
       "The spools of the stock, ordered by code: each with its material profile (id, maker, product, colour), status, the stock in " +
       "grams (stockG) and where that number comes from (stockBasis: measured, estimate, nominal or unknown), location, dates, " +
-      "purchase date and seller, and the cost of a spool. Filter by status, location (exact, case blind), profile_id, or hide the " +
-      "demo spools. limit is 1 to 200 (default 50), offset the rows to skip; the answer carries the total and has_more. Writes nothing.",
+      "purchase date and seller, and the cost of a spool. Filter by status, location (exact, case blind), location_id (a storage " +
+      "place and, unless include_subtree is false, everything below it), profile_id, or hide the demo spools. limit is 1 to 200 " +
+      "(default 50), offset the rows to skip; the answer carries the total and has_more. Writes nothing.",
     kind: "read",
     actions: [],
     input: z.object({
       status: z.enum(SPOOL_STATUSES).optional(),
       location: z.string().trim().min(1).optional().describe("the storage place, compared case blind"),
+      location_id: z.number().int().positive().optional().describe("only the spools of this storage place"),
+      include_subtree: z.boolean().optional().describe("with location_id; false: not the places below it"),
       profile_id: z.number().int().positive().optional().describe("only the spools of this material profile"),
       hide_demo: z.boolean().optional().describe("true: leave the demo spools out"),
       ...pageInput,
     }),
     run: (a) => {
       const where = a.location?.toLocaleLowerCase("hu");
-      const rows = allSpools().filter(
+      let within: Set<number> | undefined;
+      if (a.location_id !== undefined) {
+        assertLocationExists(a.location_id);
+        within = new Set(a.include_subtree === false ? [a.location_id] : locationSubtreeIds(a.location_id));
+      }
+      const rows = spoolRows().filter(
         (r) =>
           (a.status === undefined || r.view.status === a.status) &&
           (where === undefined || r.view.location?.toLocaleLowerCase("hu") === where) &&
+          (within === undefined || (r.view.locationId !== null && within.has(r.view.locationId))) &&
           (a.profile_id === undefined || r.profileId === a.profile_id) &&
           !(a.hide_demo && (r.view.isDemo || r.isDemo)),
       );
-      return pageOf(rows, a, (r) => ({
-        ...spoolOf(r.view),
-        isDemo: r.view.isDemo,
-        profile: { id: r.profileId, manufacturer: r.manufacturer, productName: r.productName, colorName: r.colorName },
-      }));
+      return pageOf(rows, a, listItemOf);
     },
   }),
   defineCapability({
@@ -109,7 +123,7 @@ export const spoolReadCapabilities = [
     run: (a) => {
       // an unknown code is refused by spoolIdByCode; a spool that exists always has its profile, so its row is in the catalogue
       const id = spoolIdByCode(a.spool_code);
-      const row = allSpools().find((r) => r.view.id === id)!;
+      const row = spoolRows().find((r) => r.view.id === id)!;
       const events = getDb()
         .select()
         .from(schema.spoolEvents)

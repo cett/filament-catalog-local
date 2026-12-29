@@ -2,6 +2,7 @@ import { and, count, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { getDb, schema, type DBX } from "@/db/client";
 import { rankSpellings } from "@/lib/rank-spellings";
 import { sellerKey } from "@/lib/seller-key";
+import { locationTree } from "../locations";
 
 /** At most this many suggested sellers and at most this many suggested locations. */
 export const PURCHASE_SUGGESTION_LIMIT = 200;
@@ -9,7 +10,7 @@ export const PURCHASE_SUGGESTION_LIMIT = 200;
 export interface PurchaseSuggestions {
   /** Seller names of the user's own purchases, most used first. */
   sellers: string[];
-  /** Spool locations of the user's own spools, most used first. */
+  /** Spool locations of the user's own spools and the paths of the storage places, most used first. */
   locations: string[];
   /** `sellerKey(seller)` -> the shop URL of the latest purchase of that seller that has one. */
   sellerUrls: Record<string, string>;
@@ -50,9 +51,13 @@ export function listPurchaseSuggestions(db: DBX = getDb()): PurchaseSuggestions 
     urlOf.set(key, row.url);
   }
 
+  // the places of the tree are offered too, the empty ones included; with n 0 they rank after every place in use and a path a
+  // spool already holds stays one value
+  const places = locationTree(db).map((l) => ({ value: l.path, n: 0 }));
+
   return {
     sellers: rankSpellings(sellers, PURCHASE_SUGGESTION_LIMIT),
-    locations: rankSpellings(locations, PURCHASE_SUGGESTION_LIMIT),
+    locations: rankSpellings([...locations, ...places], PURCHASE_SUGGESTION_LIMIT),
     sellerUrls: Object.fromEntries(urlOf),
   };
 }

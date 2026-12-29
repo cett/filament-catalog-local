@@ -192,6 +192,12 @@ const CALLS: Record<string, () => Promise<unknown>> = {
   demo_load: async () => ({}),
   // one copy in the data folder of the test; the interval, the rotation and the failures are in tests/backup.test.ts
   backup_create: async () => ({}),
+  location_save: async () => ({ name: `Place ${++seq}`, kind: "shelf" }),
+  location_move: async () => {
+    const place = async (name: string) =>
+      ((await ok("location_save", { name, kind: "other" })) as { location: { id: number } }).location.id;
+    return { location_id: await place(`Moved ${++seq}`), parent_id: await place(`Target ${++seq}`) };
+  },
 };
 
 describe("the writers of this list", () => {
@@ -229,6 +235,7 @@ describe("a repeated client_ref writes once", () => {
     "profile_note_add",
     "profile_source_add",
     "profile_print_profile_add",
+    "location_save",
   ];
 
   it("the writers with a reference are exactly these", () => {
@@ -257,7 +264,9 @@ describe("a repeated client_ref writes once", () => {
           ? { ...args, product_name: "Other" }
           : name === "purchase_create"
             ? { ...args, seller: "Shop B" }
-            : other;
+            : name === "location_save"
+              ? { ...args, name: "Other place" }
+              : other;
       const before = dump();
       const conflict = await call(name, { ...changed, client_ref: `ref-${name}` });
       expect(conflict.isError).toBe(true);

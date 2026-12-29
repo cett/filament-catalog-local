@@ -72,6 +72,8 @@ export const EXPOSED_WRITE_TOOLS: readonly string[] = [
   "document_upload",
   "demo_load",
   "backup_create",
+  "location_save",
+  "location_move",
 ];
 
 /**
@@ -94,6 +96,7 @@ export const EXPOSED_DESTRUCTIVE_TOOLS: readonly string[] = [
   "equipment_printer_clear",
   "equipment_dryer_clear",
   "equipment_drying_thresholds_reset",
+  "location_delete",
 ];
 
 /**

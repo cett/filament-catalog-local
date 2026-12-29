@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getDb, schema } from "@/db/client";
 import { createApiToken } from "@/server/api-tokens/store";
+import { createLocation } from "@/server/locations";
 import { exposedTools, handleMcpMessage, type McpContext } from "@/server/mcp/protocol";
 import { addSpoolEvent } from "@/server/stock";
 import { newSpool } from "./capabilities-helpers";
@@ -188,6 +189,10 @@ describe("no exposed tool shows the id of a spool", () => {
     answers.push(await call("costs_projects", {}));
     answers.push(await call("costs_stock", {}));
     answers.push(await call("audit_list", {}));
+    // a storage place with this spool in it: the one place read that lists spools
+    const place = createLocation({ name: "Shelf A", kind: "shelf" });
+    answers.push(await call("spool_update", { spool_code: s.code, location_id: place.id }));
+    answers.push(await call("location_get", { location_id: place.id }));
 
     // the destructive tools that touch a spool: the refusal without confirm (it names what goes, by code and count) and the carried-out call
     const askAndDo = async (name: string, args: Record<string, unknown>) => {

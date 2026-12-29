@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { getDb, schema, type DBX } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 import {
@@ -90,22 +90,71 @@ export function locationSubtreeIds(id: number, db: DBX = getDb()): number[] {
 const sibling = (parentId: number | null, nameKey: string) =>
   and(sql`coalesce(${schema.locations.parentId}, 0) = ${parentId ?? 0}`, eq(schema.locations.nameKey, nameKey));
 
+/** A place with what a list of places shows: its path and how many spools are in it. */
+export interface LocationNode extends Location {
+  path: string;
+  /** the spools linked to the place itself, the empty and the discarded ones too */
+  spoolsDirect: number;
+  /** the same for the place and everything below it */
+  spoolsTotal: number;
+}
+
 /**
- * The place a text names, or null: first the text read as a full path, then as the name of exactly one place anywhere in the
- * tree. A name two places have names none.
+ * The whole tree, depth first (siblings in the order of `listLocations`), with paths and spool counts. Two queries whatever the
+ * size of the tree: `locationPath` and `locationSubtreeIds` called for each place would walk the database once per place.
  */
-export function resolveLocationText(text: string, db: DBX = getDb()): number | null {
+export function locationTree(db: DBX = getDb()): LocationNode[] {
+  const childrenOf = new Map<number | null, Location[]>();
+  for (const l of listLocations(db)) childrenOf.set(l.parentId, [...(childrenOf.get(l.parentId) ?? []), l]);
+  const counted = db
+    .select({ id: schema.spools.locationId, n: count() })
+    .from(schema.spools)
+    .where(isNotNull(schema.spools.locationId))
+    .groupBy(schema.spools.locationId)
+    .all();
+  const direct = new Map(counted.map((r) => [r.id, r.n]));
+  const out: LocationNode[] = [];
+  // the walk starts at the roots, so a loop a hand-edited database could hold is not reached and cannot run for ever
+  const walk = (parentId: number | null, above: string[]): number => {
+    let sum = 0;
+    for (const l of childrenOf.get(parentId) ?? []) {
+      const names = [...above, l.name];
+      const node: LocationNode = { ...l, path: joinLocationPath(names), spoolsDirect: direct.get(l.id) ?? 0, spoolsTotal: 0 };
+      out.push(node);
+      node.spoolsTotal = node.spoolsDirect + walk(l.id, names);
+      sum += node.spoolsTotal;
+    }
+    return sum;
+  };
+  walk(null, []);
+  return out;
+}
+
+/** Refuses an id no place has (`location.error.notFound`): for a write that would otherwise store nothing of it. */
+export function assertLocationExists(id: number, db: DBX = getDb()): void {
+  requireLocation(id, db);
+}
+
+/** The place a full path names, from the top level down, or null. A part of a path names nothing. */
+export function resolveLocationPath(text: string, db: DBX = getDb()): number | null {
   const keys = locationPathKeys(text);
   if (!keys) return null;
   let found: number | null = null;
   for (const key of keys) {
     const row = db.select({ id: schema.locations.id }).from(schema.locations).where(sibling(found, key)).get();
-    if (!row) {
-      found = null;
-      break;
-    }
+    if (!row) return null;
     found = row.id;
   }
+  return found;
+}
+
+/**
+ * The place a text names, or null: first the text read as a full path, then as the name of exactly one place anywhere in the
+ * tree. A name two places have names none.
+ */
+export function resolveLocationText(text: string, db: DBX = getDb()): number | null {
+  if (!locationPathKeys(text)) return null;
+  const found = resolveLocationPath(text, db);
   if (found !== null) return found;
   const named = db
     .select({ id: schema.locations.id })

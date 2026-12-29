@@ -62,4 +62,8 @@ export const NO_SPOOL_IN_ANSWER: Readonly<Record<string, string>> = {
   equipment_printer_clear: "answers null; its refusal names the printer profile",
   equipment_dryer_clear: "answers null; its refusal names the dryer profile",
   equipment_drying_thresholds_reset: "answers null; its refusal names the thresholds that are reset",
+  location_tree: "answers storage places with the COUNTS of their spools",
+  location_save: "answers the storage place",
+  location_move: "answers the storage place and the count of the moved spools",
+  location_delete: "answers {deleted}; its refusal names the path of the place",
 };

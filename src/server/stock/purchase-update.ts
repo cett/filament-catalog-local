@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getDb, schema, type DBX } from "@/db/client";
 import { AppError, appMsg } from "@/i18n/errors";
 import { audit } from "../audit";
+import { assertLocationExists } from "../locations";
 import { reindexProfile } from "../search";
 import { storedT } from "../settings";
 import { assertSystemCurrency } from "../system-currency";
@@ -189,6 +190,8 @@ export function planPurchaseUpdate(id: number, raw: PurchaseUpdateInput, db: DBX
   // the update writes the system currency: a stored row in another currency is shown as a warning of the plan (the label changes,
   // the amounts are not converted), but the new values must be in the system currency
   assertSystemCurrency(v.currency, db);
+  // an unknown place is refused also when the plan creates no spool and so would never look at it
+  if (v.locationId !== null) assertLocationExists(v.locationId, db);
   const purchase = db.select().from(S.purchases).where(eq(S.purchases.id, id)).get();
   if (!purchase) throw new AppError("stock.error.unknownPurchase", { id });
   const stored = db.select().from(S.purchaseItems).where(eq(S.purchaseItems.purchaseId, id)).orderBy(asc(S.purchaseItems.id)).all();
@@ -476,6 +479,7 @@ export function applyPurchaseUpdate(
         const made = insertSpoolsForItem(tx, { itemId: rowId, profileId: it.profileId, netWeightG }, make.count, {
           receivedAt: v.receivedAt,
           location: v.location,
+          locationId: v.locationId,
           isDemo: purchase.isDemo,
         });
         created.push(...made.codes);

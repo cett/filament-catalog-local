@@ -1,8 +1,10 @@
 import { and, count, eq, inArray, isNotNull, notInArray } from "drizzle-orm";
 import { getDb, schema } from "@/db/client";
 import { DRYING_FIELDS } from "@/lib/drying-thresholds";
+import { LOCATION_PATH_MAX } from "@/lib/location-path";
 import { exportFileSchema } from "../export/import-schema";
 import { parseCsv } from "../export/csv";
+import { locationPath } from "../locations";
 import { getSetting } from "../settings";
 
 // The text of a `confirm_required` answer: what the destructive call would remove, by NAME and by COUNT, so the agent (and the
@@ -294,6 +296,16 @@ export function purchaseDeleteText(a: { purchase_id: number }): string {
       `and ${n(events, "event")}${emptyPrintsNote(printsLeftEmpty(spoolIds))}.`
     );
   });
+}
+
+export function locationDeleteText(a: { location_id: number }): string {
+  const plain = `Deletes storage place ${a.location_id} with its place code.`;
+  // an unknown id throws in locationPath: the plain text stands
+  return text(
+    plain,
+    () =>
+      `Deletes storage place ${a.location_id} "${clip(locationPath(a.location_id), LOCATION_PATH_MAX)}"; its place code no longer exists afterwards.`,
+  );
 }
 
 export function spoolDeleteText(a: { spool_code: string }): string {

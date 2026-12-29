@@ -15,6 +15,13 @@ export type MoveSource = MoveRow["source"];
 /** Where a spool should be: a place of the tree, or a text as typed (null or blank = nowhere). */
 export type SpoolTarget = { locationId: number } | { text: string | null };
 
+/**
+ * The target of a write that may name the place by id or by text. An id is carried through as an id: turned into its path text,
+ * it would be ignored for an unlinked spool that already holds that very text (see setSpoolLocation).
+ */
+export const spoolTargetOf = (locationId: number | null | undefined, text: string | null): SpoolTarget =>
+  locationId == null ? { text } : { locationId };
+
 export interface SetLocationOptions {
   /** of the history row; `move` when not given */
   reason?: MoveReason;

@@ -10,7 +10,7 @@ import { SHOP_URL_MAX } from "@/lib/normalize";
 import { optDate, optHttpUrl, optNum, optText } from "./input";
 import { fillUnknownCosts } from "./fill-costs";
 import { pruneEmptyPrints } from "./prints";
-import { setSpoolLocation } from "./spool-location";
+import { setSpoolLocation, spoolTargetOf } from "./spool-location";
 import { nextSpoolCode } from "./spools";
 
 // ---- vásárlás ---------------------------------------------------------------------------
@@ -45,6 +45,8 @@ export const purchaseInput = z.object({
   notes: optText(4000),
   receivedAt: optDate,
   location: optText(200),
+  /** a storage place of the tree for the new spools; when given it wins over `location` */
+  locationId: z.number().int().positive().nullable().default(null),
   items: z.array(purchaseItemInput).min(1, appMsg("validation.itemRequired")).max(100),
 });
 export type PurchaseInput = z.input<typeof purchaseInput>;
@@ -64,7 +66,7 @@ export function insertSpoolsForItem(
   tx: DBX,
   item: { itemId: number; profileId: number; netWeightG: number | null },
   count: number,
-  opts: { receivedAt: string | null; location: string | null; isDemo: boolean },
+  opts: { receivedAt: string | null; location: string | null; locationId?: number | null; isDemo: boolean },
 ): { ids: number[]; codes: string[] } {
   const out: { ids: number[]; codes: string[] } = { ids: [], codes: [] };
   for (let i = 0; i < count; i++) {
@@ -84,7 +86,7 @@ export function insertSpoolsForItem(
       })
       .returning({ id: schema.spools.id })
       .get();
-    setSpoolLocation(tx, spool.id, { text: opts.location }, { reindex: false });
+    setSpoolLocation(tx, spool.id, spoolTargetOf(opts.locationId, opts.location), { reindex: false });
     out.ids.push(spool.id);
     out.codes.push(code);
   }
@@ -141,6 +143,7 @@ export function createPurchase(
       const made = insertSpoolsForItem(tx, { itemId: item.id, profileId: it.profileId, netWeightG: profile.netWeightG }, it.quantity, {
         receivedAt: v.receivedAt,
         location: v.location,
+        locationId: v.locationId,
         isDemo: opts.isDemo ?? false,
       });
       out.spoolIds.push(...made.ids);

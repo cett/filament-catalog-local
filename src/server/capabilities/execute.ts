@@ -40,7 +40,7 @@ function refusal(e: ZodError | AppError): ExecuteResult {
 }
 
 /** The entities the data page has a label for (audit.entity.* in the language files). */
-export const AUDIT_ENTITIES = ["profile", "purchase", "spool", "system", "print", "equipment", "settings"] as const;
+export const AUDIT_ENTITIES = ["profile", "purchase", "spool", "system", "print", "equipment", "settings", "location"] as const;
 
 /** The entity of the fallback audit row: the first word of the capability name when the page has a label for it, else "system". */
 export const auditEntityOf = (capabilityName: string): string => {
@@ -53,8 +53,8 @@ const MAX_TARGETS = 20;
 const MAX_TARGET_CHARS = 200;
 
 /**
- * What a call was about, for the summary of the fallback row: the spool code(s), the print id, the profile number or the purchase
- * number of the input, in the order given, joined by ", ". Only the code or the number an agent already sees (it named the entity
+ * What a call was about, for the summary of the fallback row: the spool code(s), the print id, the profile number, the purchase
+ * number or the storage place number of the input, in the order given, joined by ", ". Only the code or the number an agent already sees (it named the entity
  * with it), never the database id of a spool. A longer list is cut at a whole code (20 codes or 200 characters) and ends with
  * ", ... (+N)"; one code longer than 200 characters is cut to 200. A value of another type is ignored, and an input with no target
  * gives "".
@@ -66,6 +66,7 @@ export const targetOf = (input: Record<string, unknown>): string => {
   if (typeof input.print_id === "number") items.push(String(input.print_id));
   if (typeof input.profile_id === "number") items.push(`profile ${input.profile_id}`);
   if (typeof input.purchase_id === "number") items.push(`purchase ${input.purchase_id}`);
+  if (typeof input.location_id === "number") items.push(`location ${input.location_id}`);
   const shown: string[] = [];
   let length = 0;
   for (const item of items) {

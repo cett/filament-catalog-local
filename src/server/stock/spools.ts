@@ -14,7 +14,7 @@ import { effectiveWasteG } from "./print-waste";
 import { optDate, optFailReason, optNum, optProject, optText } from "./input";
 import { storedEventCost } from "./cost";
 import { fillUnknownCosts } from "./fill-costs";
-import { setSpoolLocation } from "./spool-location";
+import { setSpoolLocation, spoolTargetOf } from "./spool-location";
 import {
   BASE_EVENT_STATE,
   composeStatusNote,
@@ -52,6 +52,8 @@ export const spoolInput = z.object({
   receivedAt: optDate,
   openedAt: optDate,
   location: optText(200),
+  /** a storage place of the tree; when given it wins over `location` */
+  locationId: z.number().int().positive().nullable().optional(),
   storageMethod: optText(200),
   moistureState: optText(200),
   notes: optText(4000),
@@ -67,7 +69,7 @@ export function addSpool(
   if (v.remainingG !== null && !v.remainingOrigin) v.remainingOrigin = "estimate";
   if (v.remainingG === null) v.remainingOrigin = null;
   // the place is not part of the row written here: setSpoolLocation is its only writer
-  const { location, ...fields } = v;
+  const { location, locationId, ...fields } = v;
   const write = (tx: DBX) => {
     // a profile that does not exist is a refusal the caller can read (an agent names the id itself), not a foreign-key fault
     if (!tx.select({ id: schema.materialProfiles.id }).from(schema.materialProfiles).where(eq(schema.materialProfiles.id, profileId)).get())
@@ -78,7 +80,7 @@ export function addSpool(
       .values({ ...fields, code, profileId, isDemo: opts.isDemo ?? false })
       .returning({ id: schema.spools.id })
       .get();
-    setSpoolLocation(tx, row.id, { text: location }, { reindex: false });
+    setSpoolLocation(tx, row.id, spoolTargetOf(locationId, location), { reindex: false });
     audit("spool", row.id, "create", storedT(tx)("audit.spool.create", { code }), tx);
     reindexProfile(profileId, tx);
     return { id: row.id, code };
@@ -94,13 +96,13 @@ export function updateSpool(spoolId: number, input: z.input<typeof spoolInput>, 
   else if (!v.remainingOrigin) v.remainingOrigin = "estimate";
   if (v.status === "open" && !v.openedAt && before.status === "sealed") v.openedAt = todayIso();
   // a new initial weight (or a new price, through the purchase) can make a print's cost known: the same transaction fills it
-  const { location, ...fields } = v;
+  const { location, locationId, ...fields } = v;
   const write = (tx: DBX) => {
     tx.update(schema.spools)
       .set({ ...fields, updatedAt: new Date().toISOString() })
       .where(eq(schema.spools.id, spoolId))
       .run();
-    setSpoolLocation(tx, spoolId, { text: location }, { reindex: false });
+    setSpoolLocation(tx, spoolId, spoolTargetOf(locationId, location), { reindex: false });
     fillUnknownCosts(tx, [spoolId]);
   };
   if ("rollback" in db) write(db);

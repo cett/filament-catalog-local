@@ -3,6 +3,7 @@ import { backupCapabilities } from "./backup";
 import { costReadCapabilities } from "./costs-read";
 import { documentCapabilities } from "./document";
 import { equipmentCapabilities } from "./equipment";
+import { locationCapabilities } from "./location";
 import { metaCapabilities } from "./meta";
 import { printCapabilities } from "./print";
 import { printReadCapabilities } from "./print-read";
@@ -19,7 +20,7 @@ import type { Capability } from "./types";
 // entity files, then of the entries in each file (the machine description keeps it, so a snapshot is stable).
 
 /** The version of the capability description: MINOR for a new capability or a new optional field, MAJOR for anything that breaks a client. */
-export const SCHEMA_VERSION = "1.6";
+export const SCHEMA_VERSION = "1.8";
 
 export const CAPABILITIES: readonly Capability[] = [
   ...spoolCapabilities,
@@ -36,6 +37,7 @@ export const CAPABILITIES: readonly Capability[] = [
   ...costReadCapabilities,
   ...equipmentCapabilities,
   ...backupCapabilities,
+  ...locationCapabilities,
   ...metaCapabilities(() => CAPABILITIES, SCHEMA_VERSION),
 ];
 

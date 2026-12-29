@@ -3,6 +3,7 @@ import { applyPurchaseUpdate, createPurchase, deletePurchase, previewPurchaseUpd
 import { getSystemCurrency } from "../system-currency";
 import { purchasePlanView } from "./plan-views";
 import { purchaseDeleteText } from "./confirm-text";
+import { locationIdInput, refuseTwoPlaces } from "./place-input";
 import { defineCapability } from "./types";
 
 // The purchases: one purchase is a header (the seller, the dates, the totals) and its items (a filament profile, a quantity, the
@@ -32,6 +33,7 @@ const purchaseForm = z.strictObject({
   notes: z.string().nullish(),
   received_at: z.string().nullish(),
   location: z.string().nullish(),
+  location_id: locationIdInput,
   items: z.array(item).min(1).max(100),
 });
 
@@ -65,6 +67,8 @@ const replaceForm = z.strictObject({
   notes: z.string().nullable().describe("null empties it"),
   received_at: z.string().nullable().describe("null empties it"),
   location: z.string().nullable().describe("null empties it"),
+  // optional, unlike the rest: it says where the NEW spools of the update go; with it `location` is null
+  location_id: locationIdInput,
   items: z.array(replaceItem).min(1).max(100).describe("the complete list of the lines of the purchase"),
 });
 
@@ -83,6 +87,7 @@ const toForm = (a: PurchaseForm) => ({
   notes: a.notes ?? null,
   receivedAt: a.received_at ?? null,
   location: a.location ?? null,
+  locationId: a.location_id ?? null,
   items: a.items.map((i) => ({
     id: i.id ?? null,
     profileId: i.profile_id,
@@ -106,6 +111,7 @@ export const purchaseCapabilities = [
     clientRef: true,
     input: purchaseForm,
     run: (a) => {
+      refuseTwoPlaces(a);
       const made = createPurchase({ ...toForm(a), sourceKind: "manual", sourceReference: null });
       // Only the purchase number and the spool CODES leave the server: the database ids of the spools and of the lines stay inside. This
       // value is also what the client_ref store keeps for a replay, so nothing internal is stored there either.
@@ -123,7 +129,10 @@ export const purchaseCapabilities = [
     body: true,
     actions: ["previewPurchaseUpdateAction"],
     input: replaceForm.extend({ purchase_id: purchaseId }),
-    run: (a) => purchasePlanView(previewPurchaseUpdate(a.purchase_id, toForm(a)).plan),
+    run: (a) => {
+      refuseTwoPlaces(a);
+      return purchasePlanView(previewPurchaseUpdate(a.purchase_id, toForm(a)).plan);
+    },
   }),
   defineCapability({
     name: "purchase_update_apply",
@@ -145,8 +154,9 @@ export const purchaseCapabilities = [
         .optional()
         .describe("must be true when the plan deletes spools (spoolsToDelete is not empty); without it nothing is written"),
     }),
-    run: (a) =>
-      purchasePlanView(
+    run: (a) => {
+      refuseTwoPlaces(a);
+      return purchasePlanView(
         applyPurchaseUpdate(
           a.purchase_id,
           previewPurchaseUpdate(a.purchase_id, toForm(a)).input,
@@ -155,7 +165,8 @@ export const purchaseCapabilities = [
           a.confirm_currency ?? false,
           { confirmed: a.confirm_removal === true },
         ),
-      ),
+      );
+    },
   }),
   defineCapability({
     name: "purchase_delete",
