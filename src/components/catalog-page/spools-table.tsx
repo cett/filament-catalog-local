@@ -9,6 +9,7 @@ import type { TFn } from "@/i18n/core";
 import type { DryingAdvice } from "@/lib/drying-advice";
 import { lastDryingLine } from "@/lib/last-drying";
 import type { CatalogRow } from "@/server/catalog";
+import { SelectAllCheck, SpoolCheck } from "./spool-selection";
 
 export type SpoolRow = { s: CatalogRow["spools"][number]; p: CatalogRow["profile"] };
 
@@ -44,6 +45,9 @@ export function SpoolsTable({
     <DataTable className="card overflow-x-auto !p-0" tableClassName="min-w-[980px]">
       <thead>
         <tr>
+          <th className="w-10">
+            <SelectAllCheck visible={spoolRows.map((r) => r.s.id)} />
+          </th>
           <th>{t("catalog.spools.code")}</th>
           <th>{t("catalog.col.filament")}</th>
           <th>{t("catalog.filter.status")}</th>
@@ -61,6 +65,9 @@ export function SpoolsTable({
       <tbody>
         {spoolRows.map(({ s, p }) => (
           <tr key={s.id}>
+            <td>
+              <SpoolCheck id={s.id} code={s.code} />
+            </td>
             <td className="mono">{s.code}</td>
             <td>
               <Link href={`/filaments/${p.id}#keszlet`} className="flex items-center gap-2.5 hover:text-accent-soft">

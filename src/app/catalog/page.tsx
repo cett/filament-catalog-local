@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FilterBar } from "@/components/catalog-page/filter-bar";
 import { ProfileCard } from "@/components/catalog-page/profile-card";
 import { ProfilesTable } from "@/components/catalog-page/profiles-table";
+import { SelectionBar, SpoolSelectionProvider } from "@/components/catalog-page/spool-selection";
 import { SpoolsTable } from "@/components/catalog-page/spools-table";
 import { ProjectDatalist } from "@/components/project-datalist";
 import { EmptyStart } from "@/components/empty-start";
@@ -137,10 +138,11 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       ) : spoolRows.length === 0 ? (
         <Empty title={t("catalog.spools.empty")} />
       ) : (
-        <>
+        <SpoolSelectionProvider>
+          <SelectionBar />
           <SpoolsTable spoolRows={pageSpoolRows} returnTo={qs({}, paging)} advice={advice} t={t} fm={fm} />
           <ProjectDatalist />
-        </>
+        </SpoolSelectionProvider>
       )}
       <Pagination paging={paging} href={(over) => qs({}, { page: over.page ?? 1, size: over.size ?? paging.size })} t={t} f={fm} />
     </>
