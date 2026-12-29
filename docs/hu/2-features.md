@@ -464,4 +464,4 @@ A tekercslistákon (a Katalógusban, a filament oldal tekercseinél és a Helyek
 
 A tekercs kártyáján látszik, melyik zsákban van és mióta, a zsáktársainak kódjai, és van **Kivétel a zsákból** művelet.
 
-A Slotok fülön, ha a tekercs zsákból került a slotba, a „Vissza ide” a zsák helye, és a „Zsákba teszem” alapból be van jelölve: kivételkor új zsákba kerül ugyanarra a helyre.
+A Slotok fülön, ha a tekercs zsákból került a slotba, a „Vissza ide” maga a zsák, és a „Zsákba teszem” alapból ki van kapcsolva: kivételkor a tekercs visszakerül ugyanabba a zsákba, új zsák nem készül. Ha a célként zsákot választasz, a „Zsákba teszem” jelölőnégyzet le van tiltva, mert zsák nem kerülhet zsákba.

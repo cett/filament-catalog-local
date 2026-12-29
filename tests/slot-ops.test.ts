@@ -330,11 +330,11 @@ describe("what the tab and the pickers are handed", () => {
     expect([homeOf(s.id), offered()]).toEqual([null, false]);
   });
 
-  it("gives a spool that came out of a bag the bag's place as its home, and says it is in a bag; a plain one is not", () => {
+  it("gives a spool that came out of a bag the bag itself as its home, and says it is in a bag; a plain one is not", () => {
     const { shelf, one, two, spool } = rig();
     const bagged = spool("Shelf");
     const plain = spool("Shelf");
-    createBag({ spoolCodes: [bagged.code], parentId: shelf });
+    const made = createBag({ spoolCodes: [bagged.code], parentId: shelf });
     load(one, bagged.code);
     load(two, plain.code);
     const holderIn = (slotId: number) =>
@@ -342,7 +342,7 @@ describe("what the tab and the pickers are handed", () => {
         .groups.flatMap((g) => g.slots)
         .find((c) => c.id === slotId)!.holders[0]!;
     expect(whereIs(bagged.id).locationId).toBe(one);
-    expect([holderIn(one).homeId, holderIn(one).homeInBag]).toEqual([shelf, true]);
+    expect([holderIn(one).homeId, holderIn(one).homeInBag]).toEqual([made.locationId, true]);
     expect([holderIn(two).homeId, holderIn(two).homeInBag]).toEqual([shelf, false]);
   });
 
@@ -453,6 +453,46 @@ describe("unloading into a bag", () => {
     expect(whereIs(a.id).locationId).toBe(one);
     expect(whereIs(other.id).locationId).toBe(bagId);
     expect(bagRows()).toHaveLength(1);
+  });
+
+  it("puts a spool that came out of a bag back into that bag by default, with no new bag made", () => {
+    const { one, shelf, spool } = rig();
+    const a = spool("Shelf");
+    const bag = createBag({ spoolCodes: [a.code], parentId: shelf }).locationId;
+    load(one, a.code);
+    const before = bagRows().length;
+    changeSlot({ slotId: one, out: { code: a.code, toLocationId: bag } });
+    expect(bagRows()).toHaveLength(before);
+    expect(whereIs(a.id)).toEqual({ locationId: bag, location: "Shelf / Bag 0001" });
+  });
+
+  it("refuses a new bag under a bag: the unloaded spool cannot be put into a new bag whose target is a bag", () => {
+    const { one, shelf, spool } = rig();
+    const a = spool("Shelf");
+    const bag = createBag({ spoolCodes: [spool("Shelf").code], parentId: shelf }).locationId;
+    load(one, a.code);
+    expect(() => changeSlot({ slotId: one, out: { code: a.code, toLocationId: bag, bag: { mode: "new" } } })).toThrow(
+      expect.objectContaining({ key: "location.error.bagInBag" }),
+    );
+    expect(bagRows()).toHaveLength(1);
+    expect(whereIs(a.id).locationId).toBe(one);
+  });
+
+  it("refuses a bag made inside a bag", () => {
+    const { shelf, spool } = rig();
+    const bag = createBag({ spoolCodes: [spool("Shelf").code], parentId: shelf }).locationId;
+    const a = spool("Shelf");
+    expect(() => createBag({ spoolCodes: [a.code], parentId: bag })).toThrow(expect.objectContaining({ key: "location.error.bagInBag" }));
+    expect(bagRows()).toHaveLength(1);
+  });
+
+  it("a new bag made without a place for a spool that came out of a bag goes next to that bag", () => {
+    const { one, shelf, spool } = rig();
+    const a = spool("Shelf");
+    createBag({ spoolCodes: [a.code], parentId: shelf });
+    load(one, a.code);
+    createBag({ spoolCodes: [a.code] });
+    expect(whereIs(a.id).location).toBe("Shelf / Bag 0002");
   });
 
   it("puts the spool into an existing bag, and refuses a place that is no bag", () => {

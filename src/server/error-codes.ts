@@ -54,6 +54,7 @@ export const ERROR_CODE_BY_KEY: Record<string, ErrorCode> = {
   "location.convert.error.stale": "preview_stale",
   "location.convert.error.unknown": "rule_violation",
   "location.error.bagHasChildren": "rule_violation",
+  "location.error.bagInBag": "rule_violation",
   "location.error.bagNotBag": "rule_violation",
   "location.error.bagSpoolState": "rule_violation",
   "location.error.bagSpoolTwice": "rule_violation",

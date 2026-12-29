@@ -1,5 +1,6 @@
 import { eq, isNull } from "drizzle-orm";
 import { schema, type DBX } from "@/db/client";
+import { AppError } from "@/i18n/errors";
 import { freeBagName } from "../location-convert";
 import { createLocation } from "../locations";
 import { storedT } from "../settings";
@@ -17,8 +18,15 @@ export function defaultBagName(parentId: number | null, db: DBX): string {
   return freeBagName(new Set(siblings.map((s) => s.nameKey)), storedT(db));
 }
 
-/** A new bag under `parentId` (null: the top level). Without a name the bag gets the default one. */
+/**
+ * A new bag under `parentId` (null: the top level). Without a name the bag gets the default one. A bag never goes under a bag,
+ * whoever asks: the one check every path that makes a bag goes through.
+ */
 export function newBagPlace(parentId: number | null, name: string | undefined, db: DBX): number {
+  if (parentId !== null) {
+    const parent = db.select({ kind: schema.locations.kind }).from(schema.locations).where(eq(schema.locations.id, parentId)).get();
+    if (parent?.kind === "vacbag") throw new AppError("location.error.bagInBag");
+  }
   const label = name?.trim() ? name.trim() : defaultBagName(parentId, db);
   return createLocation({ name: label, kind: "vacbag", parentId }, db).id;
 }

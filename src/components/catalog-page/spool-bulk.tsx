@@ -223,7 +223,7 @@ export function BagDialog({
             </Field>
             {choice && <input type="hidden" name="parentId" value={placeField(choice)} />}
             <PlacePicker
-              places={places}
+              places={places.filter((p) => p.kind !== "vacbag")}
               value={choice ?? start}
               onChange={setChoice}
               label={t("catalog.bulk.bagPlace")}

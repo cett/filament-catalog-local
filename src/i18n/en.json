@@ -841,6 +841,7 @@
   "location.convert.error.unknown": "There is no such location text or storage method: {text}",
   "location.error.bagHasChildren": "A bag with places in it cannot be opened: move those out first",
   "location.error.bagNotBag": "Only a bag can be opened: this place is not a bag",
+  "location.error.bagInBag": "A bag does not go into a bag.",
   "location.error.bagSpoolState": "Only a sealed or open spool goes into a bag: {code}",
   "location.error.bagSpoolTwice": "Spool {code} is named twice in one bag",
   "location.error.cycle":"A place cannot be moved into itself or into a place below it",

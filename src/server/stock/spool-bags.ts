@@ -34,6 +34,17 @@ function spoolAt(code: string, db: DBX): SpoolAt {
     .get()!;
 }
 
+/** The place a bag stands in when `locationId` is a bag, else `locationId` itself: a new bag never goes under a bag. */
+function outsideBag(locationId: number | null, db: DBX): number | null {
+  if (locationId === null) return null;
+  const place = db
+    .select({ kind: schema.locations.kind, parentId: schema.locations.parentId })
+    .from(schema.locations)
+    .where(eq(schema.locations.id, locationId))
+    .get();
+  return place?.kind === "vacbag" ? place.parentId : locationId;
+}
+
 /**
  * The place a new bag goes into when the caller names none: the place of the first spool. A spool in a slot is judged by its
  * home place, a spool in a bag by that bag's parent. No place at all: the top level.
@@ -46,7 +57,7 @@ function placeOf(spool: SpoolAt, db: DBX): number | null {
     .where(eq(schema.locations.id, spool.locationId))
     .get();
   if (!place) return null;
-  if (place.kind === "slot") return homeLocationsOf([spool.id], db).get(spool.id) ?? null;
+  if (place.kind === "slot") return outsideBag(homeLocationsOf([spool.id], db).get(spool.id) ?? null, db);
   if (place.kind === "vacbag") return place.parentId;
   return spool.locationId;
 }

@@ -260,8 +260,10 @@ function SlotDialog({
   const [home, setHome] = useState("");
   const [opened, setOpened] = useState(true);
   const [outTo, setOutTo] = useState(String(leaving?.homeId ?? ""));
-  // a spool that came out of a bag goes into a new one again: the box starts ticked
-  const [outBag, setOutBag] = useState(leaving?.homeInBag ?? false);
+  // off at the start: a spool that came out of a bag goes back into that bag
+  const [outBag, setOutBag] = useState(false);
+  // a bag never goes into a bag: while a bag is the target, the box is off and locked
+  const intoBag = view.places.find((p) => String(p.id) === outTo)?.kind === "vacbag";
   const [grams, setGrams] = useState("");
   const picked = view.candidates.find((c) => c.code === code);
 
@@ -321,7 +323,13 @@ function SlotDialog({
               <Select name="outTo" value={outTo} onChange={(e) => setOutTo(e.target.value)} options={[nowhere, ...places]} />
             </Field>
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="outBag" checked={outBag} onChange={(e) => setOutBag(e.target.checked)} />
+              <input
+                type="checkbox"
+                name="outBag"
+                checked={outBag && !intoBag}
+                disabled={intoBag}
+                onChange={(e) => setOutBag(e.target.checked)}
+              />
               {t("slots.dialog.toBag")}
             </label>
             <Field label={t("slots.dialog.grams")} className="block max-w-60">

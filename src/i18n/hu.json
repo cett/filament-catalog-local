@@ -841,6 +841,7 @@
   "location.convert.error.unknown": "Nincs ilyen helyszöveg vagy tárolási mód: {text}",
   "location.error.bagHasChildren": "Olyan zsák, amelyben vannak helyek, nem bontható fel: előbb ezeket vidd ki",
   "location.error.bagNotBag": "Csak zsák bontható fel: ez a hely nem zsák",
+  "location.error.bagInBag": "Zsák nem kerülhet zsákba.",
   "location.error.bagSpoolState": "Zsákba csak lezárt vagy nyitott tekercs kerülhet: {code}",
   "location.error.bagSpoolTwice": "A(z) {code} tekercs kétszer szerepel ugyanabban a zsákban",
   "location.error.cycle":"Hely nem helyezhető át önmagába vagy az alatta lévő helyre",

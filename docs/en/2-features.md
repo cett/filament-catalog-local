@@ -464,4 +464,4 @@ On the spool lists (in the Catalogue, on the spools of a filament page and on th
 
 The card of a spool shows which bag it is in and since when, the codes of the bag-mates, and has a **Take out of the bag** action.
 
-On the Slots tab, when a spool came into the slot from a bag, "Return to" is the place of the bag, and **Put it into a new bag there** is ticked by default: on unloading it goes into a new bag at the same place.
+On the Slots tab, when a spool came into the slot from a bag, "Return to" is the bag itself, and **Put it into a new bag there** is off by default: on unloading the spool goes back into that bag, and no new bag is made. When you choose a bag as the target, the **Put it into a new bag there** box is off and locked, because a bag does not go into a bag.

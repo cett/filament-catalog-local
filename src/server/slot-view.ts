@@ -63,7 +63,7 @@ export interface SlotsView {
   groups: SlotGroup[];
   candidates: SlotCandidate[];
   /** every place a spool can be sent back to: all but the slots, in tree order */
-  places: { id: number; path: string }[];
+  places: { id: number; path: string; kind: string }[];
 }
 
 /** A room or a zone only says where something stands: its slots are listed with those that belong to nothing. */
@@ -97,13 +97,12 @@ export function slotsView(): SlotsView {
   const spoolById = new Map(spools.map((s) => [s.view.id, s.view]));
   const slotIds = new Set(slots.map((s) => s.node.id));
 
-  // a spool that came out of a vacuum bag returns to the place the bag stands in, and into a bag again when it is unloaded:
-  // the home is the bag's parent (a bag inside a bag is not a thing), and homeInBag says so
-  const homeOf = (homeLocationId: number | null): { homeId: number | null; homeInBag: boolean } => {
-    const home = homeLocationId === null ? undefined : byId.get(homeLocationId);
-    if (home?.kind === "vacbag") return { homeId: home.parentId, homeInBag: true };
-    return { homeId: homeLocationId, homeInBag: false };
-  };
+  // a spool that came out of a vacuum bag goes back into that bag when it is unloaded: the home is the bag itself, and homeInBag
+  // says so (the unload form offers the bag as its place, never a new bag inside it)
+  const homeOf = (homeLocationId: number | null): { homeId: number | null; homeInBag: boolean } => ({
+    homeId: homeLocationId,
+    homeInBag: homeLocationId !== null && byId.get(homeLocationId)?.kind === "vacbag",
+  });
 
   const cardOf = (slot: Slot): SlotCard => {
     const inside = slot.occupants.map((o) => ({ ...spoolById.get(o.spoolId)!, ...homeOf(o.homeLocationId) }));
@@ -182,5 +181,5 @@ export function slotsView(): SlotsView {
     .map(({ row, view }) => ({ ...view, where: row.location, placed: row.locationId !== null || homes.get(row.id) !== null }))
     .sort((a, b) => Number(a.status !== "open") - Number(b.status !== "open") || (a.code < b.code ? -1 : 1));
 
-  return { groups, candidates, places: tree.filter((n) => n.kind !== "slot").map((n) => ({ id: n.id, path: n.path })) };
+  return { groups, candidates, places: tree.filter((n) => n.kind !== "slot").map((n) => ({ id: n.id, path: n.path, kind: n.kind })) };
 }
