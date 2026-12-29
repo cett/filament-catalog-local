@@ -2,7 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { createProfile } from "./helpers";
 
 // Journey 32: labels, at phone width. A place with a spool gets its label; on paper only the label is left; the page the label
-// opens leads to the spool, where a drying is recorded. The journey uses its own names.
+// opens leads to the spool, where a drying is recorded. Then the choices of the label page, each read back from the PDF: the
+// copies, a typed roll size, an A4 sheet with a start position and the test sheet. The journey uses its own names.
 
 const PLACE = "Label Shelf With A Deliberately Long Name For The Sticker";
 
@@ -43,6 +44,7 @@ test("a place label is printed alone, and its page leads to a spool that is drie
   await expect(page.getByRole("heading", { level: 2, name: PLACE })).toBeVisible();
   await page.getByRole("link", { name: "Label", exact: true }).click();
   await expect(page).toHaveURL(/\/locations\/labels\?place=\d+/);
+  // the preview of a roll: one label at its real size
   const sheet = page.locator(".label-sheet");
   await expect(sheet.getByRole("img", { name: /^QR code: / })).toBeVisible();
   expect(await sideways(page)).toBe(0);
@@ -52,9 +54,10 @@ test("a place label is printed alone, and its page leads to a spool that is drie
   expect(url).toMatch(/\/l\/[2-9A-Z]{8}$/);
 
   await page.emulateMedia({ media: "print" });
-  await expect(sheet).toBeVisible();
-  await expect(page.getByRole("button", { name: "Print" })).toBeHidden();
-  await expect(page.getByRole("heading", { name: "Label" })).toBeHidden();
+  await expect(page.locator(".label-print > .label-out")).toBeVisible();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("button", { name: /^Print/ })).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Labels" })).toBeHidden();
   await expect(page.locator("nav").first()).toBeHidden();
   // one label, one page: nothing of the app around it goes to the paper, not even at the width of a phone
   expect(await printed(page)).toEqual(ONE_LABEL);
@@ -88,4 +91,38 @@ test("a place label is printed alone, and its page leads to a spool that is drie
   await page.getByRole("link", { name: "The filament page" }).click();
   await page.locator("summary", { hasText: "Record event" }).click();
   await expect(page.locator("ol li").filter({ hasText: "Drying" })).toHaveCount(1);
+});
+
+test("copies, a typed roll size, an A4 sheet and the test sheet reach the paper as chosen", async ({ page }) => {
+  await page.goto("/locations");
+  await page.getByRole("link", { name: PLACE }).first().click();
+  await page.getByRole("link", { name: "Label", exact: true }).click();
+  const print = page.getByRole("button", { name: /^Print/ });
+  await expect(print).toHaveText("Print (1)");
+  await page.getByRole("button", { name: `More copies of ${PLACE}` }).click();
+  await expect(print).toHaveText("Print (2)");
+  expect(await printed(page)).toEqual({ pages: 2, width: 62, height: 29 });
+
+  // the paper follows a typed size
+  await page.getByRole("button", { name: "Custom" }).click();
+  await page.getByLabel("Width (mm)").fill("40");
+  await page.getByLabel("Height (mm)").fill("30");
+  expect(await printed(page)).toEqual({ pages: 2, width: 40, height: 30 });
+  expect(await sideways(page)).toBe(0);
+  // the print dialog of a headless browser is nothing to wait for: the page stays as it was sent to it
+  await page.evaluate(() => {
+    window.print = () => {};
+  });
+  await page.getByRole("button", { name: "Test sheet" }).click();
+  expect(await printed(page)).toEqual({ pages: 1, width: 40, height: 30 });
+
+  await page.getByRole("button", { name: "A4 sheet" }).click();
+  await print.click();
+  expect(await printed(page)).toEqual({ pages: 1, width: 210, height: 297 });
+  expect(await sideways(page)).toBe(0);
+  // started at the last of the 21 places, the second copy goes to a second sheet, and no blank page follows it
+  await page.getByRole("button", { name: "Start at label 21" }).click();
+  expect(await printed(page)).toEqual({ pages: 2, width: 210, height: 297 });
+  await page.getByRole("button", { name: "Test sheet" }).click();
+  expect(await printed(page)).toEqual({ pages: 1, width: 210, height: 297 });
 });
