@@ -2,12 +2,20 @@ import { expect, test } from "@playwright/test";
 import { createProfile } from "./helpers";
 
 // The history of a spool on its card: a place change and an event in one list, newest day first, the move before the event of the
-// same day, and the filter (All, Moves, Events) that chooses which rows show. The move is made in the spool's edit form (the place is a
-// text here: no place of the tree is needed), the event is a measurement recorded in the event form. The event controls stay on the event.
+// same day, and the filter (All, Moves, Events) that chooses which rows show. The move is made in the spool's edit form, into a place of
+// the tree chosen in the place picker (once there are places, the form has the picker, not a text field), the event is a measurement
+// recorded in the event form. The event controls stay on the event.
 
 test.describe.serial("the place history of a spool", () => {
   test("the card lists the move and the event in one list, and the filter chooses the rows", async ({ page }) => {
     const profileId = await createProfile(page, { manufacturer: "Acme History", product: "History PLA", netWeight: "1000" });
+
+    // the place the spool is moved into: a top-level place of the tree
+    await page.goto("/locations");
+    await page.getByRole("button", { name: /^\+ (First place|New top-level place)$/ }).click();
+    await page.getByRole("dialog").locator('input[name="name"]').fill("History Shelf");
+    await page.getByRole("dialog").getByRole("button", { name: "Create" }).click();
+    await expect(page.getByRole("status")).toHaveText("Created: History Shelf");
 
     // a spool with no purchase, so there is no price to read
     await page.goto(`/filaments/${profileId}`);
@@ -20,10 +28,11 @@ test.describe.serial("the place history of a spool", () => {
     const card = page.locator('li[id^="keszlet-"]').first();
     await expect(card).toBeVisible();
 
-    // the first change: the spool gets a place (the text is the move; nothing was there before)
+    // the first change: the spool gets a place (the move; nothing was there before), picked in the place picker
     await card.getByText("Edit spool data").click();
     const edit = card.locator("form").filter({ has: page.getByRole("button", { name: "Save spool" }) });
-    await edit.getByLabel("Location").fill("Shelf A");
+    await edit.getByRole("button", { name: /^Location/ }).first().click();
+    await edit.getByRole("option", { name: /History Shelf/ }).click();
     await edit.getByRole("button", { name: "Save spool" }).click();
     await expect(page).toHaveURL(new RegExp(`/filaments/${profileId}\\?ok=`));
 
@@ -42,7 +51,7 @@ test.describe.serial("the place history of a spool", () => {
     const rows = card3.locator("ol > li");
     // the move of today is above the measurement of today; the move reads from no place to the shelf, by the interface
     await expect(rows).toHaveCount(2);
-    await expect(rows.nth(0)).toContainText("no place → Shelf A");
+    await expect(rows.nth(0)).toContainText("no place → History Shelf");
     await expect(rows.nth(0)).toContainText("Interface");
     await expect(rows.nth(1)).toContainText("800 g");
     // the event keeps its own controls: the move has none
@@ -52,7 +61,7 @@ test.describe.serial("the place history of a spool", () => {
     const show = card3.getByRole("group", { name: "Show" });
     await show.getByRole("button", { name: "Moves", exact: true }).click();
     await expect(rows).toHaveCount(1);
-    await expect(rows.first()).toContainText("no place → Shelf A");
+    await expect(rows.first()).toContainText("no place → History Shelf");
     await expect(show.getByRole("button", { name: "Moves", exact: true })).toHaveAttribute("aria-pressed", "true");
 
     await show.getByRole("button", { name: "Events", exact: true }).click();
