@@ -2,6 +2,8 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { applyLocationConvertAction, previewLocationConvertAction } from "@/app/location-actions";
 import LocationsPage, { generateMetadata } from "@/app/locations/page";
 import { tFor } from "@/i18n/core";
+import { addDryer } from "@/server/equipment";
+import { updateLocation } from "@/server/locations";
 import { createProfile } from "@/server/profiles";
 import { setSetting } from "@/server/settings";
 import { addSpool } from "@/server/stock";
@@ -107,6 +109,18 @@ describe.each(["en", "hu"] as const)("the Locations page, language %s", (lang) =
     );
     expect(page).toContain(`<span aria-hidden="true" class="mono">2</span>`);
     expect(page).toContain(`>${t("locations.tree.empty")}</span>`);
+  });
+
+  it("names the place of an inherited dryer on the drying link, and says just Dry for an own one", async () => {
+    const room = place("Hobby room", null, "room");
+    const unit = place("Unit", room, "ams");
+    updateLocation(room, { dryerProfileId: addDryer({ name: "A" }).id });
+    const link = async (id: number) =>
+      /<a[^>]*href="\/equipment\?place=(\d+)#dry-from"[^>]*>([^<]*)<\/a>/.exec(await html({ id: String(id) }));
+
+    // the drying takes everything below the bound place, so that place is named
+    expect((await link(unit))?.slice(1)).toEqual([String(room), t("slots.dry", { unit: "Hobby room" })]);
+    expect((await link(room))?.slice(1)).toEqual([String(room), t("locations.dry")]);
   });
 
   it("describes the selected place with its way, path, code, counts and places in it", async () => {

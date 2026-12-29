@@ -134,8 +134,11 @@ export async function LocationTreeView({ params }: { params: TreeViewParams }) {
                   <span className="badge min-w-0 whitespace-normal [overflow-wrap:anywhere]">
                     {dryer.name ?? t("equipment.dryer.unnamed")}
                   </span>
-                  <Link href={`/equipment?place=${dryer.placeId}#dry-from`} className="link text-sm">
-                    {t("locations.dry")}
+                  <Link href={`/equipment?place=${dryer.placeId}#dry-from`} className="link min-w-0 text-sm [overflow-wrap:anywhere]">
+                    {/* an inherited dryer: the drying takes everything below the bound place, so that place is named */}
+                    {dryer.placeId === node.id
+                      ? t("locations.dry")
+                      : t("slots.dry", { unit: view.nodes.find((n) => n.id === dryer.placeId)!.name })}
                   </Link>
                 </>
               )}
