@@ -52,12 +52,22 @@ function initial(v: unknown, f: EquipFieldDef): string {
 export function EquipmentForms({ equipment, dryers = [], children }: { equipment: Equipment; dryers?: DryerRow[]; children?: ReactNode }) {
   const t = useT();
   // törlés után (a mentett profil eltűnik) az űrlap üresen újraindul: a `ver` a `key`-ben újrakezdi; mentéskor nem indul újra, így a „Mentve.” üzenet látszik
-  const [seen, setSeen] = useState({ p: equipment.printer !== null, d: equipment.dryer !== null, pv: 0, dv: 0 });
+  const defaultId = dryers.find((x) => x.isDefault)?.id ?? null;
+  const [addOpen, setAddOpen] = useState(false);
+  const [seen, setSeen] = useState({ p: equipment.printer !== null, d: equipment.dryer !== null, pv: 0, dv: 0, did: defaultId, dr: 0 });
   const p = equipment.printer !== null;
   const d = equipment.dryer !== null;
-  if (seen.p !== p || seen.d !== d) setSeen({ p, d, pv: seen.pv + (seen.p && !p ? 1 : 0), dv: seen.dv + (seen.d && !d ? 1 : 0) });
-  // az alapértelmezett szárító cseréjekor az űrlap a másik szárító értékeivel indul újra (a key változik)
-  const defaultId = dryers.find((x) => x.isDefault)?.id ?? null;
+  if (seen.p !== p || seen.d !== d || seen.did !== defaultId)
+    setSeen({
+      p,
+      d,
+      pv: seen.pv + (seen.p && !p ? 1 : 0),
+      dv: seen.dv + (seen.d && !d ? 1 : 0),
+      did: defaultId,
+      // the default form is rebuilt only when the default moves from one saved dryer to another: the first dryer saved (no default
+      // before) keeps its form, so its "Saved." note stays
+      dr: seen.dr + (seen.did !== null && defaultId !== null && seen.did !== defaultId ? 1 : 0),
+    });
   const others = dryers.filter((x) => !x.isDefault);
   return (
     <div className="grid gap-5 xl:grid-cols-2">
@@ -70,7 +80,7 @@ export function EquipmentForms({ equipment, dryers = [], children }: { equipment
         clear={clearPrinterAction}
       />
       <KindForm
-        key={`d-${defaultId ?? "none"}-${seen.dv}`}
+        key={`d-${seen.dv}-${seen.dr}`}
         kind="dryer"
         fields={DRYER_FIELDS}
         saved={equipment.dryer}
@@ -89,18 +99,22 @@ export function EquipmentForms({ equipment, dryers = [], children }: { equipment
         />
       ))}
       {defaultId !== null && (
-        <details className="card">
+        // the add form is mounted only while the panel is open: a closed one would still be in the page, with the same
+        // labels as the saved dryer cards
+        <details className="card" onToggle={(e) => setAddOpen(e.currentTarget.open)}>
           <summary className="link cursor-pointer text-sm">{t("equipment.dryer.new")}</summary>
           <div className="mt-4">
-            <KindForm
-              key="new-dryer"
-              kind="dryer"
-              fields={DRYER_FIELDS}
-              saved={null}
-              save={addDryerAction}
-              title={t("equipment.dryer.new")}
-              idPrefix="dryer-new"
-            />
+            {addOpen && (
+              <KindForm
+                key="new-dryer"
+                kind="dryer"
+                fields={DRYER_FIELDS}
+                saved={null}
+                save={addDryerAction}
+                title={t("equipment.dryer.new")}
+                idPrefix="dryer-new"
+              />
+            )}
           </div>
         </details>
       )}

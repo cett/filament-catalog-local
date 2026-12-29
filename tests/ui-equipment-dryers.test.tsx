@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 // Reference slice: see docs/reference-slice.md
 
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { EquipmentForms, type DryerRow } from "@/components/equipment-form";
+import { I18nProvider } from "@/i18n/client";
 import type { DryerProfile, Equipment } from "@/lib/equipment";
 import { renderLocalized } from "./ui-helpers";
 
@@ -36,7 +37,18 @@ describe("the dryer list on the equipment page", () => {
     expect(rowForm(container, 9)).toBeTruthy();
     expect(rowForm(container, 12)).toBeTruthy();
     expect(rowForm(container, 7)).toBeUndefined();
-    // a card per dryer: printer, the default dryer, the two others, and the add form
+    // a card per dryer: printer, the default dryer, the two others; the add form is mounted only once its panel is opened
+    expect(container.querySelectorAll("form")).toHaveLength(4);
+    expect(container.querySelector("#eq-dryer-new-name")).toBeNull();
+  });
+
+  it("opening the add panel mounts the add form, and it keeps its own ids apart from the default card", () => {
+    const { container } = renderLocalized(<EquipmentForms equipment={EQUIPMENT} dryers={ROWS} />, "en");
+    const details = container.querySelector("details");
+    expect(details).not.toBeNull();
+    details!.open = true;
+    fireEvent(details!, new Event("toggle"));
+    expect(container.querySelector("#eq-dryer-new-name")).not.toBeNull();
     expect(container.querySelectorAll("form")).toHaveLength(5);
   });
 
@@ -77,6 +89,44 @@ describe("the dryer list on the equipment page", () => {
     expect(screen.getAllByText(hint)).toHaveLength(2);
     expect(rowForm(container, 9).textContent).not.toContain(hint);
     expect(container.querySelector("details")?.textContent).not.toContain(hint);
+  });
+
+  it("saving the first dryer keeps the same form on the page: it does not rebuild, so its saved note stays", () => {
+    const { container, rerender } = renderLocalized(<EquipmentForms equipment={{ printer: null, dryer: null }} dryers={[]} />, "en");
+    const before = container.querySelectorAll("form")[1];
+    // what the page shows after the first save: the same dryer is now the default one
+    const saved = { name: "Journey Dryer", minC: null, maxC: 70, zones: null, capacitySpools: null, powerW: null };
+    rerender(
+      <I18nProvider locale="en">
+        <EquipmentForms equipment={{ printer: null, dryer: saved }} dryers={[{ id: 3, isDefault: true, ...saved }]} />
+      </I18nProvider>,
+    );
+    expect(container.querySelectorAll("form")[1]).toBe(before);
+  });
+
+  it("switching the default between two saved dryers rebuilds the default form, with the new default's values", () => {
+    const { container, rerender } = renderLocalized(<EquipmentForms equipment={EQUIPMENT} dryers={ROWS} />, "en");
+    const before = container.querySelectorAll("form")[1];
+    const newDefault = {
+      id: 9,
+      isDefault: true,
+      name: "DEMO Second",
+      minC: null,
+      maxC: 80,
+      zones: null,
+      capacitySpools: null,
+      powerW: null,
+    };
+    rerender(
+      <I18nProvider locale="en">
+        <EquipmentForms
+          equipment={{ printer: null, dryer: newDefault }}
+          dryers={[newDefault, { ...ROWS[0]!, isDefault: false }, ROWS[2]!]}
+        />
+      </I18nProvider>,
+    );
+    expect(container.querySelectorAll("form")[1]).not.toBe(before);
+    expect(container.querySelector<HTMLInputElement>("#eq-dryer-name")?.value).toBe("DEMO Second");
   });
 
   it("with no default dryer there is no add form: the dryer card itself adds the first one", () => {
