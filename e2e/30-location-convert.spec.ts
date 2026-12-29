@@ -44,6 +44,11 @@ test("a text location becomes a place with a bag", async ({ page }) => {
   const actions = page.getByRole("combobox", { name: /^Action: / });
   for (const select of await actions.all()) await select.selectOption("keep");
   const mine = page.getByRole("combobox", { name: `Action: ${TEXT}` });
+  // the text is a future place name: it is shown as typed, in the colour of the other cells
+  const header = page.getByRole("rowheader", { name: TEXT, exact: true });
+  await expect(header).toHaveCSS("text-transform", "none");
+  const colour = (el: Element) => getComputedStyle(el).color;
+  expect(await header.evaluate(colour)).toBe(await header.locator("xpath=following-sibling::td[1]").evaluate(colour));
   await mine.selectOption("new_root");
   await page.getByRole("checkbox", { name: /Journey Vacuum/ }).check();
 

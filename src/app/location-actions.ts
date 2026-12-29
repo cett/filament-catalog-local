@@ -128,12 +128,15 @@ const choiceOf = (fd: FormData) => convertInput.parse(JSON.parse(formString(fd, 
 
 export async function previewLocationConvertAction(_prev: ConvertFormState, fd: FormData): Promise<ConvertFormState> {
   const r = await runForm(() => planLocationConvert(choiceOf(fd)), stringEntries(fd));
+  // a refusal may mean the page lists what is gone (converted in another tab): it is read again
+  if (r.failed) revalidatePath("/", "layout");
   return r.failed ?? { errors: [], review: { plan: r.value, choice: formString(fd, "choice") } };
 }
 
 export async function applyLocationConvertAction(_prev: ConvertFormState, fd: FormData): Promise<ConvertFormState> {
   const r = await runForm(() => applyLocationConvert(choiceOf(fd), formString(fd, "fingerprint")), stringEntries(fd));
   if (r.failed) {
+    revalidatePath("/", "layout");
     // the refusal comes with the plan as it is now, when the choice still fits what is stored
     const again = await runForm(() => planLocationConvert(choiceOf(fd)), stringEntries(fd));
     return again.failed ? r.failed : { ...r.failed, review: { plan: again.value, choice: formString(fd, "choice") } };

@@ -221,8 +221,9 @@ describe("the apply", () => {
   });
 
   it("gives the search the new path, and never offers a bag as the place of a new purchase", () => {
-    spool("Attic", "open", { storageMethod: "Vacuum" });
+    // the spools are written in code order: the bagged one comes second, so its move is the newest
     const other = spool("Cellar");
+    spool("Attic", "open", { storageMethod: "Vacuum" });
     convert({
       items: [
         { text: "Attic", action: "new_root" },
@@ -233,6 +234,18 @@ describe("the apply", () => {
     expect(lastUsedLocationId()).toBe(spoolRow(other).locationId);
     const found = getSqlite().prepare("SELECT content FROM search_index WHERE profile_id = ?").get(pid) as { content: string };
     expect(found.content).toContain("Attic / Bag 0001");
+  });
+
+  it("marks every spool it writes as changed, and no other", () => {
+    const old = "2000-01-01T00:00:00.000Z";
+    const linked = spool("Attic");
+    const kept = spool("Cellar");
+    getDb().update(schema.spools).set({ updatedAt: old }).run();
+
+    convert({ items: [{ text: "Attic", action: "new_root" }] });
+
+    expect(spoolRow(linked).updatedAt > old).toBe(true);
+    expect(spoolRow(kept).updatedAt).toBe(old);
   });
 });
 
@@ -275,6 +288,45 @@ describe("a refused apply writes nothing", () => {
     const one: ConvertInput = { items: [{ text: "one", action: "existing", locationId: slot }] };
     expect(planLocationConvert(one).problems.map((p) => p.code)).toEqual(["slot_taken"]);
     refused(one, PROBLEMS);
+  });
+
+  it("when the slot is held by a demo spool", () => {
+    const printer = place("Printer", null, "printer");
+    const slot = place("Slot", printer, "slot");
+    spool("Printer / Slot", "open", { isDemo: true });
+    spool("one");
+    const one: ConvertInput = { items: [{ text: "one", action: "existing", locationId: slot }] };
+    expect(planLocationConvert(one).problems.map((p) => p.code)).toEqual(["slot_taken"]);
+    refused(one, PROBLEMS);
+  });
+
+  it("when the path of a bag would be longer than 200", () => {
+    const names = ["a".repeat(60), "b".repeat(60), "c".repeat(60), "d".repeat(10)];
+    const deep = names.reduce<number | null>((parent, name) => place(name, parent), null)!;
+    spool(pathOf(deep), "open", { storageMethod: "Vacuum" });
+    const input: ConvertInput = { bagStorageMethods: ["Vacuum"] };
+    expect(pathOf(deep).length).toBeLessThanOrEqual(200);
+    expect(planLocationConvert(input).problems).toMatchObject([{ code: "path_too_long", text: null }]);
+    refused(input, PROBLEMS);
+  });
+
+  it("when a write fails half way: the whole run is one transaction", () => {
+    spool("Attic", "open", { storageMethod: "Vacuum" });
+    spool("Cellar");
+    const input: ConvertInput = {
+      items: [
+        { text: "Attic", action: "new_root" },
+        { text: "Cellar", action: "new_root" },
+      ],
+      bagStorageMethods: ["Vacuum"],
+    };
+    const { fingerprint } = planLocationConvert(input);
+    const before = dump();
+    // the log line is the last write: the places, the links and the bag are written by then
+    getSqlite().exec("CREATE TRIGGER fail_audit BEFORE INSERT ON audit_events BEGIN SELECT RAISE(ABORT, 'audit down'); END;");
+    expect(() => applyLocationConvert(input, fingerprint)).toThrow(/audit down/);
+    getSqlite().exec("DROP TRIGGER fail_audit");
+    expect(dump(), "a failed apply left something behind").toBe(before);
   });
 
   it("when an empty spool joins a held slot it is no problem: it does not hold the slot", () => {

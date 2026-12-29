@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { applyLocationConvertAction, previewLocationConvertAction } from "@/app/location-actions";
 import LocationsPage, { generateMetadata } from "@/app/locations/page";
 import { tFor } from "@/i18n/core";
 import { createProfile } from "@/server/profiles";
@@ -13,7 +14,8 @@ import { renderPage } from "./render-page";
 // The Locations page as the server draws it. The dialogs are client components (ui-place-dialogs.test.tsx).
 
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined, set: () => undefined }) }));
-vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+const revalidate = vi.hoisted(() => vi.fn());
+vi.mock("next/cache", () => ({ revalidatePath: revalidate }));
 vi.mock("next/link", async () => ({ default: (await import("./next-stubs")).LinkStub }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/locations",
@@ -50,6 +52,42 @@ describe.each(["en", "hu"] as const)("the Locations page, language %s", (lang) =
     const page = await html();
     expect(text(page)).toContain(t("locations.empty.title"));
     expect(page.match(/<button/g)).toHaveLength(1);
+  });
+
+  it("shows the take-over bar only while a location text names no place", async () => {
+    const room = place("Room");
+    const pid = createProfile(profile());
+    put(pid, room);
+    const bar = t("locations.convert.bar", { count: 0 });
+    const barOne = t("locations.convert.bar", { count: 1 });
+
+    const without = text(await html());
+    expect(without).not.toContain(bar);
+    expect(without).not.toContain(barOne);
+
+    addSpool(pid, { ...noSpool, location: "Attic" });
+    expect(text(await html())).toContain(barOne);
+  });
+
+  it("a refused preview or apply of the take-over reads the page again, a good preview does not", async () => {
+    addSpool(createProfile(profile()), { ...noSpool, location: "Attic" });
+    const form = (item: string, fingerprint?: string) => {
+      const fd = new FormData();
+      fd.set("choice", JSON.stringify({ items: [{ text: item, action: "new_root" }] }));
+      if (fingerprint !== undefined) fd.set("fingerprint", fingerprint);
+      return fd;
+    };
+
+    revalidate.mockClear();
+    expect((await previewLocationConvertAction({ errors: [] }, form("Attic"))).errors).toEqual([]);
+    expect(revalidate).not.toHaveBeenCalled();
+
+    // the text was taken over in another tab, or never was there
+    expect((await previewLocationConvertAction({ errors: [] }, form("Gone"))).errors).toHaveLength(1);
+    expect(revalidate).toHaveBeenCalledTimes(1);
+
+    expect((await applyLocationConvertAction({ errors: [] }, form("Attic", "0".repeat(64)))).errors).toHaveLength(1);
+    expect(revalidate).toHaveBeenCalledTimes(2);
   });
 
   it("shows one number, a pair or the word for empty in the tree, each with a sentence for a screen reader", async () => {

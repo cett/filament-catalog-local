@@ -227,7 +227,11 @@ export function ConvertBoard({ texts, methods, places }: Props) {
                 const { action, locationId } = choiceOf(row);
                 return (
                   <tr key={row.text}>
-                    <th scope="row" className="mono max-w-64 text-left font-normal [overflow-wrap:anywhere]">
+                    {/* the user's own text, a future place name: the look of a column header (small capitals, faint) is taken off */}
+                    <th
+                      scope="row"
+                      className="mono static max-w-64 border-line/60 align-middle text-left text-sm font-normal normal-case tracking-normal text-fg [overflow-wrap:anywhere]"
+                    >
                       {row.text}
                     </th>
                     <td className="mono">{row.spools}</td>
