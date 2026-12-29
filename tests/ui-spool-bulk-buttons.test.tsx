@@ -101,6 +101,39 @@ describe("the bag dialog sends no parent place until the user has picked one", (
   });
 });
 
+describe("the open-bags dialog names every spool of each bag and where it goes", () => {
+  it("lists the unticked spools of the bag too, and the place the spools go to", () => {
+    const bagOf = new Map([[2, { bagId: 9, name: "Bag 0001", parentId: 3, since: null, days: null, mates: ["FC-0005"] }]]);
+    const places = [{ id: 3, parentId: null, name: "Shelf", kind: "shelf", path: "Shelf", spoolsDirect: 0, spoolsTotal: 0 }];
+    render(
+      <I18nProvider locale="en">
+        <SpoolSelectionProvider>
+          <SelectionBar>
+            <SpoolBulkButtons rows={ROWS} places={places as never} bagOf={bagOf} returnTo="/catalog?view=spools" />
+          </SelectionBar>
+          <table>
+            <tbody>
+              {ROWS.map((r) => (
+                <tr key={r.s.id}>
+                  <td>
+                    <SpoolCheck id={r.s.id} code={r.s.code} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </SpoolSelectionProvider>
+      </I18nProvider>,
+    );
+    tick("FC-0002");
+    fireEvent.click(button("Open bags")!);
+    const dialog = screen.getByRole("dialog", { name: "Open bags" });
+    expect(within(dialog).getByText("FC-0002")).toBeTruthy();
+    expect(within(dialog).getByText("FC-0005")).toBeTruthy();
+    expect(within(dialog).getByText("Goes to: Shelf")).toBeTruthy();
+  });
+});
+
 describe("the existing-bag picker shows how many spools each bag holds", () => {
   it("names the count next to each bag", () => {
     const bagPlaces = [{ id: 9, parentId: null, name: "Bag 0001", kind: "vacbag", path: "Bag 0001", spoolsDirect: 2, spoolsTotal: 2 }];

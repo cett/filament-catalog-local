@@ -10,6 +10,7 @@ import { Select } from "@/components/select";
 import { useT } from "@/i18n/client";
 import type { FormState } from "@/lib/form-state";
 import type { PickerPlace, PlaceChoice } from "@/lib/location-rules";
+import type { BagOf } from "@/server/stock/spool-bags";
 import { useSelection } from "./spool-selection";
 import type { SpoolRow } from "./spools-table";
 
@@ -41,10 +42,13 @@ export function SpoolBulkButtons({
   rows,
   places,
   returnTo,
+  bagOf = new Map(),
 }: {
   rows: readonly SpoolRow[];
   places: readonly PickerPlace[];
   returnTo: string;
+  /** the bag of each spool that is in one (the server reads it): the other spools of the bag and its place */
+  bagOf?: ReadonlyMap<number, BagOf>;
 }) {
   const t = useT();
   const { ids, clear } = useSelection();
@@ -65,6 +69,14 @@ export function SpoolBulkButtons({
     first?.locationId != null && first.locationKind !== "vacbag" && first.locationKind !== "slot"
       ? { locationId: first.locationId }
       : { text: "" };
+  // each ticked bag with every spool in it (the ticked and the others) and the place its spools go to when it is opened
+  const openBags: OpenBag[] = [...bags].map(([id, text]) => {
+    const mine = picked.map((r) => bagOf.get(r.s.id)).find((b) => b?.bagId === id);
+    const inBag = picked.filter((r) => r.s.locationId === id).map((r) => r.s.code);
+    const parentId = mine?.parentId ?? null;
+    const target = parentId === null ? t("picker.clear") : (places.find((p) => p.id === parentId)?.path ?? "");
+    return { id, text, codes: [...new Set([...inBag, ...(mine?.mates ?? [])])], target };
+  });
   const close = () => setOpen(null);
   const movePlaces = places.filter((p) => p.kind !== "slot");
   const bagPlaces = places.filter((p) => p.kind === "vacbag");
@@ -94,7 +106,7 @@ export function SpoolBulkButtons({
           onDone={finish}
         />
       )}
-      {open === "open" && <OpenDialog bags={[...bags]} returnTo={returnTo} onClose={close} onDone={finish} />}
+      {open === "open" && <OpenDialog bags={openBags} returnTo={returnTo} onClose={close} onDone={finish} />}
     </>
   );
 }
@@ -241,13 +253,21 @@ export function BagDialog({
   );
 }
 
+/** A bag to open: its id and the text it has, every spool code in it, and the place its spools go to. */
+interface OpenBag {
+  id: number;
+  text: string;
+  codes: string[];
+  target: string;
+}
+
 function OpenDialog({
   bags,
   returnTo,
   onClose,
   onDone,
 }: {
-  bags: [number, string][];
+  bags: readonly OpenBag[];
   returnTo: string;
   onClose: () => void;
   onDone?: () => void;
@@ -262,11 +282,19 @@ function OpenDialog({
         <h2 id={titleId} className="text-lg font-semibold">
           {t("catalog.bulk.openTitle")}
         </h2>
-        <input type="hidden" name="bagIds" value={JSON.stringify(bags.map(([id]) => id))} />
+        <input type="hidden" name="bagIds" value={JSON.stringify(bags.map((b) => b.id))} />
         <input type="hidden" name="returnTo" value={returnTo} />
-        <ul className="list-disc pl-5 text-sm">
-          {bags.map(([id, text]) => (
-            <li key={id}>{text}</li>
+        <ul className="grid gap-3 text-sm">
+          {bags.map((b) => (
+            <li key={b.id} className="grid gap-1">
+              <span className="font-medium">{b.text}</span>
+              <ul className="list-disc pl-5 text-muted">
+                {b.codes.map((code) => (
+                  <li key={code}>{code}</li>
+                ))}
+              </ul>
+              <span className="text-xs text-muted">{t("catalog.bulk.openTo", { place: b.target })}</span>
+            </li>
           ))}
         </ul>
         <p className="text-sm text-muted">{t("catalog.bulk.openWarn")}</p>

@@ -22,6 +22,7 @@ import { getDryingThresholds } from "@/server/drying-settings";
 import { locationPath, placeSubtreeIds } from "@/server/locations";
 import { pickerPlaces } from "@/server/location-view";
 import { selectionKeyOf } from "@/lib/selection-key";
+import { bagsOfSpools } from "@/server/stock/spool-bags";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -159,10 +160,15 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       ) : spoolRows.length === 0 ? (
         <Empty title={t("catalog.spools.empty")} />
       ) : (
-        // keyed on the flash: a finished bulk action comes back with its message, and the ticks start over with it
+        // keyed on the whole list: a page turn, a filter, or a finished bulk action (its message) starts the ticks over
         <SpoolSelectionProvider key={selectionKeyOf(sp)}>
           <SelectionBar>
-            <SpoolBulkButtons rows={pageSpoolRows} places={pickerPlaces()} returnTo={qs({}, paging)} />
+            <SpoolBulkButtons
+              rows={pageSpoolRows}
+              places={pickerPlaces()}
+              returnTo={qs({}, paging)}
+              bagOf={bagsOfSpools(pageSpoolRows.map((r) => r.s.id))}
+            />
           </SelectionBar>
           <SpoolsTable spoolRows={pageSpoolRows} returnTo={qs({}, paging)} advice={advice} t={t} fm={fm} />
           <ProjectDatalist />
