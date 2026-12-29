@@ -90,6 +90,7 @@ async function renderSpools(
       netWeightG={1000}
       drying={drying}
       advice={new Map()}
+      places={[]}
       hidden={null}
       t={tFor(locale)}
       fm={makeFormat(locale)}

@@ -4,6 +4,7 @@ import { PurchaseForm, type PurchaseEditInit } from "@/components/purchase-form"
 import { PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { todayIso } from "@/lib/format";
+import { pickerPlaces } from "@/server/location-view";
 import { listPurchaseSuggestions, loadPurchaseEdit } from "@/server/stock";
 import { getSystemCurrency } from "@/server/system-currency";
 
@@ -54,6 +55,7 @@ export default async function EditPurchasePage({ params }: { params: Promise<{ i
         edit={edit}
         systemCurrency={getSystemCurrency()}
         suggestions={listPurchaseSuggestions()}
+        places={pickerPlaces()}
       />
     </>
   );

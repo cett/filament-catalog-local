@@ -184,7 +184,7 @@ A purchase has two parts: first you need a **filament** (a material profile), th
 
 1. **Add a filament:** click **+ New filament**. Fill in what you know (manufacturer, product name, material family, colour…), then click **Create filament**. If you have already added a similar filament, the **Copy** button on its data sheet starts a new version from the old data. The short text fields of the form (manufacturer, brand, product type, material name, colour name, finish and the like) offer the values your own filaments already hold in a drop-down; you can type any other value.
 2. **Record a purchase:** click **+ New purchase**. Enter the seller and the date. The currency is the system currency; the form only shows it. With **+ Item** you can add as many items as you bought. For each item, choose the filament, the quantity and the unit price.
-2. **Record a purchase:** click **+ New purchase**. Enter the seller and the date. The seller and the location fields offer the values of your earlier purchases and spools in a drop-down; you can still type a new value. The optional **Shop URL** takes the shop's web address (only http or https links are accepted). When the seller has an earlier purchase with a URL, the field starts with the latest one; you can change it. The currency is the system currency; the form only shows it. With **+ Item** you can add as many items as you bought. For each item, choose the filament, the quantity and the unit price.
+2. **Record a purchase:** click **+ New purchase**. Enter the seller and the date. The seller field offers the values of your earlier purchases in a drop-down; you can still type a new value. While you have no storage place, the location field is the same kind of text field with your earlier values; once you have one, the place picker takes its place (see [15. Storage places](#15-storage-places)). The optional **Shop URL** takes the shop's web address (only http or https links are accepted). When the seller has an earlier purchase with a URL, the field starts with the latest one; you can change it. The currency is the system currency; the form only shows it. With **+ Item** you can add as many items as you bought. For each item, choose the filament, the quantity and the unit price.
 3. Entering the price, shipping and discount is optional. What you don't know can stay empty.
 4. **Record purchase**: each piece becomes a separate spool in “Sealed” state, with its own ID.
 
@@ -413,4 +413,15 @@ The selected place shows its path, its place code (the export uses it, and it do
 - **Move**: the whole branch moves; the targets that cannot take it are greyed out, with the reason. The spools get a history row.
 - **Delete**: only a place with no place and no spool in it can be deleted.
 
-For now a spool is linked to a place when the location text on the spool form is the full path or the unique name of that place.
+### The place picker on the spool and purchase forms
+
+As soon as there is at least one place, the location field of the spool form and the purchase form becomes a place picker (without any place it stays a text field).
+
+- The list shows every place with its full path and the number of spools directly in it; "empty" for an empty branch.
+- The search looks in the paths, without regard to case or accents. With the keyboard: the down arrow opens it, the arrows move, Enter picks, Esc closes.
+- **No place**: the spool is in none.
+- **+ New place…**: makes a place on the spot from a name, a kind and a parent, and picks it. It does not send the form, and what you typed stays.
+- When the location text of a spool names no place, the text is shown as "not in the tree" and a save keeps it until you pick something else.
+- A new purchase starts with the place used last. In a purchase you edit, the place applies only to the newly created spools and starts empty.
+
+Outside the forms (agents, import) a spool is linked to a place when its location text is the full path or the unique name of that place.

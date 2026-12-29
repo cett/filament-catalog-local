@@ -17,6 +17,23 @@ export interface PurchaseSuggestions {
 }
 
 /**
+ * The place a new purchase starts with: the one a spool of the user went to last (demo spools left out), or null. A row that
+ * took a spool out of every place does not count, and a deleted place is no longer named by its rows.
+ */
+export function lastUsedLocationId(db: DBX = getDb()): number | null {
+  const S = schema;
+  const row = db
+    .select({ id: S.spoolMoves.toLocationId })
+    .from(S.spoolMoves)
+    .innerJoin(S.spools, eq(S.spools.id, S.spoolMoves.spoolId))
+    .where(and(eq(S.spools.isDemo, false), isNotNull(S.spoolMoves.toLocationId)))
+    .orderBy(desc(S.spoolMoves.at), desc(S.spoolMoves.id))
+    .limit(1)
+    .get();
+  return row?.id ?? null;
+}
+
+/**
  * What the purchase form offers from the user's own data (demo purchases and spools left out). Spellings that differ only in
  * case or at the ends are one suggestion, shown in the spelling that occurs most often (a tie goes to the code-point first one).
  * Most used first, then alphabetically; at most 200 each.

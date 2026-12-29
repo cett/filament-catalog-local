@@ -213,6 +213,7 @@ describe("filament page: the spool list", () => {
         netWeightG={1000}
         drying={{ tempC: null, hours: null }}
         advice={advice}
+        places={[]}
         hidden={null}
         t={tFor("en")}
         fm={fm}

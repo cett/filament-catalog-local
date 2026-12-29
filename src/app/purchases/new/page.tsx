@@ -3,7 +3,8 @@ import { PurchaseForm } from "@/components/purchase-form";
 import { PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { todayIso } from "@/lib/format";
-import { listPurchaseSuggestions } from "@/server/stock";
+import { pickerPlaces } from "@/server/location-view";
+import { lastUsedLocationId, listPurchaseSuggestions } from "@/server/stock";
 import { getSystemCurrency } from "@/server/system-currency";
 
 export async function generateMetadata() {
@@ -17,7 +18,14 @@ export default async function NewPurchasePage() {
   return (
     <>
       <PageHeader eyebrow={t("common.manualEntry")} title={t("purchases.new.title")} sub={t("purchases.new.sub")} />
-      <PurchaseForm profiles={profiles} today={todayIso()} systemCurrency={getSystemCurrency()} suggestions={listPurchaseSuggestions()} />
+      <PurchaseForm
+        profiles={profiles}
+        today={todayIso()}
+        systemCurrency={getSystemCurrency()}
+        suggestions={listPurchaseSuggestions()}
+        places={pickerPlaces()}
+        lastUsedPlaceId={lastUsedLocationId()}
+      />
     </>
   );
 }

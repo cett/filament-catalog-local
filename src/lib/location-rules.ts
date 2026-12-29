@@ -22,6 +22,27 @@ export interface PlaceRef {
   kind: LocationKind;
 }
 
+/** A place as the picker of the spool and purchase forms shows it: with its full path and its spool counts. */
+export interface PickerPlace extends PlaceRef {
+  path: string;
+  spoolsDirect: number;
+  spoolsTotal: number;
+}
+
+/** What a picker holds: a place of the tree, or a text that names none ("" = no place). The form sends one of the two. */
+export type PlaceChoice = { locationId: number } | { text: string };
+
+/** What a search compares: case and accents do not count, so "zsak" finds "Zsák". */
+const searchFold = (s: string): string => s.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("hu");
+
+/** Whether every word of `query` stands somewhere in the path. An empty query matches everything. */
+export function matchesPlaceSearch(path: string, query: string): boolean {
+  const text = searchFold(path);
+  return searchFold(query)
+    .split(/\s+/)
+    .every((word) => text.includes(word));
+}
+
 /** A stored place as the dialogs take it (the database types the kind as a text; its writers only store a known one). */
 export const placeRefOf = (l: { id: number; parentId: number | null; name: string; kind: string }): PlaceRef => ({
   id: l.id,

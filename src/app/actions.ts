@@ -168,6 +168,9 @@ export async function deletePrintProfileAction(fd: FormData) {
 
 // ---- tekercsek --------------------------------------------------------------------------
 
+/** The place picker sends `locationId` for a place of the tree and `location` for a text, never both. */
+const pickedPlace = (fd: FormData): number | undefined => (str(fd, "locationId") === "" ? undefined : int(fd, "locationId"));
+
 const spoolFields = (fd: FormData) => ({
   status: (str(fd, "status") || "sealed") as "sealed",
   initialWeightG: str(fd, "initialWeightG"),
@@ -176,6 +179,7 @@ const spoolFields = (fd: FormData) => ({
   receivedAt: str(fd, "receivedAt"),
   openedAt: str(fd, "openedAt"),
   location: str(fd, "location"),
+  locationId: pickedPlace(fd),
   storageMethod: str(fd, "storageMethod"),
   moistureState: str(fd, "moistureState"),
   notes: str(fd, "notes"),
@@ -278,6 +282,7 @@ function readPurchaseForm(fd: FormData) {
     notes: str(fd, "notes"),
     receivedAt: str(fd, "receivedAt"),
     location: str(fd, "location"),
+    locationId: pickedPlace(fd),
     items: purchaseFormItems.parse(JSON.parse(str(fd, "items") || "[]")).map((i) => ({ ...i, id: i.id ?? null })),
   };
 }

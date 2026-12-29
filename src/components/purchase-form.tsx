@@ -5,11 +5,13 @@ import { useActionState, useMemo, useState } from "react";
 import { createPurchaseAction, previewPurchaseUpdateAction } from "@/app/actions";
 import { Field } from "@/components/field";
 import { FormErrors } from "@/components/form-errors";
+import { PlacePicker } from "@/components/locations/place-picker";
 import { PurchaseUpdateReview } from "@/components/purchase-update-review";
 import { Select } from "@/components/select";
 import { INTL_LOCALE } from "@/i18n/core";
 import { useLocale, useT } from "@/i18n/client";
 import { rich } from "@/i18n/rich";
+import type { PickerPlace, PlaceChoice } from "@/lib/location-rules";
 import { decimal } from "@/lib/parse";
 import type { PurchaseReviewState } from "@/lib/purchase-review";
 import { sellerKey } from "@/lib/seller-key";
@@ -56,6 +58,8 @@ export function PurchaseForm({
   edit,
   systemCurrency,
   suggestions,
+  places = [],
+  lastUsedPlaceId = null,
 }: {
   profiles: ProfileOption[];
   today: string;
@@ -64,6 +68,10 @@ export function PurchaseForm({
   systemCurrency: string;
   /** The values the seller and location inputs offer (the browser's drop-down); without it the inputs are plain. */
   suggestions?: PurchaseSuggestions;
+  /** The storage places; with none the location stays the text input with its suggestions. */
+  places?: readonly PickerPlace[];
+  /** The place a spool went to last: a NEW purchase starts with it. */
+  lastUsedPlaceId?: number | null;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -90,6 +98,11 @@ export function PurchaseForm({
   const [discount, setDiscount] = useState(edit?.header.discountTotal ?? "");
   const currency = systemCurrency;
   const [filter, setFilter] = useState("");
+  // the choice lives here: it stays through the review, a refused save, and a change that hides the field for a while
+  const [place, setPlace] = useState<PlaceChoice>(() =>
+    !edit && lastUsedPlaceId !== null ? { locationId: lastUsedPlaceId } : { text: "" },
+  );
+  const lastUsed = !edit && "locationId" in place && place.locationId === lastUsedPlaceId;
   // the summary of a purchase edit replaces the form until the user goes back to it; the form stays mounted (hidden) so nothing typed is lost
   const [dismissed, setDismissed] = useState<PurchaseReviewState | null>(null);
   const review = state.review && state !== dismissed ? state.review : null;
@@ -227,21 +240,35 @@ export function PurchaseForm({
                 <Field label={edit ? t("purchase.edit.receivedAt") : t("purchase.form.receivedAt")}>
                   <input type="date" name="receivedAt" defaultValue={v("receivedAt")} className="input" />
                 </Field>
-                <Field className="sm:col-span-2" label={t("purchase.form.location")}>
-                  <input
-                    name="location"
-                    defaultValue={v("location")}
-                    className="input"
-                    placeholder={t("spool.locationPlaceholder")}
-                    list={locationList}
+                {places.length > 0 ? (
+                  <PlacePicker
+                    className="sm:col-span-2"
+                    places={places}
+                    value={place}
+                    onChange={setPlace}
+                    label={t("purchase.form.location")}
+                    badge={lastUsed ? <span className="badge badge-teal">{t("picker.lastUsed")}</span> : undefined}
+                    hint={t("picker.hint.purchase")}
                   />
-                </Field>
-                {suggestions && suggestions.locations.length > 0 && (
-                  <datalist id="sug-location">
-                    {suggestions.locations.map((l) => (
-                      <option key={l} value={l} />
-                    ))}
-                  </datalist>
+                ) : (
+                  <>
+                    <Field className="sm:col-span-2" label={t("purchase.form.location")}>
+                      <input
+                        name="location"
+                        defaultValue={v("location")}
+                        className="input"
+                        placeholder={t("spool.locationPlaceholder")}
+                        list={locationList}
+                      />
+                    </Field>
+                    {suggestions && suggestions.locations.length > 0 && (
+                      <datalist id="sug-location">
+                        {suggestions.locations.map((l) => (
+                          <option key={l} value={l} />
+                        ))}
+                      </datalist>
+                    )}
+                  </>
                 )}
               </>
             )}

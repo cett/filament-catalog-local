@@ -12,6 +12,7 @@ import type { getT } from "@/i18n/server";
 import { rich } from "@/i18n/rich";
 import { spoolEventKey } from "@/lib/fields";
 import type { DryingAdvice } from "@/lib/drying-advice";
+import type { PickerPlace } from "@/lib/location-rules";
 import { todayIso, type makeFormat } from "@/lib/format";
 import { lastDryingLine } from "@/lib/last-drying";
 import { spoolStock } from "@/server/catalog";
@@ -38,6 +39,7 @@ export function FilamentSpools({
   netWeightG,
   drying,
   advice,
+  places,
   hidden,
   t,
   fm,
@@ -53,6 +55,8 @@ export function FilamentSpools({
   drying: { tempC: number | null; hours: number | null };
   /** the drying advice of the spools that have some, by spool id (the others are absent) */
   advice: ReadonlyMap<number, DryingAdvice>;
+  /** the storage places, for the location picker of the spool forms */
+  places: readonly PickerPlace[];
   hidden: ReactNode;
   t: T;
   fm: ReturnType<typeof makeFormat>;
@@ -266,7 +270,7 @@ export function FilamentSpools({
                     <summary className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-fg">
                       <span className="chev">▸</span> {t("spool.editSummary")}
                     </summary>
-                    <SpoolForm s={s} profileId={profileId} />
+                    <SpoolForm s={s} profileId={profileId} places={places} />
                     <form action={deleteSpoolAction} className="mt-2">
                       {hidden}
                       <input type="hidden" name="spoolId" value={s.id} />
@@ -283,7 +287,7 @@ export function FilamentSpools({
         <summary className="btn btn-sm inline-flex">
           <span className="chev">▸</span> {t("spool.addWithoutPurchase")}
         </summary>
-        <SpoolForm profileId={profileId} defaultWeight={netWeightG} />
+        <SpoolForm profileId={profileId} defaultWeight={netWeightG} places={places} />
       </details>
     </Section>
   );

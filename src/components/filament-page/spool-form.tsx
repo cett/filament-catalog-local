@@ -1,12 +1,28 @@
 import { addSpoolAction, updateSpoolAction } from "@/app/actions";
 import { Field } from "@/components/field";
+import { SpoolPlaceField } from "@/components/locations/place-picker";
 import { Select } from "@/components/select";
 import { getT } from "@/i18n/server";
 import { SPOOL_STATUSES, spoolStatusKey } from "@/lib/fields";
+import type { PickerPlace } from "@/lib/location-rules";
 import type { Spool } from "@/server/profiles";
 
-export async function SpoolForm({ s, profileId, defaultWeight }: { s?: Spool; profileId: number; defaultWeight?: number | null }) {
+export async function SpoolForm({
+  s,
+  profileId,
+  defaultWeight,
+  places,
+}: {
+  s?: Spool;
+  profileId: number;
+  defaultWeight?: number | null;
+  /** the storage places; with none the location stays a plain text field */
+  places: readonly PickerPlace[];
+}) {
   const { t } = await getT();
+  const tree = places.length > 0;
+  // with a tree the picker takes half a row, so the two fields after it share the next one
+  const half = tree ? "sm:col-span-2" : undefined;
   return (
     <form action={s ? updateSpoolAction : addSpoolAction} className="mt-3 grid gap-2 sm:grid-cols-4">
       <input type="hidden" name="profileId" value={profileId} />
@@ -47,10 +63,23 @@ export async function SpoolForm({ s, profileId, defaultWeight }: { s?: Spool; pr
       <Field label={t("spool.form.openedAt")}>
         <input type="date" name="openedAt" defaultValue={s?.openedAt?.slice(0, 10) ?? ""} className="input" />
       </Field>
-      <Field label={t("spool.location")}>
-        <input name="location" defaultValue={s?.location ?? ""} className="input" placeholder={t("spool.locationPlaceholder")} />
-      </Field>
-      <Field label={t("spool.form.storage")}>
+      {tree ? (
+        <SpoolPlaceField
+          // a saved (or moved) place shows at once: the picker holds its own choice
+          key={`${s?.locationId ?? ""}|${s?.location ?? ""}`}
+          className="min-w-0 sm:col-span-2"
+          places={places}
+          locationId={s?.locationId ?? null}
+          location={s?.location ?? null}
+          label={t("spool.location")}
+          hint={s ? t("picker.hint.spool") : undefined}
+        />
+      ) : (
+        <Field label={t("spool.location")}>
+          <input name="location" defaultValue={s?.location ?? ""} className="input" placeholder={t("spool.locationPlaceholder")} />
+        </Field>
+      )}
+      <Field className={half} label={t("spool.form.storage")}>
         <input
           name="storageMethod"
           defaultValue={s?.storageMethod ?? ""}
@@ -61,7 +90,7 @@ export async function SpoolForm({ s, profileId, defaultWeight }: { s?: Spool; pr
       <Field className="sm:col-span-2" label={t("spool.moisture")}>
         <input name="moistureState" defaultValue={s?.moistureState ?? ""} className="input" />
       </Field>
-      <Field className="sm:col-span-2" label={t("common.note")}>
+      <Field className={tree ? "sm:col-span-4" : "sm:col-span-2"} label={t("common.note")}>
         <input name="notes" defaultValue={s?.notes ?? ""} className="input" />
       </Field>
       <div className="sm:col-span-4">

@@ -21,6 +21,7 @@ import { FilamentSpecs } from "@/components/filament-page/specs";
 import { FilamentSpools } from "@/components/filament-page/spools";
 import { getUploadMaxBytes } from "@/server/app-settings";
 import { getDryingThresholds } from "@/server/drying-settings";
+import { pickerPlaces } from "@/server/location-view";
 import { getProfileFull } from "@/server/profiles";
 
 type SP = Promise<{ ok?: string; err?: string }>;
@@ -90,6 +91,7 @@ export default async function FilamentPage({ params, searchParams }: { params: P
             netWeightG={p.netWeightG}
             drying={{ tempC: p.dryingTempC, hours: p.dryingTimeH }}
             advice={advice}
+            places={pickerPlaces()}
             hidden={hidden}
             t={t}
             fm={fm}

@@ -29,7 +29,7 @@ export {
   purchaseUpdateInput,
   spoolIsTouched,
 } from "./purchase-update";
-export { listPurchaseSuggestions } from "./purchase-suggestions";
+export { lastUsedLocationId, listPurchaseSuggestions } from "./purchase-suggestions";
 export type { PurchaseSuggestions } from "./purchase-suggestions";
 export type {
   BlockReason,

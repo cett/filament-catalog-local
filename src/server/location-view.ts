@@ -1,4 +1,6 @@
 import type { SpoolStatus } from "@/lib/fields";
+import type { LocationKind } from "@/lib/location-path";
+import type { PickerPlace } from "@/lib/location-rules";
 import { loadCatalog, type SpoolView } from "./catalog";
 import { locationTree, type LocationNode } from "./locations";
 
@@ -43,6 +45,20 @@ export interface PlaceView {
   /** the range of rows shown, both 0 when there is no spool */
   from: number;
   to: number;
+}
+
+/** Every place in tree order, as the pickers of the spool and purchase forms take it. */
+export function pickerPlaces(): PickerPlace[] {
+  return locationTree().map(({ id, parentId, name, kind, path, spoolsDirect, spoolsTotal }) => ({
+    id,
+    parentId,
+    name,
+    // the database types the kind as a text; its writers only store a known one
+    kind: kind as LocationKind,
+    path,
+    spoolsDirect,
+    spoolsTotal,
+  }));
 }
 
 /** The names from the selected place (not included) down to `id`. */

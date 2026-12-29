@@ -184,7 +184,7 @@ A vásárlás két részből áll: előbb kell egy **filament** (anyagprofil), m
 
 1. **Filament felvétele:** kattints a **+ Új filament** gombra. Töltsd ki, amit tudsz (gyártó, terméknév, anyagcsalád, szín…), majd **Filament létrehozása**. Ha hasonló filamentet már felvettél, az adatlapján a **Másolás** gomb egy új változatot indít a régi adataiból. A rövid szöveges mezők az űrlapon (gyártó, márka, termékfajta, anyagnév, színnév, felület és a többi) legördülő listában kínálják a saját filamentjeid már meglévő értékeit; bármilyen más értéket is beírhatsz.
 2. **Vásárlás rögzítése:** kattints a **+ Új vásárlás** gombra. Add meg az eladót és a dátumot. A pénznem a rendszer-pénznem, ezt az űrlap csak mutatja. A **+ Tétel** gombbal annyi tételt vehetsz fel, ahány terméket vettél. Minden tételnél válaszd ki a filamentet, a darabszámot és az egységárat.
-2. **Vásárlás rögzítése:** kattints a **+ Új vásárlás** gombra. Add meg az eladót és a dátumot. Az eladó és a tárhely mező legördülő listában kínálja a korábbi vásárlásaidban és tekercseidben használt értékeket; új érték beírása továbbra is lehetséges. Az opcionális **Bolt webcíme** mezőbe a bolt webcímét írhatod (csak http vagy https link fogadható el). Ha az eladónak van korábbi, webcímes vásárlása, a mező a legutóbbival indul; ezt átírhatod. A pénznem a rendszer-pénznem, ezt az űrlap csak mutatja. A **+ Tétel** gombbal annyi tételt vehetsz fel, ahány terméket vettél. Minden tételnél válaszd ki a filamentet, a darabszámot és az egységárat.
+2. **Vásárlás rögzítése:** kattints a **+ Új vásárlás** gombra. Add meg az eladót és a dátumot. Az eladó mező legördülő listában kínálja a korábbi vásárlásaidban használt értékeket; új érték beírása továbbra is lehetséges. A tárhely mező, amíg nincs tárolóhelyed, ugyanígy egy szövegmező a korábbi értékekkel; ha van, a helyválasztó jelenik meg (lásd [15. Tárolóhelyek](#15-tárolóhelyek)). Az opcionális **Bolt webcíme** mezőbe a bolt webcímét írhatod (csak http vagy https link fogadható el). Ha az eladónak van korábbi, webcímes vásárlása, a mező a legutóbbival indul; ezt átírhatod. A pénznem a rendszer-pénznem, ezt az űrlap csak mutatja. A **+ Tétel** gombbal annyi tételt vehetsz fel, ahány terméket vettél. Minden tételnél válaszd ki a filamentet, a darabszámot és az egységárat.
 3. Az ár, a szállítás és a kedvezmény megadása nem kötelező. Ami nem ismert, maradjon üresen.
 4. **Vásárlás rögzítése**: minden darabból külön tekercs jön létre „Bontatlan” állapotban, saját azonosítóval.
 
@@ -413,4 +413,15 @@ A kijelölt helynél látszik az útvonala, a hely-kódja (ezt az export haszná
 - **Áthelyezés**: az egész ág költözik; a nem választható célok szürkék, az okkal együtt. A tekercsek előzménysort kapnak.
 - **Törlés**: csak olyan hely törölhető, amelyben nincs se alhely, se tekercs.
 
-A tekercs most úgy kapcsolódik egy helyhez, hogy a tekercs űrlapján a helyszöveg a hely teljes útvonala vagy egyedi neve.
+### Helyválasztó a tekercs és a vásárlás űrlapján
+
+Amint van legalább egy hely, a tekercs és a vásárlás űrlapján a tárhely mező helyválasztóvá válik (hely nélkül marad a szövegmező).
+
+- A lista minden helyet a teljes útvonalával mutat, a helyen közvetlenül lévő tekercsek számával; üres ágnál „üres”.
+- A kereső az útvonalban keres, ékezet és kis-nagybetű nélkül is (a „zsak” megtalálja a „Zsák”-ot). Billentyűzettel: a lefelé nyíl nyitja, a nyilak lépnek, az Enter választ, az Esc bezár.
+- **Nincs hely**: a tekercs egyik helyen sincs.
+- **+ Új hely…**: név, típus és szülő megadásával helyben létrehoz egy helyet, és ki is választja. Az űrlapot nem küldi el, a beírt adatok megmaradnak.
+- Ha egy tekercs helyszövege egyetlen helyet sem nevez meg, a szöveg „nincs a fában” jelöléssel látszik, és mentéskor megmarad, amíg mást nem választasz.
+- Új vásárlásnál a mező az utoljára használt hellyel indul. Vásárlás módosításakor a hely csak az újonnan keletkező tekercsekre vonatkozik, és üresen indul.
+
+Az űrlapokon kívül (ügynök, import) a tekercs akkor kapcsolódik egy helyhez, ha a helyszöveg a hely teljes útvonala vagy egyedi neve.

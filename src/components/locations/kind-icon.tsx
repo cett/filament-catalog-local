@@ -28,7 +28,8 @@ export function KindIcon({ kind, className = "h-4 w-4" }: { kind: string; classN
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d={PATHS[kind as LocationKind] ?? PATHS.other} />
+      {/* "none": no place of the tree (nowhere, or a text that names none) */}
+      <path d={kind === "none" ? "M5 12h14" : (PATHS[kind as LocationKind] ?? PATHS.other)} />
     </svg>
   );
 }
