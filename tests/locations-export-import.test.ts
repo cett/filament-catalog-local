@@ -93,6 +93,26 @@ describe("export and import of storage places", () => {
     expect(searchProfileIds("attic")).toHaveLength(1);
   });
 
+  // the round trip above compares two exports, so a name the export leaves out is missing from both: this looks at the binding
+  it("keeps the printer and the dryer of a place, matched by name in a database where their ids differ", () => {
+    const addPrinter = (name: string, active: boolean) =>
+      getDb().insert(schema.printerProfiles).values({ name, active }).returning().get().id;
+    const addDryer = (name: string, active: boolean) => getDb().insert(schema.dryerProfiles).values({ name, active }).returning().get().id;
+    createLocation({ name: "Unit", kind: "ams", printerProfileId: addPrinter("Printer A", true) });
+    createLocation({ name: "Cabinet", kind: "dryer", dryerProfileId: addDryer("Dryer A", true) });
+    const data = file();
+    // two of each in the new database: the binding cannot come from "the only one there is", and the ids are other than before
+    freshDb();
+    setSetting("language", "en");
+    addPrinter("Printer B", true);
+    addDryer("Dryer B", true);
+    const printerId = addPrinter("Printer A", false);
+    const dryerId = addDryer("Dryer A", false);
+    expect(importJsonExport(data).errors).toEqual([]);
+    const bound = Object.fromEntries(listLocations().map((l) => [l.name, [l.printerProfileId, l.dryerProfileId]]));
+    expect(bound).toEqual({ Unit: [printerId, null], Cabinet: [null, dryerId] });
+  });
+
   it("does not double a place or a history row when the same file comes again", () => {
     build();
     const data = file();
