@@ -92,9 +92,12 @@ describe("every exposed read answers the same on both channels", () => {
     const s = seed();
     const print = await viaMcp("print_add", { name: "Bracket", at: "2026-06-02", lines: [{ spool_code: s.code, used_g: 5 }] });
     const printId = (JSON.parse(print.text) as { id: number }).id;
+    // the label read answers only with a saved address
+    expect((await viaMcp("settings_label_base_url_save", { label_base_url: `http://${HOST}` })).ok).toBe(true);
     // the arguments a read needs; a read with a required field and no entry here fails the test below
     const args: Record<string, Record<string, unknown>> = {
       spool_get: { spool_code: s.code },
+      location_label: { spool_code: s.code },
       location_get: { location_id: createLocation({ name: "Shelf A", kind: "shelf" }).id },
       spool_move_history: { spool_code: s.code },
       profile_get: { profile_id: s.pid },

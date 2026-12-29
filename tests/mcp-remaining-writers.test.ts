@@ -193,6 +193,8 @@ const CALLS: Record<string, () => Promise<unknown>> = {
   // the currency in force: it cannot change once a purchase exists, and this file buys things
   settings_system_currency_save: async () => ({ system_currency: getSystemCurrency() }),
   settings_advanced_save: async () => ({ cache_ttl_hours: 6, fit_reserve_c: 4, fit_hard_ease: 2, upload_max_mib: 7 }),
+  // a host the app answers to: an agent may not save another one (tests/labels.test.ts)
+  settings_label_base_url_save: async () => ({ label_base_url: "http://localhost:3210" }),
   document_upload: async () => ({ profile_id: newProfile(), kind: "tds", file_name: "datasheet.pdf", content_base64: PDF_B64 }),
   demo_load: async () => ({}),
   // one copy in the data folder of the test; the interval, the rotation and the failures are in tests/backup.test.ts

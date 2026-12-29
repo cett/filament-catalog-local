@@ -180,6 +180,10 @@ describe("no REST answer shows the id of a spool", () => {
     const place = createLocation({ name: "Shelf A", kind: "shelf" });
     answers.push(await call("spool_update", { spool_code: s.code, location_id: place.id }));
     answers.push(await call("location_get", { location_id: place.id }));
+    // the label of a spool needs a saved address first
+    answers.push(await call("settings_label_base_url_save", { label_base_url: "http://localhost:3210" }));
+    answers.push(await call("location_label", { spool_code: s.code }));
+    answers.push(await call("location_label", { location_id: place.id }));
     // a slot: the move into it pushes the other spool home, so both lists of the answer hold a spool
     const slot = createLocation({ name: "Slot A", kind: "slot" });
     const other = newSpool({}, s.pid);
