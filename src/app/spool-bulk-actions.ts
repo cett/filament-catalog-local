@@ -55,7 +55,7 @@ export async function moveSpoolsBulkAction(_prev: FormState, fd: FormData): Prom
   }, raw);
   if (r.failed) return r.failed;
   revalidatePath("/", "layout");
-  back(returnOf(fd), "ok", (await getT()).t("catalog.bulk.moved", { n: r.value }));
+  back(returnOf(fd), "ok", (await getT()).t("catalog.bulk.moved", { count: r.value }));
 }
 
 /**
@@ -78,7 +78,7 @@ export async function bagSpoolsBulkAction(_prev: FormState, fd: FormData): Promi
   }, raw);
   if (r.failed) return r.failed;
   revalidatePath("/", "layout");
-  back(returnOf(fd), "ok", (await getT()).t("catalog.bulk.bagged", { n: r.value }));
+  back(returnOf(fd), "ok", (await getT()).t("catalog.bulk.bagged", { count: r.value }));
 }
 
 /**

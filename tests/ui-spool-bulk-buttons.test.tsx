@@ -54,7 +54,7 @@ const button = (name: string) => screen.queryByRole("button", { name });
 /** opens the bag dialog for the ticked spools, and returns it */
 const openBag = () => {
   fireEvent.click(button("Into a bag")!);
-  return screen.getByRole("dialog", { name: "Into a bag (1 spools)" });
+  return screen.getByRole("dialog", { name: "Into a bag (1 spool)" });
 };
 
 afterEach(() => cleanup());
@@ -92,7 +92,7 @@ describe("the bulk buttons of the selection bar", () => {
     renderTable();
     tick("FC-0001");
     fireEvent.click(button("Into a bag")!);
-    expect(screen.getByRole("dialog", { name: "Into a bag (1 spools)" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Into a bag (1 spool)" })).toBeTruthy();
   });
 });
 
@@ -231,7 +231,7 @@ describe("the existing-bag picker shows how many spools each bag holds", () => {
     );
     tick("FC-0001");
     fireEvent.click(button("Into a bag")!);
-    const dialog = screen.getByRole("dialog", { name: "Into a bag (1 spools)" });
+    const dialog = screen.getByRole("dialog", { name: "Into a bag (1 spool)" });
     fireEvent.click(within(dialog).getByRole("radio", { name: "Existing bag" }));
     expect(within(dialog).getByRole("option", { name: "Bag 0001 (2 spools)" })).toBeTruthy();
   });
@@ -242,11 +242,11 @@ describe("a successful bulk send closes its dialog and clears the ticks", () => 
     renderTable();
     tick("FC-0001");
     fireEvent.click(button("Move")!);
-    const dialog = screen.getByRole("dialog", { name: "Move (1 spools)" });
+    const dialog = screen.getByRole("dialog", { name: "Move (1 spool)" });
     fireEvent.click(within(dialog).getByRole("button", { name: /No place set/ }));
     fireEvent.click(screen.getByRole("button", { name: "No place" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Move" }));
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Move (1 spools)" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Move (1 spool)" })).toBeNull());
     expect(button("Clear selection")).toBeNull();
   });
 });
@@ -256,7 +256,7 @@ describe("the move dialog sends nothing until the user has picked a place", () =
     renderTable();
     tick("FC-0001");
     fireEvent.click(button("Move")!);
-    const dialog = screen.getByRole("dialog", { name: "Move (1 spools)" });
+    const dialog = screen.getByRole("dialog", { name: "Move (1 spool)" });
     const submit = within(dialog).getByRole("button", { name: "Move" }) as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
     fireEvent.click(within(dialog).getByRole("button", { name: /No place set/ }));

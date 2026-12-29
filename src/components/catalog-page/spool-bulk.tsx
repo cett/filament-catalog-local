@@ -158,7 +158,7 @@ export function MoveDialog({
     <Dialog onClose={onClose} labelledBy={titleId} className="card w-full max-w-lg animate-fade !p-6 shadow-2xl">
       <form action={action} onSubmit={markSent} className="grid gap-4">
         <h2 id={titleId} className="text-lg font-semibold">
-          {t("catalog.bulk.moveTitle", { n: codes.length })}
+          {t("catalog.bulk.moveTitle", { count: codes.length })}
         </h2>
         <p className="text-sm text-muted">{t("catalog.bulk.codes", { codes: codes.join(", ") })}</p>
         <input type="hidden" name="codes" value={JSON.stringify(codes)} />
@@ -228,7 +228,7 @@ export function BagDialog({
     <Dialog onClose={onClose} labelledBy={titleId} className="card w-full max-w-lg animate-fade !p-6 shadow-2xl">
       <form action={action} onSubmit={markSent} className="grid gap-4">
         <h2 id={titleId} className="text-lg font-semibold">
-          {t("catalog.bulk.bagTitle", { n: codes.length })}
+          {t("catalog.bulk.bagTitle", { count: codes.length })}
         </h2>
         <p className="text-sm text-muted">{t("catalog.bulk.bagExplain")}</p>
         <input type="hidden" name="codes" value={JSON.stringify(codes)} />
@@ -277,7 +277,7 @@ export function BagDialog({
               onChange={(e) => setBagId(e.target.value)}
               options={bagPlaces.map((p) => ({
                 value: String(p.id),
-                label: t("catalog.bulk.bagCount", { path: p.path, n: p.spoolsDirect }),
+                label: t("catalog.bulk.bagCount", { path: p.path, count: p.spoolsDirect }),
               }))}
             />
           </Field>
