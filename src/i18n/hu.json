@@ -831,7 +831,6 @@
   "import.error.location": "Tárolóhely #{ref}: kihagyva, {message}",
   "import.error.locationParent": "egy fölötte lévő hely nincs a fájlban, kimaradt, vagy a helyek kört alkotnak",
   "location.bagName": "Zsák {n}",
-  "location.bag.defaultName": "Zsák {n}",
   "location.convert.error.duplicate": "Ugyanaz a helyszöveg kétszer szerepel: {text}",
   "location.convert.error.problems": "A terv hibás, ezért semmi nem íródott: nézd meg az előnézetet",
   "location.convert.error.stale": "A helyek vagy a tekercsek az előnézet óta megváltoztak. Készíts új előnézetet.",

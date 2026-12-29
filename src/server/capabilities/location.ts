@@ -355,7 +355,7 @@ export const locationCapabilities = [
       const { spoolIds } = openBag(a.location_id);
       return { deleted: true, spools: spoolStatesOf(spoolIds) };
     },
->  }),
+  }),
   defineCapability({
     name: "slot_list",
     description:

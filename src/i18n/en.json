@@ -831,7 +831,6 @@
   "import.error.location": "Storage place #{ref}: skipped, {message}",
   "import.error.locationParent": "a place above it is not in the file, was skipped, or the places form a loop",
   "location.bagName": "Bag {n}",
-  "location.bag.defaultName": "Bag {n}",
   "location.convert.error.duplicate": "The same location text is listed twice: {text}",
   "location.convert.error.problems": "The plan has problems, so nothing was written: look at the preview",
   "location.convert.error.stale": "The places or the spools have changed since the preview. Make a new preview.",

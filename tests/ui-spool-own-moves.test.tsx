@@ -98,6 +98,7 @@ describe("filament page: the place history of each spool", () => {
         profileId={1}
         netWeightG={1000}
         drying={{ tempC: null, hours: null }}
+        bags={new Map()}
         advice={new Map()}
         places={[]}
         hidden={null}
