@@ -179,7 +179,12 @@ export function addDryer(input: DryerInput, db: DBX = getDb()): DryerEntry {
   const v = dryerInput.parse(input);
   if (v.name === null)
     throw new z.ZodError([
-      { code: "custom", path: ["name"], message: appMsg("validation.required", { field: tk(equipmentLabelKey("dryer", "name")) }), input: null },
+      {
+        code: "custom",
+        path: ["name"],
+        message: appMsg("validation.required", { field: tk(equipmentLabelKey("dryer", "name")) }),
+        input: null,
+      },
     ]);
   return inTx(db, (tx) => {
     assertNameFree(v.name, null, tx);

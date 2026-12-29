@@ -17,7 +17,10 @@ const keyOf = (fn: () => unknown): string => {
   }
   return "none";
 };
-const defaultIds = () => listDryers().filter((d) => d.isDefault).map((d) => d.id);
+const defaultIds = () =>
+  listDryers()
+    .filter((d) => d.isDefault)
+    .map((d) => d.id);
 
 beforeEach(() => {
   getDb().delete(schema.dryerProfiles).run();
