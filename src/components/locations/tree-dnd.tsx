@@ -104,26 +104,35 @@ export function TreeDnd({ places, items, children }: { places: PlaceRef[]; items
   return (
     <div
       ref={shell}
-      className="min-w-0 space-y-3"
+      className="relative min-w-0 space-y-3"
       onDragStart={onDragStart}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
       onDragEnd={onDragEnd}
     >
-      {/* always in the layout, shown only while a place is dragged: a band that appears would push the rows under the pointer away */}
-      <div
-        data-drop-root=""
-        className={`flex h-9 items-center rounded-lg border border-dashed px-3 text-sm ${
-          dragged === null ? "invisible" : hover?.parentId === null ? "border-accent bg-accent/10" : "border-line-strong text-muted"
-        }`}
-      >
-        {t("locations.move.root")}
-      </div>
-      {refusal && (
-        <p role="status" className="text-sm text-warn">
-          {t("locations.drag.refused", { reason: t(`locations.move.block.${refusal}`) })}
-        </p>
+      {/* Only on a fine pointer, and out of the flow: the strip is laid over the head of the card (the eyebrow line), so no row
+          moves while a place is dragged, and a touch screen gets no empty band. It says the top level, or why the row under the
+          pointer cannot take the place. Hidden (invisible: no pointer events) when nothing is dragged. */}
+      {fine && (
+        <div
+          data-drop-root=""
+          className={`absolute inset-x-0 top-0 z-10 flex h-9 items-center rounded-lg border border-dashed bg-surface px-3 text-sm ${
+            dragged === null
+              ? "invisible"
+              : !refusal && hover?.parentId === null
+                ? "border-accent bg-accent/10"
+                : "border-line-strong text-muted"
+          }`}
+        >
+          {refusal ? (
+            <span role="status" className="min-w-0 truncate text-warn">
+              {t("locations.drag.refused", { reason: t(`locations.move.block.${refusal}`) })}
+            </span>
+          ) : (
+            <span className="min-w-0 truncate">{t("locations.move.root")}</span>
+          )}
+        </div>
       )}
       {children}
       {fine && <p className="text-xs text-faint">{t("locations.drag.help")}</p>}

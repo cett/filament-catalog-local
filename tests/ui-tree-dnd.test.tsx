@@ -19,7 +19,9 @@ vi.mock("@/app/location-actions", () => ({
 
 const t = tFor("en");
 // Shelf 3 is dragged. Rack 2 is its parent (current), 3 is itself (own), Slot 4 takes nothing (slot), Room 1 already has a Shelf
-// (taken); the top level, Drawer 5 and Shelf 6 accept it.
+// (taken); the top level, Drawer 5, Shelf 6, and the long chain 7 / 8 / 9 accept it. Place 10 sits at the end of a chain of four
+// names of the longest length, so a shelf under it would make the path too long (path).
+const long = (c: string) => c.repeat(60);
 const places: PlaceRef[] = [
   { id: 1, parentId: null, name: "Room", kind: "room" },
   { id: 2, parentId: 1, name: "Rack", kind: "rack" },
@@ -27,6 +29,10 @@ const places: PlaceRef[] = [
   { id: 4, parentId: 1, name: "Slot", kind: "slot" },
   { id: 5, parentId: 1, name: "Drawer", kind: "box" },
   { id: 6, parentId: 1, name: "Shelf", kind: "shelf" },
+  { id: 7, parentId: null, name: long("A"), kind: "room" },
+  { id: 8, parentId: 7, name: long("B"), kind: "box" },
+  { id: 9, parentId: 8, name: long("C"), kind: "box" },
+  { id: 10, parentId: 9, name: long("D"), kind: "box" },
 ];
 const items: TreeDndItem[] = places.map((p) => ({ place: p, total: p.id === 3 ? 2 : 0 }));
 
@@ -138,6 +144,7 @@ describe("dragging a place in the tree", () => {
     [3, "own"],
     [4, "slot"],
     [1, "taken"],
+    [10, "path"],
   ] as const)("refuses row %i (%s): no window, the reason is said and the row is greyed out", (id, reason) => {
     renderTree();
     const dt = drag(3);
@@ -145,6 +152,8 @@ describe("dragging a place in the tree", () => {
     fireEvent.drop(row(id), { dataTransfer: dt });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("status").textContent).toBe(t("locations.drag.refused", { reason: t(`locations.move.block.${reason}`) }));
+    // the reason sits in the top strip, not in the flow above the rows
+    expect(band()!.contains(screen.getByRole("status"))).toBe(true);
     expect(row(id).style.opacity).toBe("0.45");
     expect(row(5).style.opacity).toBe("");
   });
@@ -163,7 +172,7 @@ describe("dragging a place in the tree", () => {
     expect(row(3).draggable).toBe(false);
     expect(screen.queryByText(t("locations.drag.help"))).toBeNull();
     drag(3);
-    expect(band()!.className).toContain("invisible");
+    expect(band()).toBeNull();
     expect(screen.getByRole("button", { name: t("locations.action.move") })).toBeTruthy();
   });
 
@@ -175,7 +184,7 @@ describe("dragging a place in the tree", () => {
   it("accepts exactly the targets the Move button's window accepts", () => {
     renderTree(true);
     const dt = drag(3);
-    const accepted = [null, 1, 2, 3, 4, 5, 6].filter((id) => (id === null ? dropOn(band()!, dt) : dropOn(row(id), dt)));
+    const accepted = [null, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((id) => (id === null ? dropOn(band()!, dt) : dropOn(row(id), dt)));
     fireEvent.dragEnd(row(3), { dataTransfer: dt });
     fireEvent.click(screen.getByRole("button", { name: t("locations.action.move") }));
     const enabled = within(screen.getByRole("dialog"))

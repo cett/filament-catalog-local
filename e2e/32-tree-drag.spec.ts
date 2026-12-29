@@ -1,8 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // Journey 32: dragging a place in the Locations tree. On a desktop a drag onto another place opens the Move window with that place
-// chosen, the approval moves it, and a click on a row still selects it. On a touch screen the rows are not draggable, the help line
-// is not shown, and the Move button does the move. The journey uses its own names.
+// chosen, a cancel leaves the place where it was, and while a place is dragged no row moves (not over an accepting row, not over a
+// refused one). The approval moves the shelf, and a click on its row still selects it. On a touch screen the rows are not draggable,
+// the help line is not shown, the tree card has no empty band above it, and the Move button does the move. The journey uses its
+// own names.
 
 const ROOM = "Drag Room";
 const BOX = "Drag Box";
@@ -12,6 +14,10 @@ const dialog = (page: Page) => page.getByRole("dialog");
 const status = (page: Page) => page.getByRole("status");
 const tree = (page: Page) => page.getByRole("region", { name: "Place tree" });
 const row = (page: Page, name: string) => tree(page).getByRole("link", { name: new RegExp(`^${name}`) });
+const placeCard = (page: Page) => page.locator("section").filter({ has: page.locator("#place-name") });
+/** the rows' top edges, whole pixels: a row that moves changes one of them */
+const rowsY = async (page: Page) =>
+  Promise.all([ROOM, BOX, SHELF].map(async (name) => Math.round((await row(page, name).boundingBox())!.y)));
 
 async function newRoot(page: Page, name: string, kind: string) {
   await page.goto("/locations");
@@ -34,14 +40,58 @@ test.describe.serial("dragging a place on a desktop", () => {
     await expect(status(page)).toHaveText(`Created: ${ROOM} / ${SHELF}`);
   });
 
-  test("a drag onto the other place opens the window with it chosen, and nothing moves before the approval", async ({ page }) => {
+  test("a drag onto the other place opens the window with it chosen, and a cancel leaves the place where it was", async ({ page }) => {
     await page.goto("/locations");
     await row(page, SHELF).dragTo(row(page, BOX));
     await expect(dialog(page)).toBeVisible();
     await expect(dialog(page).getByRole("radio", { name: BOX })).toBeChecked();
     await expect(status(page)).toHaveCount(0);
-    await expect(row(page, SHELF)).toHaveText(new RegExp(SHELF));
-    await expect(tree(page).getByRole("link", { name: new RegExp(`^${ROOM}`) })).toBeVisible();
+    await dialog(page).getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog(page)).toHaveCount(0);
+    await page.reload();
+    await row(page, SHELF).click();
+    await expect(
+      placeCard(page)
+        .locator("dd")
+        .filter({ hasText: `${ROOM} / ${SHELF}` }),
+    ).toBeVisible();
+  });
+
+  test("while a place is dragged, no row moves: not over an accepting row, not over a refused one, and the tree card lines up with the place card", async ({
+    page,
+  }) => {
+    await page.goto("/locations");
+    const card = (await tree(page).boundingBox())!;
+    const details = (await placeCard(page).boundingBox())!;
+    expect(Math.abs(card.y - details.y)).toBeLessThan(1);
+
+    const before = await rowsY(page);
+    const from = (await row(page, SHELF).boundingBox())!;
+    const onSelf = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
+    await page.mouse.move(onSelf.x, onSelf.y);
+    await page.mouse.down();
+    // the first steps are over the shelf's own row: a refused target, the reason is shown in the strip
+    await page.mouse.move(onSelf.x + 4, onSelf.y + 4, { steps: 4 });
+    await expect(status(page)).toContainText("It cannot go there");
+    expect(await rowsY(page)).toEqual(before);
+
+    const to = (await row(page, BOX).boundingBox())!;
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+    await expect(status(page)).toHaveCount(0);
+    expect(await rowsY(page)).toEqual(before);
+
+    // back over the refused own row and let go there: nothing is opened, nothing moves
+    await page.mouse.move(onSelf.x, onSelf.y, { steps: 8 });
+    await page.mouse.up();
+    await expect(dialog(page)).toHaveCount(0);
+    expect(await rowsY(page)).toEqual(before);
+    await page.reload();
+    await row(page, SHELF).click();
+    await expect(
+      placeCard(page)
+        .locator("dd")
+        .filter({ hasText: `${ROOM} / ${SHELF}` }),
+    ).toBeVisible();
   });
 
   test("the approval moves the shelf, and a click on its row still selects it", async ({ page }) => {
@@ -58,12 +108,19 @@ test.describe.serial("dragging a place on a desktop", () => {
 test.describe("dragging a place on a touch screen", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 740 } });
 
-  test("the rows are not draggable, the help line is not shown, and the Move button moves the place to the top level", async ({ page }) => {
+  test("the rows are not draggable, the help line is not shown, there is no band above the tree card, and the Move button moves the place to the top level", async ({
+    page,
+  }) => {
     await page.goto("/locations");
     const coarse = await page.evaluate(() => matchMedia("(pointer: coarse)").matches && !matchMedia("(pointer: fine)").matches);
     expect(coarse).toBe(true);
     await expect(row(page, SHELF)).toHaveJSProperty("draggable", false);
     await expect(page.getByText("Can also be moved by dragging")).toHaveCount(0);
+    // the drag wrapper is exactly the tree card: nothing is reserved above or below it
+    const card = (await tree(page).boundingBox())!;
+    const wrapper = (await tree(page).locator("xpath=..").boundingBox())!;
+    expect(Math.abs(wrapper.y - card.y)).toBeLessThan(1);
+    expect(Math.abs(wrapper.height - card.height)).toBeLessThan(1);
 
     await row(page, SHELF).click();
     await page.getByRole("button", { name: "Move", exact: true }).click();
