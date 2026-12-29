@@ -97,6 +97,17 @@ describe("több szárító-profil", () => {
     expect(defaultIds()).toEqual([a.id]);
   });
 
+  it("a nem alapértelmezett törlése akkor sem léptet elő, ha a törölt a legkisebb id: az alapértelmezett, a nagyobb id-jű, marad", () => {
+    const a = addDryer({ name: "Alpha" });
+    const b = addDryer({ name: "Beta" });
+    const c = addDryer({ name: "Gamma" });
+    updateDryer(c.id, { default: true });
+    expect(defaultIds()).toEqual([c.id]);
+    deleteDryer(a.id);
+    expect(defaultIds()).toEqual([c.id]);
+    expect(listDryers().map((d) => d.id)).toEqual([b.id, c.id]);
+  });
+
   it("clearDryer az alapértelmezettet törli, a legkisebb id-jű maradék lép elő; utolsónál üres", () => {
     addDryer({ name: "Alpha" });
     const b = addDryer({ name: "Beta" });
