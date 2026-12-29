@@ -50,6 +50,18 @@ describe.each(["en", "hu"] as const)("the Locations page, language %s", (lang) =
     expect((await generateMetadata()).title).toBe(t("nav.locations"));
   });
 
+  it("offers the labels of a place with everything below it, only where there is something below", async () => {
+    const room = place("Room");
+    const shelf = place("Shelf", room);
+    const box = place("Box", shelf);
+    place("Elsewhere");
+
+    const page = await html({ id: String(room) });
+    expect(page).toContain(`href="/locations/labels?place=${room}&amp;place=${shelf}&amp;place=${box}"`);
+    expect(page).toContain(t("labels.below"));
+    expect(await html({ id: String(box) })).not.toContain(t("labels.below"));
+  });
+
   it("an empty tree says so and offers the first place only there", async () => {
     const page = await html();
     expect(text(page)).toContain(t("locations.empty.title"));

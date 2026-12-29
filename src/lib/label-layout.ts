@@ -198,13 +198,15 @@ export function labelGeometry(width: number, height: number, lines: number, code
   const titleSize = width >= 60 ? 4 : width >= 50 ? 3.6 : 3.2;
   const lineSize = width >= 60 ? 2.5 : 2.2;
   const lineRows = Array<number>(lines).fill(1);
-  let used = 2 * titleSize * TITLE_LEADING + lines * lineSize * LINE_LEADING;
+  // a low label with every field gives the second row of the title to the lines
+  const titleRows = 2 * titleSize * TITLE_LEADING + lines * lineSize * LINE_LEADING > innerHeight ? 1 : 2;
+  let used = titleRows * titleSize * TITLE_LEADING + lines * lineSize * LINE_LEADING;
   for (let i = 0; i < lines; i++) {
     if (used + lineSize * LINE_LEADING > innerHeight) break;
     lineRows[i] = 2;
     used += lineSize * LINE_LEADING;
   }
-  return { tiny: false, stacked: false, qr: mm(Math.min(innerHeight, width * 0.43)), titleSize, titleRows: 2, lineSize, lineRows };
+  return { tiny: false, stacked: false, qr: mm(Math.min(innerHeight, width * 0.43)), titleSize, titleRows, lineSize, lineRows };
 }
 
 /** The test line: 50 mm, or on a narrower label the longest whole centimetres that fit. */

@@ -1,8 +1,10 @@
+import { createElement } from "react";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import PlaceScanPage, { generateMetadata as placeMetadata } from "@/app/l/[code]/page";
 import LabelPage from "@/app/locations/labels/page";
 import SpoolScanPage from "@/app/s/[code]/page";
 import { saveLabelBaseUrlAction } from "@/app/settings-actions";
+import { I18nProvider } from "@/i18n/client";
 import { tFor } from "@/i18n/core";
 import { abovePath, spoolLabel } from "@/lib/label-content";
 import { qrDrawing } from "@/lib/qr";
@@ -10,7 +12,7 @@ import { SAFE_RETURN } from "@/lib/safe-return";
 import { getLabelBaseUrl, saveLabelBaseUrl } from "@/server/app-settings";
 import { execute, getCapability } from "@/server/capabilities";
 import { labelUrlWarnings, resolveLabelBaseUrl } from "@/server/label-url";
-import { labelOf } from "@/server/labels";
+import { labelOf, labelSelection } from "@/server/labels";
 import { listLocations } from "@/server/locations";
 import { createProfile } from "@/server/profiles";
 import { setSetting } from "@/server/settings";
@@ -51,8 +53,9 @@ const spoolIn = (locationId: number | null, status: (typeof noSpool)["status"] =
 const placePage = async (code: string) => renderPage(await PlaceScanPage({ params: Promise.resolve({ code }) }));
 const spoolPage = async (code: string) =>
   renderPage(await SpoolScanPage({ params: Promise.resolve({ code }), searchParams: Promise.resolve({}) }));
-const labelPage = async (params: { place?: string; spool?: string }) =>
-  renderPage(await LabelPage({ searchParams: Promise.resolve(params) }));
+// the parts of the page that run in the browser take their language from the provider of the layout
+const labelPage = async (params: { place?: string | string[]; spool?: string | string[] }) =>
+  renderPage(createElement(I18nProvider, { locale: "en", children: await LabelPage({ searchParams: Promise.resolve(params) }) }));
 const label = (input: Record<string, unknown>) => execute(getCapability("location_label")!, input, { source: "mcp", actor: "agent-a" });
 const saveByAgent = (url: string) =>
   execute(getCapability("settings_label_base_url_save")!, { label_base_url: url }, { source: "mcp", actor: "agent-a" });
@@ -281,12 +284,65 @@ describe("the label page", () => {
     expect(await labelPage({ spool: code })).toContain(`http://saved.lan/s/${code}`);
   });
 
-  it("is a 404 without exactly one thing that exists", async () => {
+  it("is a 404 when nothing is chosen", async () => {
+    await expect(labelPage({})).rejects.toThrow("NOT_FOUND");
+  });
+
+  it("takes places and spools together, each parameter as often as wanted", async () => {
+    const room = place("Room", null, "room");
+    const shelf = place("Shelf", room, "shelf");
+    const code = spoolIn(shelf);
+    const page = await labelPage({ place: [String(room), String(shelf), String(room)], spool: [code, code.toLowerCase()] });
+    expect(page).toContain(t("labels.kind.place", { n: 2 }));
+    expect(page).toContain(t("labels.kind.spool", { n: 1 }));
+    expect(page).not.toContain(t("labels.missing", { count: 1 }));
+  });
+
+  it("leaves out what does not exist, and says how many", async () => {
+    const room = String(place("Room", null, "room"));
+    const page = await labelPage({ place: [room, "999", "1.0"], spool: "FC-9999" });
+    expect(page).toContain(t("labels.missing", { count: 3 }));
+    expect(page).toContain(t("labels.kind.place", { n: 1 }));
+
+    const nothing = await labelPage({ spool: "FC-9999" });
+    expect(nothing).toContain(t("labels.missing", { count: 1 }));
+    expect(nothing).not.toContain("label-print");
+  });
+
+  it("prints 200 things, and above that says so instead of cutting the choice", async () => {
+    const ids = (n: number) => Array.from({ length: n }, (_, i) => String(1000 + i));
+    const full = await labelPage({ place: ids(200) });
+    expect(full).toContain(t("labels.missing", { count: 200 }));
+    expect(full).not.toContain(t("labels.tooMany", { n: 200, max: 200 }));
+
     const room = String(place("Room"));
-    const code = spoolIn(null);
-    for (const params of [{}, { place: room, spool: code }, { place: "999" }, { place: "1.0" }, { spool: "FC-9999" }]) {
-      await expect(labelPage(params)).rejects.toThrow("NOT_FOUND");
-    }
+    const over = await labelPage({ place: [room, ...ids(199)], spool: "FC-0001" });
+    expect(over).toContain(t("labels.tooMany", { n: 201, max: 200 }));
+    expect(over).not.toContain("label-print");
+  });
+});
+
+describe("the labels of a choice", () => {
+  it("come in the order chosen, a vacuum bag as its own kind, a spool with its temperatures", () => {
+    const room = place("Room", null, "room");
+    const bag = place("Bag 1", room, "vacbag");
+    const pid = createProfile(profile({ nozzleTempMinC: 200, nozzleTempMaxC: 220, bedTempMinC: 60, bedTempMaxC: 60, dryingTempC: 50 }));
+    const code = addSpool(pid, { ...noSpool, status: "sealed", initialWeightG: 1000, location: null, locationId: room }).code;
+
+    const made = labelSelection({ places: [String(bag), String(room)], spools: [code] }, "http://a.lan", "en");
+    if (made.tooMany !== null) throw new Error("too many");
+    expect(made.missing).toBe(0);
+    expect(made.items.map((i) => [i.kind, i.title])).toEqual([
+      ["bag", "Bag 1"],
+      ["place", "Room"],
+      ["spool", code],
+    ]);
+    expect(made.items[2]).toMatchObject({
+      url: `http://a.lan/s/${code}`,
+      data: { temps: "200–220 °C · bed 60 °C · drying 50 °C" },
+    });
+    // what is off by default is not on the label of an agent either
+    expect(labelOf({ spoolCode: code }, "http://a.lan", "en").lines.join()).not.toContain("°C");
   });
 });
 
