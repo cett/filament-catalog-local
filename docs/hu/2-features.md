@@ -355,7 +355,7 @@ Az oldal szakaszai sorrendben:
 
 | Szakasz | Mire való |
 | --- | --- |
-| Készlet | A filament tekercsei, a **Használtam** gomb és az **Esemény rögzítése** rész az eseménynaplóval és annak **Szerkesztés** és **Törlés** gombjaival (3. és 5. szakasz) |
+| Készlet | A filament tekercsei, a **Használtam** gomb és az **Esemény rögzítése** rész az eseménynaplóval és annak **Szerkesztés** és **Törlés** gombjaival (3. és 5. szakasz). Az eseménynapló helyett egy közös lista van: a tekercs helyváltozásai (honnan → hová, az ok és a forrás) és az események együtt, legújabb nap elöl, egy napon belül előbb a mozgatások. A **Mutat** sorban a **Mind**, a **Mozgatás** vagy az **Esemény** gombbal választhatod ki, melyik sorokat látod. A mozgatási sor csak olvasható; a helyet a tekercs szerkesztésénél változtatod |
 | Teljes adatlap | A filament összes mezője, minden érték eredetével; a **szerkesztés →** link megnyitja a szerkesztőt (4. szakasz) |
 | Műszaki adatok | A mért vagy közölt tulajdonságok táblázata: **Tulajdonság**, **Érték**, **Vizsgálati módszer** és **Eredet**; adat nélkül a szakasz ezt jelzi, és a szerkesztőre mutat |
 | Nyomtatási profilok | A filamenthez mentett szeletelő-beállításaid (12. szakasz) |

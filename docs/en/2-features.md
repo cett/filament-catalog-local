@@ -355,7 +355,7 @@ The sections of the page, in order:
 
 | Section | What it is for |
 | --- | --- |
-| Stock | The spools of the filament, the **I used some** button and the **Record event** section with the event log and its **Edit** and **Delete** buttons (sections 3 and 5) |
+| Stock | The spools of the filament, the **I used some** button and the **Record event** section with the event log and its **Edit** and **Delete** buttons (sections 3 and 5). The event log is one list with the place history of the spool: each place change (from → to, the reason and the source) and each event, newest day first, and on one day the moves first. The **Show** row with **All**, **Moves** or **Events** chooses which rows you see. A move row is read only; you change the place in the spool's edit form |
 | Full data sheet | All the fields of the filament, with the origin of each value; the **edit →** link opens the editor (section 4) |
 | Technical data | A table of the **Property**, **Value**, **Test method** and **Origin** of the measured or published properties; without data, the section says so and points to the editor |
 | Print profiles | Your saved slicer settings for this filament (section 12) |
