@@ -139,6 +139,22 @@ describe("the bag dialog starts with the place the domain would pick, and a defa
     fireEvent.change(name, { target: { value: "Kedvenc" } });
     expect(name.value).toBe("Kedvenc");
   });
+
+  it("a typed name is kept when the place is changed after it, and the default follows only an untouched name", () => {
+    renderTable(defaults);
+    tick("FC-0001");
+    const dialog = openBag();
+    const name = dialog.querySelector('input[name="name"]') as HTMLInputElement;
+    expect(name.value).toBe("Bag 0002");
+    fireEvent.click(within(dialog).getAllByRole("button")[0]);
+    fireEvent.click(screen.getByRole("button", { name: "No place" }));
+    // the fixture has no default for the top level: an untouched name follows the place, so it is empty there
+    expect(name.value).toBe("");
+    fireEvent.change(name, { target: { value: "Kedvenc" } });
+    fireEvent.click(within(dialog).getAllByRole("button")[0]);
+    fireEvent.click(screen.getByRole("button", { name: "No place" }));
+    expect(name.value).toBe("Kedvenc");
+  });
 });
 
 describe("the move and bag dialogs show the codes they act on, and the bag dialog says what a bag is", () => {
