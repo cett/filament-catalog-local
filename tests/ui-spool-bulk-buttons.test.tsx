@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SpoolBulkButtons } from "@/components/catalog-page/spool-bulk";
 import { SelectionBar, SpoolCheck, SpoolSelectionProvider } from "@/components/catalog-page/spool-selection";
@@ -98,6 +98,20 @@ describe("the bag dialog sends no parent place until the user has picked one", (
     fireEvent.click(button("Into a bag")!);
     const dialog = screen.getByRole("dialog", { name: "Into a bag (1 spools)" });
     expect(dialog.querySelector('input[name="parentId"]')).toBeNull();
+  });
+});
+
+describe("a successful bulk send closes its dialog and clears the ticks", () => {
+  it("closes the move dialog once the send has gone through without errors", async () => {
+    renderTable();
+    tick("FC-0001");
+    fireEvent.click(button("Move")!);
+    const dialog = screen.getByRole("dialog", { name: "Move (1 spools)" });
+    fireEvent.click(within(dialog).getByRole("button", { name: /No place set/ }));
+    fireEvent.click(screen.getByRole("button", { name: "No place" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Move" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Move (1 spools)" })).toBeNull());
+    expect(button("Clear selection")).toBeNull();
   });
 });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { useActionState, useEffect, useId, useState } from "react";
 import { bagSpoolsBulkAction, moveSpoolsBulkAction, openBagsBulkAction } from "@/app/spool-bulk-actions";
 import { Dialog } from "@/components/dialog";
 import { Field } from "@/components/field";
@@ -19,6 +19,21 @@ import type { SpoolRow } from "./spools-table";
 const NO_STATE: FormState = { errors: [] };
 const placeField = (choice: PlaceChoice) => ("locationId" in choice ? String(choice.locationId) : "");
 
+/**
+ * Returns the mark for a form's submit. Once a send has gone through, the dialog closes: the bulk actions redirect back on success,
+ * so a send that is no longer pending and has returned no errors is done. A refusal comes back as errors and the dialog stays
+ * open with them.
+ */
+function useCloseOnSend(state: FormState, pending: boolean, close: () => void): () => void {
+  const [sent, setSent] = useState(false);
+  useEffect(() => {
+    if (!sent || pending) return;
+    setSent(false);
+    if (state.errors.length === 0) close();
+  }, [sent, pending, state, close]);
+  return () => setSent(true);
+}
+
 type Open = "move" | "bag" | "open" | null;
 
 /** The bulk buttons of the selection bar and the dialog they open. The ticked rows are read from the table's rows. */
@@ -32,8 +47,13 @@ export function SpoolBulkButtons({
   returnTo: string;
 }) {
   const t = useT();
-  const { ids } = useSelection();
+  const { ids, clear } = useSelection();
   const [open, setOpen] = useState<Open>(null);
+  // a finished send clears the ticks too: the same message back twice would not change the table's key
+  const finish = () => {
+    clear();
+    setOpen(null);
+  };
   const picked = rows.filter((r) => ids.has(r.s.id));
   const codes = picked.map((r) => r.s.code);
   // the bags the ticked spools are in, by the place id, with the text the spool keeps of it
@@ -62,11 +82,19 @@ export function SpoolBulkButtons({
           {t("catalog.bulk.openBags")}
         </button>
       )}
-      {open === "move" && <MoveDialog codes={codes} places={movePlaces} returnTo={returnTo} onClose={close} />}
+      {open === "move" && <MoveDialog codes={codes} places={movePlaces} returnTo={returnTo} onClose={close} onDone={finish} />}
       {open === "bag" && (
-        <BagDialog codes={codes} places={movePlaces} bagPlaces={bagPlaces} start={startPlace} returnTo={returnTo} onClose={close} />
+        <BagDialog
+          codes={codes}
+          places={movePlaces}
+          bagPlaces={bagPlaces}
+          start={startPlace}
+          returnTo={returnTo}
+          onClose={close}
+          onDone={finish}
+        />
       )}
-      {open === "open" && <OpenDialog bags={[...bags]} returnTo={returnTo} onClose={close} />}
+      {open === "open" && <OpenDialog bags={[...bags]} returnTo={returnTo} onClose={close} onDone={finish} />}
     </>
   );
 }
@@ -77,20 +105,24 @@ export function MoveDialog({
   places,
   returnTo,
   onClose,
+  onDone,
 }: {
   codes: string[];
   places: readonly PickerPlace[];
   returnTo: string;
   onClose: () => void;
+  /** what a finished send does; the dialog closes by `onClose` when it is not given */
+  onDone?: () => void;
 }) {
   const t = useT();
   const titleId = useId();
   const [state, action, pending] = useActionState(moveSpoolsBulkAction, NO_STATE);
+  const markSent = useCloseOnSend(state, pending, onDone ?? onClose);
   // null until the user picks: "No place" is a pick too, but the dialog must not send a move the user has not chosen
   const [choice, setChoice] = useState<PlaceChoice | null>(null);
   return (
     <Dialog onClose={onClose} labelledBy={titleId} className="card w-full max-w-lg animate-fade !p-6 shadow-2xl">
-      <form action={action} className="grid gap-4">
+      <form action={action} onSubmit={markSent} className="grid gap-4">
         <h2 id={titleId} className="text-lg font-semibold">
           {t("catalog.bulk.moveTitle", { n: codes.length })}
         </h2>
@@ -126,6 +158,7 @@ export function BagDialog({
   start,
   returnTo,
   onClose,
+  onDone,
 }: {
   codes: string[];
   places: readonly PickerPlace[];
@@ -133,17 +166,20 @@ export function BagDialog({
   start: PlaceChoice;
   returnTo: string;
   onClose: () => void;
+  /** what a finished send does; the dialog closes by `onClose` when it is not given */
+  onDone?: () => void;
 }) {
   const t = useT();
   const titleId = useId();
   const [state, action, pending] = useActionState(bagSpoolsBulkAction, NO_STATE);
+  const markSent = useCloseOnSend(state, pending, onDone ?? onClose);
   const [mode, setMode] = useState<"new" | "existing">("new");
   // null until the user picks a place: then the form sends no parent, and the domain puts the bag where the spool is
   const [choice, setChoice] = useState<PlaceChoice | null>(null);
   const [bagId, setBagId] = useState(bagPlaces[0] ? String(bagPlaces[0].id) : "");
   return (
     <Dialog onClose={onClose} labelledBy={titleId} className="card w-full max-w-lg animate-fade !p-6 shadow-2xl">
-      <form action={action} className="grid gap-4">
+      <form action={action} onSubmit={markSent} className="grid gap-4">
         <h2 id={titleId} className="text-lg font-semibold">
           {t("catalog.bulk.bagTitle", { n: codes.length })}
         </h2>
@@ -205,13 +241,24 @@ export function BagDialog({
   );
 }
 
-function OpenDialog({ bags, returnTo, onClose }: { bags: [number, string][]; returnTo: string; onClose: () => void }) {
+function OpenDialog({
+  bags,
+  returnTo,
+  onClose,
+  onDone,
+}: {
+  bags: [number, string][];
+  returnTo: string;
+  onClose: () => void;
+  onDone?: () => void;
+}) {
   const t = useT();
   const titleId = useId();
   const [state, action, pending] = useActionState(openBagsBulkAction, NO_STATE);
+  const markSent = useCloseOnSend(state, pending, onDone ?? onClose);
   return (
     <Dialog onClose={onClose} labelledBy={titleId} className="card w-full max-w-lg animate-fade !p-6 shadow-2xl">
-      <form action={action} className="grid gap-4">
+      <form action={action} onSubmit={markSent} className="grid gap-4">
         <h2 id={titleId} className="text-lg font-semibold">
           {t("catalog.bulk.openTitle")}
         </h2>
