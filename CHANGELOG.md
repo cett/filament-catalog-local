@@ -15,6 +15,11 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ## [Unreleased]
 
+### Added
+
+- Several dryers on the equipment page: add, edit, make the default one and delete each dryer. New MCP tools `equipment_dryer_add`, `equipment_dryer_update` and `equipment_dryer_delete`; the schema version is 1.7 (#68)
+  HU: Több szárító a felszerelés oldalon: mindegyik hozzáadható, szerkeszthető, alapértelmezetté tehető és törölhető. Új MCP eszközök: `equipment_dryer_add`, `equipment_dryer_update` és `equipment_dryer_delete`; a séma verziója 1.7 (#68)
+
 ## [0.7.0] - 2026-12-29
 
 ### Added
