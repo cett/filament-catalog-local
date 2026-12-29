@@ -178,11 +178,23 @@ export interface LabelGeometry {
   lineRows: number[];
 }
 
+/** an average character of a small line against the size of its font: generous on purpose */
+const LINE_CHAR_WIDTH = 0.6;
+const LINE_ROWS_MAX = 3;
+
 /**
  * The geometry of one label. The rows are handed out so that the texts can never be higher than the label: every line gets one
- * row first, then the upper ones a second row while there is room.
+ * row first; then the longest ones the rows their length asks for (at most three), then the upper ones a second row, while
+ * there is room. `text` says what is printed: the lengths of the small lines, and whether the large line is a short code that
+ * needs one row only.
  */
-export function labelGeometry(width: number, height: number, lines: number, code: string): LabelGeometry {
+export function labelGeometry(
+  width: number,
+  height: number,
+  lines: number,
+  code: string,
+  text: { lengths?: readonly number[]; shortTitle?: boolean } = {},
+): LabelGeometry {
   const innerWidth = width - 2 * LABEL_PADDING_MM;
   const innerHeight = height - 2 * LABEL_PADDING_MM;
 
@@ -198,15 +210,23 @@ export function labelGeometry(width: number, height: number, lines: number, code
   const titleSize = width >= 60 ? 4 : width >= 50 ? 3.6 : 3.2;
   const lineSize = width >= 60 ? 2.5 : 2.2;
   const lineRows = Array<number>(lines).fill(1);
+  const qr = mm(Math.min(innerHeight, width * 0.43));
   // a low label with every field gives the second row of the title to the lines
-  const titleRows = 2 * titleSize * TITLE_LEADING + lines * lineSize * LINE_LEADING > innerHeight ? 1 : 2;
+  const titleRows = text.shortTitle || 2 * titleSize * TITLE_LEADING + lines * lineSize * LINE_LEADING > innerHeight ? 1 : 2;
   let used = titleRows * titleSize * TITLE_LEADING + lines * lineSize * LINE_LEADING;
-  for (let i = 0; i < lines; i++) {
-    if (used + lineSize * LINE_LEADING > innerHeight) break;
-    lineRows[i] = 2;
-    used += lineSize * LINE_LEADING;
+  const give = (i: number, upTo: number) => {
+    while (lineRows[i]! < upTo && used + lineSize * LINE_LEADING <= innerHeight) {
+      lineRows[i]! += 1;
+      used += lineSize * LINE_LEADING;
+    }
+  };
+  const rowWidth = innerWidth - LABEL_GAP_MM - qr;
+  const lengths = (text.lengths ?? []).slice(0, lines);
+  for (const [length, i] of lengths.map((n, i) => [n, i] as const).sort((a, b) => b[0] - a[0])) {
+    give(i, Math.min(LINE_ROWS_MAX, Math.ceil((length * LINE_CHAR_WIDTH * lineSize) / rowWidth)));
   }
-  return { tiny: false, stacked: false, qr: mm(Math.min(innerHeight, width * 0.43)), titleSize, titleRows, lineSize, lineRows };
+  for (let i = 0; i < lines; i++) give(i, 2);
+  return { tiny: false, stacked: false, qr, titleSize, titleRows, lineSize, lineRows };
 }
 
 /** The test line: 50 mm, or on a narrower label the longest whole centimetres that fit. */

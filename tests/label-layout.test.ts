@@ -127,16 +127,32 @@ describe("what fits on one label", () => {
     });
   });
 
-  // whatever the size and the number of fields, the rows handed out are never higher than the label
+  // a spool: maker, material and colour, size, temperatures; the last line is by far the longest
+  const spool = { lengths: [12, 26, 14, 41], shortTitle: true };
+
+  it("gives a spool one row for its code, and the rows to the lines that need them, the temperatures first", () => {
+    expect(labelGeometry(62, 29, 4, "FC-0001", spool)).toMatchObject({ titleRows: 1, lineRows: [2, 2, 1, 2] });
+    expect(labelGeometry(50, 30, 4, "FC-0001", spool)).toMatchObject({ titleRows: 1, lineRows: [2, 2, 2, 3] });
+    // with room for one row more only, the longest line gets it, not the upper one
+    expect(labelGeometry(62, 24, 4, "FC-0001", spool).lineRows).toEqual([1, 1, 1, 2]);
+  });
+
+  it("gives no line more than three rows, however long it is", () => {
+    expect(labelGeometry(62, 100, 2, "FC-0001", { lengths: [400, 5] }).lineRows).toEqual([3, 2]);
+  });
+
+  // whatever the size, the number and the length of the fields, the rows handed out are never higher than the label
   it("never hands out more rows than the label holds", () => {
     for (let width = 40; width <= 150; width += 0.5)
       for (let height = 22; height <= 150; height += 1)
-        for (let lines = 0; lines <= 4; lines++) {
-          const g = labelGeometry(width, height, lines, "FC-0001");
-          const used = g.titleRows * g.titleSize * TITLE_LEADING + g.lineRows.reduce((a, r) => a + r, 0) * g.lineSize * LINE_LEADING;
-          if (used > height - 2 * LABEL_PADDING_MM + 1e-9) throw new Error(`${width} x ${height}, ${lines} lines: ${used}`);
-          if (g.qr > height - 2 * LABEL_PADDING_MM + 1e-9 || g.qr > width) throw new Error(`${width} x ${height}: qr ${g.qr}`);
-        }
+        for (let lines = 0; lines <= 4; lines++)
+          for (const text of [{}, spool, { lengths: [200, 200, 200, 200] }]) {
+            const g = labelGeometry(width, height, lines, "FC-0001", text);
+            const used = g.titleRows * g.titleSize * TITLE_LEADING + g.lineRows.reduce((a, r) => a + r, 0) * g.lineSize * LINE_LEADING;
+            if (used > height - 2 * LABEL_PADDING_MM + 1e-9) throw new Error(`${width} x ${height}, ${lines} lines: ${used}`);
+            if (g.lineRows.length !== lines || g.lineRows.some((r) => r < 1 || r > 3)) throw new Error(`${width} x ${height}: rows`);
+            if (g.qr > height - 2 * LABEL_PADDING_MM + 1e-9 || g.qr > width) throw new Error(`${width} x ${height}: qr ${g.qr}`);
+          }
   });
 
   it("keeps the code and its text inside a tiny label", () => {

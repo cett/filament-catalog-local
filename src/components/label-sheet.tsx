@@ -39,7 +39,10 @@ export function LabelFace({
   className?: string;
   style?: CSSProperties;
 }) {
-  const g: LabelGeometry = labelGeometry(width, height, lines.length, code);
+  const g: LabelGeometry = labelGeometry(width, height, lines.length, code, {
+    lengths: lines.map((line) => line.length),
+    shortTitle: title === code,
+  });
   return (
     <span
       className={`flex items-center overflow-hidden bg-white text-left text-black ${g.stacked ? "flex-col justify-center" : ""} ${className}`}
@@ -55,7 +58,11 @@ export function LabelFace({
       <QrCode drawing={qr} label={qrAlt} style={{ width: len(g.qr), height: len(g.qr) }} />
       <span className={`block min-w-0 [overflow-wrap:anywhere] ${g.stacked ? "max-w-full text-center" : "flex-1"}`}>
         {/* a label too small for texts says the code, so it can be found by eye and typed in */}
-        <span className="font-bold" style={{ ...clamp(g.titleRows), fontSize: len(g.titleSize), lineHeight: TITLE_LEADING }}>
+        {/* the code of a tiny label is in the fixed width font: its box is sized by the number of its characters */}
+        <span
+          className={`font-bold ${g.tiny ? "font-mono" : ""}`}
+          style={{ ...clamp(g.titleRows), fontSize: len(g.titleSize), lineHeight: TITLE_LEADING }}
+        >
           {g.tiny ? code : title}
         </span>
         {!g.tiny &&

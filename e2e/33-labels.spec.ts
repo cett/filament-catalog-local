@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createProfile } from "./helpers";
+import { createProfile, field } from "./helpers";
 
 // Journey 32: labels, at phone width. A place with a spool gets its label; on paper only the label is left; the page the label
 // opens leads to the spool, where a drying is recorded. Then the choices of the label page, each read back from the PDF: the
@@ -125,4 +125,74 @@ test("copies, a typed roll size, an A4 sheet and the test sheet reach the paper 
   expect(await printed(page)).toEqual({ pages: 2, width: 210, height: 297 });
   await page.getByRole("button", { name: "Test sheet" }).click();
   expect(await printed(page)).toEqual({ pages: 1, width: 210, height: 297 });
+});
+
+/**
+ * The texts of the first printed page that do not fit their rows, measured with the print rules. `put` first writes another
+ * text into the nth text of a label (0: the large line), to measure a wider one in the same box.
+ */
+const cutOnPaper = async (page: Page, put?: { nth: number; text: string }) => {
+  await page.emulateMedia({ media: "print" });
+  const cut = await page
+    .locator(".label-print > .label-out")
+    .first()
+    .evaluate((out, put) => {
+      const texts = Array.from(out.querySelectorAll<HTMLElement>("span span")).filter(
+        (s) => s.childElementCount === 0 && s.textContent !== "",
+      );
+      if (texts.length === 0) return ["no text on the label"];
+      const own = put && texts[put.nth]!.textContent;
+      if (put) texts[put.nth]!.textContent = put.text;
+      const found = texts.filter((s) => s.scrollHeight > s.clientHeight + 1 || s.scrollWidth > s.clientWidth + 1).map((s) => s.textContent);
+      // the page is left as it was: React does not rewrite a text it has not changed
+      if (put) texts[put.nth]!.textContent = own!;
+      return found;
+    }, put ?? null);
+  await page.emulateMedia({ media: null });
+  return cut;
+};
+
+test("no code is cut on the smallest label, and no temperature on the two larger rolls", async ({ page }) => {
+  await page.goto("/locations");
+  await page.getByRole("link", { name: PLACE }).first().click();
+  await page.getByRole("link", { name: "Label", exact: true }).click();
+  await page.getByRole("button", { name: "A4 sheet" }).click();
+  await page.getByRole("button", { name: /38\.1 × 21\.2/ }).click();
+  expect(await cutOnPaper(page)).toEqual([]);
+  // the widest letters a place code can have
+  expect(await cutOnPaper(page, { nth: 0, text: "MMMMMMMM" })).toEqual([]);
+  expect(await cutOnPaper(page, { nth: 0, text: "WWWWWWWW" })).toEqual([]);
+
+  await page.goto("/filaments/new");
+  const profileFields = {
+    manufacturer: "Acme Testfil",
+    productName: "Journey Label ABS",
+    colorName: "Charcoal Black Matte",
+    netWeightG: "1000",
+    diameterMm: "1.75",
+    nozzleTempMinC: "250",
+    nozzleTempMaxC: "270",
+    bedTempMinC: "90",
+    bedTempMaxC: "110",
+    dryingTempC: "80",
+  };
+  await field(page, "materialFamily").selectOption("ABS");
+  for (const [key, value] of Object.entries(profileFields)) await field(page, key).fill(value);
+  await page.getByRole("button", { name: "Create filament" }).click();
+  await expect(page).toHaveURL(/\/filaments\/\d+/);
+  await page.getByText("Add spool without a purchase").click();
+  await page.locator("form").getByRole("button", { name: "Add spool" }).click();
+  await expect(page.getByText("Spool added")).toBeVisible();
+  await page.getByRole("link", { name: "Label", exact: true }).first().click();
+  // the size of the last step is remembered, and on a tiny label the fields are off
+  await page.getByRole("button", { name: "Roll (one label per page)" }).click();
+  await page.getByRole("button", { name: "62 × 29 mm" }).click();
+  await page.getByRole("checkbox", { name: "Nozzle, bed and drying temperature" }).check();
+  for (const size of ["62 × 29 mm", "50 × 30 mm"]) {
+    await page.getByRole("button", { name: size }).click();
+    await expect(page.locator(".label-print")).toContainText("drying 80");
+    expect(await cutOnPaper(page), size).toEqual([]);
+    // the same line in Hungarian, the longer of the two languages
+    expect(await cutOnPaper(page, { nth: 4, text: "250–270 °C · asztal 90–110 °C · szárítás 80 °C" }), size).toEqual([]);
+  }
 });
