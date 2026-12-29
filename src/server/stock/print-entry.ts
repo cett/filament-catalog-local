@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { getDb, type DBX } from "@/db/client";
 import { AppError, appMsg } from "@/i18n/errors";
-import { optNum, optText } from "./input";
+import { optFailReason, optNum, optProject, optText, optWasteG } from "./input";
 import { createPrint, logPrintCreated, PRINT_TEXT_MAX } from "./prints";
 import { addSpoolEvent } from "./spools";
 
@@ -25,7 +25,11 @@ export const printEntryInput = z.object({
     .max(40)
     .refine((v) => !Number.isNaN(Date.parse(v)), appMsg("validation.invalidDate")),
   note: optText(PRINT_TEXT_MAX),
+  project: optProject.optional(),
   failed: z.boolean().default(false),
+  // of the whole print, not of a line: the waste is checked against the sum of the lines (print-waste.ts)
+  wasteG: optWasteG.optional(),
+  failReason: optFailReason.optional(),
   // the printer: empty means none; a number is a printer profile id
   printerProfileId: z.preprocess((v) => (v === "" || v == null ? null : Number(v)), z.number().int().positive().nullable()).default(null),
   lines: z.array(line).min(1, appMsg("prints.error.noLines")).max(PRINT_ENTRY_MAX_LINES),
@@ -36,7 +40,10 @@ export interface PrintEntryInput {
   name: string;
   at: string;
   note?: string | null;
+  project?: string | null;
   failed?: boolean;
+  wasteG?: number | string | null;
+  failReason?: string | null;
   printerProfileId?: number | string | null;
   lines: { spoolId: number | string; usedG: number | string | null }[];
 }
@@ -48,7 +55,16 @@ export interface PrintEntryInput {
 export function addPrintEntry(input: PrintEntryInput, db: DBX = getDb()): number {
   const v = printEntryInput.parse(input);
   const write = (tx: DBX) => {
-    const printId = createPrint(tx, { name: v.name, note: v.note, failed: v.failed, printerProfileId: v.printerProfileId });
+    const printId = createPrint(tx, {
+      name: v.name,
+      note: v.note,
+      project: v.project,
+      failed: v.failed,
+      printerProfileId: v.printerProfileId,
+      wasteG: v.wasteG ?? null,
+      failReason: v.failReason,
+      totalG: v.lines.reduce((sum, l) => sum + (l.usedG ?? 0), 0),
+    });
     logPrintCreated(tx, printId, v.name);
     for (const l of v.lines) {
       try {

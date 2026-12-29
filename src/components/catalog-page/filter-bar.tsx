@@ -17,7 +17,21 @@ const SORTS = ["", "relevance", "updated", "name", "material", "color", "stock_d
  * hidden input so the filters keep the view; the "clear (n)" count and the advanced-details state are derived from `f` here,
  * because no other block reads them.
  */
-export function FilterBar({ f, view, size, facets, t }: { f: CatalogFilters; view: string; size: number; facets: Facets; t: TFn }) {
+export function FilterBar({
+  f,
+  view,
+  size,
+  facets,
+  t,
+  drawn,
+}: {
+  f: CatalogFilters;
+  view: string;
+  size: number;
+  facets: Facets;
+  t: TFn;
+  drawn: string;
+}) {
   const activeFilters = Object.entries(f).filter(([k, v]) => v && k !== "sort");
   const advancedOn = [
     "seller",
@@ -43,7 +57,7 @@ export function FilterBar({ f, view, size, facets, t }: { f: CatalogFilters; vie
     { value: "no", label: t("catalog.filter.markerNo") },
   ];
   return (
-    <FilterForm action="/catalog" className="card mb-5 !p-4">
+    <FilterForm action="/catalog" drawn={drawn} className="card mb-5 !p-4">
       <input type="hidden" name="view" value={view} />
       {size !== DEFAULT_PAGE_SIZE ? <input type="hidden" name="size" value={size} /> : null}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">

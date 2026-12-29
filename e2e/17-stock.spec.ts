@@ -69,6 +69,13 @@ test.describe.serial("stock and forecast", () => {
     await expect(stock.getByRole("heading", { level: 3, name: "Use not tied to a print" })).toBeVisible();
     // the table lists the first lines only, and the database holds the other journeys' filaments: any filament link will do
     await expect(stock.locator("a[href^='/filaments/']").first()).toBeVisible();
+    // the history of the value has its own month or year switch, and the choice stays in the address
+    await expect(stock.getByRole("heading", { level: 3, name: "Value over time" })).toBeVisible();
+    const scale = stock.getByRole("group", { name: "Stock value history by month or year" });
+    await scale.getByRole("link", { name: "Yearly" }).click();
+    await expect(page).toHaveURL(/scale=year/);
+    await expect(stock.getByRole("img", { name: "Stock value by year" })).toBeVisible();
+    await expect(scale.getByRole("link", { name: "Yearly" })).toHaveAttribute("aria-current", "true");
   });
 
   test("the forecast shows a rounded, marked band from the three complete months, with its assumptions", async ({ page }) => {

@@ -5,8 +5,9 @@ import { getLowStockG } from "@/server/app-settings";
 import { execute, getCapability, type CapabilityContext } from "@/server/capabilities";
 import { costReadCapabilities } from "@/server/capabilities/costs-read";
 import { isFlatInput } from "@/server/capabilities/json-schema";
-import { buildCostsView, TOP_PRINTS } from "@/server/costs/view";
-import { buildForecastView, buildStockView } from "@/server/costs/stock-view";
+import { buildCostsView, makerLine, TOP_PRINTS } from "@/server/costs/view";
+import { buildForecastView, buildStockHistory, buildStockView } from "@/server/costs/stock-view";
+import { loadHistorySpools, noHistoryExcluded } from "@/server/stats/stock-history";
 import { buildSpendView } from "@/server/costs/spend-view";
 import { buildSupplierView } from "@/server/costs/supplier-view";
 import { loadSpendOrders } from "@/server/stats/spend";
@@ -110,8 +111,14 @@ beforeAll(async () => {
 });
 
 describe("the cost reads are registered as reads, with flat inputs", () => {
-  it("four reads, each GET with a flat input and no write", () => {
-    expect(costReadCapabilities.map((c) => c.name)).toEqual(["costs_summary", "costs_stock", "costs_spend", "costs_suppliers"]);
+  it("five reads, each GET with a flat input and no write", () => {
+    expect(costReadCapabilities.map((c) => c.name)).toEqual([
+      "costs_summary",
+      "costs_projects",
+      "costs_stock",
+      "costs_spend",
+      "costs_suppliers",
+    ]);
     for (const c of costReadCapabilities) {
       expect(c.kind).toBe("read");
       expect(c.method).toBe("GET");
@@ -184,12 +191,15 @@ describe("the numbers are the page's own", () => {
     const currency = getMoneyScope().currency;
     const expected = buildCostsView(usageRows({}), currency, { startMonth: null, endMonth: today.slice(0, 7) });
     const v = await okOf("costs_summary", { period: "all" });
+    expect(expected.years.length).toBeGreaterThan(0);
     expect(v).toMatchObject({
       currency,
       summary: expected.summary,
       families: expected.families,
       months: expected.months,
+      years: expected.years,
       byMaterial: { total: expected.byMaterial.length, items: expected.byMaterial },
+      byMaker: { total: expected.byMaker.length, items: expected.byMaker.map(makerLine) },
       byColor: expected.byColor,
       failed: expected.failed,
     });
@@ -277,6 +287,38 @@ describe("the numbers are the page's own", () => {
     expect(v).toMatchObject({ from: "2024-01-01", to: "2024-12-31" });
   });
 
+  it("costs_stock tells the history of the shelf: the page's own, adding up to the value now", async () => {
+    const now = todayIso().slice(0, 7);
+    const currency = getMoneyScope().currency;
+    const v = await okOf("costs_stock", {});
+    const expected = buildStockHistory(loadHistorySpools(loadStockRows()), currency, now, "");
+    expect(v.history).toEqual(expected.history);
+    expect(v.historyExcluded).toEqual(expected.historyExcluded);
+    // the four seeded spools are explained by their events; the first was bought in February 2020 and printed in March
+    const history = v.history as { month: string; value: number; grams: number }[];
+    expect(history[0]).toMatchObject({ month: "2020-02", value: 10000, grams: expect.any(Number) });
+    expect(history.find((m) => m.month === "2020-03")).toMatchObject({ value: 8500 });
+    const shelf = v.stock as { stock: { value: number; byMaterial: { grams: number }[] } };
+    expect(history.at(-1)).toMatchObject({
+      month: now,
+      value: shelf.stock.value,
+      grams: shelf.stock.byMaterial.reduce((a, m) => a + m.grams, 0),
+    });
+    const excluded = Object.values(v.historyExcluded as Record<string, { spools: number; grams: number }>);
+    expect(excluded.map((x) => [x.spools, x.grams])).toEqual([
+      [0, 0],
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ]);
+  });
+
+  it("costs_stock with no spool in scope has an empty history and nothing left out", async () => {
+    const v = await okOf("costs_stock", { material: "NoSuchMaterial" });
+    expect(v.history).toEqual([]);
+    expect(v.historyExcluded).toEqual(noHistoryExcluded());
+  });
+
   it("costs_stock is the shelf and the forecast of the page, the replacement prices as a plain object", async () => {
     const today = todayIso();
     const now = today.slice(0, 7);
@@ -325,6 +367,7 @@ describe("the reads write nothing", () => {
       ["costs_stock", {}],
       ["costs_spend", { period: "all" }],
       ["costs_suppliers", { from: "2020-01-01", to: "2020-12-31" }],
+      ["costs_projects", { period: "all" }],
     ];
     for (const [name, input] of calls) await read(name, input);
     expect(dump()).toBe(before);
@@ -333,7 +376,7 @@ describe("the reads write nothing", () => {
 
 describe("the values are plain JSON", () => {
   it("each read survives a JSON round trip unchanged", async () => {
-    for (const name of ["costs_summary", "costs_stock", "costs_spend", "costs_suppliers"]) {
+    for (const name of ["costs_summary", "costs_projects", "costs_stock", "costs_spend", "costs_suppliers"]) {
       const v = await okOf(name, name === "costs_stock" ? {} : { period: "all" });
       expect(JSON.parse(JSON.stringify(v))).toEqual(v);
     }

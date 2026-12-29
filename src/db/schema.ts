@@ -302,6 +302,12 @@ export const prints = sqliteTable("prints", {
   failed: integer("failed", { mode: "boolean" }).notNull().default(false),
   /** the printer the print was made on; nullable: a print with no printer stays without one */
   printerProfileId: integer("printer_profile_id").references(() => printerProfiles.id, { onDelete: "set null" }),
+  /** the grams of the print that were waste, a part of the grams used; only a successful print keeps it (print-waste.ts) */
+  wasteG: real("waste_g"),
+  /** why the print failed, one of FAIL_REASONS; only a failed print keeps it */
+  failReason: text("fail_reason"),
+  /** the project the print belongs to, a free text; NULL = none (print-project.ts holds the cleaning and the grouping) */
+  project: text("project"),
   createdAt: createdAt(),
 });
 

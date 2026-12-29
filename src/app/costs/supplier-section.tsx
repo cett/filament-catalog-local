@@ -37,6 +37,16 @@ function shareCell(s: SupplierStats, f: F): string {
   return coverageState(s.orders, s.ordersWithValue) === "unknown" ? "—" : percentOrDash(s.spendShare, f);
 }
 
+/** A figure with the share of the data behind it on a second line, so the two need no column of their own. */
+function Covered({ value, coverage }: { value: string; coverage: string }) {
+  return (
+    <>
+      {value}
+      {coverage === "—" ? null : <span className="block text-xs text-muted">{coverage}</span>}
+    </>
+  );
+}
+
 /** One seller's row of the sellers table: the unknown-seller row uses the same shape, with its own fixed label. */
 function SellerRow({ s, cur, f, t }: { s: SupplierStats; cur: string; f: F; t: TFn }) {
   const kgCell = s.kgCost === null ? "—" : f.money(s.kgCost.costPerKg, cur);
@@ -45,17 +55,19 @@ function SellerRow({ s, cur, f, t }: { s: SupplierStats; cur: string; f: F; t: T
   const deliveryCoverage = coverageText(s.deliverySpoolsKnown, s.deliverySpoolsTotal, "suppliers.coverage.spools", f, t);
   return (
     <tr>
-      <td className="min-w-[10rem]">{s.key === null ? t("suppliers.unknown.row") : s.name}</td>
+      <td className="min-w-[8rem]">{s.key === null ? t("suppliers.unknown.row") : s.name}</td>
       <td className="text-right tabular-nums">{f.num(s.orders)}</td>
       <td className="text-right tabular-nums">{spendCell(s, cur, f, t)}</td>
       <td className="text-right tabular-nums">{shareCell(s, f)}</td>
-      <td className="text-right tabular-nums">{kgCell}</td>
-      <td>{kgCoverage}</td>
+      <td className="text-right tabular-nums">
+        <Covered value={kgCell} coverage={kgCoverage} />
+      </td>
       <td className="text-right tabular-nums">{percentOrDash(s.shippingRatio, f)}</td>
       <td className="text-right tabular-nums">{percentOrDash(s.discountRatio, f)}</td>
       <td className="text-right tabular-nums">{s.discountRatio === null ? "—" : percentOrDash(s.discountedOrderShare, f)}</td>
-      <td className="text-right tabular-nums">{deliveryCell}</td>
-      <td>{deliveryCoverage}</td>
+      <td className="text-right tabular-nums">
+        <Covered value={deliveryCell} coverage={deliveryCoverage} />
+      </td>
     </tr>
   );
 }
@@ -91,7 +103,11 @@ export function SupplierSection({ view, f, t }: { view: SupplierView; f: F; t: T
         <p className="text-sm text-muted">{t("suppliers.empty.period")}</p>
       ) : (
         <>
-          <DataTable className="overflow-x-auto" tableClassName="min-w-[960px]">
+          {/* nine columns in tight cells: they fit beside the side menu; a narrower window scrolls, with an edge shadow */}
+          <DataTable
+            className="scroll-shadow-x overflow-x-auto"
+            tableClassName="min-w-[720px] [&_td]:px-2 [&_th]:px-2 [&_th]:align-bottom [&_th]:tracking-normal"
+          >
             <thead>
               <tr>
                 <th>{t("suppliers.col.seller")}</th>
@@ -99,12 +115,10 @@ export function SupplierSection({ view, f, t }: { view: SupplierView; f: F; t: T
                 <th className="text-right">{t("suppliers.col.spend")}</th>
                 <th className="text-right">{t("suppliers.col.spendShareKnown")}</th>
                 <th className="text-right">{t("suppliers.col.perKg")}</th>
-                <th>{t("suppliers.col.coverage")}</th>
                 <th className="text-right">{t("suppliers.col.shippingRatio")}</th>
                 <th className="text-right">{t("suppliers.col.discountRatio")}</th>
                 <th className="text-right">{t("suppliers.col.discountedShare")}</th>
                 <th className="text-right">{t("suppliers.col.deliveryDays")}</th>
-                <th>{t("suppliers.col.deliveryCoverage")}</th>
               </tr>
             </thead>
             <tbody>
@@ -114,7 +128,7 @@ export function SupplierSection({ view, f, t }: { view: SupplierView; f: F; t: T
               {view.few.length > 0 ? (
                 <>
                   <tr>
-                    <td colSpan={11} className="bg-raised/40 text-xs font-medium text-faint">
+                    <td colSpan={9} className="bg-raised/40 text-xs font-medium text-faint">
                       {t("suppliers.few.header", { min: f.num(view.minRankedOrders) })}
                     </td>
                   </tr>

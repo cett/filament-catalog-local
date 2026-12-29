@@ -10,6 +10,7 @@ import { spoolEventKey, spoolStatusKey } from "@/lib/fields";
 import { useMoneyScope } from "@/components/money-scope";
 import { makeFormat } from "@/lib/format";
 import { EVENT_ROWS, changesNothing, type SpoolEventReview, type SpoolEventReviewState } from "@/lib/spool-event-review";
+import { failReasonKey } from "@/server/stock/print-waste";
 import type { EventSnapshot, EventView } from "@/server/stock";
 
 // Written out as literals on purpose: the i18n check finds a key only where its text appears in the source.
@@ -116,6 +117,14 @@ export function SpoolEventReviewPanel({ profileId, spoolId, review, eventNames, 
     const v = shown?.[k] ?? null;
     return v !== null && v !== "" && v !== false;
   });
+  // the new print's own facts, the filled ones: they have no "before", as the print does not exist yet
+  const facts = plan.print;
+  const printRows: [label: string, value: string][] = [];
+  if (facts?.failed) printRows.push([t("spool.use.failed"), t("common.yes")]);
+  // one decimal, not the whole grams of g(): a waste of 12.5 g must not read as 13 g
+  if (facts && facts.wasteG !== null) printRows.push([t("prints.waste.label"), `${f.num(facts.wasteG, 1)} g`]);
+  if (facts?.failReason) printRows.push([t("prints.reason.label"), t(failReasonKey(facts.failReason))]);
+  if (facts?.project) printRows.push([t("prints.project"), facts.project]);
 
   return (
     <form action={action} className="space-y-4" data-testid="spool-event-review">
@@ -155,7 +164,7 @@ export function SpoolEventReviewPanel({ profileId, spoolId, review, eventNames, 
         </section>
       )}
 
-      {rows.length > 0 && (
+      {(rows.length > 0 || printRows.length > 0) && (
         <section className="card" data-testid="spool-event-review-event">
           <h3 className="mb-2 text-sm font-semibold">{t("spool.event.review.event")}</h3>
           <DataTable>
@@ -172,6 +181,13 @@ export function SpoolEventReviewPanel({ profileId, spoolId, review, eventNames, 
                   <td>{t(EVENT_ROW_LABEL[k])}</td>
                   <td className="text-muted">{viewValue(k, plan.event.before)}</td>
                   <td className="font-medium">{viewValue(k, plan.event.after)}</td>
+                </tr>
+              ))}
+              {printRows.map(([label, value]) => (
+                <tr key={label}>
+                  <td>{label}</td>
+                  <td className="text-muted">{dash}</td>
+                  <td className="font-medium [overflow-wrap:anywhere]">{value}</td>
                 </tr>
               ))}
               <tr className="tabular-nums">

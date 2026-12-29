@@ -2,12 +2,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { updatePrintAction } from "@/app/actions";
 import { Field } from "@/components/field";
+import { ProjectDatalist } from "@/components/project-datalist";
 import { Select } from "@/components/select";
 import { StatusIcon } from "@/components/status-icon";
 import { Flash, PageHeader, SpoolCodeLink } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { makeFormat } from "@/lib/format";
 import { listPrinterChoices, loadPrint, printCost, printSpools } from "@/server/prints";
+import { PROJECT_LIST_ID, PROJECT_MAX } from "@/server/stock/print-project";
+import { failReasonOptions } from "@/server/stock/print-waste";
 import { getMoneyScope } from "@/server/system-currency";
 
 export async function generateMetadata() {
@@ -48,6 +51,17 @@ export default async function EditPrintPage({
         <Field label={t("prints.edit.name")}>
           <input name="name" defaultValue={print.name} className="input" maxLength={200} />
         </Field>
+        <Field label={t("prints.project")}>
+          <input
+            name="project"
+            defaultValue={print.project ?? ""}
+            list={PROJECT_LIST_ID}
+            className="input"
+            maxLength={PROJECT_MAX}
+            autoComplete="off"
+          />
+        </Field>
+        <ProjectDatalist />
         <Field label={t("prints.edit.note")}>
           <textarea name="note" defaultValue={print.note ?? ""} className="input" rows={3} maxLength={2000} />
         </Field>
@@ -68,6 +82,20 @@ export default async function EditPrintPage({
           <input type="checkbox" name="failed" value="1" defaultChecked={print.failed} />
           <span>{t("prints.edit.failed")}</span>
         </label>
+        {/* both are here, the form works without JavaScript: the action reads the one the failed box allows */}
+        <Field label={t("prints.waste.label")}>
+          <input name="wasteG" defaultValue={print.wasteG ?? ""} className="input" inputMode="decimal" autoComplete="off" />
+          <span className="mt-1 block text-xs text-muted">{t("prints.waste.hint")}</span>
+        </Field>
+        <Field label={t("prints.reason.label")}>
+          <Select
+            name="failReason"
+            defaultValue={print.failReason ?? ""}
+            placeholder={t("prints.reason.none")}
+            options={failReasonOptions(t)}
+          />
+          <span className="mt-1 block text-xs text-muted">{t("prints.reason.hint")}</span>
+        </Field>
         <div className="flex justify-end gap-2">
           <Link href="/prints" className="btn btn-ghost">
             {t("prints.edit.back")}

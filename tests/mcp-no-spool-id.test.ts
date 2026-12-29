@@ -184,6 +184,8 @@ describe("no exposed tool shows the id of a spool", () => {
     answers.push(await call("purchase_list", {}));
     answers.push(await call("print_list", {}));
     answers.push(await call("print_update", { print_id: printId, name: "Bracket 2", note: null, failed: false }));
+    answers.push(await call("print_set_project", { print_ids: [printId], project: "Project A" }));
+    answers.push(await call("costs_projects", {}));
     answers.push(await call("costs_stock", {}));
     answers.push(await call("audit_list", {}));
 

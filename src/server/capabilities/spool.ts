@@ -1,4 +1,5 @@
 import { z, ZodError } from "zod";
+import { getDb } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 import { SPOOL_EVENT_TYPES, SPOOL_STATUSES } from "@/lib/fields";
 import { todayIso } from "@/lib/format";
@@ -14,6 +15,8 @@ import {
   type SpoolEventChange,
   type SpoolEventPlan,
 } from "../stock";
+import { FAIL_REASONS } from "../stock/print-waste";
+import { audit } from "../audit";
 import { spoolStatesOf } from "./spool-read";
 import { spoolDeleteText } from "./confirm-text";
 import { defineCapability } from "./types";
@@ -80,6 +83,13 @@ const eventFields = {
   note: z.string().nullable().optional().describe("for a print_use event: the name of the print"),
   print_note: z.string().nullable().optional(),
   print_failed: z.boolean().optional(),
+  print_waste_g: z
+    .number()
+    .nullable()
+    .optional()
+    .describe("a new successful print only: grams of used_g that went to waste, at most used_g"),
+  print_fail_reason: z.enum(FAIL_REASONS).nullable().optional().describe("a new failed print only: why it failed"),
+  print_project: z.string().nullable().optional().describe("a new print only: the project it belongs to, at most 200 characters"),
 };
 type EventFields = { [K in keyof typeof eventFields]?: z.output<(typeof eventFields)[K]> };
 
@@ -95,6 +105,9 @@ const eventInputOf = (a: EventFields, at: string) => ({
   note: a.note,
   printNote: a.print_note,
   printFailed: a.print_failed,
+  printWasteG: a.print_waste_g,
+  printFailReason: a.print_fail_reason,
+  printProject: a.print_project,
 });
 
 /** A change to a stored list of events: add, edit or delete one. Flat on purpose: edit and delete take `event_id`. */
@@ -210,10 +223,13 @@ export const spoolCapabilities = [
         throw new ZodError([{ code: "custom", path: ["spool_codes"], message: "Each spool code may appear only once." }]);
       // an unknown code is refused here, before anything is written
       const ids = a.spool_codes.map((c) => spoolIdByCode(c));
-      recordEventOnSpools(
-        ids,
-        eventInputOf({ type: "dry", dry_temp_c: a.dry_temp_c, dry_hours: a.dry_hours, note: a.note }, a.at ?? todayIso()),
-      );
+      const event = eventInputOf({ type: "dry", dry_temp_c: a.dry_temp_c, dry_hours: a.dry_hours, note: a.note }, a.at ?? todayIso());
+      // The log has one line per spool, not one per call, so the history of one spool can be found by its code. The lines are written
+      // in the transaction of the events (a refused batch leaves none), and they make the executor skip its fallback line.
+      getDb().transaction((tx) => {
+        recordEventOnSpools(ids, event, tx);
+        ids.forEach((id, i) => audit("spool", id, "call", `spool_dry_batch ${a.spool_codes[i]}`, tx));
+      });
       return { spools: spoolStatesOf(ids) };
     },
   }),

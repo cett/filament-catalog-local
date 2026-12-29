@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.6",
   "validation": "advisory",
   "capabilities": [
     {
@@ -52,7 +52,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "84d2179c5161de07"
+      "input_fingerprint": "4d108aeaa46f1ca9"
     },
     {
       "name": "spool_dry_batch",
@@ -78,7 +78,7 @@
         "openWorldHint": false
       },
       "client_ref": false,
-      "input_fingerprint": "08de6f6d9cbce42d"
+      "input_fingerprint": "8ddd76efeb81b775"
     },
     {
       "name": "spool_event_apply",
@@ -91,7 +91,7 @@
         "openWorldHint": false
       },
       "client_ref": false,
-      "input_fingerprint": "ea66281bf1fd3865"
+      "input_fingerprint": "81369466bc67778d"
     },
     {
       "name": "spool_list",
@@ -130,7 +130,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "c58325e13289eb52"
+      "input_fingerprint": "40c88cc64d096ee2"
     },
     {
       "name": "print_update",
@@ -143,7 +143,20 @@
         "openWorldHint": false
       },
       "client_ref": false,
-      "input_fingerprint": "25ec2dc7510b9155"
+      "input_fingerprint": "daaa4090c5c3c922"
+    },
+    {
+      "name": "print_set_project",
+      "kind": "write",
+      "method": "POST",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "20b05987363a2631"
     },
     {
       "name": "print_merge",
@@ -195,7 +208,7 @@
         "openWorldHint": false
       },
       "client_ref": false,
-      "input_fingerprint": "fc05ea56f1b6a3a8"
+      "input_fingerprint": "2a34b711fed96849"
     },
     {
       "name": "print_get",
@@ -624,7 +637,20 @@
         "openWorldHint": false
       },
       "client_ref": false,
-      "input_fingerprint": "419bdd655686e8fc"
+      "input_fingerprint": "90d472d1453c132b"
+    },
+    {
+      "name": "costs_projects",
+      "kind": "read",
+      "method": "GET",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "e0296f997073ae48"
     },
     {
       "name": "costs_stock",

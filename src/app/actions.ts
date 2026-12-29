@@ -31,7 +31,8 @@ import {
   type SpecInput,
 } from "@/server/profiles";
 import { formPositiveInt, formString } from "@/server/form-data";
-import { updateListedPrintFacts } from "@/server/stock/prints";
+import { optFailReason, optWasteG } from "@/server/stock/input";
+import { setListedPrintsProject, updateListedPrintFacts } from "@/server/stock/prints";
 import { addPrintEntry } from "@/server/stock/print-entry";
 import { changeText, eventReviewUrl, parseChange, readChangeForm, readEventInput } from "@/server/spool-event-form";
 import {
@@ -345,7 +346,26 @@ export async function mergePrintsAction(fd: FormData) {
   await guard("/prints", "", "prints.merged", () => mergeSelectedPrints(Number(str(fd, "target")), ids));
 }
 
-/** The edit page's save: the name, the note and the failed flag of one print. An empty name is the unnamed print. */
+/**
+ * The list's bulk project: "Set" gives every ticked print the typed project (an empty one is refused), "Clear" removes theirs.
+ * No ticked print writes nothing. The mode is an argument: React does not send the name of a button that has its own
+ * formAction.
+ */
+export async function setPrintProjectAction(mode: "set" | "clear", fd: FormData) {
+  const ids = fd
+    .getAll("ids")
+    .map((v) => Number(v))
+    .filter((n) => Number.isInteger(n) && n > 0);
+  const clear = mode === "clear";
+  await guard("/prints", "", clear ? "prints.project.cleared" : "prints.project.saved", () =>
+    setListedPrintsProject(ids, clear ? null : str(fd, "setProject")),
+  );
+}
+
+/**
+ * The edit page's save: the name, the note, the project, the failed flag and the waste or failure reason of one print. An empty
+ * name is the unnamed print.
+ */
 export async function updatePrintAction(fd: FormData) {
   const id = int(fd, "id"); // a hidden field the page writes: a bad value is a broken form, not a user error
   const name = str(fd, "name");
@@ -354,7 +374,19 @@ export async function updatePrintAction(fd: FormData) {
   // the printer field is sent only when the form shows a choice (two or more printers): without it the printer stays as it is
   const pr = str(fd, "printer");
   const printerProfileId = fd.has("printer") ? (pr === "" ? null : Number(pr)) : undefined;
-  await guard(`/prints/${id}`, "", "prints.saved", () => updateListedPrintFacts(id, { name, note, failed, printerProfileId }));
+  // the form posts both the waste and the reason (it works without JavaScript): only the one the failed box allows is read, the
+  // other is cleared by the flag; a form without the fields keeps the stored values
+  await guard(`/prints/${id}`, "", "prints.saved", () =>
+    updateListedPrintFacts(id, {
+      name,
+      note,
+      failed,
+      printerProfileId,
+      project: fd.has("project") ? str(fd, "project") : undefined,
+      wasteG: !failed && fd.has("wasteG") ? optWasteG.parse(str(fd, "wasteG")) : undefined,
+      failReason: failed && fd.has("failReason") ? optFailReason.parse(str(fd, "failReason")) : undefined,
+    }),
+  );
 }
 
 /** The approval of the "recalculate from today's prices" review of one print. The apply step re-plans inside its
@@ -369,11 +401,15 @@ export async function recalcPrintCostAction(fd: FormData) {
 /** The multi-spool entry: one print on the spools of its lines, all or nothing. The lines come as JSON from the form. */
 export async function addPrintEntryAction(fd: FormData) {
   await guard("/prints/new", "", "prints.entry.saved", () => {
+    const failed = str(fd, "failed") === "1";
     addPrintEntry({
       name: str(fd, "name"),
       at: str(fd, "at"),
       note: str(fd, "note"),
-      failed: str(fd, "failed") === "1",
+      project: str(fd, "project"),
+      failed,
+      wasteG: failed ? null : str(fd, "wasteG"),
+      failReason: failed ? str(fd, "failReason") : null,
       printerProfileId: str(fd, "printer"),
       lines: JSON.parse(str(fd, "lines") || "[]"),
     });

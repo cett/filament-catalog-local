@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SpendSection } from "@/app/costs/spend-section";
+import { parseParams } from "@/server/costs/params";
 import { buildSpendView } from "@/server/costs/spend-view";
 import { makeT } from "@/i18n/core";
 import { makeFormat } from "@/lib/format";
@@ -14,6 +15,10 @@ function usageRow(month: string): UsageRow {
     at: `${month}-05T10:00:00Z`,
     printId: 1,
     printFailed: false,
+    wasteShare: 0,
+    failReason: null,
+    printName: "Part",
+    printProject: null,
     printerProfileId: null,
     spoolId: 1,
     profileId: 1,
@@ -44,10 +49,13 @@ function order(id: number, purchasedAt: string | null, total: number | null, ite
   return { purchaseId: id, purchasedAt, currency: "HUF", orderTotal: total, isDemo: false, items };
 }
 
+/** The page's address state beside the view: the month scale and no window, unless a test says otherwise. */
+const PAGE = { p: parseParams({}), win: {}, today: "2026-12-15" };
+
 function render(orders: SpendOrder[], window: { startMonth: string | null; endMonth: string }): string {
   const view = buildSpendView(orders, [], "HUF", "2026-12", window);
   return renderToStaticMarkup(
-    <SpendSection view={view} f={makeFormat("en", { currency: "HUF", uniform: true })} t={makeT("en")} locale="en" />,
+    <SpendSection view={view} {...PAGE} f={makeFormat("en", { currency: "HUF", uniform: true })} t={makeT("en")} locale="en" />,
   );
 }
 
@@ -111,7 +119,7 @@ describe("the spend section", () => {
     const window = { startMonth: "2026-12", endMonth: "2026-12" };
     const view = buildSpendView([order(1, "2026-12-03", 5000, [priced])], [usageRow("2026-12")], "HUF", "2026-12", window);
     const html = renderToStaticMarkup(
-      <SpendSection view={view} f={makeFormat("en", { currency: "HUF", uniform: true })} t={makeT("en")} locale="en" />,
+      <SpendSection view={view} {...PAGE} f={makeFormat("en", { currency: "HUF", uniform: true })} t={makeT("en")} locale="en" />,
     );
     expect(html).toContain("Purchase price per kg");
     expect(html).toContain("Purchase vs usage price");
@@ -160,7 +168,7 @@ describe("the spend section", () => {
     const view = buildSpendView([order(1, "2026-12-03", 5000, [priced])], [usageRow("2026-12")], "HUF", "2026-12", window);
     const broken = { ...view, gaps: [{ ...view.gaps[0], usageKg: 0, usagePerKg: 0, gapRatio: Number.POSITIVE_INFINITY }] };
     const html = renderToStaticMarkup(
-      <SpendSection view={broken} f={makeFormat("en", { currency: "HUF", uniform: true })} t={makeT("en")} locale="en" />,
+      <SpendSection view={broken} {...PAGE} f={makeFormat("en", { currency: "HUF", uniform: true })} t={makeT("en")} locale="en" />,
     );
     const gap = html.slice(html.indexOf("Purchase vs usage price"));
     const cells = [...gap.matchAll(/<td[^>]*>([^<]*)<\/td>/g)].map((m) => m[1]);
@@ -171,7 +179,7 @@ describe("the spend section", () => {
     // a material that HAS usage, whose ratio is still not finite: the ratio is a dash, not an infinite percentage
     const infinite = { ...view, gaps: [{ ...view.gaps[0], gapRatio: Number.POSITIVE_INFINITY }] };
     const infiniteHtml = renderToStaticMarkup(
-      <SpendSection view={infinite} f={makeFormat("en", { currency: "HUF", uniform: true })} t={makeT("en")} locale="en" />,
+      <SpendSection view={infinite} {...PAGE} f={makeFormat("en", { currency: "HUF", uniform: true })} t={makeT("en")} locale="en" />,
     );
     const infiniteGap = infiniteHtml.slice(infiniteHtml.indexOf("Purchase vs usage price"));
     const infiniteCells = [...infiniteGap.matchAll(/<td[^>]*>([^<]*)<\/td>/g)].map((m) => m[1]);
@@ -244,11 +252,33 @@ describe("the spend section", () => {
     });
     // purchase 5000 HUF/kg against usage 1000 HUF/kg: the gap is (5000 - 1000) / 1000 = +400 %
     const html = renderToStaticMarkup(
-      <SpendSection view={view} f={makeFormat("en", { currency: "HUF", uniform: true })} t={makeT("en")} locale="en" />,
+      <SpendSection view={view} {...PAGE} f={makeFormat("en", { currency: "HUF", uniform: true })} t={makeT("en")} locale="en" />,
     );
     const gap = html.slice(html.indexOf("Purchase vs usage price"));
     const cells = [...gap.matchAll(/<td[^>]*>([^<]*)<\/td>/g)].map((m) => m[1]);
     expect(cells[3]).toBe("+400 %");
+  });
+
+  it.each([
+    [
+      "en",
+      "Orders summed from lines (count)",
+      "Use is priced at the frozen cost of its prints. The gap can come from a price change, and also from a different mix of products bought and used.",
+    ],
+    [
+      "hu",
+      "Tételekből számolt rendelés (db)",
+      "A használat a nyomatok rögzített költségével számol. Az eltérést árváltozás is okozhatja, és az is, ha más termékeket vettél, mint amiket elhasználtál.",
+    ],
+  ] as const)("in %s the summed column is named as a count and the gap is not put down to the price alone", (locale, head, explain) => {
+    const priced: SpendItem = { ...UNPRICED, unitPrice: 5000, shippingPerSpool: 0, discountPerSpool: 0, unitWeightG: 1000 };
+    const window = { startMonth: "2026-12", endMonth: "2026-12" };
+    const view = buildSpendView([order(1, "2026-12-03", 5000, [priced])], [usageRow("2026-12")], "HUF", "2026-12", window);
+    const html = renderToStaticMarkup(
+      <SpendSection view={view} {...PAGE} f={makeFormat(locale, { currency: "HUF", uniform: true })} t={makeT(locale)} locale={locale} />,
+    );
+    expect(html).toContain(`>${head}</th>`);
+    expect(html).toContain(explain);
   });
 
   it("is a short note and no table when there is no order", () => {

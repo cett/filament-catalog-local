@@ -465,8 +465,12 @@ describe("spool_dry_batch", () => {
     const r = value(
       await batch({ spool_codes: [t2.b.code, t1.b.code], dry_temp_c: 55, dry_hours: 6, at: "2026-04-02", note: "dryer" }),
     ) as Batch;
-    expect(spoolState(t1.b.id)).toEqual(spoolState(t1.a.id));
-    expect(spoolState(t2.b.id)).toEqual(spoolState(t2.a.id));
+    // the one difference: the batch writes a log line for each spool, the drying event form writes none
+    for (const t of [t1, t2]) {
+      const byForm = spoolState(t.a.id);
+      const line = { action: "call", summary: "spool_dry_batch <code>" };
+      expect(spoolState(t.b.id)).toEqual({ ...byForm, audit: [...byForm.audit, line] });
+    }
     expect(r.spools.map((s) => s.code)).toEqual([t2.b.code, t1.b.code]);
     expect(r.spools[0]).toMatchObject({ lastDryTempC: 55, lastDryHours: 6 });
     for (const s of r.spools) expect(await call("spool_get", { spool_code: s.code }).then(value)).toMatchObject(s);
@@ -559,7 +563,7 @@ describe("the decision of a new event (domain)", () => {
   });
 
   it("spoolIdByCode refuses an unknown code", () => {
-    expect(() => spoolIdByCode("FC-0000")).toThrow(/spoolNotFound/);
+    expect(() => spoolIdByCode("FC-0000")).toThrow(/spoolCodeNotFound/);
   });
 });
 

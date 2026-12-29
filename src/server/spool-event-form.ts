@@ -21,6 +21,9 @@ const rawEventInput = z.object({
   // a new print only (the used form); optional, so a change link made before these fields still reads
   printNote: z.string().optional(),
   printFailed: z.string().optional(),
+  printWasteG: z.string().optional(),
+  printFailReason: z.string().optional(),
+  printProject: z.string().optional(),
 });
 /** The `type` is checked later, by the same schema that checks a new event (`spoolEventInput`), so a bad value reports the usual error. */
 export type RawEventInput = Omit<z.infer<typeof rawEventInput>, "type"> & { type: "measure" };
@@ -28,6 +31,8 @@ export type RawEventInput = Omit<z.infer<typeof rawEventInput>, "type"> & { type
 /** Reads the event fields of the add and the edit form (the date defaults to today only for a new event, see the callers). */
 export function readEventInput(fd: FormData, fallbackAt: string): RawEventInput {
   const s = (k: string) => formString(fd, k);
+  // a form without JavaScript posts both the waste and the reason: the one the failed box does not allow is dropped here
+  const failed = s("printFailed") === "on" || s("printFailed") === "true";
   return {
     type: s("type") as "measure",
     at: s("at") || fallbackAt,
@@ -40,6 +45,9 @@ export function readEventInput(fd: FormData, fallbackAt: string): RawEventInput 
     note: s("note"),
     printNote: s("printNote"),
     printFailed: s("printFailed"),
+    printWasteG: failed ? "" : s("printWasteG"),
+    printFailReason: failed ? s("printFailReason") : "",
+    printProject: s("printProject"),
   };
 }
 
