@@ -88,6 +88,9 @@ export async function LocationTreeView({ params }: { params: TreeViewParams }) {
     );
   };
 
+  // the place and everything below it, in the order of the tree, as the label page takes them
+  const subtree = (id: number): string[] => [`place=${id}`, ...(childrenOf.get(id) ?? []).flatMap((n) => subtree(n.id))];
+
   const gone = goneList(t, view.empty, view.discarded);
   return (
     <>
@@ -132,6 +135,11 @@ export async function LocationTreeView({ params }: { params: TreeViewParams }) {
               <Link href={`/locations/labels?place=${node.id}`} className="btn btn-sm">
                 {t("labels.button")}
               </Link>
+              {view.children.length > 0 && (
+                <Link href={`/locations/labels?${subtree(node.id).join("&")}`} className="btn btn-sm">
+                  {t("labels.below")}
+                </Link>
+              )}
               {dryer && (
                 <>
                   <span className="badge min-w-0 whitespace-normal [overflow-wrap:anywhere]">

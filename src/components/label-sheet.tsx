@@ -1,25 +1,70 @@
-// One label as it is printed: the QR code on the left, the texts on the right, in millimetres. White with black text in every
-// theme, and nothing grows it: a long name or path is cut after two lines. Another label size only adds a layout here.
+// One label as it is printed, the same component for the preview and for the paper. Every length is a multiple of --mm: one
+// millimetre on paper, a scaled one in a preview. White with black text in every theme, and nothing grows it: the texts are
+// cut at the rows labelGeometry() hands out.
 
+import type { CSSProperties } from "react";
 import { QrCode } from "@/components/qr-code";
-import { LABEL_SIZE_MM, type LabelContent } from "@/lib/label-content";
+import { LABEL_GAP_MM, LABEL_PADDING_MM, LINE_LEADING, TITLE_LEADING, labelGeometry, type LabelGeometry } from "@/lib/label-layout";
+import type { QrDrawing } from "@/lib/qr";
 
-export function LabelSheet({ label, qrAlt }: { label: LabelContent; qrAlt: string }) {
+/** A length in millimetres, in the unit of the surrounding --mm. */
+export const len = (mm: number): string => `calc(var(--mm) * ${mm})`;
+
+/** Cut after so many rows, with an ellipsis. */
+const clamp = (rows: number): CSSProperties => ({
+  display: "-webkit-box",
+  WebkitBoxOrient: "vertical",
+  WebkitLineClamp: rows,
+  overflow: "hidden",
+});
+
+export function LabelFace({
+  width,
+  height,
+  code,
+  title,
+  lines,
+  qr,
+  qrAlt,
+  className = "",
+  style,
+}: {
+  width: number;
+  height: number;
+  code: string;
+  title: string;
+  lines: string[];
+  qr: QrDrawing;
+  qrAlt: string;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  const g: LabelGeometry = labelGeometry(width, height, lines.length, code);
   return (
-    <div
-      // an outline, not a border: a border would take room from the sticker, and the QR code would not fit
-      className="label-sheet mx-auto flex items-center gap-[1.5mm] overflow-hidden rounded-sm bg-white p-[1.5mm] text-black outline outline-1 outline-line"
-      style={{ width: `${LABEL_SIZE_MM.width}mm`, height: `${LABEL_SIZE_MM.height}mm` }}
+    <span
+      className={`flex items-center overflow-hidden bg-white text-left text-black ${g.stacked ? "flex-col justify-center" : ""} ${className}`}
+      style={{
+        boxSizing: "border-box",
+        width: len(width),
+        height: len(height),
+        padding: len(LABEL_PADDING_MM),
+        gap: g.stacked ? 0 : len(LABEL_GAP_MM),
+        ...style,
+      }}
     >
-      <QrCode text={label.url} label={qrAlt} className="h-[26mm] w-[26mm] shrink-0" />
-      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-        <p className="line-clamp-2 text-[4mm] font-bold leading-[1.1]">{label.title}</p>
-        {label.lines.map((line, i) => (
-          <p key={i} className="line-clamp-2 text-[2.5mm] leading-[1.15]">
-            {line}
-          </p>
-        ))}
-      </div>
-    </div>
+      <QrCode drawing={qr} label={qrAlt} style={{ width: len(g.qr), height: len(g.qr) }} />
+      <span className={`block min-w-0 [overflow-wrap:anywhere] ${g.stacked ? "max-w-full text-center" : "flex-1"}`}>
+        {/* a label too small for texts says the code, so it can be found by eye and typed in */}
+        <span className="font-bold" style={{ ...clamp(g.titleRows), fontSize: len(g.titleSize), lineHeight: TITLE_LEADING }}>
+          {g.tiny ? code : title}
+        </span>
+        {!g.tiny &&
+          lines.map((line, i) => (
+            <span key={i} style={{ ...clamp(g.lineRows[i]!), fontSize: len(g.lineSize), lineHeight: LINE_LEADING }}>
+              {line}
+            </span>
+          ))}
+      </span>
+    </span>
   );
 }
