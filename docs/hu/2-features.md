@@ -459,9 +459,9 @@ A vákuumzsák a fában egy tárolóhely, típusa „zsák”. Egy zsákba bonta
 A tekercslistákon (a Katalógusban, a filament oldal tekercseinél és a Helyek oldalon) minden sor elé jelölőnégyzet kerül. Egyesével vagy az oldal összes sorát egyszerre lehet jelölni; a jelölt darabszám a kijelölő sávban látszik, és a sáv indítja a műveleteket:
 
 - **Áthelyezés**: a jelölt tekercsek egy megadott helyre kerülnek. Slotba így nem kerül tekercs: a slotot a Slotok fülön töltöd.
-- **Zsákba**: a jelölt tekercsek egy új zsákba vagy egy meglévő zsákba kerülnek. Új zsáknál a név üres is lehet (ilyenkor a következő szabad nevet kapja). Ha nem választasz helyet, a zsák oda kerül, ahol a tekercs van; ha a tekercs már zsákban van, a zsák szülőhelyére.
+- **Zsákba**: a jelölt tekercsek egy új zsákba vagy egy meglévő zsákba kerülnek. Új zsáknál a név alapból a helyhez tartozó alapnév (pl. „Zsák 0002”), ezt átírhatod; üresen hagyva a következő szabad nevet kapja. Ha nem választasz helyet, a zsák oda kerül, ahol a tekercs van; ha a tekercs már zsákban van, a zsák szülőhelyére.
 - **Zsák felbontása**: a jelölt zsákok törlődnek, a címke-kódjuk megszűnik, a tekercseik a zsák helyére kerülnek. A jelöletlen tekercsek is oda kerülnek.
 
 A tekercs kártyáján látszik, melyik zsákban van és mióta, a zsáktársainak kódjai, és van **Kivétel a zsákból** művelet.
 
-A Slotok fülön, ha a tekercs zsákból került a slotba, a „Vissza ide” maga a zsák, és a „Zsákba teszem” alapból ki van kapcsolva: kivételkor a tekercs visszakerül ugyanabba a zsákba, új zsák nem készül. Ha a célként zsákot választasz, a „Zsákba teszem” jelölőnégyzet le van tiltva, mert zsák nem kerülhet zsákba.
+A Slotok fülön a „Zsákba teszem” jelölő három választót ad: **ugyanabba a zsákba**, ahonnan a tekercs a slotba került (ez alapból be van jelölve, ha a tekercs zsákból jött; ilyenkor a „Vissza ide” a zsák szülőhelye, és zárolt, mert a hely a zsáké); **üres zsákba**, ha a fában van üres zsák; vagy **új zsákba** a megadott helyen, alapnévvel. Zsákból nem jött tekercs kivételekor a jelölő alapból ki van kapcsolva. Zsákba csak üres zsák kerülhet: ha benne már tekercs vagy hely van, a zsák nem választható. Zsák nem kerülhet zsákba.

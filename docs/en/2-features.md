@@ -459,9 +459,9 @@ A vacuum bag is a storage place in the tree, of the kind "bag". A bag takes seal
 On the spool lists (in the Catalogue, on the spools of a filament page and on the Locations page) every row gets a tick box. Tick them one by one or the whole page at once; the ticked count shows in the selection bar, and the bar starts the actions:
 
 - **Move**: the ticked spools go to a chosen place. This does not load a slot: slots are loaded on the Slots tab.
-- **Into a bag**: the ticked spools go into a new bag or into an existing one. For a new bag the name can be left empty (it gets the next free name). If no place is chosen, the bag goes where the spool is; a spool already in a bag gets a bag in the bag's parent place.
+- **Into a bag**: the ticked spools go into a new bag or into an existing one. For a new bag the name starts as the default name under its place (for example "Bag 0002"); you can change it, and left empty it gets the next free name. If no place is chosen, the bag goes where the spool is; a spool already in a bag gets a bag in the bag's parent place.
 - **Open bags**: the ticked bags are deleted, their label code goes with them, and their spools go to the bag's place. The spools that are not ticked go there too.
 
 The card of a spool shows which bag it is in and since when, the codes of the bag-mates, and has a **Take out of the bag** action.
 
-On the Slots tab, when a spool came into the slot from a bag, "Return to" is the bag itself, and **Put it into a new bag there** is off by default: on unloading the spool goes back into that bag, and no new bag is made. When you choose a bag as the target, the **Put it into a new bag there** box is off and locked, because a bag does not go into a bag.
+On the Slots tab, the **Put it into a bag** box gives three choices: **the same bag** the spool came into the slot from (on by default when the spool came from a bag; then "Return to" is the bag's parent place and is locked, because the place is the bag's own); **an empty bag**, when the storage has one; or **a new bag** at the place you give, with the default name. For a spool that did not come from a bag the box starts off. A bag takes a spool only when it is empty: a bag with a spool or a place in it cannot be chosen. A bag does not go into a bag.
