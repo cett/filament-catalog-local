@@ -3,9 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { getT } from "@/i18n/server";
 import type { LocationKind } from "@/lib/location-path";
+import type { ConvertFormState } from "@/lib/location-convert-form";
 import type { PlaceFormState, SlotFormState } from "@/lib/location-rules";
 import { runForm, stringEntries } from "@/server/action";
 import { formPositiveInt, formString } from "@/server/form-data";
+import { applyLocationConvert, convertInput, planLocationConvert } from "@/server/location-convert";
 import { createLocation, deleteLocation, listLocations, locationPath, moveLocation, updateLocation } from "@/server/locations";
 import { addExternalHolder, changeSlot, undoSlotChange, useUpInSlot } from "@/server/stock/slot-ops";
 
@@ -119,6 +121,25 @@ export async function slotUndoAction(_prev: SlotFormState, fd: FormData): Promis
     undoSlotChange(formString(fd, "token"));
     return { message: t("slots.done.undone") };
   });
+}
+
+/** The choice of the conversion page travels as one JSON field, checked like any other input. */
+const choiceOf = (fd: FormData) => convertInput.parse(JSON.parse(formString(fd, "choice")));
+
+export async function previewLocationConvertAction(_prev: ConvertFormState, fd: FormData): Promise<ConvertFormState> {
+  const r = await runForm(() => planLocationConvert(choiceOf(fd)), stringEntries(fd));
+  return r.failed ?? { errors: [], review: { plan: r.value, choice: formString(fd, "choice") } };
+}
+
+export async function applyLocationConvertAction(_prev: ConvertFormState, fd: FormData): Promise<ConvertFormState> {
+  const r = await runForm(() => applyLocationConvert(choiceOf(fd), formString(fd, "fingerprint")), stringEntries(fd));
+  if (r.failed) {
+    // the refusal comes with the plan as it is now, when the choice still fits what is stored
+    const again = await runForm(() => planLocationConvert(choiceOf(fd)), stringEntries(fd));
+    return again.failed ? r.failed : { ...r.failed, review: { plan: again.value, choice: formString(fd, "choice") } };
+  }
+  revalidatePath("/", "layout");
+  return { errors: [], done: r.value.counts };
 }
 
 export async function addHolderAction(_prev: SlotFormState, fd: FormData): Promise<SlotFormState> {

@@ -2,6 +2,15 @@ import { z, ZodError } from "zod";
 import { AppError } from "@/i18n/errors";
 import { LOCATION_KINDS } from "@/lib/location-path";
 import {
+  applyLocationConvert,
+  CONVERT_ACTIONS,
+  CONVERT_ITEMS_MAX,
+  CONVERT_METHODS_MAX,
+  planLocationConvert,
+  type ConvertAction,
+  type ConvertPlan,
+} from "../location-convert";
+import {
   createLocation,
   deleteLocation,
   locationSubtreeIds,
@@ -26,6 +35,59 @@ const locationId = z.number().int().positive();
 
 /** The most moves one batch takes. */
 const SPOOL_MOVE_MAX = 50;
+
+/** The choice of a conversion, shared by the preview and the apply. */
+const convertChoice = {
+  items: z
+    .array(
+      z.strictObject({
+        text: z.string().min(1).describe("a location text as the preview lists it"),
+        action: z
+          .enum(CONVERT_ACTIONS)
+          .describe(
+            'new_root: a top-level place with the whole text as its name; path: the text split at "/" into levels; ' +
+              "existing: the place location_id names; keep: it stays a text",
+          ),
+        location_id: locationId.optional().describe("with existing: the place"),
+      }),
+    )
+    .max(CONVERT_ITEMS_MAX)
+    .optional()
+    .describe("what to do with each text; a text left out stays a text"),
+  bag_storage_methods: z
+    .array(z.string().min(1))
+    .max(CONVERT_METHODS_MAX)
+    .optional()
+    .describe("storage methods (as the preview lists them) whose sealed and open spools get a vacuum bag each"),
+};
+
+const choiceOf = (a: { items?: { text: string; action: ConvertAction; location_id?: number }[]; bag_storage_methods?: string[] }) => ({
+  items: a.items?.map((i) => ({ text: i.text, action: i.action, locationId: i.location_id })),
+  bagStorageMethods: a.bag_storage_methods,
+});
+
+/** The plan of a conversion as an agent reads it: a place that is not there yet has no id. */
+const convertView = (p: ConvertPlan) => ({
+  plan: {
+    new_places: p.newPlaces.map((n) => ({ path: n.path, name: n.name, kind: n.kind })),
+    links: p.links.map((l) => ({
+      text: l.text,
+      action: l.action,
+      path: l.path,
+      location_id: l.locationId,
+      spool_codes: l.spoolCodes,
+    })),
+    bags: p.bags.map((b) => ({ spool_code: b.spoolCode, name: b.name, path: b.path })),
+    bags_skipped: p.bagsSkipped.map((b) => ({ spool_code: b.spoolCode, reason: b.reason })),
+    kept: p.kept,
+  },
+  counts: {
+    new_places: p.counts.newPlaces,
+    linked_spools: p.counts.linkedSpools,
+    bags: p.counts.bags,
+    kept_spools: p.counts.keptSpools,
+  },
+});
 
 const viewOf = (n: LocationNode) => ({
   id: n.id,
@@ -208,6 +270,46 @@ export const locationCapabilities = [
       const states = spoolStatesOf([...spoolIds, ...displacedIds]);
       return { spools: states.slice(0, spoolIds.length), displaced: states.slice(spoolIds.length) };
     },
+  }),
+  defineCapability({
+    name: "location_convert_preview",
+    description:
+      "Show how the location texts that name no storage place can be taken into the tree. texts lists them (demo spools left " +
+      "out) with the number of spools and a suggested action, storage_methods the storage methods of the sealed and open " +
+      "spools. With items and/or bag_storage_methods, plan says what location_convert_apply would do: the new places, the " +
+      "links, the vacuum bags, the spools that get none and why (already_bagged, in_slot, text_kept) and the texts kept. " +
+      "problems must be empty to apply. Returns a fingerprint. An unknown or repeated text is rule_violation. Writes nothing.",
+    // a read with a body: the input is a list of items, which a query string cannot carry
+    kind: "read",
+    body: true,
+    actions: ["previewLocationConvertAction"],
+    input: z.object(convertChoice),
+    run: (a) => {
+      const plan = planLocationConvert(choiceOf(a));
+      return {
+        texts: plan.texts.map((t) => ({
+          text: t.text,
+          spools: t.spools,
+          suggestion: { action: t.suggestion.action, location_id: t.suggestion.locationId },
+        })),
+        storage_methods: plan.storageMethods,
+        ...convertView(plan),
+        problems: plan.problems,
+        fingerprint: plan.fingerprint,
+      };
+    },
+  }),
+  defineCapability({
+    name: "location_convert_apply",
+    description:
+      "Carry out what location_convert_preview showed: the same items and bag_storage_methods with its fingerprint. All of it " +
+      "is written or nothing: new places, the link of each spool (one history row each) and the vacuum bags; the storage " +
+      "method text of a spool stays. preview_stale when the tree or the spools changed since the preview (a repeated call " +
+      "too), rule_violation when the plan has a problem. Returns the plan that was carried out.",
+    kind: "write",
+    actions: ["applyLocationConvertAction"],
+    input: z.object({ ...convertChoice, fingerprint: z.string().min(1) }),
+    run: (a) => convertView(applyLocationConvert(choiceOf(a), a.fingerprint)),
   }),
   defineCapability({
     name: "slot_list",

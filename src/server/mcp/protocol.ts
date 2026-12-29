@@ -77,6 +77,7 @@ export const EXPOSED_WRITE_TOOLS: readonly string[] = [
   "location_save",
   "location_move",
   "spool_move",
+  "location_convert_apply",
 ];
 
 /**

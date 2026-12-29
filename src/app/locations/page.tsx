@@ -4,6 +4,7 @@ import { NewRootPlace } from "@/components/locations/new-root-place";
 import { SlotsTab } from "@/components/locations/slots-tab";
 import { PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
+import { unlinkedSpoolCount } from "@/server/location-convert";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -19,10 +20,19 @@ export default async function LocationsPage({ searchParams }: { searchParams: Pr
   const { t } = await getT();
   const params = await searchParams;
   const tab = params.tab === "slots" ? "slots" : "tree";
+  const unlinked = tab === "tree" ? unlinkedSpoolCount() : 0;
   return (
     <>
       <PageHeader eyebrow={t("locations.eyebrow")} title={t("nav.locations")} sub={t(tab === "slots" ? "slots.sub" : "locations.sub")}>
-        {tab === "tree" && <NewRootPlace />}
+        {tab === "tree" && (
+          <div className="flex flex-wrap items-center gap-2">
+            {/* the bag step needs no text location, so the page is reachable without the bar below */}
+            <Link href="/locations/convert" className="link text-sm">
+              {t("locations.convert.title")}
+            </Link>
+            <NewRootPlace />
+          </div>
+        )}
       </PageHeader>
       <div role="tablist" aria-label={t("locations.tabs")} className="mb-5 flex gap-1 border-b border-line">
         {TABS.map(({ key, href }) => (
@@ -37,6 +47,14 @@ export default async function LocationsPage({ searchParams }: { searchParams: Pr
           </Link>
         ))}
       </div>
+      {unlinked > 0 && (
+        <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-warn/40 bg-warn/10 px-4 py-3 text-sm text-warn">
+          <span className="min-w-0 flex-1 basis-60">{t("locations.convert.bar", { count: unlinked })}</span>
+          <Link href="/locations/convert" className="btn btn-sm">
+            {t("locations.convert.title")}
+          </Link>
+        </div>
+      )}
       {tab === "slots" ? <SlotsTab /> : <LocationTreeView params={params} />}
     </>
   );
