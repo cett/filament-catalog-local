@@ -165,6 +165,8 @@ You can find the values on the machine's box, on its rating plate, or on the man
 
 **Drying thresholds:**
 
+**Several dryers.** You can keep more than one dryer. The default dryer keeps its card above; each other dryer gets a card of its own, where you can save, make it the default with **Make default**, or remove it with **Delete** (without a second confirmation). Add a new one under **Add a dryer**: its name is required, and two dryers cannot share a name (letter case and surrounding spaces do not count). When the default is deleted or cleared, the other dryer with the lowest id becomes the default.
+
 Next to the printer and dryer cards there is the **Drying thresholds** card. It has four fields, one per moisture sensitivity level (low, medium, high and very high), in days: after this many days the app advises drying an open spool. The defaults are 30, 7, 3 and 3 days. An empty field means the default; a value counts only as a whole number from 1 to 365. If a value is wrong, nothing is saved and the error message says which level's field is wrong. The **Reset to defaults** button empties all four fields. Days are calendar days: counted from the last drying, or from opening when the spool was never dried.
 
 Based on your settings, the Tuttirial gives every material one of four labels:

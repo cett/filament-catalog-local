@@ -40,6 +40,8 @@ const EXPOSED = [
   "print_cost_recalc_apply",
   "equipment_printer_save",
   "equipment_dryer_save",
+  "equipment_dryer_add",
+  "equipment_dryer_update",
   "equipment_drying_thresholds_save",
   "settings_low_stock_save",
   "settings_system_currency_save",
@@ -65,6 +67,7 @@ const EXPOSED_DESTRUCTIVE = [
   "spool_delete",
   "equipment_printer_clear",
   "equipment_dryer_clear",
+  "equipment_dryer_delete",
   "equipment_drying_thresholds_reset",
   "location_delete",
 ];

@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, isNotNull, notInArray } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNotNull, notInArray } from "drizzle-orm";
 import { getDb, schema } from "@/db/client";
 import { DRYING_FIELDS } from "@/lib/drying-thresholds";
 import { LOCATION_PATH_MAX } from "@/lib/location-path";
@@ -154,13 +154,38 @@ export function printerClearText(): string {
   });
 }
 
+/** The dryers by id, with the default one marked: what the two dryer removals read. */
+const dryerRows = () =>
+  getDb()
+    .select({ id: schema.dryerProfiles.id, name: schema.dryerProfiles.name, active: schema.dryerProfiles.active })
+    .from(schema.dryerProfiles)
+    .orderBy(asc(schema.dryerProfiles.id))
+    .all();
+
 export function dryerClearText(): string {
   const plain = "Removes the dryer profile.";
   return text(plain, () => {
-    const d = getDb().select().from(schema.dryerProfiles).where(eq(schema.dryerProfiles.active, true)).get();
-    return d
-      ? `Removes the dryer profile ${quoted(d.name, "unnamed")}.`
-      : "Removes the dryer profile; none is stored now, so nothing changes.";
+    const rows = dryerRows();
+    const d = rows.find((r) => r.active);
+    if (!d) return "Removes the dryer profile; none is stored now, so nothing changes.";
+    const base = `Removes the dryer profile ${quoted(d.name, "unnamed")}.`;
+    const next = rows.find((r) => r.id !== d.id);
+    return next ? `${base} ${quoted(next.name, "unnamed")} becomes the default dryer.` : base;
+  });
+}
+
+export function dryerDeleteText(input: { dryer_id: number }): string {
+  const plain = "Removes one dryer.";
+  return text(plain, () => {
+    const rows = dryerRows();
+    const d = rows.find((r) => r.id === input.dryer_id);
+    if (!d) return "Removes one dryer; no dryer has this id, so nothing changes.";
+    const label = quoted(d.name, "unnamed");
+    if (!d.active) return `Removes the dryer ${label}.`;
+    const next = rows.find((r) => r.id !== d.id);
+    return next
+      ? `Removes the dryer ${label}, the default one; ${quoted(next.name, "unnamed")} becomes the default dryer.`
+      : `Removes the dryer ${label}, the default one; no other dryer is left.`;
   });
 }
 

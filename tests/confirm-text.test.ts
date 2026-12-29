@@ -313,3 +313,42 @@ describe("the import", () => {
     expect(await ask("data_import", { file_name: "d.json", content: "" })).toBe(plain("d.json"));
   });
 });
+
+describe("the dryer removals name the dryer, and the dryer that takes over the default", () => {
+  const dryer = async (name: string) => (await run("equipment_dryer_add", { name })) as { id: number };
+
+  it("a dryer that is not the default is named; an id that is not there says so", async () => {
+    db.delete(S.dryerProfiles).run();
+    await dryer("Alpha");
+    const b = await dryer("Beta");
+    expect(await ask("equipment_dryer_delete", { dryer_id: b.id })).toBe('Removes the dryer "Beta".');
+    expect(await ask("equipment_dryer_delete", { dryer_id: 999999 })).toBe("Removes one dryer; no dryer has this id, so nothing changes.");
+  });
+
+  it("the default dryer names the one that takes over", async () => {
+    db.delete(S.dryerProfiles).run();
+    const a = await dryer("Alpha");
+    await dryer("Beta");
+    expect(await ask("equipment_dryer_delete", { dryer_id: a.id })).toBe(
+      'Removes the dryer "Alpha", the default one; "Beta" becomes the default dryer.',
+    );
+  });
+
+  it("the default dryer with no other dryer left says that", async () => {
+    db.delete(S.dryerProfiles).run();
+    const a = await dryer("Alpha");
+    expect(await ask("equipment_dryer_delete", { dryer_id: a.id })).toBe(
+      'Removes the dryer "Alpha", the default one; no other dryer is left.',
+    );
+  });
+
+  it("the clear names the successor, an unnamed one as unnamed; with no successor it is the plain text", async () => {
+    db.delete(S.dryerProfiles).run();
+    await dryer("Alpha");
+    db.insert(S.dryerProfiles).values({ active: false, name: null }).run();
+    expect(await ask("equipment_dryer_clear")).toBe('Removes the dryer profile "Alpha". (unnamed) becomes the default dryer.');
+    db.delete(S.dryerProfiles).run();
+    await dryer("Alpha");
+    expect(await ask("equipment_dryer_clear")).toBe('Removes the dryer profile "Alpha".');
+  });
+});

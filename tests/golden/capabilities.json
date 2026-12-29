@@ -757,6 +757,45 @@
       "input_fingerprint": "6c0b858e21f3693d"
     },
     {
+      "name": "equipment_dryer_add",
+      "kind": "write",
+      "method": "POST",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": true,
+      "input_fingerprint": "b5894bba12e13a61"
+    },
+    {
+      "name": "equipment_dryer_update",
+      "kind": "write",
+      "method": "POST",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "27d0150d5f4bde61"
+    },
+    {
+      "name": "equipment_dryer_delete",
+      "kind": "destructive",
+      "method": "POST",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "5780a5c237eb9ff0"
+    },
+    {
       "name": "equipment_drying_thresholds_save",
       "kind": "write",
       "method": "POST",

@@ -33,6 +33,7 @@ const PINNED = [
   "spool_delete",
   "equipment_printer_clear",
   "equipment_dryer_clear",
+  "equipment_dryer_delete",
   "equipment_drying_thresholds_reset",
   "location_delete",
 ];
@@ -197,6 +198,12 @@ const FIXTURES: Record<string, () => Promise<Fixture>> = {
     expect(has()).toBe(1);
     return { args: {}, done: () => has() === 0 };
   },
+  equipment_dryer_delete: async () => {
+    await setup("equipment_dryer_save", { name: "Dryer A", max_c: 70 });
+    const [row] = db.select({ id: S.dryerProfiles.id }).from(S.dryerProfiles).all();
+    const id = row!.id;
+    return { args: { dryer_id: id }, done: () => db.select().from(S.dryerProfiles).where(eq(S.dryerProfiles.id, id)).all().length === 0 };
+  },
   equipment_drying_thresholds_reset: async () => {
     await setup("equipment_drying_thresholds_save", { low: 41, medium: 42, high: 43, very_high: 44 });
     const stored = () =>
@@ -231,8 +238,9 @@ describe("the destructive tools are exposed, all of them, by name", () => {
     for (const name of PINNED) {
       const cap = getCapability(name)!;
       expect(cap.annotations, name).toMatchObject({ readOnlyHint: false, destructiveHint: true });
-      // idempotent only where the registry says a repeat leaves the same state: a deleted spool is still deleted
-      expect(cap.annotations.idempotentHint, name).toBe(name === "spool_delete");
+      // idempotent only where the registry says a repeat leaves the same state: a deleted spool is still deleted, and a repeated
+      // dryer delete finds no dryer with that id and changes nothing
+      expect(cap.annotations.idempotentHint, name).toBe(name === "spool_delete" || name === "equipment_dryer_delete");
       const props = (inputJsonSchema(cap).properties ?? {}) as Record<string, unknown>;
       expect(props.confirm, name).toBeDefined();
       expect(cap.clientRef, `${name} has no client_ref`).toBeFalsy();
@@ -299,6 +307,7 @@ const REPEAT: Record<string, string> = {
   spool_delete: "not_found",
   equipment_printer_clear: "ok",
   equipment_dryer_clear: "ok",
+  equipment_dryer_delete: "not_found",
   equipment_drying_thresholds_reset: "ok",
   location_delete: "not_found",
 };
@@ -347,6 +356,7 @@ const ofProfile = (field: string) => () => [
 const MISSING_ID: Record<string, () => Record<string, unknown>[]> = {
   spool_delete: () => [{ spool_code: "FC-9999" }],
   purchase_delete: () => [{ purchase_id: GONE }],
+  equipment_dryer_delete: () => [{ dryer_id: GONE }],
   profile_delete: () => [{ profile_id: GONE }],
   profile_note_delete: ofProfile("note_id"),
   profile_source_delete: ofProfile("source_id"),
@@ -379,7 +389,7 @@ describe("a missing id is not_found and writes nothing: the guard over the regis
     const listed = [...Object.keys(MISSING_ID), ...Object.keys(NO_ID)];
     expect(new Set(listed).size, "a tool is listed twice").toBe(listed.length);
     expect([...listed].sort()).toEqual([...registry].sort());
-    expect(registry).toHaveLength(14);
+    expect(registry).toHaveLength(15);
   });
 
   it("the tools of the table take an address, and the exceptions take none (a tool with an id cannot hide among them)", () => {

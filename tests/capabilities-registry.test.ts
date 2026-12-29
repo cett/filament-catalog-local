@@ -349,9 +349,9 @@ describe("the coverage guard: every server action has a capability or is on the 
   const actions = exportedActions();
   const covered = new Set(CAPABILITIES.flatMap((c) => c.actions));
 
-  it("finds the 47 actions of the four files", () => {
-    expect(actions).toHaveLength(47);
-    expect(new Set(actions).size).toBe(47);
+  it("finds the 50 actions of the four files", () => {
+    expect(actions).toHaveLength(50);
+    expect(new Set(actions).size).toBe(50);
   });
 
   it("an action is covered, pending or UI only, never two of them, never none", () => {
@@ -373,7 +373,7 @@ describe("the coverage guard: every server action has a capability or is on the 
 
   it("every action except the pending one and the UI only ones is covered", () => {
     expect([...covered].sort()).toEqual(actions.filter((a) => !PENDING_ACTIONS.includes(a) && !UI_ONLY_ACTIONS.includes(a)).sort());
-    expect(covered.size).toBe(43);
+    expect(covered.size).toBe(46);
     expect(PENDING_ACTIONS).toHaveLength(0);
     expect(UI_ONLY_ACTIONS).toHaveLength(4);
   });

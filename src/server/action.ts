@@ -12,7 +12,7 @@ import type { FormState } from "@/lib/form-state";
 //   - deleteProfileAction: returns a result object and revalidates BEFORE the redirect, ok or err
 //   - uploadAction: revalidates `/filaments/<id>` (not the layout) and redirects to the documents section
 //   - importFileAction: three outcomes (its catch logs a warning and answers with the unreadable message)
-//   - clearPrinterAction, clearDryerAction, getEquipmentAction, setLanguageAction: no redirect, no flash
+//   - clearPrinterAction, clearDryerAction, deleteDryerAction, getEquipmentAction, setLanguageAction: no redirect, no flash
 // Those that redirect still build their URL through `back`, so nothing else spells a `?ok=` URL. The form-state actions
 // (profile, purchase, printer, dryer) share `runForm` for the failure half; their success step stays in the action.
 
