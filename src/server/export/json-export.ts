@@ -35,6 +35,21 @@ export function exportJson(t: TFn = tFor(DEFAULT_LOCALE)) {
       .map((p) => [p.id, p.name?.trim() ? p.name : null] as const),
   );
 
+  const places = db.select().from(S.locations).orderBy(asc(S.locations.id)).all();
+  const dryerNameOf = new Map(
+    db
+      .select({ id: S.dryerProfiles.id, name: S.dryerProfiles.name })
+      .from(S.dryerProfiles)
+      .all()
+      .map((d) => [d.id, d.name?.trim() ? d.name : null] as const),
+  );
+  const movesOf = new Map<number, (typeof S.spoolMoves.$inferSelect)[]>();
+  for (const m of db.select().from(S.spoolMoves).orderBy(asc(S.spoolMoves.id)).all()) {
+    const list = movesOf.get(m.spoolId) ?? [];
+    list.push(m);
+    movesOf.set(m.spoolId, list);
+  }
+
   return {
     format: EXPORT_FORMAT,
     version: EXPORT_VERSION,
@@ -52,6 +67,22 @@ export function exportJson(t: TFn = tFor(DEFAULT_LOCALE)) {
       // the printer by its name (not its id); a printer with no name exports as none
       printer: p.printerProfileId == null ? null : (printerNameOf.get(p.printerProfileId) ?? null),
     })),
+    // the storage places (optional keys, written only when there is something: locations here, location_ref and moves per spool)
+    ...(places.length === 0
+      ? {}
+      : {
+          locations: places.map((l) => ({
+            ref: l.id,
+            parent_ref: l.parentId,
+            name: l.name,
+            kind: l.kind,
+            code: l.code,
+            sort_order: l.sortOrder,
+            notes: l.notes,
+            printer: l.printerProfileId == null ? null : (printerNameOf.get(l.printerProfileId) ?? null),
+            dryer: l.dryerProfileId == null ? null : (dryerNameOf.get(l.dryerProfileId) ?? null),
+          })),
+        }),
     units: {
       ...UNITS,
       remaining_g: "g",
@@ -146,6 +177,21 @@ export function exportJson(t: TFn = tFor(DEFAULT_LOCALE)) {
       opened_at: s.openedAt,
       last_measured_at: s.lastMeasuredAt,
       location: s.location,
+      ...(s.locationId === null ? {} : { location_ref: s.locationId }),
+      ...(movesOf.has(s.id)
+        ? {
+            moves: movesOf.get(s.id)!.map((m) => ({
+              at: m.at,
+              from_ref: m.fromLocationId,
+              to_ref: m.toLocationId,
+              from_path: m.fromPath,
+              to_path: m.toPath,
+              source: m.source,
+              actor: m.actor,
+              reason: m.reason,
+            })),
+          }
+        : {}),
       storage_method: s.storageMethod,
       moisture_state: s.moistureState,
       notes: s.notes,

@@ -41,6 +41,7 @@
    "dryer_profiles": 0,
    "field_provenance": 2,
    "imports": 0,
+   "locations": 0,
    "material_profiles": 8,
    "notes": 2,
    "print_profiles": 2,
@@ -52,6 +53,7 @@
    "settings": 0,
    "sources": 2,
    "spool_events": 2,
+   "spool_moves": 0,
    "spools": 6,
    "technical_specs": 3
   },
@@ -241,6 +243,7 @@
     }
    ],
    "imports": [],
+   "locations": [],
    "material_profiles": [
     {
      "id": 1,
@@ -1163,6 +1166,7 @@
      "cost_currency": null
     }
    ],
+   "spool_moves": [],
    "spools": [
     {
      "id": 1,
@@ -1185,7 +1189,8 @@
      "updated_at": "<sql-now>",
      "last_dried_at": null,
      "last_dry_temp_c": null,
-     "last_dry_hours": null
+     "last_dry_hours": null,
+     "location_id": null
     },
     {
      "id": 2,
@@ -1208,7 +1213,8 @@
      "updated_at": "<sql-now>",
      "last_dried_at": null,
      "last_dry_temp_c": null,
-     "last_dry_hours": null
+     "last_dry_hours": null,
+     "location_id": null
     },
     {
      "id": 3,
@@ -1231,7 +1237,8 @@
      "updated_at": "<sql-now>",
      "last_dried_at": "2026-02-12",
      "last_dry_temp_c": 55,
-     "last_dry_hours": 0
+     "last_dry_hours": 0,
+     "location_id": null
     },
     {
      "id": 4,
@@ -1254,7 +1261,8 @@
      "updated_at": "<sql-now>",
      "last_dried_at": null,
      "last_dry_temp_c": null,
-     "last_dry_hours": null
+     "last_dry_hours": null,
+     "location_id": null
     },
     {
      "id": 5,
@@ -1277,7 +1285,8 @@
      "updated_at": "<sql-now>",
      "last_dried_at": null,
      "last_dry_temp_c": null,
-     "last_dry_hours": null
+     "last_dry_hours": null,
+     "location_id": null
     },
     {
      "id": 6,
@@ -1300,7 +1309,8 @@
      "updated_at": "<sql-now>",
      "last_dried_at": null,
      "last_dry_temp_c": null,
-     "last_dry_hours": null
+     "last_dry_hours": null,
+     "location_id": null
     }
    ],
    "technical_specs": [

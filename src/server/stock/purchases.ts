@@ -10,6 +10,7 @@ import { SHOP_URL_MAX } from "@/lib/normalize";
 import { optDate, optHttpUrl, optNum, optText } from "./input";
 import { fillUnknownCosts } from "./fill-costs";
 import { pruneEmptyPrints } from "./prints";
+import { setSpoolLocation } from "./spool-location";
 import { nextSpoolCode } from "./spools";
 
 // ---- vásárlás ---------------------------------------------------------------------------
@@ -79,11 +80,11 @@ export function insertSpoolsForItem(
         remainingG: null,
         remainingOrigin: null,
         receivedAt: opts.receivedAt,
-        location: opts.location,
         isDemo: opts.isDemo,
       })
       .returning({ id: schema.spools.id })
       .get();
+    setSpoolLocation(tx, spool.id, { text: opts.location }, { reindex: false });
     out.ids.push(spool.id);
     out.codes.push(code);
   }

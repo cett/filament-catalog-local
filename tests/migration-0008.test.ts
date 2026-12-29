@@ -84,7 +84,10 @@ describe("migration 0008: the shop address of a purchase", () => {
     const stripped = after.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== "seller_url")));
     expect(stripped).toEqual(before.purchases);
     expect(db.prepare("SELECT * FROM purchase_items ORDER BY id").all()).toEqual(before.items);
-    expect(db.prepare("SELECT * FROM spools ORDER BY id").all()).toEqual(before.spools);
+    // REAL runs every later migration too: 0014 adds the (empty) link of a spool to its storage place
+    expect(db.prepare("SELECT * FROM spools ORDER BY id").all()).toEqual(
+      (before.spools as Record<string, unknown>[]).map((r) => ({ ...r, location_id: null })),
+    );
     db.close();
   });
 

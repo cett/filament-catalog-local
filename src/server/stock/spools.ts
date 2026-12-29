@@ -14,6 +14,7 @@ import { effectiveWasteG } from "./print-waste";
 import { optDate, optFailReason, optNum, optProject, optText } from "./input";
 import { storedEventCost } from "./cost";
 import { fillUnknownCosts } from "./fill-costs";
+import { setSpoolLocation } from "./spool-location";
 import {
   BASE_EVENT_STATE,
   composeStatusNote,
@@ -65,18 +66,24 @@ export function addSpool(
   const v = spoolInput.parse(input);
   if (v.remainingG !== null && !v.remainingOrigin) v.remainingOrigin = "estimate";
   if (v.remainingG === null) v.remainingOrigin = null;
-  // a profile that does not exist is a refusal the caller can read (an agent names the id itself), not a foreign-key fault
-  if (!db.select({ id: schema.materialProfiles.id }).from(schema.materialProfiles).where(eq(schema.materialProfiles.id, profileId)).get())
-    throw new AppError("stock.error.unknownProfile", { id: profileId });
-  const code = nextSpoolCode(db);
-  const row = db
-    .insert(schema.spools)
-    .values({ ...v, code, profileId, isDemo: opts.isDemo ?? false })
-    .returning({ id: schema.spools.id })
-    .get();
-  audit("spool", row.id, "create", storedT(db)("audit.spool.create", { code }), db);
-  reindexProfile(profileId, db);
-  return { id: row.id, code };
+  // the place is not part of the row written here: setSpoolLocation is its only writer
+  const { location, ...fields } = v;
+  const write = (tx: DBX) => {
+    // a profile that does not exist is a refusal the caller can read (an agent names the id itself), not a foreign-key fault
+    if (!tx.select({ id: schema.materialProfiles.id }).from(schema.materialProfiles).where(eq(schema.materialProfiles.id, profileId)).get())
+      throw new AppError("stock.error.unknownProfile", { id: profileId });
+    const code = nextSpoolCode(tx);
+    const row = tx
+      .insert(schema.spools)
+      .values({ ...fields, code, profileId, isDemo: opts.isDemo ?? false })
+      .returning({ id: schema.spools.id })
+      .get();
+    setSpoolLocation(tx, row.id, { text: location }, { reindex: false });
+    audit("spool", row.id, "create", storedT(tx)("audit.spool.create", { code }), tx);
+    reindexProfile(profileId, tx);
+    return { id: row.id, code };
+  };
+  return "rollback" in db ? write(db) : db.transaction((tx) => write(tx));
 }
 
 export function updateSpool(spoolId: number, input: z.input<typeof spoolInput>, db: DBX = getDb()) {
@@ -87,11 +94,13 @@ export function updateSpool(spoolId: number, input: z.input<typeof spoolInput>, 
   else if (!v.remainingOrigin) v.remainingOrigin = "estimate";
   if (v.status === "open" && !v.openedAt && before.status === "sealed") v.openedAt = todayIso();
   // a new initial weight (or a new price, through the purchase) can make a print's cost known: the same transaction fills it
+  const { location, ...fields } = v;
   const write = (tx: DBX) => {
     tx.update(schema.spools)
-      .set({ ...v, updatedAt: new Date().toISOString() })
+      .set({ ...fields, updatedAt: new Date().toISOString() })
       .where(eq(schema.spools.id, spoolId))
       .run();
+    setSpoolLocation(tx, spoolId, { text: location }, { reindex: false });
     fillUnknownCosts(tx, [spoolId]);
   };
   if ("rollback" in db) write(db);

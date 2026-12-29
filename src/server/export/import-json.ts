@@ -23,6 +23,8 @@ import { hasFinancialData, resolveSystemCurrency, setSystemCurrency } from "../s
 import { SYSTEM_CURRENCIES } from "@/lib/system-currency";
 import { nextSpoolCode, syncSpoolDrying } from "../stock";
 import { fillUnknownCosts } from "../stock/fill-costs";
+import { setSpoolLocation } from "../stock/spool-location";
+import { importLocations } from "./import-locations";
 import { importedProject } from "../stock/print-project";
 import { createPrint } from "../stock/prints";
 import { importedFacts } from "../stock/print-waste";
@@ -64,6 +66,10 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
 
   db.transaction((tx) => {
     const stored = storedT(tx);
+    // the places first: the spools below link to them
+    const placeMap = importLocations(data.locations, tx, report.errors, t);
+    // profiles whose search text a spool of this file changes, the stored ones included
+    const spoolProfiles = new Set<number>();
     const profileMap = new Map<number, number>(); // profiles created now: ref -> new id
     const existingMap = new Map<number, number>(); // existing (exactly matching) profiles: ref -> existing id
     for (const p of data.profiles) {
@@ -365,7 +371,6 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
           receivedAt: s.received_at ?? null,
           openedAt: s.opened_at ?? null,
           lastMeasuredAt: s.last_measured_at ?? null,
-          location: s.location ?? null,
           storageMethod: s.storage_method ?? null,
           moistureState: s.moisture_state ?? null,
           notes: s.notes ?? null,
@@ -373,6 +378,29 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
         })
         .returning({ id: schema.spools.id })
         .get();
+      // the place: a place of the file wins over the text; a file with a history brings it, so no row is written for it
+      const locationId = s.location_ref == null ? undefined : placeMap.get(s.location_ref);
+      setSpoolLocation(tx, sr.id, locationId === undefined ? { text: s.location ?? null } : { locationId }, {
+        source: "import",
+        record: s.moves.length === 0,
+        reindex: false,
+        verbatim: true,
+      });
+      spoolProfiles.add(profileId);
+      for (const m of s.moves)
+        tx.insert(schema.spoolMoves)
+          .values({
+            spoolId: sr.id,
+            fromLocationId: m.from_ref == null ? null : (placeMap.get(m.from_ref) ?? null),
+            toLocationId: m.to_ref == null ? null : (placeMap.get(m.to_ref) ?? null),
+            fromPath: m.from_path ?? null,
+            toPath: m.to_path ?? null,
+            at: m.at,
+            source: schema.spoolMoves.source.enumValues.find((v) => v === m.source) ?? "import",
+            actor: m.actor ?? null,
+            reason: schema.spoolMoves.reason.enumValues.find((v) => v === m.reason) ?? "move",
+          })
+          .run();
       for (const e of s.events) {
         const printed = e.type === "print_use";
         tx.insert(schema.spoolEvents)
@@ -402,7 +430,7 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
     // the imported spools have their prices now: their prints take the price in force, and only the unknown costs are filled
     // (an export before the stored cost has no cost keys, so every imported print_use starts unknown)
     fillUnknownCosts(tx, importedSpoolIds);
-    for (const id of profileMap.values()) reindexProfile(id, tx);
+    for (const id of new Set([...profileMap.values(), ...spoolProfiles])) reindexProfile(id, tx);
     audit(
       "system",
       null,

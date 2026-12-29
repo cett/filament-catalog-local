@@ -171,6 +171,8 @@ The messages of these commands are printed in Hungarian.
 
 ## Update
 
+The version that adds storage places migrates the database (migration 0014): it adds a table for the places, a table for the history of where a spool was, and one empty column to the spools. The existing data is kept, the location texts included. Make a [backup](#backup) before the update.
+
 The version that adds the structured appearance, code and tag fields ([the filament parameters](2-features.md#4-fill-in-the-filament-parameters-by-hand)) migrates the database: it adds twelve empty columns to the material profiles, and the existing data is kept. Make a [backup](#backup) before the update. After the migration an older version of the app is not guaranteed to open the database, so keep the backup if you may want to go back.
 
 ### Windows package

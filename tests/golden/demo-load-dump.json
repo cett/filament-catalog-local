@@ -12,6 +12,7 @@
   "dryer_profiles": 0,
   "field_provenance": 47,
   "imports": 0,
+  "locations": 0,
   "material_profiles": 7,
   "notes": 2,
   "print_profiles": 2,
@@ -23,6 +24,7 @@
   "settings": 0,
   "sources": 7,
   "spool_events": 10,
+  "spool_moves": 9,
   "spools": 9,
   "technical_specs": 8
  },
@@ -582,6 +584,7 @@
    }
   ],
   "imports": [],
+  "locations": [],
   "material_profiles": [
    {
     "id": 1,
@@ -1677,6 +1680,116 @@
     "cost_currency": "HUF"
    }
   ],
+  "spool_moves": [
+   {
+    "id": 1,
+    "spool_id": 1,
+    "from_location_id": null,
+    "to_location_id": null,
+    "from_path": null,
+    "to_path": "Polc A / 1. doboz",
+    "at": "2026-03-04T05:06:07.000Z",
+    "source": "ui",
+    "actor": null,
+    "reason": "move"
+   },
+   {
+    "id": 2,
+    "spool_id": 2,
+    "from_location_id": null,
+    "to_location_id": null,
+    "from_path": null,
+    "to_path": "Polc A / 1. doboz",
+    "at": "2026-03-04T05:06:07.000Z",
+    "source": "ui",
+    "actor": null,
+    "reason": "move"
+   },
+   {
+    "id": 3,
+    "spool_id": 3,
+    "from_location_id": null,
+    "to_location_id": null,
+    "from_path": null,
+    "to_path": "Polc A / 1. doboz",
+    "at": "2026-03-04T05:06:07.000Z",
+    "source": "ui",
+    "actor": null,
+    "reason": "move"
+   },
+   {
+    "id": 4,
+    "spool_id": 4,
+    "from_location_id": null,
+    "to_location_id": null,
+    "from_path": null,
+    "to_path": "Polc A / 1. doboz",
+    "at": "2026-03-04T05:06:07.000Z",
+    "source": "ui",
+    "actor": null,
+    "reason": "move"
+   },
+   {
+    "id": 5,
+    "spool_id": 5,
+    "from_location_id": null,
+    "to_location_id": null,
+    "from_path": null,
+    "to_path": "Szárazdoboz 2",
+    "at": "2026-03-04T05:06:07.000Z",
+    "source": "ui",
+    "actor": null,
+    "reason": "move"
+   },
+   {
+    "id": 6,
+    "spool_id": 6,
+    "from_location_id": null,
+    "to_location_id": null,
+    "from_path": null,
+    "to_path": "Szárazdoboz 2",
+    "at": "2026-03-04T05:06:07.000Z",
+    "source": "ui",
+    "actor": null,
+    "reason": "move"
+   },
+   {
+    "id": 7,
+    "spool_id": 7,
+    "from_location_id": null,
+    "to_location_id": null,
+    "from_path": null,
+    "to_path": "Szárazdoboz 2",
+    "at": "2026-03-04T05:06:07.000Z",
+    "source": "ui",
+    "actor": null,
+    "reason": "move"
+   },
+   {
+    "id": 8,
+    "spool_id": 8,
+    "from_location_id": null,
+    "to_location_id": null,
+    "from_path": null,
+    "to_path": "Polc A / 2. doboz",
+    "at": "2026-03-04T05:06:07.000Z",
+    "source": "ui",
+    "actor": null,
+    "reason": "move"
+   },
+   {
+    "id": 9,
+    "spool_id": 9,
+    "from_location_id": null,
+    "to_location_id": null,
+    "from_path": null,
+    "to_path": "Polc A / 2. doboz",
+    "at": "2026-03-04T05:06:07.000Z",
+    "source": "ui",
+    "actor": null,
+    "reason": "move"
+   }
+  ],
   "spools": [
    {
     "id": 1,
@@ -1699,7 +1812,8 @@
     "updated_at": "2026-03-04T05:06:07.000Z",
     "last_dried_at": null,
     "last_dry_temp_c": null,
-    "last_dry_hours": null
+    "last_dry_hours": null,
+    "location_id": null
    },
    {
     "id": 2,
@@ -1722,7 +1836,8 @@
     "updated_at": "<sql-now>",
     "last_dried_at": null,
     "last_dry_temp_c": null,
-    "last_dry_hours": null
+    "last_dry_hours": null,
+    "location_id": null
    },
    {
     "id": 3,
@@ -1745,7 +1860,8 @@
     "updated_at": "2026-03-04T05:06:07.000Z",
     "last_dried_at": "2026-10-02",
     "last_dry_temp_c": 65,
-    "last_dry_hours": 6
+    "last_dry_hours": 6,
+    "location_id": null
    },
    {
     "id": 4,
@@ -1768,7 +1884,8 @@
     "updated_at": "2026-03-04T05:06:07.000Z",
     "last_dried_at": null,
     "last_dry_temp_c": null,
-    "last_dry_hours": null
+    "last_dry_hours": null,
+    "location_id": null
    },
    {
     "id": 5,
@@ -1791,7 +1908,8 @@
     "updated_at": "<sql-now>",
     "last_dried_at": null,
     "last_dry_temp_c": null,
-    "last_dry_hours": null
+    "last_dry_hours": null,
+    "location_id": null
    },
    {
     "id": 6,
@@ -1814,7 +1932,8 @@
     "updated_at": "2026-03-04T05:06:07.000Z",
     "last_dried_at": "2026-10-28",
     "last_dry_temp_c": 80,
-    "last_dry_hours": 12
+    "last_dry_hours": 12,
+    "location_id": null
    },
    {
     "id": 7,
@@ -1837,7 +1956,8 @@
     "updated_at": "2026-03-04T05:06:07.000Z",
     "last_dried_at": null,
     "last_dry_temp_c": null,
-    "last_dry_hours": null
+    "last_dry_hours": null,
+    "location_id": null
    },
    {
     "id": 8,
@@ -1860,7 +1980,8 @@
     "updated_at": "<sql-now>",
     "last_dried_at": null,
     "last_dry_temp_c": null,
-    "last_dry_hours": null
+    "last_dry_hours": null,
+    "location_id": null
    },
    {
     "id": 9,
@@ -1883,7 +2004,8 @@
     "updated_at": "<sql-now>",
     "last_dried_at": null,
     "last_dry_temp_c": null,
-    "last_dry_hours": null
+    "last_dry_hours": null,
+    "location_id": null
    }
   ],
   "technical_specs": [
