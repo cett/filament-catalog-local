@@ -63,7 +63,7 @@ describe("the place of an open spool on the dashboard: one state each", () => {
     expect(link.getAttribute("title")).toBe(LONG);
     const whole = screen.getByText("Legbelső elem nagyon hosszú neve itt van");
     expect(whole.className).not.toContain("truncate");
-    const parents = link.querySelector("span.overflow-hidden");
+    const parents = link.querySelector("span.truncate");
     expect(parents?.textContent).toBe("Hobbiszoba / Fém állvány / 1. polc / Szárazdoboz A / Belső rekesz tizenkettő / ");
   });
 });
@@ -93,7 +93,7 @@ describe("splitting a path at its last separator", () => {
   });
 });
 
-// ---- the two fixes of the review (review) ----------------------------------------------------------------
+// ---- the colours and the widths of the place line -------------------------------------------------------------------------------
 
 describe("the colours are the theme's own: no style reads a variable the theme does not define", () => {
   const KINDS: { spool: { location: string | null; locationId: number | null }; kind: string | null }[] = [
@@ -138,9 +138,11 @@ describe("a long place does not push the tile wider than the screen", () => {
     const { container } = render(<OpenSpoolPlace spool={{ location: LONG, locationId: 12 }} locationKind="box" t={t} />);
     const link = screen.getByRole("link");
     // flex children only shrink when their minimum width is zero: without min-w-0 a long word keeps its full width
-    const parents = link.querySelector("span.overflow-hidden") as HTMLElement;
-    expect(parents.className).toContain("min-w-0");
-    expect(parents.className).toContain("whitespace-nowrap");
+    const parents = link.querySelector("span.truncate") as HTMLElement;
+    // the native ellipsis (truncate) cuts the parents, and a minimum width keeps the cut visible
+    expect(parents.className).toContain("min-w-[2ch]");
+    // the parents give way first: their shrink weight is far above the innermost name's, so the name keeps its room
+    expect(parents.className).toContain("[flex-shrink:100]");
     const whole = screen.getByText("Legbelső elem nagyon hosszú neve itt van");
     expect(whole.className).toContain("min-w-0");
     expect(whole.className).toContain("break-words");
@@ -156,7 +158,7 @@ describe("a long place does not push the tile wider than the screen", () => {
   });
 });
 
-// ---- the third review round (QA on the place line): the link covers its text, the parents leave a visible marker ----------------
+// ---- the link covers its text, and the cut parents show the native ellipsis ----------------------------------------------
 
 describe("the place link covers its text only, and stays above the tile's overlay link", () => {
   it("the link is as wide as its content (w-max), and it keeps z-10 so a click reaches it, not the overlay", () => {
@@ -170,23 +172,19 @@ describe("the place link covers its text only, and stays above the tile's overla
   it("a plain single name is a link with no parents and no marker", () => {
     render(<OpenSpoolPlace spool={{ location: "Pince", locationId: 5 }} locationKind="rack" t={t} />);
     const link = screen.getByRole("link");
-    expect(link.querySelector("span.overflow-hidden")).toBeNull();
+    expect(link.querySelector("span.truncate")).toBeNull();
     expect(link.textContent).not.toContain("…");
   });
 });
 
-describe("a long chain of parents keeps a visible marker before the innermost name", () => {
-  it("the marker is there, is not read out, and sits between the clipped parents and the whole innermost name", () => {
+describe("the ellipsis is the parents' own: no marker element is added, the innermost name follows the parents", () => {
+  it("there is no extra marker element; the parents are the one truncated span, and the innermost name follows it", () => {
     render(<OpenSpoolPlace spool={{ location: LONG, locationId: 12 }} locationKind="box" t={t} />);
     const link = screen.getByRole("link");
-    const marker = link.querySelector('span[aria-hidden="true"]') as HTMLElement;
-    expect(marker).not.toBeNull();
-    expect(marker.textContent).toBe("…");
-    expect(marker.className).toContain("shrink-0");
-    const parents = link.querySelector("span.overflow-hidden") as HTMLElement;
+    expect(link.querySelector('span[aria-hidden="true"]')).toBeNull();
+    expect(link.querySelectorAll("span.truncate").length).toBe(1);
+    const parents = link.querySelector("span.truncate") as HTMLElement;
     const whole = screen.getByText("Legbelső elem nagyon hosszú neve itt van");
-    // DOM order: icon, parents, marker, innermost name
-    expect(parents.compareDocumentPosition(marker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(marker.compareDocumentPosition(whole) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(parents.compareDocumentPosition(whole) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

@@ -1,16 +1,17 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createProfile } from "./helpers";
 
-// Journey 28 (review of 68/2b, review, and the QA of the third round): a spool whose place is a LINKED slot,
-// with a 60-character innermost name that has no space to wrap at, under a long shelf. On the dashboard at 360 and 390 px the tile fits,
-// the page does not scroll sideways, the innermost name stays whole inside the tile, the cut parents leave a visible marker before the
-// innermost name, and the place line takes the slot colour (the theme's info colour). A real click on the place opens the place. The
-// second journey checks that the room beside a short place line opens the spool, not the place. The places are made through the REST
-// endpoint (journey 1) and on the places page (journey 2).
+// Journey 28: the place line of an open spool on the dashboard. A spool whose place is a LINKED slot, with a 60-character innermost name
+// that has no space to wrap at, under a long shelf: at 360 and 390 px the tile fits, the page does not scroll sideways, the innermost
+// name stays whole inside the tile, the cut parents show the native ellipsis before it, and the place line takes the slot colour (the
+// theme's info colour). A real click on the place opens the place. The second journey checks a short path: nothing is cut, and the
+// free stretch beside the place line opens the spool, not the place. The places are made through the REST endpoint (the first
+// journey) and on the places page and in the picker (the second one).
 
 const SHELF = "Hosszu polc neve az allvanyon belul nagyon hosszu";
 // 60 characters, no space: the longest innermost name a single line must still fit at 360 px
 const SLOT = "Legbelso-rekesz-AMS-egyseg-szerszamfiok-tizenketto-nagyon-ho";
+const PARENT = "Rovid szulo 28";
 const SHORT = "Rovid doboz 28";
 const INFO_RGB = "rgb(122, 168, 255)"; // --color-info of the theme (#7aa8ff)
 
@@ -20,9 +21,11 @@ const restForm = (page: Page) =>
     .locator("form")
     .filter({ has: page.locator("#settings-rest-enabled") });
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+/** true when the element's text is cut (the native ellipsis is then shown) */
+const isCut = (locator: import("@playwright/test").Locator) => locator.evaluate((el) => el.scrollWidth > el.clientWidth);
 
 test.describe.serial("dashboard linked place", () => {
-  test("a linked slot with a 60-character name fits on the dashboard at 360 and 390 px, shows the marker, takes the slot colour, and does not scroll sideways", async ({
+  test("a linked slot with a 60-character name fits on the dashboard at 360 and 390 px, its cut parents show the ellipsis, the slot colour is used, and the page does not scroll sideways", async ({
     page,
     request,
   }) => {
@@ -93,17 +96,16 @@ test.describe.serial("dashboard linked place", () => {
       expect((nameBox?.x ?? 0) + (nameBox?.width ?? 0)).toBeLessThanOrEqual((placeBox?.x ?? 0) + (placeBox?.width ?? 0) + 1);
       expect((placeBox?.x ?? 0) + (placeBox?.width ?? 0)).toBeLessThanOrEqual((tileBox?.x ?? 0) + (tileBox?.width ?? 0) + 1);
 
-      // the parents are cut, and the marker before the innermost name stays visible
-      const marker = place.getByText("…", { exact: true });
-      await expect(marker).toBeVisible();
-      const markerBox = await marker.boundingBox();
-      expect(markerBox?.width ?? 0).toBeGreaterThan(0);
-      expect((markerBox?.x ?? 0) + (markerBox?.width ?? 0)).toBeLessThanOrEqual((nameBox?.x ?? 0) + 1);
+      // the long parents are cut, so the native ellipsis shows before the innermost name; the cut is visible, not zero-wide
+      const parents = place.locator("span.truncate").first();
+      await expect(parents).toHaveCSS("text-overflow", "ellipsis");
+      expect(await isCut(parents)).toBe(true);
+      expect((await parents.boundingBox())?.width ?? 0).toBeGreaterThan(0);
 
       expect(await sideways(page)).toBeLessThanOrEqual(0);
     }
 
-    // a real click on the place line opens the place: it lies above the tile's overlay link (z-10 on the link)
+    // a real click on the place line opens the place: the link is above the tile's overlay link (relative and z-10 on the link)
     await place.click();
     await expect(page).toHaveURL(/\/locations\?id=\d+/);
 
@@ -114,23 +116,27 @@ test.describe.serial("dashboard linked place", () => {
     await expect(restForm(page).getByRole("status")).toHaveText("Saved.");
   });
 
-  test("the room beside a short place line opens the spool, and the short line itself opens the place", async ({ page }) => {
-    // a top-level place on the places page, then a spool put into it with the picker
+  test("a short path is not cut, and the free stretch beside its place line opens the spool, while the place line itself opens the place", async ({
+    page,
+  }) => {
+    // a top-level place on the places page, then a place under it made from the spool form's picker
     await page.goto("/locations");
     await page.getByRole("button", { name: /^\+ (First place|New top-level place)$/ }).click();
-    await page.getByRole("dialog").locator('input[name="name"]').fill(SHORT);
+    await page.getByRole("dialog").locator('input[name="name"]').fill(PARENT);
     await page.getByRole("dialog").getByRole("button", { name: "Create" }).click();
-    await expect(page.getByRole("status")).toHaveText(`Created: ${SHORT}`);
+    await expect(page.getByRole("status")).toHaveText(`Created: ${PARENT}`);
 
     const profileId = await createProfile(page, { manufacturer: "Acme Shortfil", product: "Journey Short PLA", family: "PLA" });
     await page.getByText("Add spool without a purchase").click();
     const add = page.locator("form").filter({ has: page.getByRole("button", { name: "Add spool" }) });
     await add.getByLabel("Purchased weight (g)").fill("1000");
-    await add
-      .getByRole("button", { name: /^Location/ })
-      .first()
-      .click();
-    await add.getByRole("option", { name: new RegExp(SHORT) }).click();
+    const picker = add.getByRole("button", { name: /^Location/ }).first();
+    await picker.click();
+    await add.getByRole("button", { name: "+ New place…" }).click();
+    await add.getByRole("textbox", { name: "Name", exact: true }).fill(SHORT);
+    await add.getByRole("combobox", { name: "Parent" }).selectOption({ label: PARENT });
+    await add.getByRole("textbox", { name: "Name", exact: true }).press("Enter");
+    await expect(picker).toContainText(`${PARENT} / ${SHORT}`);
     await add.getByRole("button", { name: "Add spool" }).click();
     await expect(page).toHaveURL(new RegExp(`/filaments/${profileId}\\?ok=`));
 
@@ -149,7 +155,11 @@ test.describe.serial("dashboard linked place", () => {
     const tile = page.locator("div.group").filter({ hasText: "Journey Short PLA" }).first();
     const place = tile.getByRole("link", { name: SHORT });
     await expect(place).toHaveCount(1);
-    // the tile is below the fold: the coordinates of the mouse click are measured on the screen, after it scrolls into view
+    // the short path fits: its parents are not cut, so there is no ellipsis
+    await expect(place.locator("span.truncate").first()).toContainText(PARENT);
+    expect(await isCut(place.locator("span.truncate").first())).toBe(false);
+
+    // the link covers its text only: the free stretch of the row lies beside it
     await place.scrollIntoViewIfNeeded();
     const placeBox = await place.boundingBox();
     const tileBox = await tile.boundingBox();
@@ -157,14 +167,13 @@ test.describe.serial("dashboard linked place", () => {
     expect(tileBox).not.toBeNull();
     const placeRight = (placeBox?.x ?? 0) + (placeBox?.width ?? 0);
     const tileRight = (tileBox?.x ?? 0) + (tileBox?.width ?? 0);
-    // the link covers its text only: a free stretch of the row lies beside it
     expect(tileRight - placeRight).toBeGreaterThan(20);
 
     // a click on that free stretch goes to the spool (the tile's overlay link), not to the place
     await page.mouse.click((placeRight + tileRight) / 2, (placeBox?.y ?? 0) + (placeBox?.height ?? 0) / 2);
     await expect(page).toHaveURL(new RegExp(`/filaments/${profileId}#keszlet`));
 
-    // and the short line itself opens the place
+    // and the place line itself opens the place
     await page.goto("/");
     await page.locator("div.group").filter({ hasText: "Journey Short PLA" }).first().getByRole("link", { name: SHORT }).click();
     await expect(page).toHaveURL(/\/locations\?id=\d+/);
