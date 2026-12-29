@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import PlaceScanPage, { generateMetadata as placeMetadata } from "@/app/l/[code]/page";
 import LabelPage from "@/app/locations/labels/page";
 import SpoolScanPage from "@/app/s/[code]/page";
+import { saveLabelBaseUrlAction } from "@/app/settings-actions";
 import { tFor } from "@/i18n/core";
 import { spoolLabel } from "@/lib/label-content";
 import { qrDrawing } from "@/lib/qr";
@@ -109,13 +110,22 @@ describe("the base address of the labels", () => {
   it("can be set by an agent only to a host the app answers to", async () => {
     vi.stubEnv("FILAMENT_CATALOG_ALLOWED_HOSTS", "printer.lan");
     expect((await saveByAgent("http://printer.lan:3210")).ok).toBe(true);
-    for (const url of ["http://elsewhere.example", "http://printer.lan.elsewhere.example", "http://sub.printer.lan"]) {
+    for (const url of [
+      "http://elsewhere.example",
+      "http://localhost.evil.example",
+      "http://printer.lan.elsewhere.example",
+      "http://sub.printer.lan",
+    ]) {
       expect(await saveByAgent(url)).toMatchObject({ ok: false, error: { code: "rule_violation" } });
+      // nothing is written by a refused save
+      expect(getLabelBaseUrl()).toBe("http://printer.lan:3210");
     }
     expect(await saveByAgent("http://printer.lan/path")).toMatchObject({ ok: false, error: { code: "invalid_input" } });
     expect(getLabelBaseUrl()).toBe("http://printer.lan:3210");
     // the owner, on the Settings page, may save any host
-    saveLabelBaseUrl("http://elsewhere.example");
+    const fd = new FormData();
+    fd.set("label_base_url", "http://elsewhere.example");
+    expect((await saveLabelBaseUrlAction({ ok: false, errors: [] }, fd)).ok).toBe(true);
     expect(getLabelBaseUrl()).toBe("http://elsewhere.example");
     vi.unstubAllEnvs();
   });
