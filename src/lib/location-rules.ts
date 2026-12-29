@@ -27,6 +27,8 @@ export interface PickerPlace extends PlaceRef {
   path: string;
   spoolsDirect: number;
   spoolsTotal: number;
+  /** a slot that is taken: the code of the sealed or open spool in it */
+  holder?: string;
 }
 
 /** What a picker holds: a place of the tree, or a text that names none ("" = no place). The form sends one of the two. */

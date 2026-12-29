@@ -3,6 +3,8 @@ import type { LocationKind } from "@/lib/location-path";
 import type { PickerPlace } from "@/lib/location-rules";
 import { loadCatalog, type SpoolView } from "./catalog";
 import { locationTree, type LocationNode } from "./locations";
+import { slotList } from "./slots";
+import { occupiesSlot } from "./stock/spool-location";
 
 // What the Locations page shows about the selected place: the tree, the way to the place, the places in it and a page of the
 // spools of everything below it. A read: it writes nothing.
@@ -49,6 +51,8 @@ export interface PlaceView {
 
 /** Every place in tree order, as the pickers of the spool and purchase forms take it. */
 export function pickerPlaces(): PickerPlace[] {
+  const codes = new Map(loadCatalog().flatMap((r) => r.spools.filter((s) => occupiesSlot(s.status)).map((s) => [s.id, s.code] as const)));
+  const holders = new Map(slotList().flatMap((s) => (s.holder ? [[s.node.id, codes.get(s.holder.spoolId)!] as const] : [])));
   return locationTree().map(({ id, parentId, name, kind, path, spoolsDirect, spoolsTotal }) => ({
     id,
     parentId,
@@ -58,6 +62,7 @@ export function pickerPlaces(): PickerPlace[] {
     path,
     spoolsDirect,
     spoolsTotal,
+    ...(holders.has(id) ? { holder: holders.get(id) } : {}),
   }));
 }
 

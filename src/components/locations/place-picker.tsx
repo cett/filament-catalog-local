@@ -159,6 +159,7 @@ export function PlacePicker({
   onChange,
   label,
   stored,
+  own,
   badge,
   hint,
   className = "",
@@ -169,6 +170,8 @@ export function PlacePicker({
   label: string;
   /** the text the form started with when it names no place: it stays on offer, so a pick can be taken back */
   stored?: string;
+  /** the place the spool is in already: its own slot is not "taken" for it */
+  own?: number;
   badge?: ReactNode;
   hint?: string;
   className?: string;
@@ -196,6 +199,8 @@ export function PlacePicker({
       .map((p) => ({ key: String(p.id), choice: { locationId: p.id }, place: p, text: p.path })),
   ];
   const options = open ? optionsFor(query) : [];
+  // a slot holds one spool: a taken one is shown with the code of that spool and cannot be picked
+  const takenBy = (o: Option) => (o.place && o.place.id !== own ? o.place.holder : undefined);
   const isChosen = (o: Option) => (o.place ? selected?.id === o.place.id : "text" in value && value.text === o.text);
   const optionId = (o: Option) => `${id}-option-${o.key}`;
   const activeOption = options[Math.min(active, options.length - 1)];
@@ -236,7 +241,7 @@ export function PlacePicker({
     if (e.key === "Enter") {
       // never the surrounding form's submit
       e.preventDefault();
-      if (activeOption) pick(activeOption.choice);
+      if (activeOption && !takenBy(activeOption)) pick(activeOption.choice);
     } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       setActive(Math.max(0, Math.min(options.length - 1, Math.min(active, options.length - 1) + (e.key === "ArrowDown" ? 1 : -1))));
@@ -332,12 +337,15 @@ export function PlacePicker({
                 id={optionId(o)}
                 role="option"
                 aria-selected={isChosen(o)}
-                className={`flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-bg/70 ${
+                aria-disabled={takenBy(o) ? true : undefined}
+                className={`flex min-h-9 items-center gap-2 rounded-md px-2 py-1.5 text-sm ${takenBy(o) ? "cursor-not-allowed text-faint" : "cursor-pointer hover:bg-bg/70"} ${
                   o === activeOption ? "bg-bg/70 ring-1 ring-inset ring-accent" : ""
                 } ${isChosen(o) ? "text-accent" : ""}`}
                 // the focus stays in the search field
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => pick(o.choice)}
+                onClick={() => {
+                  if (!takenBy(o)) pick(o.choice);
+                }}
               >
                 <KindIcon kind={o.place?.kind ?? "none"} />
                 <span className="min-w-0 flex-1">
@@ -352,7 +360,11 @@ export function PlacePicker({
                 </span>
                 {o.place && (
                   <span className="whitespace-nowrap text-xs text-muted">
-                    {o.place.spoolsTotal === 0 ? t("locations.tree.empty") : t("picker.count", { count: o.place.spoolsDirect })}
+                    {takenBy(o)
+                      ? t("picker.taken", { code: takenBy(o)! })
+                      : o.place.spoolsTotal === 0
+                        ? t("locations.tree.empty")
+                        : t("picker.count", { count: o.place.spoolsDirect })}
                   </span>
                 )}
               </li>
@@ -427,6 +439,7 @@ export function SpoolPlaceField({
         onChange={setValue}
         label={label}
         stored={locationId === null ? (location ?? undefined) : undefined}
+        own={locationId ?? undefined}
         hint={hint}
       />
     </div>

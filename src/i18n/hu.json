@@ -958,6 +958,7 @@
   "picker.none": "Nincs hely megadva",
   "picker.search": "Keresés az útvonalban, pl. polc vagy zsák",
   "picker.searchLabel": "Keresés a helyek között",
+  "picker.taken": "foglalt: {code}",
   "picker.unlinked": "nincs a fában",
   "notFound.back": "Vissza a katalógushoz",
   "notFound.body": "Lehet, hogy a rekordot törölték, vagy hibás a hivatkozás.",

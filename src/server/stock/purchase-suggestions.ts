@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { getDb, schema, type DBX } from "@/db/client";
 import { rankSpellings } from "@/lib/rank-spellings";
 import { sellerKey } from "@/lib/seller-key";
@@ -18,7 +18,8 @@ export interface PurchaseSuggestions {
 
 /**
  * The place a new purchase starts with: the one a spool of the user went to last (demo spools left out), or null. A row that
- * took a spool out of every place does not count, and a deleted place is no longer named by its rows.
+ * took a spool out of every place does not count, a deleted place is no longer named by its rows, and a slot is passed over:
+ * it holds one spool, so as the default of a new purchase it would only get the save refused.
  */
 export function lastUsedLocationId(db: DBX = getDb()): number | null {
   const S = schema;
@@ -26,7 +27,9 @@ export function lastUsedLocationId(db: DBX = getDb()): number | null {
     .select({ id: S.spoolMoves.toLocationId })
     .from(S.spoolMoves)
     .innerJoin(S.spools, eq(S.spools.id, S.spoolMoves.spoolId))
-    .where(and(eq(S.spools.isDemo, false), isNotNull(S.spoolMoves.toLocationId)))
+    // the inner join also leaves out the rows that name no place
+    .innerJoin(S.locations, eq(S.locations.id, S.spoolMoves.toLocationId))
+    .where(and(eq(S.spools.isDemo, false), ne(S.locations.kind, "slot")))
     .orderBy(desc(S.spoolMoves.at), desc(S.spoolMoves.id))
     .limit(1)
     .get();

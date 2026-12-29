@@ -958,6 +958,7 @@
   "picker.none": "No place set",
   "picker.search": "Search in the paths, e.g. shelf or bag",
   "picker.searchLabel": "Search the places",
+  "picker.taken": "taken: {code}",
   "picker.unlinked": "not in the tree",
   "notFound.back": "Back to the catalog",
   "notFound.body": "The record may have been deleted, or the link is wrong.",
