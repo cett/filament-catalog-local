@@ -55,7 +55,13 @@ const spoolPage = async (code: string) =>
   renderPage(await SpoolScanPage({ params: Promise.resolve({ code }), searchParams: Promise.resolve({}) }));
 // the parts of the page that run in the browser take their language from the provider of the layout
 const labelPage = async (params: { place?: string | string[]; spool?: string | string[] }) =>
-  renderPage(createElement(I18nProvider, { locale: "en", children: await LabelPage({ searchParams: Promise.resolve(params) }) }));
+  renderPage(
+    createElement(
+      I18nProvider,
+      { locale: "en" } as Parameters<typeof I18nProvider>[0],
+      await LabelPage({ searchParams: Promise.resolve(params) }),
+    ),
+  );
 const label = (input: Record<string, unknown>) => execute(getCapability("location_label")!, input, { source: "mcp", actor: "agent-a" });
 const saveByAgent = (url: string) =>
   execute(getCapability("settings_label_base_url_save")!, { label_base_url: url }, { source: "mcp", actor: "agent-a" });
