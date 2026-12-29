@@ -45,7 +45,7 @@ export function SpoolSelectionProvider({ children }: { children: ReactNode }) {
   return <SelectionContext.Provider value={value}>{children}</SelectionContext.Provider>;
 }
 
-function useSelection(): Selection {
+export function useSelection(): Selection {
   const value = useContext(SelectionContext);
   if (!value) throw new Error("the spool selection is used outside SpoolSelectionProvider");
   return value;
@@ -87,14 +87,18 @@ export function SelectAllCheck({ visible }: { visible: readonly number[] }) {
   );
 }
 
-/** Above the table while anything is ticked: how many, and the way to clear them. The bulk actions join it. */
-export function SelectionBar() {
+/**
+ * Above the table while anything is ticked: how many, the bulk actions (the children, see SpoolBulkButtons), and the way to clear
+ * them.
+ */
+export function SelectionBar({ children }: { children?: ReactNode }) {
   const t = useT();
   const { ids, clear } = useSelection();
   if (ids.size === 0) return null;
   return (
     <section aria-label={t("catalog.spools.selection")} className="card mb-3 flex flex-wrap items-center gap-3 !p-3 text-sm">
       <span className="font-medium">{t("catalog.spools.selected", { n: ids.size })}</span>
+      {children}
       <button type="button" className="btn btn-sm ml-auto" onClick={clear}>
         {t("catalog.spools.clearSelection")}
       </button>

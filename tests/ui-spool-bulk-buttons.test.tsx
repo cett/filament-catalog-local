@@ -1,0 +1,92 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { SpoolBulkButtons } from "@/components/catalog-page/spool-bulk";
+import { SelectionBar, SpoolCheck, SpoolSelectionProvider } from "@/components/catalog-page/spool-selection";
+import type { SpoolRow } from "@/components/catalog-page/spools-table";
+import { I18nProvider } from "@/i18n/client";
+
+// The bulk buttons of the selection bar: they show for what is ticked ("Open bags" only when a ticked spool is in a bag), and each one
+// opens its dialog. The server actions are not run here: the module is replaced, the dialogs are only looked at.
+
+vi.mock("@/app/spool-bulk-actions", () => ({
+  moveSpoolsBulkAction: vi.fn(async () => ({ errors: [] })),
+  bagSpoolsBulkAction: vi.fn(async () => ({ errors: [] })),
+  openBagsBulkAction: vi.fn(async () => ({ errors: [] })),
+}));
+vi.mock("@/app/location-actions", () => ({ createLocationAction: vi.fn(async () => ({ errors: [] })) }));
+
+const row = (id: number, code: string, location: string | null, locationId: number | null, locationKind: string | null): SpoolRow =>
+  ({ s: { id, code, location, locationId, locationKind }, p: {} }) as unknown as SpoolRow;
+
+const ROWS = [row(1, "FC-0001", "Shelf", 5, "shelf"), row(2, "FC-0002", "Bag 0001", 9, "vacbag")];
+
+function Table() {
+  return (
+    <SpoolSelectionProvider>
+      <SelectionBar>
+        <SpoolBulkButtons rows={ROWS} places={[]} returnTo="/catalog?view=spools" />
+      </SelectionBar>
+      <table>
+        <tbody>
+          {ROWS.map((r) => (
+            <tr key={r.s.id}>
+              <td>
+                <SpoolCheck id={r.s.id} code={r.s.code} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </SpoolSelectionProvider>
+  );
+}
+
+const renderTable = () =>
+  render(
+    <I18nProvider locale="en">
+      <Table />
+    </I18nProvider>,
+  );
+
+const tick = (code: string) => fireEvent.click(screen.getByRole("checkbox", { name: `Select ${code}` }));
+const button = (name: string) => screen.queryByRole("button", { name });
+
+afterEach(() => cleanup());
+
+describe("the bulk buttons of the selection bar", () => {
+  it("shows no bulk button while nothing is ticked", () => {
+    renderTable();
+    expect(button("Move")).toBeNull();
+    expect(button("Into a bag")).toBeNull();
+  });
+
+  it("shows move and into-a-bag for a spool that is not in a bag, and no open-bags", () => {
+    renderTable();
+    tick("FC-0001");
+    expect(button("Move")).not.toBeNull();
+    expect(button("Into a bag")).not.toBeNull();
+    expect(button("Open bags")).toBeNull();
+  });
+
+  it("shows open-bags once a ticked spool is in a bag", () => {
+    renderTable();
+    tick("FC-0002");
+    expect(button("Open bags")).not.toBeNull();
+  });
+
+  it("opens the move dialog with the ticked count in its title", () => {
+    renderTable();
+    tick("FC-0001");
+    tick("FC-0002");
+    fireEvent.click(button("Move")!);
+    expect(screen.getByRole("dialog", { name: "Move (2 spools)" })).toBeTruthy();
+  });
+
+  it("opens the bag dialog with the ticked count in its title", () => {
+    renderTable();
+    tick("FC-0001");
+    fireEvent.click(button("Into a bag")!);
+    expect(screen.getByRole("dialog", { name: "Into a bag (1 spools)" })).toBeTruthy();
+  });
+});

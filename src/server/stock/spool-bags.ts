@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { getDb, schema, type DBX } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 import { assertLocationExists, deleteLocation, locationPath } from "../locations";
@@ -107,6 +107,27 @@ export function openBag(locationId: number, db: DBX = getDb()): { spoolIds: numb
     deleteLocation(locationId, tx);
     return { spoolIds: inside.map((s) => s.id) };
   });
+}
+
+/**
+ * Puts ticked spools (by code) into an existing bag, as one batch: only a sealed or open spool goes in, and the place must be a bag.
+ * The catalog's bulk form uses it; the same batch writer as any move, so the history and the audit lines are the same.
+ */
+export function moveIntoBag(spoolCodes: string[], bagId: number, db: DBX = getDb()): void {
+  const bag = db.select({ kind: schema.locations.kind }).from(schema.locations).where(eq(schema.locations.id, bagId)).get();
+  if (!bag || bag.kind !== "vacbag") throw new AppError("catalog.bulk.error.notBag");
+  const statuses = db.select({ status: schema.spools.status }).from(schema.spools).where(inArray(schema.spools.code, spoolCodes)).all();
+  if (statuses.length !== spoolCodes.length || statuses.some((s) => s.status !== "sealed" && s.status !== "open"))
+    throw new AppError("catalog.bulk.error.notBagged");
+  moveSpools({ moves: spoolCodes.map((spoolCode) => ({ spoolCode, toLocationId: bagId })) }, db);
+}
+
+/** Opens several bags in one transaction: all of them or none. Returns how many bags were opened. */
+export function openBags(locationIds: number[], db: DBX = getDb()): number {
+  inTransaction(db, (tx) => {
+    for (const id of locationIds) openBag(id, tx);
+  });
+  return locationIds.length;
 }
 
 /** What opening a bag would do, for the `confirm_required` answer. Only reads; never throws. */

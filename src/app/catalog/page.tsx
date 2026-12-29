@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FilterBar } from "@/components/catalog-page/filter-bar";
 import { ProfileCard } from "@/components/catalog-page/profile-card";
 import { ProfilesTable } from "@/components/catalog-page/profiles-table";
+import { SpoolBulkButtons } from "@/components/catalog-page/spool-bulk";
 import { SelectionBar, SpoolSelectionProvider } from "@/components/catalog-page/spool-selection";
 import { SpoolsTable } from "@/components/catalog-page/spools-table";
 import { ProjectDatalist } from "@/components/project-datalist";
@@ -19,6 +20,7 @@ import { catalogFacets, filterCatalog, loadCatalog, spoolsInPlace, type CatalogF
 import { getLowStockG } from "@/server/app-settings";
 import { getDryingThresholds } from "@/server/drying-settings";
 import { locationPath, placeSubtreeIds } from "@/server/locations";
+import { pickerPlaces } from "@/server/location-view";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -156,8 +158,11 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       ) : spoolRows.length === 0 ? (
         <Empty title={t("catalog.spools.empty")} />
       ) : (
-        <SpoolSelectionProvider>
-          <SelectionBar />
+        // keyed on the flash: a finished bulk action comes back with its message, and the ticks start over with it
+        <SpoolSelectionProvider key={`${one(sp.ok)}|${one(sp.err)}`}>
+          <SelectionBar>
+            <SpoolBulkButtons rows={pageSpoolRows} places={pickerPlaces()} returnTo={qs({}, paging)} />
+          </SelectionBar>
           <SpoolsTable spoolRows={pageSpoolRows} returnTo={qs({}, paging)} advice={advice} t={t} fm={fm} />
           <ProjectDatalist />
         </SpoolSelectionProvider>

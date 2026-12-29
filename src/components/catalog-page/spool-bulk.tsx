@@ -1,0 +1,228 @@
+"use client";
+
+import { useActionState, useId, useState } from "react";
+import { bagSpoolsBulkAction, moveSpoolsBulkAction, openBagsBulkAction } from "@/app/spool-bulk-actions";
+import { Dialog } from "@/components/dialog";
+import { Field } from "@/components/field";
+import { FormErrors } from "@/components/form-errors";
+import { PlacePicker } from "@/components/locations/place-picker";
+import { Select } from "@/components/select";
+import { useT } from "@/i18n/client";
+import type { FormState } from "@/lib/form-state";
+import type { PickerPlace, PlaceChoice } from "@/lib/location-rules";
+import { useSelection } from "./spool-selection";
+import type { SpoolRow } from "./spools-table";
+
+// The bulk actions of the catalog's spool table: the buttons of the selection bar, and one dialog each (move, into a bag, open the
+// bags). Each dialog is a form that sends the ticked spool codes; the server action does the rest and goes back to the table.
+
+const NO_STATE: FormState = { errors: [] };
+const placeField = (choice: PlaceChoice) => ("locationId" in choice ? String(choice.locationId) : "");
+
+type Open = "move" | "bag" | "open" | null;
+
+/** The bulk buttons of the selection bar and the dialog they open. The ticked rows are read from the table's rows. */
+export function SpoolBulkButtons({
+  rows,
+  places,
+  returnTo,
+}: {
+  rows: readonly SpoolRow[];
+  places: readonly PickerPlace[];
+  returnTo: string;
+}) {
+  const t = useT();
+  const { ids } = useSelection();
+  const [open, setOpen] = useState<Open>(null);
+  const picked = rows.filter((r) => ids.has(r.s.id));
+  const codes = picked.map((r) => r.s.code);
+  // the bags the ticked spools are in, by the place id, with the text the spool keeps of it
+  const bags = new Map<number, string>();
+  for (const r of picked) if (r.s.locationKind === "vacbag" && r.s.locationId !== null) bags.set(r.s.locationId, r.s.location ?? "");
+  // a new bag starts under the place the first ticked spool is in (a bag or a slot is not offered: its own place is the bag's)
+  const first = picked[0]?.s;
+  const startPlace: PlaceChoice =
+    first?.locationId != null && first.locationKind !== "vacbag" && first.locationKind !== "slot"
+      ? { locationId: first.locationId }
+      : { text: "" };
+  const close = () => setOpen(null);
+  const movePlaces = places.filter((p) => p.kind !== "slot");
+  const bagPlaces = places.filter((p) => p.kind === "vacbag");
+
+  return (
+    <>
+      <button type="button" className="btn btn-sm" onClick={() => setOpen("move")}>
+        {t("catalog.bulk.move")}
+      </button>
+      <button type="button" className="btn btn-sm" onClick={() => setOpen("bag")}>
+        {t("catalog.bulk.toBag")}
+      </button>
+      {bags.size > 0 && (
+        <button type="button" className="btn btn-sm" onClick={() => setOpen("open")}>
+          {t("catalog.bulk.openBags")}
+        </button>
+      )}
+      {open === "move" && <MoveDialog codes={codes} places={movePlaces} returnTo={returnTo} onClose={close} />}
+      {open === "bag" && (
+        <BagDialog codes={codes} places={movePlaces} bagPlaces={bagPlaces} start={startPlace} returnTo={returnTo} onClose={close} />
+      )}
+      {open === "open" && <OpenDialog bags={[...bags]} returnTo={returnTo} onClose={close} />}
+    </>
+  );
+}
+
+function MoveDialog({
+  codes,
+  places,
+  returnTo,
+  onClose,
+}: {
+  codes: string[];
+  places: readonly PickerPlace[];
+  returnTo: string;
+  onClose: () => void;
+}) {
+  const t = useT();
+  const titleId = useId();
+  const [state, action, pending] = useActionState(moveSpoolsBulkAction, NO_STATE);
+  const [choice, setChoice] = useState<PlaceChoice>({ text: "" });
+  return (
+    <Dialog onClose={onClose} labelledBy={titleId} className="card w-full max-w-lg animate-fade !p-6 shadow-2xl">
+      <form action={action} className="grid gap-4">
+        <h2 id={titleId} className="text-lg font-semibold">
+          {t("catalog.bulk.moveTitle", { n: codes.length })}
+        </h2>
+        <input type="hidden" name="codes" value={JSON.stringify(codes)} />
+        <input type="hidden" name="returnTo" value={returnTo} />
+        <input type="hidden" name="locationId" value={placeField(choice)} />
+        <PlacePicker
+          places={places}
+          value={choice}
+          onChange={setChoice}
+          label={t("catalog.bulk.moveTo")}
+          hint={t("catalog.bulk.moveNoSlot")}
+        />
+        <FormErrors errors={state.errors} />
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn" onClick={onClose}>
+            {t("catalog.bulk.cancel")}
+          </button>
+          <button type="submit" className="btn btn-primary" disabled={pending}>
+            {t("catalog.bulk.move")}
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+function BagDialog({
+  codes,
+  places,
+  bagPlaces,
+  start,
+  returnTo,
+  onClose,
+}: {
+  codes: string[];
+  places: readonly PickerPlace[];
+  bagPlaces: readonly PickerPlace[];
+  start: PlaceChoice;
+  returnTo: string;
+  onClose: () => void;
+}) {
+  const t = useT();
+  const titleId = useId();
+  const [state, action, pending] = useActionState(bagSpoolsBulkAction, NO_STATE);
+  const [mode, setMode] = useState<"new" | "existing">("new");
+  const [choice, setChoice] = useState<PlaceChoice>(start);
+  const [bagId, setBagId] = useState(bagPlaces[0] ? String(bagPlaces[0].id) : "");
+  return (
+    <Dialog onClose={onClose} labelledBy={titleId} className="card w-full max-w-lg animate-fade !p-6 shadow-2xl">
+      <form action={action} className="grid gap-4">
+        <h2 id={titleId} className="text-lg font-semibold">
+          {t("catalog.bulk.bagTitle", { n: codes.length })}
+        </h2>
+        <input type="hidden" name="codes" value={JSON.stringify(codes)} />
+        <input type="hidden" name="returnTo" value={returnTo} />
+        <div className="flex flex-wrap gap-4 text-sm">
+          <label className="flex items-center gap-2">
+            <input type="radio" name="mode" value="new" checked={mode === "new"} onChange={() => setMode("new")} />
+            {t("catalog.bulk.bagNew")}
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="radio"
+              name="mode"
+              value="existing"
+              checked={mode === "existing"}
+              onChange={() => setMode("existing")}
+              disabled={bagPlaces.length === 0}
+            />
+            {t("catalog.bulk.bagExisting")}
+          </label>
+        </div>
+        {mode === "new" ? (
+          <>
+            <Field label={t("catalog.bulk.bagName")}>
+              <input name="name" className="input" placeholder={t("catalog.bulk.bagNamePlaceholder")} />
+            </Field>
+            <input type="hidden" name="parentId" value={placeField(choice)} />
+            <PlacePicker places={places} value={choice} onChange={setChoice} label={t("catalog.bulk.bagPlace")} />
+          </>
+        ) : (
+          <Field label={t("catalog.bulk.bagPick")}>
+            <Select
+              name="bagId"
+              value={bagId}
+              onChange={(e) => setBagId(e.target.value)}
+              options={bagPlaces.map((p) => ({ value: String(p.id), label: p.path }))}
+            />
+          </Field>
+        )}
+        {bagPlaces.length === 0 && <p className="text-sm text-muted">{t("catalog.bulk.bagNone")}</p>}
+        <FormErrors errors={state.errors} />
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn" onClick={onClose}>
+            {t("catalog.bulk.cancel")}
+          </button>
+          <button type="submit" className="btn btn-primary" disabled={pending}>
+            {t("catalog.bulk.bagSubmit")}
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+function OpenDialog({ bags, returnTo, onClose }: { bags: [number, string][]; returnTo: string; onClose: () => void }) {
+  const t = useT();
+  const titleId = useId();
+  const [state, action, pending] = useActionState(openBagsBulkAction, NO_STATE);
+  return (
+    <Dialog onClose={onClose} labelledBy={titleId} className="card w-full max-w-lg animate-fade !p-6 shadow-2xl">
+      <form action={action} className="grid gap-4">
+        <h2 id={titleId} className="text-lg font-semibold">
+          {t("catalog.bulk.openTitle")}
+        </h2>
+        <input type="hidden" name="bagIds" value={JSON.stringify(bags.map(([id]) => id))} />
+        <input type="hidden" name="returnTo" value={returnTo} />
+        <ul className="list-disc pl-5 text-sm">
+          {bags.map(([id, text]) => (
+            <li key={id}>{text}</li>
+          ))}
+        </ul>
+        <p className="text-sm text-muted">{t("catalog.bulk.openWarn")}</p>
+        <FormErrors errors={state.errors} />
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn" onClick={onClose}>
+            {t("catalog.bulk.cancel")}
+          </button>
+          <button type="submit" className="btn btn-primary" disabled={pending}>
+            {t("catalog.bulk.openSubmit")}
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
