@@ -22,6 +22,8 @@ export interface CostsParams {
   outcome: Outcome;
   /** the monthly chart shows the cost (default) or the grams */
   metric: "cost" | "g";
+  /** the print cost and the spend by month (default) or by year; one choice for both sections */
+  scale: "month" | "year";
 }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -53,6 +55,7 @@ export function parseParams(sp: Record<string, string | undefined>): CostsParams
     color: (sp.color ?? "").trim(),
     outcome,
     metric: sp.metric === "g" ? "g" : "cost",
+    scale: sp.scale === "year" ? "year" : "month",
   };
 }
 
@@ -98,8 +101,18 @@ export function hrefOf(p: CostsParams, over: Partial<CostsParams> = {}): string 
   if (s.color) q.set("color", s.color);
   if (s.outcome !== "all") q.set("outcome", s.outcome);
   if (s.metric !== "cost") q.set("metric", s.metric);
+  if (s.scale !== "month") q.set("scale", s.scale);
   const text = q.toString();
   return text ? `/costs?${text}` : "/costs";
+}
+
+/**
+ * True when a year's figures do not stand for the whole year: the window starts after 1 January or ends before 31 December of
+ * it, or the year is not over yet (the running one, or a later one an explicit end reaches into).
+ */
+export function isPartialYear(year: string, win: { from?: string; to?: string }, runningYear: string): boolean {
+  if (year >= runningYear) return true;
+  return (win.from !== undefined && win.from > `${year}-01-01`) || (win.to !== undefined && win.to < `${year}-12-31`);
 }
 
 /** The last day of a YYYY-MM month, as YYYY-MM-DD. */

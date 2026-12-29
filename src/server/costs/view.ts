@@ -9,12 +9,22 @@ export const COLOR_LINES = 10;
 /** How many of the most expensive prints the page lists. */
 export const TOP_PRINTS = 10;
 
-export interface MonthCell {
+/** The figures of one period, a month or a year, of the same rows cut by the period. */
+export interface PeriodCell {
+  /** summed over the period's own rows, so the print counts, the average and the median are the period's */
+  summary: UsageSummary;
+  /** per material family: its cost and grams in this period */
+  families: Record<string, { costAmount: number; grams: number }>;
+}
+
+export interface MonthCell extends PeriodCell {
   /** YYYY-MM */
   month: string;
-  summary: UsageSummary;
-  /** per material family: its cost and grams in this month */
-  families: Record<string, { costAmount: number; grams: number }>;
+}
+
+export interface YearCell extends PeriodCell {
+  /** YYYY */
+  year: string;
 }
 
 export interface GroupLine {
@@ -58,9 +68,14 @@ export interface CostsView {
   months: MonthCell[];
   /**
    * the rows whose date is no month (an imported row can hold any text). They are in the summary and in every other total, not
-   * in the months; null when there is no such row
+   * in the months or the years; null when there is no such row
    */
   undated: UsageSummary | null;
+  /**
+   * one cell per year that has a month above, in year order; a year holds only what the window holds. A print with use in two
+   * months counts once in its year, so the print counts of the months do not add up to the year's
+   */
+  years: YearCell[];
   byMaterial: GroupLine[];
   /**
    * one line per maker, by the exact maker text (the equality of the maker filter), the largest cost first. A print with
@@ -213,15 +228,22 @@ export function buildCostsView(rows: UsageRow[], currency: string, range: { star
   const inRange = new Set(monthKeys);
   for (const m of dataMonths) if (!inRange.has(m)) monthKeys.push(m);
   monthKeys.sort();
-  const months: MonthCell[] = monthKeys.map((month) => {
-    const list = byMonth.get(month) ?? [];
-    const families: MonthCell["families"] = {};
+  const periodCell = (list: UsageRow[]): PeriodCell => {
+    const families: PeriodCell["families"] = {};
     for (const [family, famRows] of groupBy(list, (r) => r.materialFamily)) {
       const s = summarise(famRows, currency);
       families[family] = { costAmount: s.costAmount, grams: s.grams };
     }
-    return { month, summary: summarise(list, currency), families };
-  });
+    return { summary: summarise(list, currency), families };
+  };
+  const months: MonthCell[] = monthKeys.map((month) => ({ month, ...periodCell(byMonth.get(month) ?? []) }));
+  // the years of the month rows, so a year with no data between two that have some is a zero row like an empty month. Only the
+  // dated rows: "2026-13" starts like 2026 and is no month of it
+  const byYear = groupBy(datedRows, (r) => r.month.slice(0, 4));
+  const years: YearCell[] = [...new Set(monthKeys.map((m) => m.slice(0, 4)))].map((year) => ({
+    year,
+    ...periodCell(byYear.get(year) ?? []),
+  }));
 
   const byProfile = [...groupBy(rows, (r) => r.profileId)].map(([profileId, list]) => {
     const first = list[0];
@@ -269,6 +291,7 @@ export function buildCostsView(rows: UsageRow[], currency: string, range: { star
     families,
     months,
     undated: undatedRows.length > 0 ? summarise(undatedRows, currency) : null,
+    years,
     byMaterial,
     byMaker,
     byColor,

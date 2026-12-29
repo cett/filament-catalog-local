@@ -9,8 +9,18 @@ import { Select } from "@/components/select";
 import { Empty, PageHeader, Section } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { makeFormat, safeHex, todayIso } from "@/lib/format";
-import { hrefOf, lastDayOf, OUTCOMES, parseParams, PERIODS, usageFilterOf, windowOf, type CostsParams } from "@/server/costs/params";
-import { allUnknown, buildCostsView, COLOR_LINES, profileChoices, TOP_PRINTS, type GroupLine } from "@/server/costs/view";
+import {
+  hrefOf,
+  isPartialYear,
+  lastDayOf,
+  OUTCOMES,
+  parseParams,
+  PERIODS,
+  usageFilterOf,
+  windowOf,
+  type CostsParams,
+} from "@/server/costs/params";
+import { allUnknown, buildCostsView, COLOR_LINES, profileChoices, TOP_PRINTS, type GroupLine, type PeriodCell } from "@/server/costs/view";
 import { projectSection } from "@/server/costs/projects";
 import { failReasonKey } from "@/server/stock/print-waste";
 import { listPrinterChoices, printLabels } from "@/server/prints";
@@ -26,6 +36,7 @@ import { buildSupplierView } from "@/server/costs/supplier-view";
 import { SupplierSection } from "./supplier-section";
 import { ProjectSection } from "./project-section";
 import { ForecastSection } from "./forecast-section";
+import { PartialMark, ScaleChips } from "./scale";
 import { SpendSection } from "./spend-section";
 import { StockSection } from "./stock-section";
 import { Tile } from "./tile";
@@ -91,6 +102,7 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
     <div role="search" className="card mb-5 !p-4">
       <FilterForm action="/costs" drawn={queryOf(sp)} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end">
         <input type="hidden" name="metric" value={p.metric} />
+        <input type="hidden" name="scale" value={p.scale} />
         <Field label={t("costs.filter.period")}>
           <Select name="period" defaultValue={p.period} options={PERIODS.map((v) => ({ value: v, label: t(periodKey(v)) }))} />
         </Field>
@@ -168,7 +180,17 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
       {rows.length === 0 ? (
         <Empty title={filtered ? t("costs.none") : t("costs.empty.title")}>{filtered ? null : t("costs.empty.hint")}</Empty>
       ) : (
-        <Body p={p} win={win} view={view} projects={projectSection(rows, currency)} f={f} locale={locale} t={t} labels={labels} />
+        <Body
+          p={p}
+          win={win}
+          today={today}
+          view={view}
+          projects={projectSection(rows, currency)}
+          f={f}
+          locale={locale}
+          t={t}
+          labels={labels}
+        />
       )}
       {shelf ? (
         <>
@@ -176,7 +198,7 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
           <ForecastSection view={shelf.forecast} f={f} t={t} locale={locale} />
         </>
       ) : null}
-      <SpendSection view={spendView} f={f} t={t} locale={locale} />
+      <SpendSection view={spendView} p={p} win={win} today={today} f={f} t={t} locale={locale} />
       <SupplierSection view={supplierView} f={f} t={t} />
     </>
   );
@@ -188,6 +210,7 @@ type F = ReturnType<typeof makeFormat>;
 function Body({
   p,
   win,
+  today,
   view,
   projects,
   f,
@@ -197,6 +220,7 @@ function Body({
 }: {
   p: CostsParams;
   win: { from?: string; to?: string };
+  today: string;
   view: ReturnType<typeof buildCostsView>;
   projects: ReturnType<typeof projectSection>;
   f: F;
@@ -225,6 +249,11 @@ function Body({
   // count is the plain number, which picks the _one or _other form; n is the formatted number that the text shows
   const otherNote = s.otherCurrencyRows > 0 ? t("costs.note.other", { count: s.otherCurrencyRows, n: f.num(s.otherCurrencyRows) }) : null;
   const coverage = s.coverage === null ? null : t("costs.note.coverage", { percent: f.num(s.coverage * 100, 0) });
+  const yearly = p.scale === "year";
+  const periods = yearly ? yearRows(view, p, win, today) : monthRows(view, p, locale);
+  const chartLabel = yearly
+    ? t(p.metric === "cost" ? "costs.chart.yearly.cost" : "costs.chart.yearly.grams")
+    : t(p.metric === "cost" ? "costs.chart.cost" : "costs.chart.grams");
 
   return (
     <>
@@ -257,33 +286,36 @@ function Body({
 
       <Section
         id="costs-monthly"
-        title={t("costs.section.monthly.title")}
+        title={t(yearly ? "costs.section.yearly.title" : "costs.section.monthly.title")}
         action={
-          <span className="flex gap-2 text-sm">
-            <Link
-              href={hrefOf(p, { metric: "cost" })}
-              className={p.metric === "cost" ? "chip chip-on" : "chip"}
-              aria-current={p.metric === "cost" ? "true" : undefined}
-            >
-              {t("costs.metric.cost")}
-            </Link>
-            <Link
-              href={hrefOf(p, { metric: "g" })}
-              className={p.metric === "g" ? "chip chip-on" : "chip"}
-              aria-current={p.metric === "g" ? "true" : undefined}
-            >
-              {t("costs.metric.grams")}
-            </Link>
+          <span className="flex flex-wrap justify-end gap-x-4 gap-y-2 text-sm">
+            <ScaleChips p={p} label={t("costs.scale.print")} t={t} />
+            <span className="flex gap-2">
+              <Link
+                href={hrefOf(p, { metric: "cost" })}
+                className={p.metric === "cost" ? "chip chip-on" : "chip"}
+                aria-current={p.metric === "cost" ? "true" : undefined}
+              >
+                {t("costs.metric.cost")}
+              </Link>
+              <Link
+                href={hrefOf(p, { metric: "g" })}
+                className={p.metric === "g" ? "chip chip-on" : "chip"}
+                aria-current={p.metric === "g" ? "true" : undefined}
+              >
+                {t("costs.metric.grams")}
+              </Link>
+            </span>
           </span>
         }
         className="mb-6"
       >
-        <p className="mb-4 text-sm text-muted">{t("costs.section.monthly.explain")}</p>
-        <MonthlyChart view={view} metric={p.metric} f={f} locale={locale} t={t} />
+        <p className="mb-4 text-sm text-muted">{t(yearly ? "costs.section.yearly.explain" : "costs.section.monthly.explain")}</p>
+        <PeriodChart view={view} periods={periods} metric={p.metric} ariaLabel={chartLabel} f={f} t={t} />
         <DataTable className="mt-4 overflow-x-auto" tableClassName="min-w-[620px]">
           <thead>
             <tr>
-              <th>{t("costs.col.month")}</th>
+              <th>{t(yearly ? "costs.col.year" : "costs.col.month")}</th>
               <th className="text-right">{t("costs.col.cost")}</th>
               <th className="text-right">{t("costs.col.grams")}</th>
               <th className="text-right">{t("costs.col.waste")}</th>
@@ -293,22 +325,25 @@ function Body({
             </tr>
           </thead>
           <tbody>
-            {view.months.map((m) => (
-              <tr key={m.month}>
+            {periods.map(({ key, title, href, partial, cell }) => (
+              <tr key={key}>
                 <td>
-                  <Link href={hrefOf(p, { from: `${m.month}-01`, to: lastDayOf(m.month) })} className="link">
-                    {monthTitle(m.month, locale)}
+                  <Link href={href} className="link">
+                    {title}
                   </Link>
+                  {partial ? <PartialMark t={t} /> : null}
                 </td>
-                <td className="text-right tabular-nums">{moneyOf(m.summary)}</td>
-                <td className="text-right tabular-nums">{f.g(m.summary.grams)}</td>
+                <td className="text-right tabular-nums">{moneyOf(cell.summary)}</td>
+                <td className="text-right tabular-nums">{f.g(cell.summary.grams)}</td>
                 <td className="text-right tabular-nums">
-                  {f.g(m.summary.waste.grams)}
-                  {m.summary.waste.grams > 0 ? <span className="block text-xs text-faint">{money(m.summary.waste.costAmount)}</span> : null}
+                  {f.g(cell.summary.waste.grams)}
+                  {cell.summary.waste.grams > 0 ? (
+                    <span className="block text-xs text-faint">{money(cell.summary.waste.costAmount)}</span>
+                  ) : null}
                 </td>
-                <td className="text-right tabular-nums">{m.summary.usageRate === null ? "—" : f.num(m.summary.usageRate, 2)}</td>
-                <td className="text-right tabular-nums">{f.num(m.summary.printCount)}</td>
-                <td className="text-right tabular-nums">{f.num(m.summary.unknownPrintCount)}</td>
+                <td className="text-right tabular-nums">{cell.summary.usageRate === null ? "—" : f.num(cell.summary.usageRate, 2)}</td>
+                <td className="text-right tabular-nums">{f.num(cell.summary.printCount)}</td>
+                <td className="text-right tabular-nums">{f.num(cell.summary.unknownPrintCount)}</td>
               </tr>
             ))}
             {view.undated ? (
@@ -330,6 +365,7 @@ function Body({
             ) : null}
           </tbody>
         </DataTable>
+        {yearly ? <p className="mt-3 text-sm text-muted">{t("costs.yearly.prints")}</p> : null}
       </Section>
 
       <Section id="costs-material" title={t("costs.section.material.title")} className="mb-6">
@@ -577,31 +613,84 @@ function LineTable({
   );
 }
 
-function MonthlyChart({
+/** One column of the chart and one row of the table below it: a month or a year of the print cost. */
+interface PeriodRow {
+  key: string;
+  /** the short label under the column */
+  label: string;
+  /** the year under the label, only in the monthly chart */
+  year?: string;
+  title: string;
+  /** where the row's name leads: the page filtered to the period */
+  href: string;
+  /** a year that is not whole; a month is never marked */
+  partial: boolean;
+  cell: PeriodCell;
+}
+
+function monthRows(view: ReturnType<typeof buildCostsView>, p: CostsParams, locale: string): PeriodRow[] {
+  return view.months.map((m, i) => ({
+    key: m.month,
+    label: monthShort(m.month, locale),
+    // the year sits under the first column and under each January: the labels stay one short word, nothing overlaps
+    year: i === 0 || m.month.endsWith("-01") ? m.month.slice(0, 4) : undefined,
+    title: monthTitle(m.month, locale),
+    href: hrefOf(p, { from: `${m.month}-01`, to: lastDayOf(m.month) }),
+    partial: false,
+    cell: m,
+  }));
+}
+
+function yearRows(
+  view: ReturnType<typeof buildCostsView>,
+  p: CostsParams,
+  win: { from?: string; to?: string },
+  today: string,
+): PeriodRow[] {
+  return view.years.map((y) => {
+    // the link opens the months the row stands for: from the year's first month row to its last one, inside the window. Not the
+    // whole calendar year: the running year would show the months to come as zero rows
+    const months = view.months.filter((m) => m.month.startsWith(`${y.year}-`));
+    const first = `${months[0].month}-01`;
+    const last = lastDayOf(months[months.length - 1].month);
+    const from = win.from && win.from > first ? win.from : first;
+    const to = win.to && win.to < last ? win.to : last;
+    return {
+      key: y.year,
+      label: y.year,
+      title: y.year,
+      href: hrefOf(p, { from, to, scale: "month" }),
+      partial: isPartialYear(y.year, win, today.slice(0, 4)),
+      cell: y,
+    };
+  });
+}
+
+function PeriodChart({
   view,
+  periods,
   metric,
+  ariaLabel,
   f,
-  locale,
   t,
 }: {
   view: ReturnType<typeof buildCostsView>;
+  periods: PeriodRow[];
   metric: "cost" | "g";
+  ariaLabel: string;
   f: F;
-  locale: string;
   t: T;
 }) {
-  const columns: CostColumn[] = view.months.map((m, i) => {
+  const columns: CostColumn[] = periods.map(({ label, year, title, cell }) => {
     const segments = view.families.map((fam) => {
-      const v = m.families[fam];
+      const v = cell.families[fam];
       const value = v ? (metric === "cost" ? v.costAmount : v.grams) : 0;
       return { key: fam, name: fam, value, color: familyColor(fam) };
     });
     const total = segments.reduce((a, x) => a + x.value, 0);
-    const unknown = metric === "cost" && allUnknown(m.summary);
+    const unknown = metric === "cost" && allUnknown(cell.summary);
     const valueText = unknown ? "—" : metric === "cost" ? f.money(total, view.currency) : f.g(total);
-    // the year sits under the first column and under each January: the labels stay one short word, nothing overlaps
-    const year = i === 0 || m.month.endsWith("-01") ? m.month.slice(0, 4) : undefined;
-    return { label: monthShort(m.month, locale), year, title: monthTitle(m.month, locale), total, valueText, segments };
+    return { label, year, title, total, valueText, segments };
   });
   return (
     <>
@@ -613,7 +702,7 @@ function MonthlyChart({
           </li>
         ))}
       </ul>
-      <CostColumns columns={columns} ariaLabel={t(metric === "cost" ? "costs.chart.cost" : "costs.chart.grams")} />
+      <CostColumns columns={columns} ariaLabel={ariaLabel} />
     </>
   );
 }

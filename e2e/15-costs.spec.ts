@@ -131,6 +131,36 @@ test.describe.serial("cost statistics", () => {
     await expect(page.locator("select[name=material]")).toHaveValue(MATERIAL);
   });
 
+  test("the yearly switch survives a filter change, and a year row opens its months with the window in the boxes", async ({ page }) => {
+    await page.goto("/costs");
+    const print = page.locator("#costs-monthly");
+    await print.getByRole("group", { name: "Print cost by month or year" }).getByRole("link", { name: "Yearly" }).click();
+    await expect(page).toHaveURL(/scale=year/);
+    await expect(page.getByRole("img", { name: "Yearly material cost, by material family" })).toBeVisible();
+    // the one choice drives the spend too
+    await expect(page.locator("#costs-spend th").first()).toHaveText("Year");
+
+    await page.locator("select[name=material]").selectOption(MATERIAL);
+    await expect(page).toHaveURL(/material=PLA/);
+    await expect(page).toHaveURL(/scale=year/);
+    await expect(page.getByRole("img", { name: "Yearly material cost, by material family" })).toBeVisible();
+
+    const year = String(new Date().getFullYear());
+    await print.getByRole("link", { name: year, exact: true }).click();
+    await expect(page.getByRole("img", { name: "Monthly material cost, by material family" })).toBeVisible();
+    const from = page.locator("input[name=from]");
+    const to = page.locator("input[name=to]");
+    // the boxes show the window of the link, and the next filter change sends it on
+    await expect(from).toHaveValue(new RegExp(`^${year}-`));
+    await expect(to).toHaveValue(new RegExp(`^${year}-`));
+    const window = [await from.inputValue(), await to.inputValue()];
+    await page.locator("select[name=material]").selectOption("");
+    await expect(page).toHaveURL(/material=(&|$)/);
+    await expect(page).toHaveURL(new RegExp(`from=${window[0]}&to=${window[1]}`));
+    await expect(from).toHaveValue(window[0]);
+    await expect(to).toHaveValue(window[1]);
+  });
+
   test("Clear filters empties the boxes on the print list and the catalogue, and typing in the search keeps the focus", async ({
     page,
   }) => {
@@ -174,6 +204,11 @@ test.describe.serial("cost statistics", () => {
     await expect(page.locator("#costs-material")).toContainText(MATERIAL);
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(sideways).toBeLessThanOrEqual(0);
+    // the yearly view, with the two switches in the section heads
+    await page.goto("/costs?scale=year");
+    await expect(page.locator("#costs-monthly th").first()).toHaveText("Év");
+    const yearlySideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(yearlySideways).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
   });
 

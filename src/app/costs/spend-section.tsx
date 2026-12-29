@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { CostColumns, type CostColumn } from "@/components/cost-columns";
 import { DataTable } from "@/components/data-table";
 import { Section } from "@/components/ui";
@@ -6,11 +7,13 @@ import type { TFn } from "@/i18n/core";
 import type { makeFormat } from "@/lib/format";
 import type { SpendTotals } from "@/server/stats/spend";
 import { valueState } from "@/lib/spend-value";
+import { isPartialYear, lastDayOf, type CostsParams } from "@/server/costs/params";
 import type { SpendView } from "@/server/costs/spend-view";
+import { PartialMark, ScaleChips } from "./scale";
 
-// The spend: what the orders cost, by the month of purchase. A section of its own, in its own colour, never mixed with the cost of
-// use. Read only. An unknown value is a dash in every cell; a partly known one is "at least" its known part; a known zero is "0".
-// The months and the undated orders add up to the total.
+// The spend: what the orders cost, by the month or the year of purchase. A section of its own, in its own colour, never mixed with
+// the cost of use. Read only. An unknown value is a dash in every cell; a partly known one is "at least" its known part; a known
+// zero is "0". The months (or the years) and the undated orders add up to the total.
 
 type F = ReturnType<typeof makeFormat>;
 
@@ -30,7 +33,7 @@ function signedPercent(ratio: number, f: F): string {
   return `${ratio > 0 ? "+" : ""}${f.num(ratio * 100, 0)} %`;
 }
 
-function SpendRow({ label, row, f, cur, t, strong }: { label: string; row: SpendTotals; f: F; cur: string; t: TFn; strong?: boolean }) {
+function SpendRow({ label, row, f, cur, t, strong }: { label: ReactNode; row: SpendTotals; f: F; cur: string; t: TFn; strong?: boolean }) {
   const state = valueState(row);
   const money = (v: number) => (state === "unknown" ? "—" : f.money(v, cur));
   const spendText =
@@ -48,8 +51,60 @@ function SpendRow({ label, row, f, cur, t, strong }: { label: string; row: Spend
   );
 }
 
-export function SpendSection({ view, f, t, locale }: { view: SpendView; f: F; t: TFn; locale: string }) {
+/** One column of the chart and one row of the table: a month or a year of the spend. */
+interface SpendPeriodRow {
+  key: string;
+  label: string;
+  year?: string;
+  title: string;
+  partial: boolean;
+  totals: SpendTotals;
+}
+
+function periodRows(view: SpendView, p: CostsParams, win: { from?: string; to?: string }, today: string, locale: string) {
+  if (p.scale === "month") {
+    return view.months.map((m, i): SpendPeriodRow => ({
+      key: m.month,
+      label: monthShort(m.month, locale),
+      year: i === 0 || m.month.slice(5, 7) === "01" ? m.month.slice(0, 4) : undefined,
+      title: monthTitle(m.month, locale),
+      partial: false,
+      totals: m,
+    }));
+  }
+  // the spend is cut by whole months, so a window that starts inside January still holds all of it
+  const wholeMonths = {
+    from: win.from ? `${win.from.slice(0, 7)}-01` : undefined,
+    to: win.to ? lastDayOf(win.to.slice(0, 7)) : undefined,
+  };
+  return view.years.map((y): SpendPeriodRow => ({
+    key: y.year,
+    label: y.year,
+    title: y.year,
+    partial: isPartialYear(y.year, wholeMonths, today.slice(0, 4)),
+    totals: y,
+  }));
+}
+
+export function SpendSection({
+  view,
+  p,
+  win,
+  today,
+  f,
+  t,
+  locale,
+}: {
+  view: SpendView;
+  p: CostsParams;
+  win: { from?: string; to?: string };
+  today: string;
+  f: F;
+  t: TFn;
+  locale: string;
+}) {
   const cur = view.currency;
+  const yearly = p.scale === "year";
 
   if (!view.hasOrders) {
     return (
@@ -61,18 +116,20 @@ export function SpendSection({ view, f, t, locale }: { view: SpendView; f: F; t:
 
   const unknownCount = view.total.unknownValueOrders;
   const summedCount = view.total.ordersWithValue - view.total.enteredOrders;
-  const columns: CostColumn[] = view.months.map((m, i) => {
-    const state = valueState(m);
-    const money = f.money(m.spend, cur);
+  const periods = periodRows(view, p, win, today, locale);
+  const columns: CostColumn[] = periods.map(({ label, year, title, totals }) => {
+    const state = valueState(totals);
+    const money = f.money(totals.spend, cur);
     return {
-      key: m.month,
-      label: monthShort(m.month, locale),
-      year: i === 0 || m.month.slice(5, 7) === "01" ? m.month.slice(0, 4) : undefined,
-      title: monthTitle(m.month, locale),
-      total: state === "unknown" ? 0 : m.spend,
+      label,
+      year,
+      title,
+      total: state === "unknown" ? 0 : totals.spend,
       valueText: state === "unknown" ? "—" : state === "partly" ? t("spend.partial", { value: money }) : money,
       segments:
-        m.spend > 0 && state !== "unknown" ? [{ key: "spend", name: t("spend.col.spend"), value: m.spend, color: SPEND_COLOR }] : [],
+        totals.spend > 0 && state !== "unknown"
+          ? [{ key: "spend", name: t("spend.col.spend"), value: totals.spend, color: SPEND_COLOR }]
+          : [],
     };
   });
 
@@ -82,7 +139,7 @@ export function SpendSection({ view, f, t, locale }: { view: SpendView; f: F; t:
     notes.push(t("spend.note.otherCurrency", { count: view.excluded.otherCurrency, n: f.num(view.excluded.otherCurrency) }));
   }
   if (view.excluded.demo > 0) notes.push(t("spend.note.demo", { count: view.excluded.demo, n: f.num(view.excluded.demo) }));
-  if (view.undated.orders > 0) notes.push(t("spend.note.undatedSum"));
+  if (view.undated.orders > 0) notes.push(t(yearly ? "spend.note.undatedSumYearly" : "spend.note.undatedSum"));
   if (view.acquisition.linesWithoutFigure > 0) {
     notes.push(
       t("spend.note.linesWithoutFigure", { count: view.acquisition.linesWithoutFigure, n: f.num(view.acquisition.linesWithoutFigure) }),
@@ -90,13 +147,22 @@ export function SpendSection({ view, f, t, locale }: { view: SpendView; f: F; t:
   }
 
   return (
-    <Section id="costs-spend" title={t("spend.title")} className="mb-6">
-      <p className="mb-4 text-sm text-muted">{t("spend.explain")}</p>
+    <Section
+      id="costs-spend"
+      title={t("spend.title")}
+      action={
+        <span className="flex text-sm">
+          <ScaleChips p={p} label={t("costs.scale.spend")} t={t} />
+        </span>
+      }
+      className="mb-6"
+    >
+      <p className="mb-4 text-sm text-muted">{t(yearly ? "spend.explainYearly" : "spend.explain")}</p>
       <CostColumns columns={columns} ariaLabel={t("spend.title")} />
       <DataTable className="mt-4 overflow-x-auto" tableClassName="min-w-[640px]">
         <thead>
           <tr>
-            <th>{t("costs.col.month")}</th>
+            <th>{t(yearly ? "costs.col.year" : "costs.col.month")}</th>
             <th className="text-right">{t("spend.col.spend")}</th>
             <th className="text-right">{t("spend.col.shipping")}</th>
             <th className="text-right">{t("spend.col.discount")}</th>
@@ -106,8 +172,20 @@ export function SpendSection({ view, f, t, locale }: { view: SpendView; f: F; t:
           </tr>
         </thead>
         <tbody>
-          {view.months.map((m) => (
-            <SpendRow key={m.month} label={monthTitle(m.month, locale)} row={m} f={f} cur={cur} t={t} />
+          {periods.map(({ key, title, partial, totals }) => (
+            <SpendRow
+              key={key}
+              label={
+                <>
+                  {title}
+                  {partial ? <PartialMark t={t} /> : null}
+                </>
+              }
+              row={totals}
+              f={f}
+              cur={cur}
+              t={t}
+            />
           ))}
           {view.undated.orders > 0 ? <SpendRow label={t("spend.undated")} row={view.undated} f={f} cur={cur} t={t} /> : null}
           <SpendRow label={t("spend.total")} row={view.total} f={f} cur={cur} t={t} strong />

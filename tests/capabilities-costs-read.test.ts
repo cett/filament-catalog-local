@@ -190,11 +190,13 @@ describe("the numbers are the page's own", () => {
     const currency = getMoneyScope().currency;
     const expected = buildCostsView(usageRows({}), currency, { startMonth: null, endMonth: today.slice(0, 7) });
     const v = await okOf("costs_summary", { period: "all" });
+    expect(expected.years.length).toBeGreaterThan(0);
     expect(v).toMatchObject({
       currency,
       summary: expected.summary,
       families: expected.families,
       months: expected.months,
+      years: expected.years,
       byMaterial: { total: expected.byMaterial.length, items: expected.byMaterial },
       byMaker: { total: expected.byMaker.length, items: expected.byMaker.map(makerLine) },
       byColor: expected.byColor,
