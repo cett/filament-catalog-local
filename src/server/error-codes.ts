@@ -44,6 +44,8 @@ export const ERROR_CODE_BY_KEY: Record<string, ErrorCode> = {
   "data.import.tooLarge": "payload_too_large",
   "data.import.unreadable": "invalid_input",
   "drying.thresholds.invalid": "invalid_input",
+  "equipment.error.dryerNameTaken": "conflict",
+  "equipment.error.dryerNotFound": "not_found",
   "equipment.error.dryerRange": "invalid_input",
   "error.invalidId": "invalid_input",
   "prints.error.lineBackdated": "rule_violation",
