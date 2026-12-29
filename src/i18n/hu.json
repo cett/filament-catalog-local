@@ -177,6 +177,8 @@
   "catalog.bulk.openWarn": "A zsák törlődik, a címke-kódja megszűnik. A nem kijelölt tekercsei is a zsák helyére kerülnek.",
   "catalog.bulk.openSubmit": "Felbontás",
   "catalog.bulk.cancel": "Mégse",
+  "locations.bulk.move": "Kijelöltek áthelyezése ({n})",
+  "locations.openInCatalog": "Megnyitás a tekercs-táblában",
   "catalog.spools.clearSelection": "Kijelölés törlése",
   "catalog.spools.code": "Azonosító",
   "catalog.spools.select": "Kijelölés: {code}",

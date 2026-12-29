@@ -177,6 +177,8 @@
   "catalog.bulk.openWarn": "The bag is deleted and its label code goes with it. Its spools that are not ticked go to the bag's place too.",
   "catalog.bulk.openSubmit": "Open",
   "catalog.bulk.cancel": "Cancel",
+  "locations.bulk.move": "Move the ticked ({n})",
+  "locations.openInCatalog": "Open in the spool table",
   "catalog.spools.clearSelection": "Clear selection",
   "catalog.spools.code": "ID",
   "catalog.spools.select": "Select {code}",

@@ -174,7 +174,7 @@ export async function LocationTreeView({ params }: { params: TreeViewParams }) {
             </section>
           )}
 
-          <PlaceSpools view={view} />
+          <PlaceSpools view={view} resetKey={`${params.ok ?? ""}|${params.err ?? ""}`} />
         </div>
       </div>
     </>
