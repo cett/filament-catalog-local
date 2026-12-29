@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allUnknown, buildCostsView, COLOR_LINES, MAX_MONTHS, TOP_PRINTS } from "@/server/costs/view";
+import { allUnknown, buildCostsView, COLOR_LINES, MAX_MONTHS, profileChoices, TOP_PRINTS } from "@/server/costs/view";
 import { hrefOf, lastDayOf, parseParams, windowOf } from "@/server/costs/params";
 import type { UsageRow } from "@/server/stats/usage";
 
@@ -35,6 +35,82 @@ function row(over: Partial<UsageRow> & { printId: number; grams: number }): Usag
 }
 
 const huf = (amount: number) => ({ costAmount: amount, costCurrency: "HUF" });
+
+describe("the choices of the filament filter", () => {
+  const use = (profileId: number, over: Partial<UsageRow> = {}) => row({ printId: 1, grams: 10, profileId, ...over });
+  const skus = (entries: [number, string | null][] = []) => new Map(entries);
+
+  it("names two colours of one product apart, with the label of the filament table, once per profile", () => {
+    const rows = [use(2, { colorName: "White" }), use(1), use(1)];
+    const choices = profileChoices(
+      rows,
+      skus([
+        [1, "A-BK"],
+        [2, "A-WH"],
+      ]),
+    );
+    expect(choices).toEqual([
+      [1, "TestCo Test PLA · Black"],
+      [2, "TestCo Test PLA · White"],
+    ]);
+    expect(choices.map(([, label]) => label)).toEqual(
+      buildCostsView(rows, "HUF", RANGE)
+        .byColor.lines.map((l) => l.label)
+        .sort(),
+    );
+  });
+
+  it("leaves the colour out when there is none", () => {
+    expect(profileChoices([use(1, { colorName: null })], skus())).toEqual([[1, "TestCo Test PLA"]]);
+  });
+
+  it("adds the SKU to labels that would read the same, and only to those", () => {
+    const rows = [use(1), use(2), use(3, { colorName: "Red" })];
+    expect(
+      profileChoices(
+        rows,
+        skus([
+          [1, "A-1"],
+          [2, " A-2 "],
+          [3, "A-3"],
+        ]),
+      ),
+    ).toEqual([
+      [1, "TestCo Test PLA · Black (A-1)"],
+      [2, "TestCo Test PLA · Black (A-2)"],
+      [3, "TestCo Test PLA · Red"],
+    ]);
+  });
+
+  it("falls back to the profile number when there is no SKU", () => {
+    expect(profileChoices([use(7), use(4)], skus([[7, "  "]]))).toEqual([
+      [4, "TestCo Test PLA · Black (#4)"],
+      [7, "TestCo Test PLA · Black (#7)"],
+    ]);
+  });
+
+  it("adds the number after a SKU that the two share", () => {
+    expect(
+      profileChoices(
+        [use(1), use(2)],
+        skus([
+          [1, "SAME"],
+          [2, "SAME"],
+        ]),
+      ),
+    ).toEqual([
+      [1, "TestCo Test PLA · Black (SAME) (#1)"],
+      [2, "TestCo Test PLA · Black (SAME) (#2)"],
+    ]);
+  });
+
+  it("needs no number where only one of the two has a SKU", () => {
+    expect(profileChoices([use(1), use(2)], skus([[2, "B-2"]]))).toEqual([
+      [1, "TestCo Test PLA · Black"],
+      [2, "TestCo Test PLA · Black (B-2)"],
+    ]);
+  });
+});
 
 describe("the view: the sums agree with each other", () => {
   const rows: UsageRow[] = [

@@ -251,6 +251,28 @@ describe("the spend section", () => {
     expect(cells[3]).toBe("+400 %");
   });
 
+  it.each([
+    [
+      "en",
+      "Orders summed from lines (count)",
+      "Use is priced at the frozen cost of its prints. The gap can come from a price change, and also from a different mix of products bought and used.",
+    ],
+    [
+      "hu",
+      "Tételekből számolt rendelés (db)",
+      "A használat a nyomatok rögzített költségével számol. Az eltérést árváltozás is okozhatja, és az is, ha más termékeket vettél, mint amiket elhasználtál.",
+    ],
+  ] as const)("in %s the summed column is named as a count and the gap is not put down to the price alone", (locale, head, explain) => {
+    const priced: SpendItem = { ...UNPRICED, unitPrice: 5000, shippingPerSpool: 0, discountPerSpool: 0, unitWeightG: 1000 };
+    const window = { startMonth: "2026-12", endMonth: "2026-12" };
+    const view = buildSpendView([order(1, "2026-12-03", 5000, [priced])], [usageRow("2026-12")], "HUF", "2026-12", window);
+    const html = renderToStaticMarkup(
+      <SpendSection view={view} f={makeFormat(locale, { currency: "HUF", uniform: true })} t={makeT(locale)} locale={locale} />,
+    );
+    expect(html).toContain(`>${head}</th>`);
+    expect(html).toContain(explain);
+  });
+
   it("is a short note and no table when there is no order", () => {
     const html = render([], { startMonth: null, endMonth: "2026-12" });
     expect(html).toContain("No order with a value yet.");

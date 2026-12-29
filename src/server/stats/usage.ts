@@ -121,6 +121,12 @@ export function usageRows(filter: UsageFilter = {}, db: DBX = getDb()): UsageRow
   }));
 }
 
+/** The SKU of every profile, by profile id: what tells two filaments with the same name apart. */
+export function profileSkus(db: DBX = getDb()): Map<number, string | null> {
+  const rows = db.select({ id: schema.materialProfiles.id, sku: schema.materialProfiles.sku }).from(schema.materialProfiles).all();
+  return new Map(rows.map((r) => [r.id, r.sku]));
+}
+
 /** Rows grouped by a key, in the order the rows came in. */
 export function groupBy<K>(rows: UsageRow[], key: (r: UsageRow) => K): Map<K, UsageRow[]> {
   const out = new Map<K, UsageRow[]>();

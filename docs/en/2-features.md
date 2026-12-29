@@ -83,7 +83,7 @@ The page only reads. To see the prints without a stored cost, tick **Unknown cos
 
 An order with no entered total is priced by its lines. An order whose value is unknown (a line without a price, and no total) is named under the table and kept out of the spend, with a link to the Purchases page. Shipping and discount are shown beside the spend, not added to the cost of use.
 
-**Purchase price per kg** shows the price of each material by month, with the lines it rests on. Compare the prices only within one material. **Purchase vs usage price** sets what the material cost to buy in the period against what the used grams cost; the gap is the effect of the price change.
+**Purchase price per kg** shows the price of each material by month, with the lines it rests on. Compare the prices only within one material. **Purchase vs usage price** sets what the material cost to buy in the period against what the used grams cost; the gap can come from a price change, and also from a different mix of products bought and used.
 
 On the start page, the **Spend** card shows this month so far. The change is set against the whole previous month and the label says so; the percentage appears only when both months are complete.
 

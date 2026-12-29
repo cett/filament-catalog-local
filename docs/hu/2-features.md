@@ -83,7 +83,7 @@ A **Kiadás** azt mutatja, mibe kerültek a rendelések a vásárlás hónapja s
 
 A rendelés, amelynek nincs beírt végösszege, a tételei szerint számolódik. Ha az értéke ismeretlen (van ár nélküli tétel és nincs végösszeg), a táblázat alatt megnevezzük, és kimarad a kiadásból, a Vásárlások oldalra mutató linkkel. A szállítás és a kedvezmény a kiadás mellett látszik, nem számolódik bele a fogyasztás költségébe.
 
-A **Beszerzési ár kilogrammonként** anyagonként, hónaponként mutatja az árat, a mögötte álló tételek számával. Az árakat csak egy anyagon belül hasonlítsd össze. A **Beszerzési vs használati ár** azt veti össze, mibe került az anyag a megadott időszakban és mibe került a felhasznált gramm; az eltérés az árváltozás hatása.
+A **Beszerzési ár kilogrammonként** anyagonként, hónaponként mutatja az árat, a mögötte álló tételek számával. Az árakat csak egy anyagon belül hasonlítsd össze. A **Beszerzési vs használati ár** azt veti össze, mibe került az anyag a megadott időszakban és mibe került a felhasznált gramm; az eltérést árváltozás is okozhatja, és az is, ha más termékeket vettél, mint amiket elhasználtál.
 
 A kezdőlapon a **Kiadás** kártya a mostani hónap eddigi összegét mutatja. A változás az egész előző hónaphoz képest értendő, és a címke ezt kimondja; százalék csak akkor jelenik meg, ha mindkét hónap teljes.
 
