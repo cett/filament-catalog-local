@@ -50,6 +50,11 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 - Local network mode for the Windows package, off by default: `lan-on.bat` makes the app reachable from a phone on the same network, `lan-off.bat` switches it off. There is no password, and switching it on needs a typed confirmation after a warning. It keeps a fixed port for the printed QR codes, adds a firewall rule for private networks only, disables the Quit button, and shows a warning bar in the app (#68)
   HU: Helyi hálózati mód a Windows-csomaghoz, alapból kikapcsolva: a `lan-on.bat` után az app az azonos hálózaton lévő telefonról is elérhető, a `lan-off.bat` kikapcsolja. Jelszó nincs, a bekapcsolás a figyelmeztetés után beírt megerősítést kér. A kinyomtatott QR-kódok miatt rögzített portot használ, csak magánhálózatra vesz fel tűzfal-szabályt, letiltja a Kilépés gombot, és figyelmeztető sávot mutat az appban (#68)
 
+### Fixed
+
+- On a filament page at phone width (360 and 390 px) the purchases table no longer makes the whole page scroll sideways: the table scrolls inside its own box
+  HU: Telefon szélességen (360 és 390 px) a filament-oldal beszerzési táblázata nem görgeti oldalra az egész oldalt: a táblázat a saját dobozán belül görgethető
+
 ## [0.7.0] - 2026-12-29
 
 ### Added

@@ -90,7 +90,7 @@ export default async function FilamentPage({ params, searchParams }: { params: P
       <FilamentHeader p={p} t={t} fm={fm} O={O} moisture={moisture ? moistureLine(t, moisture) : null} />
 
       <div className="grid gap-5 xl:grid-cols-3">
-        <div className="space-y-5 xl:col-span-2">
+        <div className="min-w-0 space-y-5 xl:col-span-2">
           <FilamentSpools
             spools={spools}
             events={events}
@@ -120,7 +120,7 @@ export default async function FilamentPage({ params, searchParams }: { params: P
           <FilamentPurchases purchases={purchases} items={items} t={t} fm={fm} />
         </div>
 
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           <FilamentNotes notes={notes} hidden={hidden} t={t} fm={fm} />
 
           <FilamentDocuments
