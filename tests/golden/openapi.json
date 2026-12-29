@@ -2,10 +2,10 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Filament catalog REST API",
-    "version": "1.9",
+    "version": "1.10",
     "description": "The REST projection of the capabilities an access token may call: GET for a read, POST for everything else, the input of a POST as a JSON object. The schemas here are ADVISORY (validation: advisory): they show the shape to send, and the server checks every call again with the full rules, so a call that fits a schema can still be refused. Every error is {\"error\":{\"code\",\"message\"}}; the HTTP status is the one of the code. A token is required for every call, this file included."
   },
-  "x-schema-version": "1.9",
+  "x-schema-version": "1.10",
   "security": [
     {
       "bearer": []
@@ -35,6 +35,9 @@
     },
     {
       "name": "location"
+    },
+    {
+      "name": "slot"
     },
     {
       "name": "describe"
@@ -2841,6 +2844,71 @@
               "description": "rows to skip; default 0",
               "type": "integer",
               "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/slot_list": {
+      "get": {
+        "operationId": "slot_list",
+        "summary": "The slots of the storage tree (the places of kind slot: AMS slots, external holders) with what is in them, in the order of the tree: each with the place (location), the nearest printer above it (printer) and the unit it is in (unit), the sealed or open spool that holds it (spool, null when free) and every spool in it (occupants: empty ones too). Each spool is shown as spool_list shows it, with home_location_id, the place it goes back to (null: none known). With location_id: only the slots at or below that place. An unknown id is not_found. Writes nothing.",
+        "tags": [
+          "slot"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "location_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "only the slots at or below this place",
+              "type": "integer",
+              "exclusiveMinimum": 0,
               "maximum": 9007199254740991
             }
           }
@@ -13303,6 +13371,135 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/spool_move": {
+      "post": {
+        "operationId": "spool_move",
+        "summary": "Move spools between storage places in one batch: loading a slot, swapping and unloading are all this. moves is 1 to 50 items of {spool_code, to_location_id} (null: no place), applied in order; a spool may come twice. A slot holds one sealed or open spool, judged on the state the whole batch leaves, so two slots can trade. A spool that holds a slot which the batch fills, and that the batch does not move, goes back to its home (the last place that was not a slot); an empty or discarded one left there loses its place. A sealed spool that comes into a slot is recorded as opened today unless mark_opened is false. Refused as a whole (rule_violation, nothing written) when an empty or discarded spool would go into a slot, two spools would hold one slot, or a spool to push out has no home. Returns the spools the batch names (spools) and the ones it pushed out (displaced).",
+        "tags": [
+          "spool"
+        ],
+        "x-annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "moves": {
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "spool_code": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "the spool code, for example FC-0001"
+                        },
+                        "to_location_id": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "where it goes; null: no place"
+                        }
+                      },
+                      "required": [
+                        "spool_code",
+                        "to_location_id"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "mark_opened": {
+                    "description": "false: a sealed spool that comes into a slot stays sealed",
+                    "type": "boolean"
+                  },
+                  "client_ref": {
+                    "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "pattern": "^[\\x21-\\x7e]+$"
+                  }
+                },
+                "required": [
+                  "moves"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "The same reference as the client_ref of the body: repeating the call with it and the same input does not write twice.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[\\x21-\\x7e]+$"
+            }
+          }
+        ]
       }
     },
     "/api/v1/document_delete": {

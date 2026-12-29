@@ -76,6 +76,7 @@ export const EXPOSED_WRITE_TOOLS: readonly string[] = [
   "backup_create",
   "location_save",
   "location_move",
+  "spool_move",
 ];
 
 /**

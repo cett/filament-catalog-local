@@ -63,6 +63,9 @@ export const targetOf = (input: Record<string, unknown>): string => {
   const items: string[] = [];
   if (typeof input.spool_code === "string") items.push(input.spool_code);
   if (Array.isArray(input.spool_codes)) for (const c of input.spool_codes) if (typeof c === "string") items.push(c);
+  // a batch of moves names its spools one per item, and may name one twice
+  if (Array.isArray(input.moves))
+    items.push(...new Set((input.moves as { spool_code?: unknown }[]).map((m) => m?.spool_code).filter((c) => typeof c === "string")));
   if (typeof input.print_id === "number") items.push(String(input.print_id));
   if (typeof input.profile_id === "number") items.push(`profile ${input.profile_id}`);
   if (typeof input.purchase_id === "number") items.push(`purchase ${input.purchase_id}`);

@@ -60,8 +60,10 @@ function build() {
     seller: "Shop A",
     currency: "HUF",
     location: "Slot 1",
-    items: [{ profileId: pid, quantity: 2 }],
+    // one only: a slot takes one spool
+    items: [{ profileId: pid, quantity: 1 }],
   } as Parameters<typeof createPurchase>[0]);
+  addSpool(pid, { ...noSpool, location: "Unit" });
   addSpool(pid, { ...noSpool, location: "Cellar" });
   // the unit is carried under a place made after it: a parent with a higher ref than its child
   moveLocation(unit, attic);

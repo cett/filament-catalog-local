@@ -11,16 +11,21 @@ import {
   updateLocation,
   type LocationNode,
 } from "../locations";
+import { slotList, type SlotOccupant } from "../slots";
+import { moveSpools } from "../stock/spool-move";
 import { locationDeleteText } from "./confirm-text";
 import { pageInput, pageOf } from "./read-page";
-import { listItemOf, spoolRows } from "./spool-read";
+import { listItemOf, spoolRows, spoolStatesOf } from "./spool-read";
 import { defineCapability } from "./types";
 
-// The tree of storage places. The rules are the domain's (server/locations.ts); an entry here only translates names and shapes.
-// The equipment of a place (printer_profile_id, dryer_profile_id) is shown but cannot be set yet: nothing an agent can call
-// lists those ids.
+// The tree of storage places, and the spools in its slots. The rules are the domain's (server/locations.ts, server/slots.ts,
+// server/stock/spool-move.ts); an entry here only translates names and shapes. The equipment of a place (printer_profile_id,
+// dryer_profile_id) is shown but cannot be set yet: nothing an agent can call lists those ids.
 
 const locationId = z.number().int().positive();
+
+/** The most moves one batch takes. */
+const SPOOL_MOVE_MAX = 50;
 
 const viewOf = (n: LocationNode) => ({
   id: n.id,
@@ -166,6 +171,70 @@ export const locationCapabilities = [
     run: (a) => {
       deleteLocation(a.location_id);
       return { deleted: true };
+    },
+  }),
+  defineCapability({
+    name: "spool_move",
+    description:
+      "Move spools between storage places in one batch: loading a slot, swapping and unloading are all this. moves is 1 to 50 " +
+      "items of {spool_code, to_location_id} (null: no place), applied in order; a spool may come twice. A slot holds one " +
+      "sealed or open spool, judged on the state the whole batch leaves, so two slots can trade. A spool that holds a slot " +
+      "which the batch fills, and that the batch does not move, goes back to its home (the last place that was not a slot); " +
+      "an empty or discarded one left there loses its place. A sealed spool that comes into a slot is recorded as opened " +
+      "today unless mark_opened is false. Refused as a whole (rule_violation, nothing written) when an empty or discarded " +
+      "spool would go into a slot, two spools would hold one slot, or a spool to push out has no home. Returns the spools " +
+      "the batch names (spools) and the ones it pushed out (displaced).",
+    kind: "write",
+    actions: [],
+    clientRef: true,
+    input: z.object({
+      moves: z
+        .array(
+          z.strictObject({
+            spool_code: z.string().min(1).describe("the spool code, for example FC-0001"),
+            to_location_id: locationId.nullable().describe("where it goes; null: no place"),
+          }),
+        )
+        .min(1)
+        .max(SPOOL_MOVE_MAX),
+      mark_opened: z.boolean().optional().describe("false: a sealed spool that comes into a slot stays sealed"),
+    }),
+    run: (a) => {
+      const { spoolIds, displacedIds } = moveSpools({
+        moves: a.moves.map((m) => ({ spoolCode: m.spool_code, toLocationId: m.to_location_id })),
+        markOpened: a.mark_opened,
+      });
+      // one read of the catalogue for both lists
+      const states = spoolStatesOf([...spoolIds, ...displacedIds]);
+      return { spools: states.slice(0, spoolIds.length), displaced: states.slice(spoolIds.length) };
+    },
+  }),
+  defineCapability({
+    name: "slot_list",
+    description:
+      "The slots of the storage tree (the places of kind slot: AMS slots, external holders) with what is in them, in the order " +
+      "of the tree: each with the place (location), the nearest printer above it (printer) and the unit it is in (unit), the " +
+      "sealed or open spool that holds it (spool, null when free) and every spool in it (occupants: empty ones too). Each " +
+      "spool is shown as spool_list shows it, with home_location_id, the place it goes back to (null: none known). With " +
+      "location_id: only the slots at or below that place. An unknown id is not_found. Writes nothing.",
+    kind: "read",
+    actions: [],
+    input: z.object({ location_id: locationId.optional().describe("only the slots at or below this place") }),
+    run: (a) => {
+      const slots = slotList(a.location_id);
+      const ids = [...new Set(slots.flatMap((s) => s.occupants.map((o) => o.spoolId)))];
+      const states = spoolStatesOf(ids);
+      const stateById = new Map(ids.map((id, i) => [id, states[i]!]));
+      const spoolIn = (o: SlotOccupant) => ({ ...stateById.get(o.spoolId)!, home_location_id: o.homeLocationId });
+      return {
+        slots: slots.map((s) => ({
+          location: viewOf(s.node),
+          printer: s.printer ? viewOf(s.printer) : null,
+          unit: s.unit ? viewOf(s.unit) : null,
+          spool: s.holder ? spoolIn(s.holder) : null,
+          occupants: s.occupants.map(spoolIn),
+        })),
+      };
     },
   }),
 ];

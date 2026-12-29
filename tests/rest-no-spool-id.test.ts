@@ -180,6 +180,15 @@ describe("no REST answer shows the id of a spool", () => {
     const place = createLocation({ name: "Shelf A", kind: "shelf" });
     answers.push(await call("spool_update", { spool_code: s.code, location_id: place.id }));
     answers.push(await call("location_get", { location_id: place.id }));
+    // a slot: the move into it pushes the other spool home, so both lists of the answer hold a spool
+    const slot = createLocation({ name: "Slot A", kind: "slot" });
+    const other = newSpool({}, s.pid);
+    answers.push(await call("spool_update", { spool_code: other.code, location_id: place.id }));
+    answers.push(await call("spool_move", { moves: [{ spool_code: other.code, to_location_id: slot.id }] }));
+    const pushed = await call("spool_move", { moves: [{ spool_code: s.code, to_location_id: slot.id }] });
+    expect((pushed.body as { displaced: unknown[] }).displaced, pushed.text).toHaveLength(1);
+    answers.push(pushed);
+    answers.push(await call("slot_list"));
 
     // the destructive tools that touch a spool: the refusal without confirm (it names what goes, by code and count) and the carried-out call
     const askAndDo = async (name: string, args: Record<string, unknown>) => {

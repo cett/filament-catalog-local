@@ -203,6 +203,10 @@ const CALLS: Record<string, () => Promise<unknown>> = {
       ((await ok("location_save", { name, kind: "other" })) as { location: { id: number } }).location.id;
     return { location_id: await place(`Moved ${++seq}`), parent_id: await place(`Target ${++seq}`) };
   },
+  spool_move: async () => {
+    const slot = (await ok("location_save", { name: `Slot ${++seq}`, kind: "slot" })) as { location: { id: number } };
+    return { moves: [{ spool_code: newSpool().code, to_location_id: slot.location.id }] };
+  },
 };
 
 describe("the writers of this list", () => {
@@ -242,6 +246,7 @@ describe("a repeated client_ref writes once", () => {
     "profile_print_profile_add",
     "location_save",
     "equipment_dryer_add",
+    "spool_move",
   ];
 
   it("the writers with a reference are exactly these", () => {
@@ -274,7 +279,9 @@ describe("a repeated client_ref writes once", () => {
               ? { ...args, name: "Other place" }
               : name === "equipment_dryer_add"
                 ? { ...args, name: "Other dryer" }
-                : other;
+                : name === "spool_move"
+                  ? { ...args, mark_opened: false }
+                  : other;
       const before = dump();
       const conflict = await call(name, { ...changed, client_ref: `ref-${name}` });
       expect(conflict.isError).toBe(true);
