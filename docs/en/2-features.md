@@ -435,7 +435,7 @@ The second tab of the Locations page (**Slots**) shows what is loaded now. A slo
 
 The card of a loaded slot shows the spool, what is left (in a warning colour below 20%), the last drying and where the spool returns to when unloaded.
 
-- **Load**: a searchable list of the sealed and open spools that are in no slot, open ones first. "Opened today" is ticked for a sealed one. A spool with no place is asked where it should return to.
+- **Load**: a searchable list of the sealed and open spools that are in no slot, open ones first. "Opened today" is ticked for a sealed one. A spool with no place, and no earlier place it could go back to, is asked where it should return to.
 - **Swap** and **Unload**: "Return to" is by default the place the spool came into the slot from; "No place set" can be chosen too. The weighed remaining is optional; when given it is recorded as a measurement.
 - **Used up**: one click. The spool stays in the slot, the slot can be loaded again, and the next load takes it out.
 - **Undo**: the last operation can be taken back while you are on the page, as long as neither the spool nor the slot has changed since. The recorded event is removed and the spool moved back; the move history keeps both directions, and the rows the undo writes carry the reason **undone**.

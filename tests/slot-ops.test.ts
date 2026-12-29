@@ -4,6 +4,7 @@ import { getDb } from "@/db/client";
 import { todayIso } from "@/lib/format";
 import type { SlotFormState } from "@/lib/location-rules";
 import { pickerPlaces } from "@/server/location-view";
+import { deleteLocation } from "@/server/locations";
 import { createProfile } from "@/server/profiles";
 import { setSetting } from "@/server/settings";
 import { slotsView } from "@/server/slot-view";
@@ -304,6 +305,28 @@ describe("what the tab and the pickers are handed", () => {
       [open.code, false],
       [sealed.code, true],
     ]);
+  });
+
+  it("asks where a spool returns only when it has no home: the current place does not decide", () => {
+    const { shelf, drawer, one, spool } = rig();
+    const s = spool("Shelf");
+    const offered = () => slotsView().candidates.find((c) => c.code === s.code)!.placed;
+    load(one, s.code);
+    // taken out to "no place": it is nowhere now, and it still returns to the shelf
+    changeSlot({ slotId: one, out: { code: s.code, toLocationId: null } });
+    expect([whereIs(s.id).locationId, homeOf(s.id)]).toEqual([null, shelf]);
+    expect(offered()).toBe(true);
+    // loaded again without an answer, as the dialog that does not ask sends it: the home is unchanged
+    load(one, s.code);
+    expect(homeOf(s.id)).toBe(shelf);
+
+    // a home that was deleted since is no home: the question comes back
+    changeSlot({ slotId: one, out: { code: s.code, toLocationId: drawer } });
+    changeSlot({ slotId: one, in: { code: s.code } });
+    changeSlot({ slotId: one, out: { code: s.code, toLocationId: null } });
+    expect([homeOf(s.id), offered()]).toEqual([drawer, true]);
+    deleteLocation(drawer);
+    expect([homeOf(s.id), offered()]).toEqual([null, false]);
   });
 
   it("names the spool of a taken slot, not of one with only a used-up spool in it", () => {

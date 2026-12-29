@@ -4,6 +4,7 @@ import { loadCatalog, type SpoolView } from "./catalog";
 import { locationTree, type LocationNode } from "./locations";
 import { slotList, type Slot } from "./slots";
 import { occupiesSlot } from "./stock/spool-location";
+import { homeLocationsOf } from "./stock/spool-move";
 
 // What the Slots tab shows: the slots grouped by the unit or printer they belong to, the spools one can load, and the places a
 // spool can be sent to. A read: it writes nothing.
@@ -54,7 +55,7 @@ export interface SlotGroup {
 export interface SlotCandidate extends SlotSpool {
   /** the place as it is written on the spool */
   where: string | null;
-  /** false: it names no place of the tree, so loading asks where it should return to */
+  /** false: it is in no place of the tree and has no home, so loading asks where it should return to */
   placed: boolean;
 }
 
@@ -166,9 +167,11 @@ export function slotsView(): SlotsView {
     });
 
   // open ones first (they are the ones to use up), then by code
-  const candidates = spools
-    .filter(({ row }) => occupiesSlot(row.status) && !(row.locationId !== null && slotIds.has(row.locationId)))
-    .map(({ row, view }) => ({ ...view, where: row.location, placed: row.locationId !== null }))
+  const free = spools.filter(({ row }) => occupiesSlot(row.status) && !(row.locationId !== null && slotIds.has(row.locationId)));
+  // a spool that is nowhere now may still have a home (taken out to "no place"): that is what it returns to, so it is not asked
+  const homes = homeLocationsOf(free.map(({ row }) => row.id));
+  const candidates = free
+    .map(({ row, view }) => ({ ...view, where: row.location, placed: row.locationId !== null || homes.get(row.id) !== null }))
     .sort((a, b) => Number(a.status !== "open") - Number(b.status !== "open") || (a.code < b.code ? -1 : 1));
 
   return { groups, candidates, places: tree.filter((n) => n.kind !== "slot").map((n) => ({ id: n.id, path: n.path })) };
