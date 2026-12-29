@@ -260,6 +260,7 @@ function SlotDialog({
   const [home, setHome] = useState("");
   const [opened, setOpened] = useState(true);
   const [outTo, setOutTo] = useState(String(leaving?.homeId ?? ""));
+  const [outBag, setOutBag] = useState(false);
   const [grams, setGrams] = useState("");
   const picked = view.candidates.find((c) => c.code === code);
 
@@ -318,6 +319,10 @@ function SlotDialog({
             <Field label={t("slots.dialog.backTo")} className="block">
               <Select name="outTo" value={outTo} onChange={(e) => setOutTo(e.target.value)} options={[nowhere, ...places]} />
             </Field>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="outBag" checked={outBag} onChange={(e) => setOutBag(e.target.checked)} />
+              {t("slots.dialog.toBag")}
+            </label>
             <Field label={t("slots.dialog.grams")} className="block max-w-60">
               <input
                 name="grams"

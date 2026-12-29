@@ -1461,6 +1461,7 @@
   "slots.demo": "demo",
   "slots.dialog.backTo": "Return to (by default where it came from)",
   "slots.dialog.goesTo": "Goes to",
+  "slots.dialog.toBag": "Put it into a new bag there",
   "slots.dialog.grams": "Weighed remaining (g), optional",
   "slots.dialog.home": "This spool has no place. Where should it return to when you unload it?",
   "slots.dialog.leaves": "Leaves the slot",

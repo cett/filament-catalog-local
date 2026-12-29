@@ -452,3 +452,14 @@ describe("unloading into a bag", () => {
     expect(whereIs(a.id).locationId).toBe(bag.locationId);
   });
 });
+
+describe("the Slots form puts an unloaded spool into a new bag when asked", () => {
+  it("unloads into a bag made under the chosen place when the form says so", async () => {
+    const { shelf, one, spool } = rig();
+    const a = spool("Shelf");
+    load(one, a.code);
+    const res = await run(slotMoveAction, { slotId: String(one), outCode: a.code, outTo: String(shelf), grams: "", outBag: "on" });
+    expect(res.errors).toEqual([]);
+    expect(whereIs(a.id).location).toBe("Shelf / Bag 0001");
+  });
+});

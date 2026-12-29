@@ -1461,6 +1461,7 @@
   "slots.demo": "demó",
   "slots.dialog.backTo": "Vissza ide (alapból oda, ahonnan a slotba került)",
   "slots.dialog.goesTo": "Ide kerül",
+  "slots.dialog.toBag": "Oda új zsákba teszem",
   "slots.dialog.grams": "Lemért maradék (g), nem kötelező",
   "slots.dialog.home": "Ennek a tekercsnek nincs helye. Hova kerüljön vissza, amikor kiveszed?",
   "slots.dialog.leaves": "A slotból kikerül",
