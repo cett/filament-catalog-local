@@ -46,6 +46,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       "status",
       "seller",
       "location",
+      "place",
       "effect",
       "finishKind",
       "pattern",
