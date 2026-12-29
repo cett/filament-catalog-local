@@ -328,6 +328,28 @@ describe("over the capability layer", () => {
     expect(again).toMatchObject({ ok: false, error: { code: "preview_stale" } });
   });
 
+  it("names the sealed spools that go into a slot, and leaves them sealed", async () => {
+    const printer = place("Printer", null, "printer");
+    const slot = place("Slot", printer, "slot");
+    const other = place("Other slot", printer, "slot");
+    const sealed = spool("one", "sealed");
+    spool("two", "open");
+    spool("three", "sealed");
+    const items = [
+      { text: "one", action: "existing", location_id: slot },
+      { text: "two", action: "existing", location_id: other },
+      { text: "three", action: "new_root" },
+    ];
+    const shown = await run("location_convert_preview", { items });
+    if (!shown.ok) throw new Error(shown.error.message);
+    const preview = shown.value as { plan: { sealed_in_slots: unknown }; fingerprint: string };
+    // the open one and the one that goes to a room are not named
+    expect(preview.plan.sealed_in_slots).toEqual([{ spool_code: codeOf(sealed), path: "Printer / Slot" }]);
+    const applied = await run("location_convert_apply", { items, fingerprint: preview.fingerprint });
+    expect(applied.ok).toBe(true);
+    expect(spoolRow(sealed)).toMatchObject({ status: "sealed", locationId: slot, openedAt: null });
+  });
+
   it("answers rule_violation for an unknown text", async () => {
     const r = await run("location_convert_preview", { items: [{ text: "Nowhere", action: "new_root" }] });
     expect(r).toMatchObject({ ok: false, error: { code: "rule_violation" } });

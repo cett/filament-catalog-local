@@ -864,6 +864,8 @@
   "locations.convert.line.link": "link",
   "locations.convert.line.linkText": "\"{text}\" → {path}, spools: {count}",
   "locations.convert.line.new": "new place",
+  "locations.convert.line.sealed": "stays sealed",
+  "locations.convert.line.sealedText": "Sealed spools that go into a slot and stay sealed: {codes}",
   "locations.convert.line.skip": "no bag",
   "locations.convert.preview": "Make a preview",
   "locations.convert.preview.missingTarget": "A row set to \"Existing place\" has no place chosen yet.",

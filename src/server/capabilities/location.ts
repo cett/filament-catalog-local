@@ -79,6 +79,7 @@ const convertView = (p: ConvertPlan) => ({
     })),
     bags: p.bags.map((b) => ({ spool_code: b.spoolCode, name: b.name, path: b.path })),
     bags_skipped: p.bagsSkipped.map((b) => ({ spool_code: b.spoolCode, reason: b.reason })),
+    sealed_in_slots: p.sealedInSlots.map((s) => ({ spool_code: s.spoolCode, path: s.path })),
     kept: p.kept,
   },
   counts: {
@@ -277,7 +278,8 @@ export const locationCapabilities = [
       "Show how the location texts that name no storage place can be taken into the tree. texts lists them (demo spools left " +
       "out) with the number of spools and a suggested action, storage_methods the storage methods of the sealed and open " +
       "spools. With items and/or bag_storage_methods, plan says what location_convert_apply would do: the new places, the " +
-      "links, the vacuum bags, the spools that get none and why (already_bagged, in_slot, text_kept) and the texts kept. " +
+      "links, the vacuum bags, the spools that get none and why (already_bagged, in_slot, text_kept), the sealed spools that go " +
+      "into a slot and stay sealed (a conversion loads nothing) and the texts kept. " +
       "problems must be empty to apply. Returns a fingerprint. An unknown or repeated text is rule_violation. Writes nothing.",
     // a read with a body: the input is a list of items, which a query string cannot carry
     kind: "read",

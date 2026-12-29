@@ -88,6 +88,17 @@ function Preview({ plan }: { plan: ConvertPlan }) {
       tone: "badge-warn",
       text: `${b.spoolCode}: ${t(SKIP_LABEL[b.reason])}`,
     })),
+    // one line for all of them: the status of a spool is not touched here
+    ...(plan.sealedInSlots.length
+      ? [
+          {
+            key: "sealed",
+            tag: t("locations.convert.line.sealed"),
+            tone: "badge-warn",
+            text: t("locations.convert.line.sealedText", { codes: plan.sealedInSlots.map((s) => s.spoolCode).join(", ") }),
+          },
+        ]
+      : []),
     ...plan.kept.map((k) => ({
       key: `keep-${k.text}`,
       tag: t("locations.convert.line.keep"),

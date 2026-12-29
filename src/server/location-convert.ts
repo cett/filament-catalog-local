@@ -109,6 +109,11 @@ export interface ConvertPlan {
   links: ConvertLink[];
   bags: ConvertBag[];
   bagsSkipped: { spoolCode: string; reason: BagSkipReason }[];
+  /**
+   * The sealed spools a link puts into a slot. A conversion records where a spool already is and loads nothing, so they stay
+   * sealed; the preview names them.
+   */
+  sealedInSlots: { spoolCode: string; path: string }[];
   kept: { text: string; spools: number }[];
   counts: { newPlaces: number; linkedSpools: number; bags: number; keptSpools: number };
   problems: ConvertProblem[];
@@ -365,6 +370,11 @@ function planned(input: ConvertInput, db: DBX): Planned {
     if (coming > 0 && coming + there > 1) problems.push({ code: "slot_taken", text: link.text, detail: link.path });
   }
 
+  const sealedInSlots = spools.flatMap((s) => {
+    const place = s.status === "sealed" && linked.has(s.id) ? tree.get(linked.get(s.id)!)! : null;
+    return place?.kind === "slot" ? [{ spoolCode: s.code, path: place.path }] : [];
+  });
+
   // the bags, in code order; their names are taken from what neither the tree nor the plan uses
   const t = storedT(db);
   const taken = new Set(tree.places.map((p) => locationNameKey(p.name)));
@@ -406,6 +416,7 @@ function planned(input: ConvertInput, db: DBX): Planned {
     links,
     bags,
     bagsSkipped,
+    sealedInSlots,
     kept,
     counts: {
       newPlaces: tree.added.length,

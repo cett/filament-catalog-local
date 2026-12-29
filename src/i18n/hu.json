@@ -864,6 +864,8 @@
   "locations.convert.line.link": "hozzárendel",
   "locations.convert.line.linkText": "„{text}” → {path}, tekercs: {count}",
   "locations.convert.line.new": "új hely",
+  "locations.convert.line.sealed": "bontatlan marad",
+  "locations.convert.line.sealedText": "Slotba kerülő, bontatlanul maradó tekercsek: {codes}",
   "locations.convert.line.skip": "nincs zsák",
   "locations.convert.preview": "Előnézet készítése",
   "locations.convert.preview.missingTarget": "Egy „Meglévő hely” sornál még nincs hely kiválasztva.",
