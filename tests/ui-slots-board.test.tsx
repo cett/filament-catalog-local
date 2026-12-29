@@ -150,9 +150,45 @@ describe("the dialogs", () => {
     pick("FC-0005");
     expect(within(dialog()).queryByRole("combobox")).toBeNull();
     pick("FC-0007");
-    expect(within(dialog()).getByRole<HTMLSelectElement>("combobox").value).toBe("1");
+    // empty until chosen: clicking through must not write the first place as the home
+    expect(within(dialog()).getByRole<HTMLSelectElement>("combobox").value).toBe("");
     await submit();
-    expect(sent(actions.move)).toMatchObject({ inCode: "FC-0007", home: "1" });
+    expect(sent(actions.move)).toMatchObject({ inCode: "FC-0007", home: "" });
+  });
+
+  it("load: sends the home that was chosen", async () => {
+    show();
+    await press(card("Free"), "Load");
+    pick("FC-0007");
+    fireEvent.change(within(dialog()).getByRole("combobox"), { target: { value: "2" } });
+    await submit();
+    expect(sent(actions.move)).toMatchObject({ inCode: "FC-0007", home: "2" });
+  });
+
+  it("names the slots that belong to no printer by their path, on the card and in the dialog", async () => {
+    const loose: SlotsView = {
+      ...VIEW,
+      groups: [
+        {
+          key: "loose",
+          type: "loose",
+          name: "",
+          kind: null,
+          printerName: null,
+          path: "",
+          printerId: null,
+          slots: [slot(20, "A1", { path: "Room / A1" }), slot(21, "A1", { path: "Hall / A1" })],
+        },
+      ],
+    };
+    renderLocalized(<SlotsBoard view={loose} today="2026-01-15" />, "en");
+    expect(screen.queryByRole("article", { name: "A1" })).toBeNull();
+    expect(card("Room / A1")).toBeTruthy();
+    await press(card("Hall / A1"), "Load");
+    expect(within(dialog()).getByRole("heading").textContent).toContain("Hall / A1");
+    pick("FC-0005");
+    await submit();
+    expect(sent(actions.move)).toMatchObject({ slotId: "21" });
   });
 
   it("load: searches the list and keeps Enter in the search field from sending", async () => {
@@ -222,6 +258,15 @@ describe("used up, undo and a new holder", () => {
     show();
     await press(screen.getByRole("region", { name: "External holders: Printer" }), /External holder/);
     expect(sent(actions.add)).toEqual({ printerId: "4" });
+  });
+
+  it("clears an earlier error once a holder is added", async () => {
+    actions.used.mockImplementation(async (): Promise<SlotFormState> => ({ errors: ["Changed meanwhile."] }));
+    show();
+    await press(card("Full"), "Used up");
+    expect(screen.getByRole("alert").textContent).toContain("Changed meanwhile.");
+    await press(screen.getByRole("region", { name: "External holders: Printer" }), /External holder/);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 

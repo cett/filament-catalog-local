@@ -256,7 +256,8 @@ function SlotDialog({
   const nowhere = { value: "", label: t("picker.none") };
 
   const [code, setCode] = useState("");
-  const [home, setHome] = useState(places[0]?.value ?? "");
+  // empty ("no place") until chosen: a preselected place would be written as the spool's home by clicking through
+  const [home, setHome] = useState("");
   const [opened, setOpened] = useState(true);
   const [outTo, setOutTo] = useState(String(leaving?.homeId ?? ""));
   const [grams, setGrams] = useState("");
@@ -436,22 +437,31 @@ export function SlotsBoard({ view, today }: { view: SlotsView; today: string }) 
         <section key={group.key} className="space-y-3" aria-label={groupLabel(t, group)}>
           <GroupHead group={group} />
           <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr))]">
-            {group.slots.map((slot) => (
-              <Card
-                key={slot.id}
-                slot={slot}
-                places={view.places}
-                pending={pending}
-                onOpen={(mode, leaving, trigger) => setOpen({ mode, slot, leaving, trigger })}
-                onUsedUp={(code) => send(slotUsedUpAction, { slotId: String(slot.id), code }, finished)}
-              />
-            ))}
+            {group.slots.map((found) => {
+              // no printer or unit tells these apart, so two "A1" are named by their path, on the card and in its dialogs
+              const slot = group.type === "loose" ? { ...found, name: found.path } : found;
+              return (
+                <Card
+                  key={slot.id}
+                  slot={slot}
+                  places={view.places}
+                  pending={pending}
+                  onOpen={(mode, leaving, trigger) => setOpen({ mode, slot, leaving, trigger })}
+                  onUsedUp={(code) => send(slotUsedUpAction, { slotId: String(slot.id), code }, finished)}
+                />
+              );
+            })}
             {group.printerId !== null && (
               <button
                 type="button"
                 className="flex min-h-[270px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line-strong p-4 text-muted hover:bg-raised"
                 disabled={pending}
-                onClick={() => send(addHolderAction, { printerId: String(group.printerId) }, () => setDone(null))}
+                onClick={() =>
+                  send(addHolderAction, { printerId: String(group.printerId) }, () => {
+                    setDone(null);
+                    setErrors([]);
+                  })
+                }
               >
                 <span aria-hidden="true" className="text-2xl leading-none text-accent-soft">
                   +
