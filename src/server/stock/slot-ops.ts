@@ -19,8 +19,11 @@ import { addSpoolEvent, eventGoesLast, revertSpoolEvents } from "./spools";
 // transaction on top of the batch move and the event writers. The page a request comes from may be out of date, so every
 // operation says which spool it expects in the slot and is refused when that is no longer so.
 
-/** Where an unloaded spool goes into a bag: a new one made under `toLocationId`, or an existing one (then `toLocationId` is not used). */
-export type OutBag = { mode: "new" } | { mode: "existing"; bagId: number };
+/**
+ * Where an unloaded spool goes into a bag: a new one made under `toLocationId`, an existing one (then `toLocationId` is not used),
+ * or an existing empty one, which is refused when it holds a spool or a place.
+ */
+export type OutBag = { mode: "new" } | { mode: "existing"; bagId: number } | { mode: "empty"; bagId: number };
 
 export interface SlotChange {
   slotId: number;
@@ -142,6 +145,14 @@ function recorded(slotId: number, codes: string[], write: (tx: DBX) => void, db:
 function unloadTarget(out: NonNullable<SlotChange["out"]>, madeBags: number[], tx: DBX): number | null {
   if (out.bag?.mode === "existing") {
     if (kindOf(out.bag.bagId, tx) !== "vacbag") throw new AppError("location.error.bagNotBag");
+    return out.bag.bagId;
+  }
+  if (out.bag?.mode === "empty") {
+    // an empty bag: no spool and no place under it, so the spool is the only thing that goes into it
+    if (kindOf(out.bag.bagId, tx) !== "vacbag") throw new AppError("location.error.bagNotBag");
+    const holds = tx.select({ id: schema.spools.id }).from(schema.spools).where(eq(schema.spools.locationId, out.bag.bagId)).all();
+    const under = tx.select({ id: schema.locations.id }).from(schema.locations).where(eq(schema.locations.parentId, out.bag.bagId)).all();
+    if (holds.length > 0 || under.length > 0) throw new AppError("location.error.bagNotEmpty");
     return out.bag.bagId;
   }
   if (out.bag?.mode === "new") {

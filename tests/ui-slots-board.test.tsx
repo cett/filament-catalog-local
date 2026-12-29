@@ -46,6 +46,9 @@ const slot = (id: number, name: string, more: Partial<SlotCard> = {}): SlotCard 
   ...more,
 });
 const VIEW: SlotsView = {
+  emptyBags: [],
+  bagParents: new Map([[9, 1]]),
+  bagNames: new Map(),
   places: [
     { id: 1, path: "Shelf", kind: "shelf" },
     { id: 2, path: "Drawer", kind: "box" },
@@ -216,27 +219,36 @@ describe("the dialogs", () => {
     expect(sent(actions.move)).toEqual({ slotId: "10", outCode: "FC-0001", outTo: "", grams: "295" });
   });
 
-  it("unload: a spool that came out of a bag goes back into that bag, the box off and locked; a new bag needs a place that is no bag", async () => {
+  it("unload: a spool that came out of a bag goes back into that bag: the box and the same-bag choice are on, the place is the bag's own", async () => {
     show();
     await press(card("Full"), "Unload");
-    const bagBox = () => within(dialog()).getByRole<HTMLInputElement>("checkbox", { name: "Put it into a new bag there" });
+    const bagBox = () => within(dialog()).getByRole<HTMLInputElement>("checkbox", { name: "Put it into a bag" });
     expect(bagBox().checked).toBe(false);
-    expect(bagBox().disabled).toBe(false);
+    expect(within(dialog()).getByRole<HTMLSelectElement>("combobox").disabled).toBe(false);
     await press(dialog(), "Cancel");
     await press(card("Bagged"), "Unload");
-    expect(within(dialog()).getByRole<HTMLSelectElement>("combobox").value).toBe("9");
-    expect(bagBox().checked).toBe(false);
-    expect(bagBox().disabled).toBe(true);
+    expect(bagBox().checked).toBe(true);
+    expect(within(dialog()).getByRole<HTMLInputElement>("radio", { name: /Ugyanabba|same bag/ }).checked).toBe(true);
+    expect(within(dialog()).getByRole<HTMLSelectElement>("combobox").disabled).toBe(true);
+    expect(dialog().textContent).toContain("The place is the bag's own");
     await submit();
-    expect(sent(actions.move)).toEqual({ slotId: "14", outCode: "FC-0008", outTo: "9", grams: "" });
+    expect(sent(actions.move)).toEqual({ slotId: "14", outCode: "FC-0008", grams: "", outBag: "on", outBagMode: "same", outBagId: "9" });
   });
 
   it("unload: ticking the box for a plain place makes a new bag under it", async () => {
     show();
     await press(card("Full"), "Unload");
-    fireEvent.click(within(dialog()).getByRole("checkbox", { name: "Put it into a new bag there" }));
+    fireEvent.click(within(dialog()).getByRole("checkbox", { name: "Put it into a bag" }));
+    fireEvent.click(within(dialog()).getByRole("radio", { name: /new bag/ }));
     await submit();
-    expect(sent(actions.move)).toEqual({ slotId: "10", outCode: "FC-0001", outTo: "2", grams: "", outBag: "on" });
+    expect(sent(actions.move)).toEqual({
+      slotId: "10",
+      outCode: "FC-0001",
+      outTo: "2",
+      grams: "",
+      outBag: "on",
+      outBagMode: "new",
+    });
   });
 
   it("swap: names both spools; a refusal stays in the dialog with what was typed", async () => {

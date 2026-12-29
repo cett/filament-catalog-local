@@ -259,11 +259,17 @@ function SlotDialog({
   // empty ("no place") until chosen: a preselected place would be written as the spool's home by clicking through
   const [home, setHome] = useState("");
   const [opened, setOpened] = useState(true);
-  const [outTo, setOutTo] = useState(String(leaving?.homeId ?? ""));
-  // off at the start: a spool that came out of a bag goes back into that bag
-  const [outBag, setOutBag] = useState(false);
-  // a bag never goes into a bag: while a bag is the target, the box is off and locked
-  const intoBag = view.places.find((p) => String(p.id) === outTo)?.kind === "vacbag";
+  // a spool that came out of a bag goes back into that bag (the box is on and the choice is that bag); any other spool starts with
+  // the box off, and when it is ticked the empty bag comes first, a new bag if there is none. The "back to" list has no bags: the
+  // place a bag's spool goes to is the bag's parent, and a bag that takes the spool shows the place as the bag's own.
+  const bagFrom = leaving?.homeInBag ? leaving.homeId : null;
+  const [bagOn, setBagOn] = useState(bagFrom !== null);
+  const [bagMode, setBagMode] = useState<"same" | "empty" | "new">(bagFrom !== null ? "same" : view.emptyBags.length > 0 ? "empty" : "new");
+  const [emptyBag, setEmptyBag] = useState(String(view.emptyBags[0]?.id ?? ""));
+  const [outTo, setOutTo] = useState(String((leaving?.homeInBag ? view.bagParents.get(leaving.homeId ?? -1) : leaving?.homeId) ?? ""));
+  const outPlaces = view.places.filter((p) => p.kind !== "vacbag").map((p) => ({ value: String(p.id), label: p.path }));
+  const newBagName = view.bagNames.get(outTo === "" ? null : Number(outTo)) ?? "";
+  const bagPath = bagMode === "same" ? view.places.find((p) => p.id === bagFrom)?.path : view.emptyBags.find((b) => String(b.id) === emptyBag)?.path;
   const [grams, setGrams] = useState("");
   const picked = view.candidates.find((c) => c.code === code);
 
@@ -320,18 +326,63 @@ function SlotDialog({
             </p>
             <input type="hidden" name="outCode" value={leaving.code} />
             <Field label={t("slots.dialog.backTo")} className="block">
-              <Select name="outTo" value={outTo} onChange={(e) => setOutTo(e.target.value)} options={[nowhere, ...places]} />
+              {/* with a bag as the target the place is the bag's own: the list is not sent then */}
+              <Select
+                name="outTo"
+                value={outTo}
+                onChange={(e) => setOutTo(e.target.value)}
+                disabled={bagOn && bagMode !== "new"}
+                options={[nowhere, ...outPlaces]}
+              />
+              {bagOn && bagMode !== "new" && <p className="text-xs text-faint">{t("slots.dialog.bagPlaceIsBag")}</p>}
             </Field>
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
                 name="outBag"
-                checked={outBag && !intoBag}
-                disabled={intoBag}
-                onChange={(e) => setOutBag(e.target.checked)}
+                checked={bagOn}
+                onChange={(e) => {
+                  setBagOn(e.target.checked);
+                  if (bagFrom === null) setBagMode(view.emptyBags.length > 0 ? "empty" : "new");
+                }}
               />
               {t("slots.dialog.toBag")}
             </label>
+            {bagOn && (
+              <fieldset className="space-y-2 border-l-2 border-line-strong pl-4 text-sm">
+                {bagFrom !== null && (
+                  <label className="flex items-center gap-2">
+                    <input type="radio" name="outBagMode" value="same" checked={bagMode === "same"} onChange={() => setBagMode("same")} />
+                    {t("slots.dialog.bagSame", { name: view.places.find((p) => p.id === bagFrom)?.path ?? "" })}
+                  </label>
+                )}
+                <label className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="radio"
+                    name="outBagMode"
+                    value="empty"
+                    checked={bagMode === "empty"}
+                    disabled={view.emptyBags.length === 0}
+                    onChange={() => setBagMode("empty")}
+                  />
+                  {t("slots.dialog.bagEmpty")}
+                  {bagMode === "empty" && view.emptyBags.length > 0 && (
+                    <Select
+                      name="outBagId"
+                      value={emptyBag}
+                      onChange={(e) => setEmptyBag(e.target.value)}
+                      options={view.emptyBags.map((b) => ({ value: String(b.id), label: b.path }))}
+                    />
+                  )}
+                </label>
+                <label className="flex items-center gap-2">
+                  <input type="radio" name="outBagMode" value="new" checked={bagMode === "new"} onChange={() => setBagMode("new")} />
+                  {t("slots.dialog.bagNew", { name: newBagName })}
+                </label>
+                {bagMode === "same" && bagFrom !== null && <input type="hidden" name="outBagId" value={bagFrom} />}
+                {bagMode !== "new" && bagPath && <p className="text-muted">{t("slots.dialog.bagGoesTo", { path: bagPath })}</p>}
+              </fieldset>
+            )}
             <Field label={t("slots.dialog.grams")} className="block max-w-60">
               <input
                 name="grams"

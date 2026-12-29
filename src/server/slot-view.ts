@@ -3,6 +3,7 @@ import type { LocationKind } from "@/lib/location-path";
 import { loadCatalog, type SpoolView } from "./catalog";
 import { locationTree, type LocationNode } from "./locations";
 import { slotList, type Slot } from "./slots";
+import { bagNamesOf } from "./stock/spool-bags";
 import { occupiesSlot } from "./stock/spool-location";
 import { homeLocationsOf } from "./stock/spool-move";
 
@@ -64,6 +65,12 @@ export interface SlotsView {
   candidates: SlotCandidate[];
   /** every place a spool can be sent back to: all but the slots, in tree order */
   places: { id: number; path: string; kind: string }[];
+  /** the bags a spool can be unloaded into: empty (no spool, no place under them), with their paths */
+  emptyBags: { id: number; path: string }[];
+  /** the parent of each bag (null: the top level), to start "back to" with the place a bag's spool came from */
+  bagParents: Map<number, number | null>;
+  /** the default name a new bag gets under each place that can take one (null: the top level) */
+  bagNames: Map<number | null, string>;
 }
 
 /** A room or a zone only says where something stands: its slots are listed with those that belong to nothing. */
@@ -181,5 +188,14 @@ export function slotsView(): SlotsView {
     .map(({ row, view }) => ({ ...view, where: row.location, placed: row.locationId !== null || homes.get(row.id) !== null }))
     .sort((a, b) => Number(a.status !== "open") - Number(b.status !== "open") || (a.code < b.code ? -1 : 1));
 
-  return { groups, candidates, places: tree.filter((n) => n.kind !== "slot").map((n) => ({ id: n.id, path: n.path, kind: n.kind })) };
+  const hasChild = new Set(tree.map((n) => n.parentId).filter((id): id is number => id !== null));
+  const bags = tree.filter((n) => n.kind === "vacbag");
+  return {
+    groups,
+    candidates,
+    places: tree.filter((n) => n.kind !== "slot").map((n) => ({ id: n.id, path: n.path, kind: n.kind })),
+    emptyBags: bags.filter((n) => n.spoolsTotal === 0 && !hasChild.has(n.id)).map((n) => ({ id: n.id, path: n.path })),
+    bagParents: new Map(bags.map((n) => [n.id, n.parentId] as const)),
+    bagNames: bagNamesOf([null, ...tree.filter((n) => n.kind !== "slot" && n.kind !== "vacbag").map((n) => n.id)]),
+  };
 }

@@ -514,8 +514,68 @@ describe("the Slots form puts an unloaded spool into a new bag when asked", () =
     const { shelf, one, spool } = rig();
     const a = spool("Shelf");
     load(one, a.code);
-    const res = await run(slotMoveAction, { slotId: String(one), outCode: a.code, outTo: String(shelf), grams: "", outBag: "on" });
+    const res = await run(slotMoveAction, {
+      slotId: String(one),
+      outCode: a.code,
+      outTo: String(shelf),
+      grams: "",
+      outBag: "on",
+      outBagMode: "new",
+    });
     expect(res.errors).toEqual([]);
     expect(whereIs(a.id).location).toBe("Shelf / Bag 0001");
+  });
+
+  it("'same' puts the spool back into the bag it came from, whatever the place field says", async () => {
+    const { shelf, one, spool } = rig();
+    const a = spool("Shelf");
+    const b = spool("Shelf");
+    const bag = createBag({ spoolCodes: [b.code], name: "Bag A", parentId: shelf });
+    load(one, a.code);
+    const res = await run(slotMoveAction, {
+      slotId: String(one),
+      outCode: a.code,
+      outTo: String(shelf),
+      grams: "",
+      outBag: "on",
+      outBagMode: "same",
+      outBagId: String(bag.locationId),
+    });
+    expect(res.errors).toEqual([]);
+    expect(whereIs(a.id).location).toBe("Shelf / Bag A");
+  });
+
+  it("'empty' puts the spool into an empty bag, and refuses a bag that holds a spool or a place", async () => {
+    const { shelf, one, spool } = rig();
+    const a = spool("Shelf");
+    const empty = place("Bag Empty", shelf, "vacbag");
+    load(one, a.code);
+    const ok = await run(slotMoveAction, {
+      slotId: String(one),
+      outCode: a.code,
+      outTo: "",
+      grams: "",
+      outBag: "on",
+      outBagMode: "empty",
+      outBagId: String(empty),
+    });
+    expect(ok.errors).toEqual([]);
+    expect(whereIs(a.id).location).toBe("Shelf / Bag Empty");
+
+    const b = spool("Shelf");
+    const full = createBag({ spoolCodes: [b.code], name: "Bag Full", parentId: shelf });
+    const c = spool("Shelf");
+    load(one, c.code);
+    const refused = await run(slotMoveAction, {
+      slotId: String(one),
+      outCode: c.code,
+      outTo: "",
+      grams: "",
+      outBag: "on",
+      outBagMode: "empty",
+      outBagId: String(full.locationId),
+    });
+    expect(refused.errors.length).toBeGreaterThan(0);
+    expect(whereIs(c.id).location).not.toBe("Shelf / Bag Full");
   });
 });

@@ -83,8 +83,17 @@ export async function slotMoveAction(_prev: SlotFormState, fd: FormData): Promis
     const outCode = formString(fd, "outCode");
     const inCode = formString(fd, "inCode");
     const outTo = outCode ? placeOrNone(fd, "outTo") : null;
-    // the checkbox: the spool goes into a new bag made under the place it goes to
-    const outBag = outCode && formString(fd, "outBag") === "on" ? ({ mode: "new" } as const) : undefined;
+    // the box "into a bag" and its choice: the bag it came from ("same") or an empty bag ("empty") take outBagId, a new bag ("new")
+    // is made under the place the spool goes back to
+    const bagChoice = outCode && formString(fd, "outBag") === "on" ? formString(fd, "outBagMode") : "";
+    const outBag =
+      bagChoice === "new"
+        ? ({ mode: "new" } as const)
+        : bagChoice === "same"
+          ? ({ mode: "existing", bagId: formPositiveInt(fd, "outBagId") } as const)
+          : bagChoice === "empty"
+            ? ({ mode: "empty", bagId: formPositiveInt(fd, "outBagId") } as const)
+            : undefined;
     const { token, opened } = changeSlot({
       slotId,
       out: outCode ? { code: outCode, toLocationId: outTo, remainingG: formString(fd, "grams"), bag: outBag } : undefined,
