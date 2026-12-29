@@ -140,7 +140,7 @@ describe("a long place does not push the tile wider than the screen", () => {
     // flex children only shrink when their minimum width is zero: without min-w-0 a long word keeps its full width
     const parents = link.querySelector("span.truncate") as HTMLElement;
     // the native ellipsis (truncate) cuts the parents, and a minimum width keeps the cut visible
-    expect(parents.className).toContain("min-w-[2ch]");
+    expect(parents.className).toContain("min-w-[3ch]");
     // the parents give way first: their shrink weight is far above the innermost name's, so the name keeps its room
     expect(parents.className).toContain("[flex-shrink:100]");
     const whole = screen.getByText("Legbelső elem nagyon hosszú neve itt van");
