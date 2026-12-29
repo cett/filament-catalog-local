@@ -31,7 +31,7 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
   HU: A Dashboard nyitott tekercsei megmutatják, hol van az adott tekercs, a tárolóhelyére mutató linkkel (#68)
 - A spool's place history: the event log of a spool on the filament page also lists where the spool was (from, to, the reason and the source) in one list with its events, newest day first, with a filter for moves and events. The read tool `spool_move_history` gives the same over MCP and REST (schema version 1.9; reconnect the client after the update) (#68)
   HU: A tekercs helyének előzménye: a tekercs eseménynaplója a filament-oldalon a helyváltozásait is megmutatja (honnan, hová, az ok és a forrás) az eseményekkel egy listában, legújabb nap elöl, mozgatás és esemény szerinti szűrővel. A `spool_move_history` olvasó eszköz ugyanezt adja MCP-n és REST-en (séma-verzió 1.9; frissítés után csatlakoztasd újra a klienst) (#68)
->
+
 ## [0.7.0] - 2026-12-29
 
 ### Added
