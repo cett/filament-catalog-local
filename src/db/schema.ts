@@ -351,8 +351,8 @@ export const spoolMoves = sqliteTable(
     at: text("at").notNull(),
     source: text("source", { enum: ["ui", "mcp", "rest", "import"] }).notNull(),
     actor: text("actor"),
-    /** move | swap | replaced | container (container: the place itself, or a place above it, was moved) */
-    reason: text("reason", { enum: ["move", "swap", "replaced", "container"] }).notNull(),
+    /** move | swap | replaced | container (container: the place itself, or a place above it, was moved) | undo (slot undo) */
+    reason: text("reason", { enum: ["move", "swap", "replaced", "container", "undo"] }).notNull(),
   },
   (t) => [index("sm_spool_idx").on(t.spoolId)],
 );

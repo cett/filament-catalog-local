@@ -34,6 +34,7 @@ const MOVE_REASON_KEY = {
   swap: "spool.move.reason.swap",
   replaced: "spool.move.reason.replaced",
   container: "spool.move.reason.container",
+  undo: "spool.move.reason.undo",
 } as const;
 
 /**

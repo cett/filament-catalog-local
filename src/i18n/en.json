@@ -1413,6 +1413,7 @@
   "spool.move.reason.move": "moved",
   "spool.move.reason.replaced": "displaced",
   "spool.move.reason.swap": "swapped",
+  "spool.move.reason.undo": "undone",
   "spool.move.title": "Moved",
   "spool.effectivePrice": "Effective price",
   "spool.event.delete.button": "Delete",

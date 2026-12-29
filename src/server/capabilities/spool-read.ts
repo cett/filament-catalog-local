@@ -156,7 +156,8 @@ export const spoolReadCapabilities = [
     description:
       "Where one spool was, newest move first. One entry per change of its place: at (the time of the change), from_path and to_path " +
       "(the place as a path, as it was written at that time; null = no place; a place renamed or removed since keeps its old path here), " +
-      "reason (move, swap, replaced or container: a place above it was moved), source (ui, mcp, rest or import) and actor (the name of " +
+      "reason (move, swap, replaced, undo: an Undo on the Slots tab took a change back, or container: a place above it was moved), " +
+      "source (ui, mcp, rest or import) and actor (the name of " +
       "the agent's token, null for the interface). The spool is named by its code; an unknown code is not_found. limit is 1 to 200 " +
       "(default 50), offset the rows to skip; the answer carries the total and has_more. Writes nothing.",
     kind: "read",

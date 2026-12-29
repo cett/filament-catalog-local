@@ -208,7 +208,7 @@ export function undoSlotChange(token: string, db: DBX = getDb()): void {
       const now = spoolRow(before.id, tx);
       if (now.locationId === before.locationId && now.location === before.location) continue;
       const move = (target: { locationId: number } | { text: string | null }) =>
-        setSpoolLocation(tx, before.id, target, { slotsCheckedByCaller: true });
+        setSpoolLocation(tx, before.id, target, { slotsCheckedByCaller: true, reason: "undo" });
       if (before.locationId === null) move({ text: before.location });
       else {
         // back into a slot: the place it was sent to meanwhile must not stay its home, so it goes by way of the old one

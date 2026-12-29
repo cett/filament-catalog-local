@@ -1413,6 +1413,7 @@
   "spool.move.reason.move": "áthelyezés",
   "spool.move.reason.replaced": "kiszorult",
   "spool.move.reason.swap": "csere",
+  "spool.move.reason.undo": "visszavonás",
   "spool.move.title": "Mozgatás",
   "spool.effectivePrice": "Tényleges ár",
   "spool.event.delete.button": "Törlés",

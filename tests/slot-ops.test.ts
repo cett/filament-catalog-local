@@ -169,10 +169,20 @@ describe("undo", () => {
     const before = [stateOf(a.id), stateOf(b.id)];
     const rows = allMoves().length;
     const { token } = changeSlot({ slotId: one, out: { code: a.code, toLocationId: drawer, remainingG: "100" }, in: { code: b.code } });
+    const change = allMoves().length;
     undoSlotChange(token);
     expect([stateOf(a.id), stateOf(b.id)]).toEqual(before);
     // both directions stay in the history
     expect(allMoves().length).toBeGreaterThan(rows + 2);
+    // and the history tells the rows of the undo from those of the change
+    expect(
+      allMoves()
+        .slice(rows, change)
+        .map((m) => m.reason),
+    ).toEqual(["swap", "swap"]);
+    const undone = allMoves().slice(change);
+    expect(undone.length).toBeGreaterThan(0);
+    expect(undone.map((m) => m.reason)).toEqual(undone.map(() => "undo"));
   });
 
   it("keeps the home of a spool it puts back into a slot, wherever it was sent meanwhile", () => {
@@ -180,9 +190,15 @@ describe("undo", () => {
     const a = spool("Shelf");
     load(one, a.code);
     const { token } = changeSlot({ slotId: one, out: { code: a.code, toLocationId: drawer } });
+    const change = movesOf(a.id).length;
     undoSlotChange(token);
     expect(whereIs(a.id).locationId).toBe(one);
     expect(homeOf(a.id)).toBe(shelf);
+    // the step by way of the old home is part of the undo too
+    expect(movesOf(a.id).slice(change)).toMatchObject([
+      { toLocationId: shelf, reason: "undo" },
+      { toLocationId: one, reason: "undo" },
+    ]);
   });
 
   it("gives back a spool that had no place, and an unlinked text", () => {

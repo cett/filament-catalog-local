@@ -438,6 +438,6 @@ Egy betöltött slot kártyáján látszik a tekercs, a maradék (20% alatt figy
 - **Betöltés**: kereshető lista a slotban nem lévő bontatlan és nyitott tekercsekkel, a nyitottak elöl. Bontatlannál a „Megbontva ma” alapból be van jelölve. Ha a tekercsnek nincs helye, megkérdezi, hova kerüljön vissza.
 - **Csere** és **Kivesz**: a „Vissza ide” alapból az a hely, ahonnan a tekercs a slotba került; „Nincs hely megadva” is választható. A lemért maradék nem kötelező; ha megadod, mérésként rögzül.
 - **Elfogyott**: egy kattintás. A tekercs a slotban marad, a slot újra tölthető, a következő betöltés kiveszi.
-- **Visszavonás**: a legutóbbi művelet vonható vissza, amíg az oldalon vagy, és közben sem a tekercs, sem a slot nem változott. A rögzített esemény törlődik, a tekercs visszakerül; a mozgatási előzményben mindkét irány megmarad.
+- **Visszavonás**: a legutóbbi művelet vonható vissza, amíg az oldalon vagy, és közben sem a tekercs, sem a slot nem változott. A rögzített esemény törlődik, a tekercs visszakerül; a mozgatási előzményben mindkét irány megmarad, és a visszavonás sorainak oka **visszavonás**.
 
 Ha egy visszavont „üres” jelölés miatt két tekercs van egy slotban, a kártya jelzi, és mindkettő kivehető.
