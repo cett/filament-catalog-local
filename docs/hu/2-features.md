@@ -424,6 +424,20 @@ Amint van legalább egy hely, a tekercs és a vásárlás űrlapján a tárhely 
 - **Nincs hely**: a tekercs egyik helyen sincs.
 - **+ Új hely…**: név, típus és szülő megadásával helyben létrehoz egy helyet, és ki is választja. Az űrlapot nem küldi el, a beírt adatok megmaradnak.
 - Ha egy tekercs helyszövege egyetlen helyet sem nevez meg, a szöveg „nincs a fában” jelöléssel látszik, és mentéskor megmarad, amíg mást nem választasz.
-- Új vásárlásnál a mező az utoljára használt hellyel indul. Vásárlás módosításakor a hely csak az újonnan keletkező tekercsekre vonatkozik, és üresen indul.
+- A foglalt slot nem választható: a lista a benne lévő tekercs kódját mutatja („foglalt: FC-0031”). A tekercs saját slotja választható marad.
+- Új vásárlásnál a mező az utoljára használt hellyel indul (slot nem lehet alapérték). Vásárlás módosításakor a hely csak az újonnan keletkező tekercsekre vonatkozik, és üresen indul.
 
 Az űrlapokon kívül (ügynök, import) a tekercs akkor kapcsolódik egy helyhez, ha a helyszöveg a hely teljes útvonala vagy egyedi neve.
+
+### Slotok fül
+
+A Helyek oldal második füle (**Slotok**) azt mutatja, mi van most betöltve. Egy slotban (AMS slot, külső tartó) egyszerre egy bontatlan vagy nyitott tekercs lehet. A slotok egységenként (pl. AMS) és nyomtatónként („Külső tartók”) csoportosítva látszanak; a **+ Külső tartó** kártya sorszámozott slotot vesz fel közvetlenül a nyomtató alá. Más slotot a Fa fülön vehetsz fel.
+
+Egy betöltött slot kártyáján látszik a tekercs, a maradék (20% alatt figyelmeztető színnel), az utolsó szárítás és az, hogy kivételkor hova kerül vissza.
+
+- **Betöltés**: kereshető lista a slotban nem lévő bontatlan és nyitott tekercsekkel, a nyitottak elöl. Bontatlannál a „Megbontva ma” alapból be van jelölve. Ha a tekercsnek nincs helye, megkérdezi, hova kerüljön vissza.
+- **Csere** és **Kivesz**: a „Vissza ide” alapból az a hely, ahonnan a tekercs a slotba került; „Nincs hely megadva” is választható. A lemért maradék nem kötelező; ha megadod, mérésként rögzül.
+- **Elfogyott**: egy kattintás. A tekercs a slotban marad, a slot újra tölthető, a következő betöltés kiveszi.
+- **Visszavonás**: a legutóbbi művelet vonható vissza, amíg az oldalon vagy, és közben sem a tekercs, sem a slot nem változott. A rögzített esemény törlődik, a tekercs visszakerül; a mozgatási előzményben mindkét irány megmarad.
+
+Ha egy visszavont „üres” jelölés miatt két tekercs van egy slotban, a kártya jelzi, és mindkettő kivehető.

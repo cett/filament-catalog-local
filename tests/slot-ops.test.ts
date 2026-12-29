@@ -47,10 +47,7 @@ const events = (spoolId: number) =>
 const homeOf = (spoolId: number) => homeLocationsOf([spoolId]).get(spoolId);
 
 /** Everything of a spool that an undo has to give back: the row but its write time, and its events. */
-const stateOf = (spoolId: number) => {
-  const { updatedAt: _written, ...row } = spoolRow(spoolId);
-  return { row, events: events(spoolId) };
-};
+const stateOf = (spoolId: number) => ({ row: { ...spoolRow(spoolId), updatedAt: null }, events: events(spoolId) });
 
 const everything = () => ({
   spools: getDb().query.spools.findMany().sync(),

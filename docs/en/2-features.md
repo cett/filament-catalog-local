@@ -424,6 +424,20 @@ As soon as there is at least one place, the location field of the spool form and
 - **No place**: the spool is in none.
 - **+ New place…**: makes a place on the spot from a name, a kind and a parent, and picks it. It does not send the form, and what you typed stays.
 - When the location text of a spool names no place, the text is shown as "not in the tree" and a save keeps it until you pick something else.
-- A new purchase starts with the place used last. In a purchase you edit, the place applies only to the newly created spools and starts empty.
+- A taken slot cannot be picked: the list shows the code of the spool in it ("taken: FC-0031"). A spool's own slot stays selectable.
+- A new purchase starts with the place used last (never a slot). In a purchase you edit, the place applies only to the newly created spools and starts empty.
 
 Outside the forms (agents, import) a spool is linked to a place when its location text is the full path or the unique name of that place.
+
+### The Slots tab
+
+The second tab of the Locations page (**Slots**) shows what is loaded now. A slot (an AMS slot, an external holder) holds one sealed or open spool at a time. The slots are grouped by unit (for example an AMS) and by printer ("External holders"); the **+ External holder** card adds a numbered slot directly under the printer. Other slots are added on the Tree tab.
+
+The card of a loaded slot shows the spool, what is left (in a warning colour below 20%), the last drying and where the spool returns to when unloaded.
+
+- **Load**: a searchable list of the sealed and open spools that are in no slot, open ones first. "Opened today" is ticked for a sealed one. A spool with no place is asked where it should return to.
+- **Swap** and **Unload**: "Return to" is by default the place the spool came into the slot from; "No place set" can be chosen too. The weighed remaining is optional; when given it is recorded as a measurement.
+- **Used up**: one click. The spool stays in the slot, the slot can be loaded again, and the next load takes it out.
+- **Undo**: the last operation can be taken back while you are on the page, as long as neither the spool nor the slot has changed since. The recorded event is removed and the spool moved back; the move history keeps both directions.
+
+When an undone "empty" mark leaves two spools in one slot, the card says so and either can be unloaded.
