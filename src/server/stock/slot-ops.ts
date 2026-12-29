@@ -8,6 +8,8 @@ import { audit } from "../audit";
 import { createLocation, locationPath } from "../locations";
 import { storedT } from "../settings";
 import { spoolIdByCode } from "./spool-event-add";
+import { newBagPlace } from "./spool-bag-place";
+import { openBag } from "./spool-bags";
 import { occupiesSlot, setSpoolLocation } from "./spool-location";
 import { homeLocationsOf, moveSpools, type SpoolMoveItem } from "./spool-move";
 import { eventStateOf } from "./spool-state";
@@ -17,10 +19,13 @@ import { addSpoolEvent, eventGoesLast, revertSpoolEvents } from "./spools";
 // transaction on top of the batch move and the event writers. The page a request comes from may be out of date, so every
 // operation says which spool it expects in the slot and is refused when that is no longer so.
 
+/** Where an unloaded spool goes into a bag: a new one made under `toLocationId`, or an existing one (then `toLocationId` is not used). */
+export type OutBag = { mode: "new" } | { mode: "existing"; bagId: number };
+
 export interface SlotChange {
   slotId: number;
-  /** the spool that leaves the slot, where to, and what it was weighed at */
-  out?: { code: string; toLocationId: number | null; remainingG?: string | null };
+  /** the spool that leaves the slot, where to, and what it was weighed at; `bag`: it goes into a bag instead of there */
+  out?: { code: string; toLocationId: number | null; remainingG?: string | null; bag?: OutBag };
   /** the spool that comes into it; `homeLocationId`: the place it is put on record at first, for one that has none */
   in?: { code: string; homeLocationId?: number | null; markOpened?: boolean };
 }
@@ -84,6 +89,8 @@ interface Receipt {
   eventIds: number[];
   /** the state right after it: an undo is refused once this differs */
   mark: string;
+  /** the bags the operation made: an undo takes back the ones that are empty by then */
+  madeBags: number[];
 }
 
 let last: Receipt | null = null;
@@ -113,7 +120,7 @@ function markOf(slotId: number, spoolIds: number[], db: DBX): string {
 }
 
 /** Runs `write` in one transaction and keeps what it takes to undo it. */
-function recorded(slotId: number, codes: string[], write: (tx: DBX) => void, db: DBX): string {
+function recorded(slotId: number, codes: string[], write: (tx: DBX) => void, db: DBX, madeBags: number[] = []): string {
   const receipt = db.transaction((tx): Receipt => {
     if (kindOf(slotId, tx) !== "slot") throw new AppError("location.error.notFound");
     const ids = [...new Set([...codes.map((code) => spoolIdByCode(code, tx)), ...spoolsIn(slotId, tx).map((s) => s.id)])];
@@ -122,7 +129,7 @@ function recorded(slotId: number, codes: string[], write: (tx: DBX) => void, db:
     const old = new Set(eventIdsOf(ids, tx));
     write(tx);
     const eventIds = eventIdsOf(ids, tx).filter((id) => !old.has(id));
-    return { token: randomUUID(), slotId, before, homes, eventIds, mark: markOf(slotId, ids, tx) };
+    return { token: randomUUID(), slotId, before, homes, eventIds, mark: markOf(slotId, ids, tx), madeBags };
   });
   // only now: a refused operation leaves the previous one undoable
   last = receipt;
@@ -131,11 +138,26 @@ function recorded(slotId: number, codes: string[], write: (tx: DBX) => void, db:
 
 // ---- the operations -------------------------------------------------------------------------------------------------------
 
+/** Where an unloaded spool goes: its place, or the bag it is put into (an existing one, or a new one made under the place). */
+function unloadTarget(out: NonNullable<SlotChange["out"]>, madeBags: number[], tx: DBX): number | null {
+  if (out.bag?.mode === "existing") {
+    if (kindOf(out.bag.bagId, tx) !== "vacbag") throw new AppError("location.error.bagNotBag");
+    return out.bag.bagId;
+  }
+  if (out.bag?.mode === "new") {
+    const bag = newBagPlace(out.toLocationId, undefined, tx);
+    madeBags.push(bag);
+    return bag;
+  }
+  return out.toLocationId;
+}
+
 /** Load (`in`), unload (`out`) or swap (both) a slot. */
 export function changeSlot(change: SlotChange, db: DBX = getDb()): SlotChangeResult {
   const { slotId, out } = change;
   const coming = change.in;
   let opened = false;
+  const madeBags: number[] = [];
   const codes = [out?.code, coming?.code].filter((c): c is string => c !== undefined);
   const token = recorded(
     slotId,
@@ -145,7 +167,7 @@ export function changeSlot(change: SlotChange, db: DBX = getDb()): SlotChangeRes
       const leaving = out ? holderByCode(slotId, out.code, tx) : null;
       if (out) {
         assertNoSlot(out.toLocationId, tx);
-        moves.push({ spoolCode: out.code, toLocationId: out.toLocationId });
+        moves.push({ spoolCode: out.code, toLocationId: unloadTarget(out, madeBags, tx) });
       }
       let wasSealed = false;
       let comingId: number | null = null;
@@ -166,6 +188,7 @@ export function changeSlot(change: SlotChange, db: DBX = getDb()): SlotChangeRes
       opened = wasSealed && spoolRow(comingId!, tx).status === "open";
     },
     db,
+    madeBags,
   );
   return { token, opened };
 }
@@ -226,6 +249,11 @@ export function undoSlotChange(token: string, db: DBX = getDb()): void {
         st("audit.spool.move", { code: before.code, from: path(now.locationId), to: path(before.locationId) }),
         tx,
       );
+    }
+    // a bag the operation made goes with it once it is empty; one that has another spool in it since stays
+    for (const bagId of receipt.madeBags) {
+      const holds = tx.select({ id: schema.spools.id }).from(schema.spools).where(eq(schema.spools.locationId, bagId)).all();
+      if (holds.length === 0) openBag(bagId, tx);
     }
   });
   last = null;

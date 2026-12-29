@@ -10,6 +10,7 @@ import { setSetting } from "@/server/settings";
 import { slotsView } from "@/server/slot-view";
 import { homeLocationsOf } from "@/server/stock/spool-move";
 import { addExternalHolder, changeSlot, undoSlotChange, useUpInSlot, type SlotChange } from "@/server/stock/slot-ops";
+import { createBag, moveIntoBag } from "@/server/stock/spool-bags";
 import { addSpool, addSpoolEvent, lastUsedLocationId, patchSpool } from "@/server/stock";
 import { noSpool } from "./capabilities-helpers";
 import { profile } from "./helpers";
@@ -402,5 +403,52 @@ describe("the actions", () => {
     const { printer } = rig();
     const made = await run(addHolderAction, { printerId: String(printer) });
     expect(made.done?.message).toBe("Created: Printer / External holder 1");
+  });
+});
+
+describe("unloading into a bag", () => {
+  const bagRows = () =>
+    getDb()
+      .query.locations.findMany()
+      .sync()
+      .filter((l) => l.kind === "vacbag");
+
+  it("puts the spool into a new bag made under the place it goes to, and the undo takes the empty bag back", () => {
+    const { one, shelf, spool } = rig();
+    const a = spool("Shelf");
+    load(one, a.code);
+    const res = changeSlot({ slotId: one, out: { code: a.code, toLocationId: shelf, bag: { mode: "new" } } });
+    expect(bagRows()).toHaveLength(1);
+    expect(whereIs(a.id)).toEqual({ locationId: bagRows()[0]!.id, location: "Shelf / Bag 0001" });
+    undoSlotChange(res.token);
+    expect(whereIs(a.id).locationId).toBe(one);
+    expect(bagRows()).toHaveLength(0);
+  });
+
+  it("keeps a bag that holds another spool when the undo takes the slot's spool back", () => {
+    const { one, shelf, spool } = rig();
+    const a = spool("Shelf");
+    const other = spool("Shelf");
+    load(one, a.code);
+    const res = changeSlot({ slotId: one, out: { code: a.code, toLocationId: shelf, bag: { mode: "new" } } });
+    const bagId = bagRows()[0]!.id;
+    moveIntoBag([other.code], bagId);
+    undoSlotChange(res.token);
+    expect(whereIs(a.id).locationId).toBe(one);
+    expect(whereIs(other.id).locationId).toBe(bagId);
+    expect(bagRows()).toHaveLength(1);
+  });
+
+  it("puts the spool into an existing bag, and refuses a place that is no bag", () => {
+    const { one, shelf, spool } = rig();
+    const a = spool("Shelf");
+    const b = spool("Shelf");
+    const bag = createBag({ spoolCodes: [b.code], name: "Bag A", parentId: shelf });
+    load(one, a.code);
+    refused("location.error.bagNotBag", () =>
+      changeSlot({ slotId: one, out: { code: a.code, toLocationId: null, bag: { mode: "existing", bagId: shelf } } }),
+    );
+    changeSlot({ slotId: one, out: { code: a.code, toLocationId: null, bag: { mode: "existing", bagId: bag.locationId } } });
+    expect(whereIs(a.id).locationId).toBe(bag.locationId);
   });
 });
