@@ -1022,6 +1022,8 @@
   "locations.form.name": "Name (1-60 characters, without \"/\")",
   "locations.form.namePlaceholder": "e.g. Shelf 3",
   "locations.here": "directly here",
+  "locations.drag.help": "Can also be moved by dragging",
+  "locations.drag.refused": "It cannot go there: {reason}",
   "locations.move.block.current": "it is here now",
   "locations.move.block.own": "part of what you are moving",
   "locations.move.block.path": "the path would be too long",

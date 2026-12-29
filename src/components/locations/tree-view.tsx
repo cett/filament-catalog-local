@@ -5,6 +5,7 @@ import Link from "next/link";
 import { KindIcon } from "@/components/locations/kind-icon";
 import { PlaceActions, NewPlaceButton } from "@/components/locations/place-dialogs";
 import { PlaceSpools } from "@/components/locations/place-spools";
+import { TreeDnd, type TreeDndItem } from "@/components/locations/tree-dnd";
 import { Empty } from "@/components/empty";
 import { Flash } from "@/components/ui";
 import { getT } from "@/i18n/server";
@@ -29,6 +30,7 @@ export async function LocationTreeView({ params }: { params: TreeViewParams }) {
   const { t } = await getT();
   const view = placeView(Number(params.id) || null, Number(params.page) || 1);
   const places = view.nodes.map(placeRefOf);
+  const items: TreeDndItem[] = view.nodes.map((n) => ({ place: placeRefOf(n), total: n.spoolsTotal }));
   const node = view.selected;
   const dryers = listDryers();
   const dryer = node ? placeDryers(view.nodes, dryers).get(node.id) : undefined;
@@ -73,6 +75,7 @@ export async function LocationTreeView({ params }: { params: TreeViewParams }) {
             <Link
               href={hrefOf(n.id)}
               scroll={false}
+              data-place-id={n.id}
               aria-current={n.id === node.id ? "page" : undefined}
               className={`flex items-center gap-2 rounded-lg py-1.5 pr-2.5 text-sm transition ${n.id === node.id ? "bg-accent/15 font-semibold text-accent-soft" : "hover:bg-raised"}`}
               style={{ paddingLeft: `${0.625 + depth * 1.1}rem` }}
@@ -99,13 +102,15 @@ export async function LocationTreeView({ params }: { params: TreeViewParams }) {
         <Flash ok={params.ok} err={params.err} />
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <section className="card !px-2.5 !py-4 min-w-0" aria-label={t("locations.tree.title")}>
-          <div className="flex items-baseline justify-between gap-2 px-2.5 pb-2">
-            <h2 className="h-eyebrow">{t("locations.tree.title")}</h2>
-            <span className="text-[11px] text-faint">{t("locations.tree.legend")}</span>
-          </div>
-          {branch(null, 0)}
-        </section>
+        <TreeDnd places={places} items={items}>
+          <section className="card !px-2.5 !py-4 min-w-0" aria-label={t("locations.tree.title")}>
+            <div className="flex items-baseline justify-between gap-2 px-2.5 pb-2">
+              <h2 className="h-eyebrow">{t("locations.tree.title")}</h2>
+              <span className="text-[11px] text-faint">{t("locations.tree.legend")}</span>
+            </div>
+            {branch(null, 0)}
+          </section>
+        </TreeDnd>
 
         <div className="min-w-0 space-y-4">
           <section className="card space-y-3.5" aria-labelledby="place-name">

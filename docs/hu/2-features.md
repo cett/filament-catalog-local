@@ -418,6 +418,7 @@ A kijelölt helynél látszik az útvonala, a hely-kódja (ezt az export haszná
 - **Új gyökérhely** vagy **Új hely ide**: név (1-60 karakter, `/` nélkül) és típus. Egy szinten két azonos nevű hely nem lehet, a teljes útvonal legfeljebb 200 karakter.
 - **Átnevezés**: a név és a típus is módosítható; a részfa tekercseinek helyszövege követi.
 - **Áthelyezés**: az egész ág költözik; a nem választható célok szürkék, az okkal együtt. A tekercsek előzménysort kapnak.
+- **Húzással áthelyezés** (csak egér vagy érintőpad): egy helyet egy másik fölé húzhatsz, vagy a húzás közben megjelenő **Legfelső szint** sávra. Az ejtés megnyitja az Áthelyezés ablakot a céllal előre kiválasztva; a mozgatás csak ott, a jóváhagyás után történik meg. A szürke célra nem lehet ejteni, és az ok látszik. Érintőképernyőn az **Áthelyezés** gomb ugyanezt adja.
 - **Törlés**: csak olyan hely törölhető, amelyben nincs se alhely, se tekercs.
 
 Ha már van szárító (2. fejezet), az **Új hely** és az **Átnevezés** ablakban megjelenik a **Szárító** mező. Az a hely, amelynek van szárítója (saját vagy felülről örökölt), mutatja a szárító nevét és egy **Szárítás** linket a **Felszerelés** oldal szárítási szakaszára; a **Slotok** fülön az ilyen egység fejlécén ugyanez látszik.

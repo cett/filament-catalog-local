@@ -1022,6 +1022,8 @@
   "locations.form.name": "Név (1-60 karakter, „/” nélkül)",
   "locations.form.namePlaceholder": "pl. 3. polc",
   "locations.here": "közvetlenül itt",
+  "locations.drag.help": "Húzással is áthelyezhető",
+  "locations.drag.refused": "Ide nem helyezhető: {reason}",
   "locations.move.block.current": "most itt van",
   "locations.move.block.own": "a mozgatott ág része",
   "locations.move.block.path": "az útvonal túl hosszú lenne",

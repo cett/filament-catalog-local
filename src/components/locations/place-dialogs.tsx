@@ -301,9 +301,10 @@ function RenameDialog({
   );
 }
 
-function MoveDialog({ places, node, spools, onClose }: NodeProps) {
+/** `initialTarget`: the new parent chosen already (a drop on the tree); null: none chosen yet. */
+function MoveDialog({ places, node, spools, onClose, initialTarget = null }: NodeProps & { initialTarget?: string | null }) {
   const t = useT();
-  const [target, setTarget] = useState<string | null>(null);
+  const [target, setTarget] = useState<string | null>(initialTarget);
   return (
     <PlaceDialog
       title={t("locations.dialog.move", { name: node.name })}
@@ -368,6 +369,20 @@ function DeleteDialog({ places, node, spools, onClose }: NodeProps) {
         </p>
       )}
     </PlaceDialog>
+  );
+}
+
+/** The move window opened by a drop on the tree: the new parent is chosen already, and nothing is written before the user approves. */
+export function MoveFromDrop({
+  places,
+  node,
+  spools,
+  target,
+  onClose,
+}: Omit<NodeProps, "onClose"> & { target: number | null; onClose: () => void }) {
+  return createPortal(
+    <MoveDialog places={places} node={node} spools={spools} onClose={onClose} initialTarget={String(target ?? "")} />,
+    document.body,
   );
 }
 

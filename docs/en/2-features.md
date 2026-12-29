@@ -418,6 +418,7 @@ The selected place shows its path, its place code (the export uses it, and it do
 - **New top-level place** or **New place here**: a name (1-60 characters, without `/`) and a kind. Two places on one level cannot share a name, and a full path is at most 200 characters.
 - **Rename**: the name and the kind; the location text of the spools below follows.
 - **Move**: the whole branch moves; the targets that cannot take it are greyed out, with the reason. The spools get a history row.
+- **Drag to move** (mouse or trackpad only): drag a place onto another place, or onto the **Top level** band that shows while dragging. A drop opens the Move window with that target already chosen; nothing moves until you confirm it there. A target the window greys out takes no drop, and the reason is shown. On a touch screen the **Move** button does the same.
 - **Delete**: only a place with no place and no spool in it can be deleted.
 
 Once there is a dryer (section 2), the **New place** and **Rename** dialogs have a **Dryer** field. A place that has a dryer, its own or one from above, shows the name of the dryer and a **Dry** link to the drying section of the **Equipment** page; on the **Slots** tab the head of such a unit has the same.
