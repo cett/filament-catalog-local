@@ -87,6 +87,12 @@ export function locationSubtreeIds(id: number, db: DBX = getDb()): number[] {
   return [...ids];
 }
 
+/** The ids of a place and of everything below it; null when there is no such place (a filter on it then filters nothing). */
+export function placeSubtreeIds(id: number | null, db: DBX = getDb()): Set<number> | null {
+  if (id === null || !db.select({ id: schema.locations.id }).from(schema.locations).where(eq(schema.locations.id, id)).get()) return null;
+  return new Set(locationSubtreeIds(id, db));
+}
+
 const sibling = (parentId: number | null, nameKey: string) =>
   and(sql`coalesce(${schema.locations.parentId}, 0) = ${parentId ?? 0}`, eq(schema.locations.nameKey, nameKey));
 

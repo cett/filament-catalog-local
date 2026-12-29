@@ -15,9 +15,10 @@ import { dryingAdviceMap, type DryingAdvice } from "@/lib/drying-advice";
 import { parsePaging, setPaging, sliceOf } from "@/lib/paging";
 import { queryOf } from "@/lib/query";
 import { Pagination } from "@/components/pagination";
-import { catalogFacets, filterCatalog, loadCatalog, type CatalogFilters } from "@/server/catalog";
+import { catalogFacets, filterCatalog, loadCatalog, spoolsInPlace, type CatalogFilters } from "@/server/catalog";
 import { getLowStockG } from "@/server/app-settings";
 import { getDryingThresholds } from "@/server/drying-settings";
+import { locationPath, placeSubtreeIds } from "@/server/locations";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -59,6 +60,12 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
     ].map((k) => [k, one(sp[k])]),
   );
   const view = ["cards", "table", "spools"].includes(one(sp.view)) ? one(sp.view) : "cards";
+  // The place filter narrows the spool rows only: the other views drop it, and an unknown place filters nothing (so it is dropped too).
+  if (view !== "spools") delete f.place;
+  const placeId = /^\d+$/.test(f.place ?? "") ? Number(f.place) : null;
+  const placeSubtree = placeSubtreeIds(placeId);
+  const placeLabel = placeSubtree && placeId !== null ? locationPath(placeId) : null;
+  if (!placeSubtree) delete f.place;
   const all = loadCatalog();
   const facets = catalogFacets(all);
   const rows = filterCatalog(all, f, getLowStockG());
@@ -68,10 +75,13 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
     setPaging(p, at);
     return `/catalog?${p.toString()}`;
   };
-  const spoolRows = rows.flatMap((r) =>
-    r.spools
-      .filter((s) => !f.status || !["sealed", "open", "empty", "discarded"].includes(f.status) || s.status === f.status)
-      .map((s) => ({ s, p: r.profile })),
+  const spoolRows = spoolsInPlace(
+    rows.flatMap((r) =>
+      r.spools
+        .filter((s) => !f.status || !["sealed", "open", "empty", "discarded"].includes(f.status) || s.status === f.status)
+        .map((s) => ({ s, p: r.profile })),
+    ),
+    placeSubtree,
   );
   const paging = parsePaging({ page: one(sp.page), size: one(sp.size) }, view === "spools" ? spoolRows.length : rows.length);
   const pageRows = sliceOf(rows, paging);
@@ -114,6 +124,14 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       <Flash ok={one(sp.ok) || undefined} err={one(sp.err) || undefined} />
 
       <FilterBar f={f} view={view} size={paging.size} facets={facets} t={t} drawn={queryOf(sp)} />
+      {placeLabel !== null && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+          <span className="badge">{t("catalog.place.filter", { path: placeLabel })}</span>
+          <Link className="link" href={qs({ place: "" })}>
+            {t("catalog.place.clear")}
+          </Link>
+        </div>
+      )}
 
       {all.length === 0 ? (
         <EmptyStart title={t("catalog.empty.none")} />

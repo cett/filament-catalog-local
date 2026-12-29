@@ -113,6 +113,14 @@ export interface CatalogFilters {
   abrasive?: string; // yes | no
   demo?: string; // hide
   sort?: string;
+  /** a place id: the spool view only (the profile view ignores it), see spoolsInPlace */
+  place?: string;
+}
+
+/** The spool rows whose place is in `subtree` (a place and everything below it); null means no place filter. */
+export function spoolsInPlace<T extends { s: SpoolView }>(rows: T[], subtree: ReadonlySet<number> | null): T[] {
+  if (!subtree) return rows;
+  return rows.filter((r) => r.s.locationId !== null && subtree.has(r.s.locationId));
 }
 
 const num = (v: string | undefined) => {

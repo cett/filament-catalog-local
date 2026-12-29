@@ -59,6 +59,7 @@ export function FilterBar({
   return (
     <FilterForm action="/catalog" drawn={drawn} className="card mb-5 !p-4">
       <input type="hidden" name="view" value={view} />
+      {f.place ? <input type="hidden" name="place" value={f.place} /> : null}
       {size !== DEFAULT_PAGE_SIZE ? <input type="hidden" name="size" value={size} /> : null}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         <Field

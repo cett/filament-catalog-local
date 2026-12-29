@@ -146,6 +146,8 @@
   "catalog.sort.stock_asc": "Készlet ↑",
   "catalog.sort.stock_desc": "Készlet ↓",
   "catalog.sort.updated": "Legutóbb módosított",
+  "catalog.place.clear": "Hely-szűrő törlése",
+  "catalog.place.filter": "Hely: {path}",
   "catalog.spools.clearSelection": "Kijelölés törlése",
   "catalog.spools.code": "Azonosító",
   "catalog.spools.select": "Kijelölés: {code}",

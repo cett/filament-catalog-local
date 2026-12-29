@@ -146,6 +146,8 @@
   "catalog.sort.stock_asc": "Stock ↑",
   "catalog.sort.stock_desc": "Stock ↓",
   "catalog.sort.updated": "Recently updated",
+  "catalog.place.clear": "Clear the place filter",
+  "catalog.place.filter": "Place: {path}",
   "catalog.spools.clearSelection": "Clear selection",
   "catalog.spools.code": "ID",
   "catalog.spools.select": "Select {code}",
