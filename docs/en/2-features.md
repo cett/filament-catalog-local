@@ -6,12 +6,13 @@ A quick overview of the left-hand menu: **Dashboard**, **Catalog**, **Prints**, 
 
 ### The left-hand menu
 
-On a wide screen the menu is on the left. It has ten items; in the first column of the table below, the label is exactly as the app shows it.
+On a wide screen the menu is on the left. It has eleven items; in the first column of the table below, the label is exactly as the app shows it.
 
 | Menu item | What it is for | Where it is described |
 | --- | --- | --- |
 | Dashboard | A snapshot of your stock | [The Dashboard](#the-dashboard) |
 | Catalog | Your filaments, with search, filters and three views | [8. Catalog views and filters](#8-catalog-views-and-filters) |
+| Locations | The tree of storage places, and which spool is where | [15. Storage places](#15-storage-places) |
 | Prints | Every print with the filament you logged for it, with search, a failed filter and sorting | [The print list](#the-print-list) |
 | Purchases | Your recorded purchases, and the form for a new one | [3. Add a new purchase](#3-add-a-new-purchase) |
 | Costs | The material cost of your prints, by month, material, filament and print | [The costs page](#the-costs-page) |
@@ -33,6 +34,7 @@ The shortcuts are for a physical keyboard. They work with lowercase letters, wit
 | `n` | Opens the new filament form |
 | `g`, then `d` | Opens the Dashboard |
 | `g`, then `k` | Opens the Catalog |
+| `g`, then `h` | Opens the Locations page |
 | `g`, then `n` | Opens the Prints page |
 | `g`, then `v` | Opens the Purchases page |
 | `g`, then `o` | Opens the Compare page |
@@ -395,3 +397,18 @@ Click **Save profile**. To change a saved profile, click **Edit** on its card: t
 The **Change log** is in the right column, after **Sources**. It shows when the profile was created and last modified, and the last 30 events of the profile, for example when the profile was created or changed, a print profile was saved, a note or a source was added or deleted, or a document was uploaded or deleted. A change an agent made through MCP or REST has a warning badge. The events of the spools and the purchases are not in it. The **Data** page has its own **Change log** (section 9).
 
 The **Danger zone** at the bottom of the right column has the **Delete material profile** button. A profile can be deleted only if no spool and no purchase item belongs to it. Otherwise an error message appears and the profile stays. The button asks no confirmation question.
+
+## 15. Storage places
+
+The **Locations** page is the tree of storage places: room, zone, rack, shelf, box, dry box, vacuum bag, dryer, printer, AMS, slot or other. The kind is descriptive; only a slot has a rule: no other place goes into it. A spool can be at any level of the tree.
+
+Each place in the tree shows a number of spools: one number when as many are directly in it as in its whole branch, otherwise `directly · total`, and "empty" for an empty branch. Empty and discarded spools count too.
+
+The selected place shows its path, its place code (the export uses it, and it does not change when the place is renamed), the places in it, and the spools of the whole branch, ten to a page, with what is left and where within the place they are.
+
+- **New top-level place** or **New place here**: a name (1-60 characters, without `/`) and a kind. Two places on one level cannot share a name, and a full path is at most 200 characters.
+- **Rename**: the name and the kind; the location text of the spools below follows.
+- **Move**: the whole branch moves; the targets that cannot take it are greyed out, with the reason. The spools get a history row.
+- **Delete**: only a place with no place and no spool in it can be deleted.
+
+For now a spool is linked to a place when the location text on the spool form is the full path or the unique name of that place.

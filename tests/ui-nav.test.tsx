@@ -25,7 +25,7 @@ afterEach(() => {
 /** The desktop search box is the first search input in the tree (the mobile header has the second). */
 const desktopSearch = (container: HTMLElement) => container.querySelector<HTMLInputElement>('aside input[name="q"]')!;
 
-describe("the navigation: the ten sections in the sidebar and in the mobile strip", () => {
+describe("the navigation: the eleven sections in the sidebar and in the mobile strip", () => {
   it("links every section and marks the current one with aria-current", () => {
     nav.pathname = "/catalog";
     renderLocalized(<Nav />, "en");
@@ -34,6 +34,7 @@ describe("the navigation: the ten sections in the sidebar and in the mobile stri
     expect(links.map((a) => a.getAttribute("href"))).toEqual([
       "/",
       "/catalog",
+      "/locations",
       "/prints",
       "/purchases",
       "/costs",
@@ -103,10 +104,11 @@ describe("the keyboard shortcuts", () => {
     expect(nav.push).toHaveBeenLastCalledWith("/purchases");
   });
 
-  it("the other sections have their letters: d, o, t, e, a", () => {
+  it("the other sections have their letters: d, h, o, t, e, a", () => {
     renderLocalized(<Nav />, "en");
     const expected: Array<[string, string]> = [
       ["d", "/"],
+      ["h", "/locations"],
       ["o", "/compare"],
       ["t", "/tuttirial"],
       ["e", "/equipment"],

@@ -6,12 +6,13 @@ Egy gyors áttekintés a bal oldali menüről: **Dashboard**, **Katalógus**, **
 
 ### A bal oldali menü
 
-Széles képernyőn a menü balra kerül. Tíz eleme van; az alábbi táblázat első oszlopában a felirat pontosan olyan, ahogy az app mutatja.
+Széles képernyőn a menü balra kerül. Tizenegy eleme van; az alábbi táblázat első oszlopában a felirat pontosan olyan, ahogy az app mutatja.
 
 | Menüpont | Mire való | Hol van leírva |
 | --- | --- | --- |
 | Dashboard | A készleted pillanatképe | [A Dashboard](#a-dashboard) |
 | Katalógus | A filamentjeid, kereséssel, szűrőkkel és három nézettel | [8. A katalógus nézetei és szűrői](#8-a-katalógus-nézetei-és-szűrői) |
+| Helyek | A tárolóhelyek fája, és hogy melyik tekercs hol van | [15. Tárolóhelyek](#15-tárolóhelyek) |
 | Nyomtatások | Minden nyomtatás a naplózott filamenttel, kereséssel, sikertelen-szűrővel és rendezéssel | [A nyomtatási lista](#a-nyomtatási-lista) |
 | Vásárlások | A rögzített vásárlásaid, és az új vásárlás űrlapja | [3. Új vásárlás hozzáadása](#3-új-vásárlás-hozzáadása) |
 | Költségek | A nyomtatásaid anyagköltsége havi, anyag, filament és nyomtatás szerint | [A költségek oldala](#a-költségek-oldala) |
@@ -33,6 +34,7 @@ A parancsok fizikai billentyűzethez valók. Kisbetűvel működnek, Ctrl, Alt v
 | `n` | Megnyílik az új filament űrlap |
 | `g`, majd `d` | Megnyílik a Dashboard |
 | `g`, majd `k` | Megnyílik a Katalógus |
+| `g`, majd `h` | Megnyílik a Helyek oldal |
 | `g`, majd `n` | Megnyílik a Nyomtatások oldal |
 | `g`, majd `v` | Megnyílik a Vásárlások oldal |
 | `g`, majd `o` | Megnyílik az Összehasonlítás oldal |
@@ -395,3 +397,18 @@ Kattints a **Profil mentése** gombra. Mentett profilt a kártyáján a **Szerke
 A **Változásnapló** a jobb oldali oszlopban van, a **Források** után. Megmutatja, mikor jött létre és mikor módosult utoljára a profil, és a profil utolsó 30 eseményét, például amikor a profil létrejött vagy módosult, egy nyomtatási profilt elmentettek, egy jegyzetet vagy forrást hozzáadtak vagy töröltek, vagy egy dokumentumot feltöltöttek vagy töröltek. Az ügynök által MCP-n vagy REST-en végzett változást figyelmeztető jelvény jelöli. A tekercsek és a vásárlások eseményei nincsenek benne. Az **Adatkezelés** oldalon is van **Változásnapló** (9. szakasz).
 
 A jobb oldali oszlop alján a **Veszélyzóna** az **Anyagprofil törlése** gombot tartalmazza. A profil csak akkor törölhető, ha nem tartozik hozzá tekercs vagy vásárlási tétel. Ellenkező esetben hibaüzenet jelenik meg, és a profil megmarad. A gomb nem kér megerősítést.
+
+## 15. Tárolóhelyek
+
+A **Helyek** oldal a tárolóhelyek fája: szoba, zóna, állvány, polc, doboz, szárazdoboz, vákuumzsák, szárító, nyomtató, AMS, slot vagy egyéb. A típus csak leíró; egyedül a slotnak van szabálya: abba másik hely nem tehető. Tekercs a fa bármelyik szintjén állhat.
+
+A fában minden hely mellett a tekercsek száma áll: ha a helyen közvetlenül ugyanannyi van, mint a teljes részfában, egy szám; ha nem, akkor `közvetlen · összes`; üres ágnál „üres”. Az elfogyott és a kidobott tekercs is számít.
+
+A kijelölt helynél látszik az útvonala, a hely-kódja (ezt az export használja, átnevezéskor nem változik), az alhelyei, és a teljes részfa tekercsei tízes lapokban, a maradékkal és azzal, hogy a helyen belül hol vannak.
+
+- **Új gyökérhely** vagy **Új hely ide**: név (1-60 karakter, `/` nélkül) és típus. Egy szinten két azonos nevű hely nem lehet, a teljes útvonal legfeljebb 200 karakter.
+- **Átnevezés**: a név és a típus is módosítható; a részfa tekercseinek helyszövege követi.
+- **Áthelyezés**: az egész ág költözik; a nem választható célok szürkék, az okkal együtt. A tekercsek előzménysort kapnak.
+- **Törlés**: csak olyan hely törölhető, amelyben nincs se alhely, se tekercs.
+
+A tekercs most úgy kapcsolódik egy helyhez, hogy a tekercs űrlapján a helyszöveg a hely teljes útvonala vagy egyedi neve.

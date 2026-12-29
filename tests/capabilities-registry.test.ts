@@ -326,7 +326,7 @@ describe("the machine description", () => {
 
 // ---- the coverage guard ------------------------------------------------------------------------------------------------
 
-const ACTION_FILES = ["src/app/actions.ts", "src/app/settings-actions.ts", "src/app/equipment-actions.ts"];
+const ACTION_FILES = ["src/app/actions.ts", "src/app/settings-actions.ts", "src/app/equipment-actions.ts", "src/app/location-actions.ts"];
 
 /**
  * The actions that have NO capability yet. This list is explicit and exact: the slice that gives an action its capability removes
@@ -349,9 +349,9 @@ describe("the coverage guard: every server action has a capability or is on the 
   const actions = exportedActions();
   const covered = new Set(CAPABILITIES.flatMap((c) => c.actions));
 
-  it("finds the 43 actions of the three files", () => {
-    expect(actions).toHaveLength(43);
-    expect(new Set(actions).size).toBe(43);
+  it("finds the 47 actions of the four files", () => {
+    expect(actions).toHaveLength(47);
+    expect(new Set(actions).size).toBe(47);
   });
 
   it("an action is covered, pending or UI only, never two of them, never none", () => {
@@ -373,7 +373,7 @@ describe("the coverage guard: every server action has a capability or is on the 
 
   it("every action except the pending one and the UI only ones is covered", () => {
     expect([...covered].sort()).toEqual(actions.filter((a) => !PENDING_ACTIONS.includes(a) && !UI_ONLY_ACTIONS.includes(a)).sort());
-    expect(covered.size).toBe(39);
+    expect(covered.size).toBe(43);
     expect(PENDING_ACTIONS).toHaveLength(0);
     expect(UI_ONLY_ACTIONS).toHaveLength(4);
   });

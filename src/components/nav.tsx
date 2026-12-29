@@ -10,6 +10,7 @@ import { QuitButton } from "@/components/quit-button";
 const ITEMS = [
   { href: "/", labelKey: "nav.dashboard", icon: "M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10" },
   { href: "/catalog", labelKey: "nav.catalog", icon: "M4 6h16M4 12h16M4 18h10" },
+  { href: "/locations", labelKey: "nav.locations", icon: "M5 3v18M19 3v18M5 8h14M5 14h14M5 20h14" },
   { href: "/prints", labelKey: "nav.prints", icon: "M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z" },
   {
     href: "/purchases",
@@ -63,6 +64,7 @@ export function Nav({ version }: { version?: string }) {
         const map: Record<string, string> = {
           d: "/",
           k: "/catalog",
+          h: "/locations",
           n: "/prints",
           v: "/purchases",
           o: "/compare",

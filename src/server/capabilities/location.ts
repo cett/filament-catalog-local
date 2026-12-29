@@ -117,7 +117,7 @@ export const locationCapabilities = [
       "you leave out keeps its value and notes null clears it. A new name is written into the location text of every spool " +
       "below. Returns the place.",
     kind: "write",
-    actions: [],
+    actions: ["createLocationAction", "renameLocationAction"],
     clientRef: true,
     input: z.object({
       location_id: locationId.optional().describe("the place to change; left out: a new place"),
@@ -145,7 +145,7 @@ export const locationCapabilities = [
       "every spool below follows and each gets a history row. Returns the place and the number of spools moved (0 when the " +
       "place is there already).",
     kind: "write",
-    actions: [],
+    actions: ["moveLocationAction"],
     idempotent: true,
     input: z.object({
       location_id: locationId,
@@ -160,7 +160,7 @@ export const locationCapabilities = [
     name: "location_delete",
     description: "Delete an empty storage place (no place and no spool in it); its place code is gone with it. This cannot be undone.",
     kind: "destructive",
-    actions: [],
+    actions: ["deleteLocationAction"],
     input: z.object({ location_id: locationId }),
     confirmText: locationDeleteText,
     run: (a) => {
