@@ -333,8 +333,9 @@ describe("the warning about a spool that was edited by hand", () => {
     });
     addSpoolEvent(sp.id, ev({ type: "note", at: "2026-07-01", note: "hello" }) as never);
     const plan = planSpoolEventChange(sp.id, del(eventRows(sp.id)[0].id));
-    expect(plan.drift.map((d) => d.field).sort()).toEqual(["openedAt", "remainingG", "remainingOrigin", "status"]);
-    expect(plan.drift.find((d) => d.field === "status")).toEqual({ field: "status", stored: "open", after: "sealed" });
+    // the status and the opening date typed in by hand stay: the note changes neither of them, so the replay agrees with the stored value
+    expect(plan.drift.map((d) => d.field).sort()).toEqual(["remainingG", "remainingOrigin"]);
+    expect(plan.fields.find((f) => f.field === "status")).toMatchObject({ before: "open", after: "open", changed: false });
   });
 
   it("does not warn about a drying text that was written in the other language", () => {
@@ -609,5 +610,95 @@ describe("the audit trail, the search index and the transaction", () => {
     const before = own(sp.id);
     run(sp.id, del(eventRows(sp.id)[0].id));
     expect(own(sp.id)).toEqual(before);
+  });
+});
+
+// ---- an opening date entered by hand -----------------------------------------------------------------------------------------
+// The replay sets the opening date to the first print_use, so a spool whose opening date was typed in (not produced by an event)
+// would get the print's date as soon as any event of it is edited. The stored value is kept when the replay before and after
+// the change agree on it, and the spool is not sealed.
+
+/** A spool with the events recorded in order, then its opening date set by hand (the way the spool form stores it). */
+function spoolOpenedByHand(events: Record<string, unknown>[], openedAt: string) {
+  const sp = spoolWith(events);
+  getDb().update(schema.spools).set({ status: "open", openedAt }).where(eq(schema.spools.id, sp.id)).run();
+  return sp;
+}
+
+describe("an opening date entered by hand survives a change of another event", () => {
+  it("editing a drying keeps the opening date typed in by hand, and the preview says the same", () => {
+    const sp = spoolOpenedByHand(
+      [print("2026-02-01", 100), ev({ type: "dry", at: "2026-02-02", dryTempC: "50", dryHours: "5" })],
+      "2026-01-10",
+    );
+    const change = edit(eventRows(sp.id)[1].id, ev({ type: "dry", at: "2026-02-02", dryTempC: "60", dryHours: "5" }));
+    const plan = planSpoolEventChange(sp.id, change);
+    expect(plan.drift.map((d) => d.field)).not.toContain("openedAt");
+    expect(plan.fields.find((f) => f.field === "openedAt")).toMatchObject({ before: "2026-01-10", after: "2026-01-10", changed: false });
+    applySpoolEventChange(sp.id, change, plan.fingerprint);
+    expect(managed(sp.id)).toMatchObject({ status: "open", openedAt: "2026-01-10" });
+  });
+
+  it("a status typed in by hand (open, with no print) stays through an edit of a drying, and the preview shows no change", () => {
+    const sp = spoolOpenedByHand([ev({ type: "dry", at: "2026-02-02", dryTempC: "50", dryHours: "5" })], "2026-01-10");
+    const change = edit(eventRows(sp.id)[0].id, ev({ type: "dry", at: "2026-02-02", dryTempC: "60", dryHours: "5" }));
+    const plan = planSpoolEventChange(sp.id, change);
+    expect(plan.drift).toEqual([]);
+    expect(plan.fields.find((f) => f.field === "status")).toMatchObject({ after: "open", changed: false });
+    applySpoolEventChange(sp.id, change, plan.fingerprint);
+    expect(managed(sp.id)).toMatchObject({ status: "open", openedAt: "2026-01-10" });
+  });
+
+  it("a status typed in by hand (open, with no opening date) stays open with no date through an edit of a drying", () => {
+    const sp = spoolWith([ev({ type: "dry", at: "2026-02-02", dryTempC: "50", dryHours: "5" })]);
+    getDb().update(schema.spools).set({ status: "open", openedAt: null }).where(eq(schema.spools.id, sp.id)).run();
+    const change = edit(eventRows(sp.id)[0].id, ev({ type: "dry", at: "2026-02-02", dryTempC: "60", dryHours: "5" }));
+    const plan = planSpoolEventChange(sp.id, change);
+    expect(plan.drift).toEqual([]);
+    applySpoolEventChange(sp.id, change, plan.fingerprint);
+    expect(managed(sp.id)).toMatchObject({ status: "open", openedAt: null });
+  });
+
+  it("a discarded spool with a print stays discarded, with its opening date, through an edit of a drying", () => {
+    const sp = spoolWith([print("2026-02-01", 100), ev({ type: "dry", at: "2026-02-02", dryTempC: "50", dryHours: "5" })]);
+    getDb().update(schema.spools).set({ status: "discarded" }).where(eq(schema.spools.id, sp.id)).run();
+    const change = edit(eventRows(sp.id)[1].id, ev({ type: "dry", at: "2026-02-02", dryTempC: "60", dryHours: "5" }));
+    const plan = planSpoolEventChange(sp.id, change);
+    expect(plan.drift).toEqual([]);
+    expect(plan.fields.find((f) => f.field === "status")).toMatchObject({ after: "discarded", changed: false });
+    applySpoolEventChange(sp.id, change, plan.fingerprint);
+    expect(managed(sp.id)).toMatchObject({ status: "discarded", openedAt: "2026-02-01" });
+  });
+
+  it("control: a discarded spool whose status event is edited from open to empty takes the new status", () => {
+    const sp = spoolWith([print("2026-02-01", 100), status("2026-02-03", "open")]);
+    getDb().update(schema.spools).set({ status: "discarded" }).where(eq(schema.spools.id, sp.id)).run();
+    const change = edit(eventRows(sp.id)[1].id, status("2026-02-03", "empty"));
+    const plan = planSpoolEventChange(sp.id, change);
+    expect(plan.fields.find((f) => f.field === "status")).toMatchObject({ after: "empty", changed: true });
+    applySpoolEventChange(sp.id, change, plan.fingerprint);
+    expect(managed(sp.id)).toMatchObject({ status: "empty" });
+  });
+
+  it("a stored sealed state with no opening date is not kept: the replay's date is written and reported as drift", () => {
+    const sp = spoolWith([print("2026-02-01", 100), ev({ type: "dry", at: "2026-02-02", dryTempC: "50", dryHours: "5" })]);
+    getDb().update(schema.spools).set({ status: "sealed", openedAt: null }).where(eq(schema.spools.id, sp.id)).run();
+    const change = edit(eventRows(sp.id)[1].id, ev({ type: "dry", at: "2026-02-02", dryTempC: "60", dryHours: "5" }));
+    const plan = planSpoolEventChange(sp.id, change);
+    expect(plan.drift.map((d) => d.field)).toContain("openedAt");
+    applySpoolEventChange(sp.id, change, plan.fingerprint);
+    expect(managed(sp.id)).toMatchObject({ status: "open", openedAt: "2026-02-01" });
+  });
+
+  it("editing the date of the first opening event still moves the opening date", () => {
+    const sp = spoolOpenedByHand([print("2026-02-01", 100), print("2026-02-05", 50)], "2026-01-10");
+    run(sp.id, edit(eventRows(sp.id)[0].id, print("2026-02-03", 100)));
+    expect(managed(sp.id)).toMatchObject({ status: "open", openedAt: "2026-02-03" });
+  });
+
+  it("deleting the only opening event brings the spool back to sealed, and the typed date does not survive it", () => {
+    const sp = spoolOpenedByHand([print("2026-02-01", 100)], "2026-01-10");
+    run(sp.id, del(eventRows(sp.id)[0].id));
+    expect(managed(sp.id)).toMatchObject({ status: "sealed", openedAt: null });
   });
 });

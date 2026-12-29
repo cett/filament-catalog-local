@@ -39,6 +39,9 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 - Costs page: an imported print whose date is not a date no longer takes the page down; such prints are in the totals and in a No date row under the months. (#58) (#64)
   HU: Költségek oldal: az a beimportált nyomtatás, amelynek a dátuma nem dátum, már nem dönti le az oldalt; az ilyen nyomtatások benne vannak az összegekben, és a hónapok alatt egy Nincs dátum sorban látszanak. (#58) (#64)
 
+- Editing one event of a spool (for example a drying) no longer replaces a status or an opening date typed in by hand, when the change does not alter them according to the events. A hand-set status other than sealed is kept; a hand-set sealed status is not. The preview shows no difference for them either. The rest of the spool is still recalculated from its events. (#61)
+  HU: Egy tekercs eseményének szerkesztése (például egy szárítás) már nem írja felül a kézzel megadott állapotot vagy nyitás dátumát, ha a változtatás az események szerint nem érinti őket. A kézzel beállított, a bontatlantól különböző állapot megmarad; a kézzel bontatlanra állított nem. Az előnézet sem jelez eltérést emiatt. A tekercs többi adata továbbra is az eseményekből számolódik újra.
+
 ## [0.6.0] - 2026-12-23
 
 ### Added
