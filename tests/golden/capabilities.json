@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.11",
+  "schema_version": "1.12",
   "validation": "advisory",
   "capabilities": [
     {
@@ -923,7 +923,7 @@
         "openWorldHint": false
       },
       "client_ref": true,
-      "input_fingerprint": "6ffd95e22074f533"
+      "input_fingerprint": "c6ac95c15efb89e8"
     },
     {
       "name": "location_convert_preview",
@@ -950,6 +950,32 @@
       },
       "client_ref": false,
       "input_fingerprint": "eadaf6506616b149"
+    },
+    {
+      "name": "location_bag_create",
+      "kind": "write",
+      "method": "POST",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": true,
+      "input_fingerprint": "262905a819238770"
+    },
+    {
+      "name": "location_bag_open",
+      "kind": "destructive",
+      "method": "POST",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "673e8ec01d09573e"
     },
     {
       "name": "slot_list",

@@ -101,6 +101,8 @@ const EXPECTED: Record<string, number> = {
   "src/app/api/backup/route.ts|catch": 1,
   "src/app/api/health/route.ts|catch": 1,
   "src/app/equipment-actions.ts|catch": 1,
+  // the ticked codes of a bulk action: a field that is not JSON is refused as "no spool picked", said in a comment in the catch
+  "src/app/spool-bulk-actions.ts|catch": 1,
   "src/components/mcp-settings-forms.tsx|catch": 1,
   "src/components/quit-button.tsx|.catch(": 1,
   "src/components/quit-button.tsx|catch": 1,
@@ -129,6 +131,8 @@ const EXPECTED: Record<string, number> = {
   "src/server/rest/endpoint.ts|catch": 4,
   "src/server/spool-event-form.ts|catch": 1,
   "src/server/stock/print-entry.ts|catch": 1,
+  // the answer that says what opening a bag would do: a reader that fails falls back to the general text (said in a comment)
+  "src/server/stock/spool-bags.ts|catch": 1,
 };
 describe("every catch in src logs, rethrows, or says why", () => {
   it("the sites in src are exactly the expected list: a new one fails, and so does a removed one", () => {

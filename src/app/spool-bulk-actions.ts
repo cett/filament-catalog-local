@@ -26,6 +26,7 @@ function codesOf(fd: FormData): string[] {
     try {
       return CODES.safeParse(JSON.parse(formString(fd, "codes")));
     } catch {
+      // a field that is not JSON is not a crash: it is refused below as "no spool picked", the same answer as an empty list
       return null;
     }
   })();
