@@ -31,7 +31,10 @@ test.describe.serial("the place history of a spool", () => {
     // the first change: the spool gets a place (the move; nothing was there before), picked in the place picker
     await card.getByText("Edit spool data").click();
     const edit = card.locator("form").filter({ has: page.getByRole("button", { name: "Save spool" }) });
-    await edit.getByRole("button", { name: /^Location/ }).first().click();
+    await edit
+      .getByRole("button", { name: /^Location/ })
+      .first()
+      .click();
     await edit.getByRole("option", { name: /History Shelf/ }).click();
     await edit.getByRole("button", { name: "Save spool" }).click();
     await expect(page).toHaveURL(new RegExp(`/filaments/${profileId}\\?ok=`));
