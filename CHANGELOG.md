@@ -42,6 +42,11 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 - Editing one event of a spool (for example a drying) no longer replaces a status or an opening date typed in by hand, when the change does not alter them according to the events. A hand-set status other than sealed is kept; a hand-set sealed status is not. The preview shows no difference for them either. The rest of the spool is still recalculated from its events. (#61)
   HU: Egy tekercs eseményének szerkesztése (például egy szárítás) már nem írja felül a kézzel megadott állapotot vagy nyitás dátumát, ha a változtatás az események szerint nem érinti őket. A kézzel beállított, a bontatlantól különböző állapot megmarad; a kézzel bontatlanra állított nem. Az előnézet sem jelez eltérést emiatt. A tekercs többi adata továbbra is az eseményekből számolódik újra.
 
+- The change log has one line for each spool that `spool_dry_batch` dries, with the code of the spool, instead of one line for the whole call, so the drying of one spool can be found by its code and a large batch loses no code. (#44)
+  HU: A változásnaplóban a `spool_dry_batch` által szárított minden tekercsnek külön sora van a tekercs kódjával, az egész hívás egyetlen sora helyett, így egy tekercs szárítása megkereshető a kódja alapján, és egy nagy kötegnél sem marad ki kód. (#44)
+- A spool code that does not exist is answered to the AI agent with codes that do: the refusal (`not_found`) names the code that was sent and at most 20 codes of the sealed and open spools, and says how many more there are. (#44)
+  HU: A nem létező tekercskódra az AI-ügynök létező kódokat is kap válaszul: az elutasítás (`not_found`) megnevezi a küldött kódot és legfeljebb 20 bontatlan vagy nyitott tekercs kódját, és megmondja, hány van még. (#44)
+
 ## [0.6.0] - 2026-12-23
 
 ### Added
