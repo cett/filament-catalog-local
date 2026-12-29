@@ -86,7 +86,8 @@ export function MoveDialog({
   const t = useT();
   const titleId = useId();
   const [state, action, pending] = useActionState(moveSpoolsBulkAction, NO_STATE);
-  const [choice, setChoice] = useState<PlaceChoice>({ text: "" });
+  // null until the user picks: "No place" is a pick too, but the dialog must not send a move the user has not chosen
+  const [choice, setChoice] = useState<PlaceChoice | null>(null);
   return (
     <Dialog onClose={onClose} labelledBy={titleId} className="card w-full max-w-lg animate-fade !p-6 shadow-2xl">
       <form action={action} className="grid gap-4">
@@ -95,10 +96,10 @@ export function MoveDialog({
         </h2>
         <input type="hidden" name="codes" value={JSON.stringify(codes)} />
         <input type="hidden" name="returnTo" value={returnTo} />
-        <input type="hidden" name="locationId" value={placeField(choice)} />
+        <input type="hidden" name="locationId" value={choice ? placeField(choice) : ""} />
         <PlacePicker
           places={places}
-          value={choice}
+          value={choice ?? { text: "" }}
           onChange={setChoice}
           label={t("catalog.bulk.moveTo")}
           hint={t("catalog.bulk.moveNoSlot")}
@@ -108,7 +109,7 @@ export function MoveDialog({
           <button type="button" className="btn" onClick={onClose}>
             {t("catalog.bulk.cancel")}
           </button>
-          <button type="submit" className="btn btn-primary" disabled={pending}>
+          <button type="submit" className="btn btn-primary" disabled={pending || choice === null}>
             {t("catalog.bulk.move")}
           </button>
         </div>

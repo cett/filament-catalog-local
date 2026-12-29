@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SpoolBulkButtons } from "@/components/catalog-page/spool-bulk";
 import { SelectionBar, SpoolCheck, SpoolSelectionProvider } from "@/components/catalog-page/spool-selection";
@@ -88,5 +88,19 @@ describe("the bulk buttons of the selection bar", () => {
     tick("FC-0001");
     fireEvent.click(button("Into a bag")!);
     expect(screen.getByRole("dialog", { name: "Into a bag (1 spools)" })).toBeTruthy();
+  });
+});
+
+describe("the move dialog sends nothing until the user has picked a place", () => {
+  it("keeps its move button off at the start, and 'No place' is a pick that turns it on", () => {
+    renderTable();
+    tick("FC-0001");
+    fireEvent.click(button("Move")!);
+    const dialog = screen.getByRole("dialog", { name: "Move (1 spools)" });
+    const submit = within(dialog).getByRole("button", { name: "Move" }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    fireEvent.click(within(dialog).getByRole("button", { name: /No place set/ }));
+    fireEvent.click(screen.getByRole("button", { name: "No place" }));
+    expect(submit.disabled).toBe(false);
   });
 });
