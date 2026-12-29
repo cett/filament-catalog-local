@@ -122,7 +122,7 @@ export const locationCapabilities = [
       "you leave out keeps its value and notes null clears it. A new name is written into the location text of every spool " +
       "below. Returns the place.",
     kind: "write",
-    actions: ["createLocationAction", "renameLocationAction"],
+    actions: ["createLocationAction", "renameLocationAction", "addHolderAction"],
     clientRef: true,
     input: z.object({
       location_id: locationId.optional().describe("the place to change; left out: a new place"),
@@ -185,7 +185,7 @@ export const locationCapabilities = [
       "spool would go into a slot, two spools would hold one slot, or a spool to push out has no home. Returns the spools " +
       "the batch names (spools) and the ones it pushed out (displaced).",
     kind: "write",
-    actions: [],
+    actions: ["slotMoveAction"],
     clientRef: true,
     input: z.object({
       moves: z

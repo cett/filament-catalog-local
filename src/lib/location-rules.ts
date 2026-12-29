@@ -56,6 +56,11 @@ export interface PlaceFormState extends FormState {
   done?: { id: number | null; message: string };
 }
 
+/** What an action of the Slots tab answers with: on success what to say, and the token that takes the operation back. */
+export interface SlotFormState extends FormState {
+  done?: { message: string; token?: string };
+}
+
 /** "1 used up, 2 thrown out" for the spools of a place that are no longer stock; empty text when there is none. */
 export function goneList(t: TFn, empty: number, discarded: number): string {
   return [

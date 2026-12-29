@@ -1,0 +1,175 @@
+import type { SpoolStatus } from "@/lib/fields";
+import type { LocationKind } from "@/lib/location-path";
+import { loadCatalog, type SpoolView } from "./catalog";
+import { locationTree, type LocationNode } from "./locations";
+import { slotList, type Slot } from "./slots";
+import { occupiesSlot } from "./stock/spool-location";
+
+// What the Slots tab shows: the slots grouped by the unit or printer they belong to, the spools one can load, and the places a
+// spool can be sent to. A read: it writes nothing.
+
+export interface SlotSpool {
+  id: number;
+  code: string;
+  status: SpoolStatus;
+  profileId: number;
+  /** manufacturer, product and colour */
+  name: string;
+  colorHex: string | null;
+  material: string;
+  isDemo: boolean;
+  initialWeightG: number | null;
+  stockG: number | null;
+  stockBasis: SpoolView["stockBasis"];
+  lastDriedAt: string | null;
+  lastDryTempC: number | null;
+  lastDryHours: number | null;
+}
+
+export interface SlotCard {
+  id: number;
+  name: string;
+  path: string;
+  /** the sealed or open spools in the slot: one, or two after an undone "used up" */
+  holders: (SlotSpool & { homeId: number | null })[];
+  /** the codes of the used-up and discarded spools still in it */
+  spent: string[];
+}
+
+export interface SlotGroup {
+  key: string;
+  /** `unit`: the slots of one place (an AMS); `external`: the slots directly under a printer; `loose`: the rest */
+  type: "unit" | "external" | "loose";
+  /** of the unit or of the printer; empty for `loose` */
+  name: string;
+  kind: LocationKind | null;
+  /** the printer a unit is under, or null */
+  printerName: string | null;
+  path: string;
+  /** the printer an external holder is added under */
+  printerId: number | null;
+  slots: SlotCard[];
+}
+
+export interface SlotCandidate extends SlotSpool {
+  /** the place as it is written on the spool */
+  where: string | null;
+  /** false: it names no place of the tree, so loading asks where it should return to */
+  placed: boolean;
+}
+
+export interface SlotsView {
+  groups: SlotGroup[];
+  candidates: SlotCandidate[];
+  /** every place a spool can be sent back to: all but the slots, in tree order */
+  places: { id: number; path: string }[];
+}
+
+/** A room or a zone only says where something stands: its slots are listed with those that belong to nothing. */
+const GROUPING_PARENT = (kind: string) => kind !== "room" && kind !== "zone";
+
+export function slotsView(): SlotsView {
+  const tree = locationTree();
+  const byId = new Map(tree.map((n) => [n.id, n]));
+  const slots = slotList();
+  const spools = loadCatalog().flatMap((r) =>
+    r.spools.map((s) => ({
+      row: s,
+      view: {
+        id: s.id,
+        code: s.code,
+        status: s.status as SpoolStatus,
+        profileId: r.profile.id,
+        name: [r.profile.manufacturer, r.profile.productName, r.profile.colorName].filter(Boolean).join(" · "),
+        colorHex: r.profile.colorHex,
+        material: r.profile.materialFamily,
+        isDemo: r.profile.isDemo,
+        initialWeightG: s.initialWeightG,
+        stockG: s.stockG,
+        stockBasis: s.stockBasis,
+        lastDriedAt: s.lastDriedAt,
+        lastDryTempC: s.lastDryTempC,
+        lastDryHours: s.lastDryHours,
+      } satisfies SlotSpool,
+    })),
+  );
+  const spoolById = new Map(spools.map((s) => [s.view.id, s.view]));
+  const slotIds = new Set(slots.map((s) => s.node.id));
+
+  const cardOf = (slot: Slot): SlotCard => {
+    const inside = slot.occupants.map((o) => ({ ...spoolById.get(o.spoolId)!, homeId: o.homeLocationId }));
+    return {
+      id: slot.node.id,
+      name: slot.node.name,
+      path: slot.node.path,
+      holders: inside.filter((s) => occupiesSlot(s.status)),
+      spent: inside.filter((s) => !occupiesSlot(s.status)).map((s) => s.code),
+    };
+  };
+
+  const printerOf = (node: LocationNode): LocationNode | null => {
+    let n: LocationNode | undefined = node;
+    while (n && n.kind !== "printer") n = n.parentId === null ? undefined : byId.get(n.parentId);
+    return n ?? null;
+  };
+
+  // one group per unit, in tree order; a printer's external holders follow its units; the loose slots come last
+  const units = new Map<number, Slot[]>();
+  const external = new Map<number, Slot[]>(tree.filter((n) => n.kind === "printer").map((n) => [n.id, []]));
+  const loose: Slot[] = [];
+  for (const slot of slots) {
+    const parent = slot.node.parentId === null ? null : byId.get(slot.node.parentId)!;
+    if (parent?.kind === "printer") external.get(parent.id)!.push(slot);
+    else if (parent && GROUPING_PARENT(parent.kind)) units.set(parent.id, [...(units.get(parent.id) ?? []), slot]);
+    else loose.push(slot);
+  }
+
+  const unitGroup = (id: number): SlotGroup => {
+    const unit = byId.get(id)!;
+    return {
+      key: `unit-${id}`,
+      type: "unit",
+      name: unit.name,
+      kind: unit.kind as LocationKind,
+      printerName: printerOf(unit)?.name ?? null,
+      path: unit.path,
+      printerId: null,
+      slots: units.get(id)!.map(cardOf),
+    };
+  };
+  const unitIds = tree.filter((n) => units.has(n.id)).map((n) => n.id);
+  const groups: SlotGroup[] = [];
+  for (const printer of tree.filter((n) => n.kind === "printer")) {
+    groups.push(...unitIds.filter((id) => printerOf(byId.get(id)!)?.id === printer.id).map(unitGroup));
+    groups.push({
+      key: `printer-${printer.id}`,
+      type: "external",
+      name: printer.name,
+      kind: "printer",
+      printerName: printer.name,
+      path: printer.path,
+      printerId: printer.id,
+      slots: external.get(printer.id)!.map(cardOf),
+    });
+  }
+  groups.push(...unitIds.filter((id) => !printerOf(byId.get(id)!)).map(unitGroup));
+  if (loose.length > 0)
+    groups.push({
+      key: "loose",
+      type: "loose",
+      name: "",
+      kind: null,
+      printerName: null,
+      path: "",
+      printerId: null,
+      slots: loose.map(cardOf),
+    });
+
+  // open ones first (they are the ones to use up), then by code
+  const candidates = spools
+    .filter(({ row }) => occupiesSlot(row.status) && !(row.locationId !== null && slotIds.has(row.locationId)))
+    .map(({ row, view }) => ({ ...view, where: row.location, placed: row.locationId !== null }))
+    .sort((a, b) => Number(a.status !== "open") - Number(b.status !== "open") || (a.code < b.code ? -1 : 1));
+
+  return { groups, candidates, places: tree.filter((n) => n.kind !== "slot").map((n) => ({ id: n.id, path: n.path })) };
+}

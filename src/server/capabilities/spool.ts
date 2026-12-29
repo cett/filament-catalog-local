@@ -195,7 +195,7 @@ export const spoolCapabilities = [
       "Record an event on a spool (measure, dry, print_use, status or note). An event dated before a stored one is not written: " +
       "the answer is a review plan, to be applied with spool_event_apply and the plan's fingerprint.",
     kind: "write",
-    actions: ["addSpoolEventAction"],
+    actions: ["addSpoolEventAction", "slotUsedUpAction"],
     clientRef: true,
     input: z.object({ spool_code: spoolCode, ...eventFields }),
     run: (a) => {

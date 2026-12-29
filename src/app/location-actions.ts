@@ -3,24 +3,30 @@
 import { revalidatePath } from "next/cache";
 import { getT } from "@/i18n/server";
 import type { LocationKind } from "@/lib/location-path";
-import type { PlaceFormState } from "@/lib/location-rules";
+import type { PlaceFormState, SlotFormState } from "@/lib/location-rules";
 import { runForm, stringEntries } from "@/server/action";
 import { formPositiveInt, formString } from "@/server/form-data";
 import { createLocation, deleteLocation, listLocations, locationPath, moveLocation, updateLocation } from "@/server/locations";
+import { addExternalHolder, changeSlot, undoSlotChange, useUpInSlot } from "@/server/stock/slot-ops";
 
 // The server actions of the Locations page, one per dialog. The rules (names, slots, loops, path length, "only an empty place
 // is deleted") are the domain's: a refusal comes back as a translated error in the dialog. On success the action answers with
 // the place to select and the message; the dialog closes itself and goes there.
+// The actions of the Slots tab answer with the message and, where the operation can be taken back, its token.
 
 /** The parent field: the empty text is the top level, anything else must be an id. */
 const parentOf = (fd: FormData): number | null => (formString(fd, "parentId") === "" ? null : formPositiveInt(fd, "parentId"));
 
-async function run(fd: FormData, write: () => NonNullable<PlaceFormState["done"]>): Promise<PlaceFormState> {
+async function run<T>(fd: FormData, write: () => T) {
   const r = await runForm(write, stringEntries(fd));
   if (r.failed) return r.failed;
   revalidatePath("/", "layout");
   return { errors: [], done: r.value };
 }
+
+/** The field as a place: the empty text is "no place". A form without the field is refused, not read as that. */
+const placeOrNone = (fd: FormData, key: string): number | null =>
+  fd.has(key) && formString(fd, key) === "" ? null : formPositiveInt(fd, key);
 
 export async function createLocationAction(_prev: PlaceFormState, fd: FormData): Promise<PlaceFormState> {
   const { t } = await getT();
@@ -64,5 +70,61 @@ export async function deleteLocationAction(_prev: PlaceFormState, fd: FormData):
     const path = locationPath(id);
     deleteLocation(id);
     return { id: parentId, message: t("locations.done.deleted", { path }) };
+  });
+}
+
+/** Load, unload or swap a slot: `outCode` names the spool that leaves it, `inCode` the one that comes. */
+export async function slotMoveAction(_prev: SlotFormState, fd: FormData): Promise<SlotFormState> {
+  const { t } = await getT();
+  return run(fd, () => {
+    const slotId = formPositiveInt(fd, "slotId");
+    const outCode = formString(fd, "outCode");
+    const inCode = formString(fd, "inCode");
+    const outTo = outCode ? placeOrNone(fd, "outTo") : null;
+    const { token, opened } = changeSlot({
+      slotId,
+      out: outCode ? { code: outCode, toLocationId: outTo, remainingG: formString(fd, "grams") } : undefined,
+      in: inCode
+        ? {
+            code: inCode,
+            // the field is there only for a spool that has no place yet
+            homeLocationId: fd.has("home") ? placeOrNone(fd, "home") : null,
+            markOpened: formString(fd, "opened") === "on",
+          }
+        : undefined,
+    });
+    const parts: string[] = [];
+    if (outCode) parts.push(t("slots.done.removed", { code: outCode, place: outTo === null ? t("picker.none") : locationPath(outTo) }));
+    if (inCode) {
+      const loaded = t("slots.done.loaded", { code: inCode, slot: listLocations().find((l) => l.id === slotId)!.name });
+      parts.push(opened ? `${loaded}, ${t("slots.done.opened")}` : loaded);
+    }
+    const text = `${parts.join("; ")}.`;
+    return { token, message: outCode && inCode ? t("slots.done.swapped", { text }) : text };
+  });
+}
+
+export async function slotUsedUpAction(_prev: SlotFormState, fd: FormData): Promise<SlotFormState> {
+  const { t } = await getT();
+  return run(fd, () => {
+    const code = formString(fd, "code");
+    const { token } = useUpInSlot(formPositiveInt(fd, "slotId"), code);
+    return { token, message: t("slots.done.usedUp", { code }) };
+  });
+}
+
+export async function slotUndoAction(_prev: SlotFormState, fd: FormData): Promise<SlotFormState> {
+  const { t } = await getT();
+  return run(fd, () => {
+    undoSlotChange(formString(fd, "token"));
+    return { message: t("slots.done.undone") };
+  });
+}
+
+export async function addHolderAction(_prev: SlotFormState, fd: FormData): Promise<SlotFormState> {
+  const { t } = await getT();
+  return run(fd, () => {
+    const { id } = addExternalHolder(formPositiveInt(fd, "printerId"), (n) => t("slots.holderName", { n }));
+    return { message: t("locations.done.created", { path: locationPath(id) }) };
   });
 }

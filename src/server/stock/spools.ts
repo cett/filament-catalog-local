@@ -1,4 +1,4 @@
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema, type DBX } from "@/db/client";
 import type { TFn } from "@/i18n/core";
@@ -26,6 +26,7 @@ import {
   type DerivedSpool,
   type EventFacts,
   type EventInput,
+  type SpoolEventState,
   type StepContext,
 } from "./spool-state";
 
@@ -337,6 +338,34 @@ export function addSpoolEvent(
     reindexProfile(s.profileId, tx);
   };
   return "rollback" in db ? write(db) : db.transaction((tx) => write(tx));
+}
+
+/**
+ * Takes back events the slot view has just recorded (slot-ops.ts, its undo): removes them and writes the event-managed fields
+ * back as they were before. No replay on purpose: a replay starts from the base state and would lose a remaining weight that
+ * was typed by hand. Only for events that start no print (status, measure).
+ */
+export function revertSpoolEvents(spoolId: number, eventIds: readonly number[], state: SpoolEventState, db: DBX) {
+  const s = db.select().from(schema.spools).where(eq(schema.spools.id, spoolId)).get();
+  if (!s) throw new AppError("stock.error.spoolNotFound");
+  db.delete(schema.spoolEvents)
+    .where(and(eq(schema.spoolEvents.spoolId, spoolId), inArray(schema.spoolEvents.id, [...eventIds])))
+    .run();
+  db.update(schema.spools)
+    .set({ ...state, updatedAt: new Date().toISOString() })
+    .where(eq(schema.spools.id, spoolId))
+    .run();
+  if (s.status !== state.status) {
+    const st = storedT(db);
+    audit(
+      "spool",
+      spoolId,
+      "status",
+      st("audit.spool.status", { code: s.code, from: st(spoolStatusKey(s.status)), to: st(spoolStatusKey(state.status)) }),
+      db,
+    );
+  }
+  reindexProfile(s.profileId, db);
 }
 
 /**
