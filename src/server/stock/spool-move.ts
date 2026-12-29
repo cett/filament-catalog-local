@@ -7,6 +7,7 @@ import { assertLocationExists, locationPath } from "../locations";
 import { reindexProfile } from "../search";
 import { storedT } from "../settings";
 import { spoolIdByCode } from "./spool-event-add";
+import { newBagPlace } from "./spool-bag-place";
 import { occupiesSlot, setSpoolLocation, type MoveReason } from "./spool-location";
 import { addSpoolEvent, eventGoesLast } from "./spools";
 
@@ -15,8 +16,10 @@ import { addSpoolEvent, eventGoesLast } from "./spools";
 
 export interface SpoolMoveItem {
   spoolCode: string;
-  /** null = no place */
+  /** null = no place; with `newBag`, the place the new bag goes into (null: the top level) */
   toLocationId: number | null;
+  /** true: the spool goes into a new bag of its own, made under `toLocationId` (only a sealed or open spool) */
+  newBag?: boolean;
 }
 
 export interface SpoolMoveInput {
@@ -162,6 +165,24 @@ function planBatch(moves: readonly SpoolMoveItem[], db: DBX): BatchPlan {
   return { named, steps, displaced, arrivals: arrivals.map((s) => s.id) };
 }
 
+/**
+ * The new bags a batch asks for, made before the batch is planned: each such item gets its bag as its place. A spool that goes
+ * into a bag may be named only once in the batch, so that no empty bag is left behind by a second item of the same spool.
+ */
+function withNewBags(moves: readonly SpoolMoveItem[], db: DBX): SpoolMoveItem[] {
+  if (!moves.some((m) => m.newBag)) return [...moves];
+  const named = new Map<string, number>();
+  for (const m of moves) named.set(m.spoolCode, (named.get(m.spoolCode) ?? 0) + 1);
+  return moves.map((move) => {
+    if (!move.newBag) return move;
+    if (named.get(move.spoolCode)! > 1) throw new AppError("location.error.bagSpoolTwice", { code: move.spoolCode });
+    const spool = spoolFacts(spoolIdByCode(move.spoolCode, db), db);
+    // the statuses that may take a slot: an empty or a discarded spool goes into no bag either
+    if (!occupiesSlot(spool.status)) throw new AppError("location.error.bagSpoolState", { code: spool.code });
+    return { spoolCode: move.spoolCode, toLocationId: newBagPlace(move.toLocationId, undefined, db) };
+  });
+}
+
 /** Records a sealed spool that came into a slot as opened today, through the one event writer. */
 function openInSlot(spoolId: number, db: DBX): void {
   const spool = spoolFacts(spoolId, db);
@@ -188,7 +209,7 @@ function openInSlot(spoolId: number, db: DBX): void {
  */
 export function moveSpools(input: SpoolMoveInput, db: DBX = getDb()): SpoolMoveResult {
   const write = (tx: DBX): SpoolMoveResult => {
-    const plan = planBatch(input.moves, tx);
+    const plan = planBatch(withNewBags(input.moves, tx), tx);
     const st = storedT(tx);
     const changed = new Map<number, SpoolFacts>();
     const put = (spool: SpoolFacts, to: number | null, reason: MoveReason) => {

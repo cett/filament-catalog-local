@@ -1,0 +1,123 @@
+import { asc, eq } from "drizzle-orm";
+import { getDb, schema, type DBX } from "@/db/client";
+import { AppError } from "@/i18n/errors";
+import { assertLocationExists, deleteLocation, locationPath } from "../locations";
+import { spoolIdByCode } from "./spool-event-add";
+import { newBagPlace } from "./spool-bag-place";
+import { occupiesSlot } from "./spool-location";
+import { homeLocationsOf, moveSpools } from "./spool-move";
+
+// Bags (vacuum bags): a bag is a storage place of kind vacbag. Making one puts the given spools into it; opening one moves its
+// spools out and removes the place. Both are one transaction, and both write through the batch move, so the history rows, the
+// audit lines and the search index are the same as for any other move.
+
+const inTransaction = <T>(db: DBX, write: (tx: DBX) => T): T => ("rollback" in db ? write(db) : db.transaction((tx) => write(tx)));
+
+interface SpoolAt {
+  id: number;
+  code: string;
+  status: string;
+  locationId: number | null;
+}
+
+function spoolAt(code: string, db: DBX): SpoolAt {
+  const id = spoolIdByCode(code, db);
+  return db
+    .select({
+      id: schema.spools.id,
+      code: schema.spools.code,
+      status: schema.spools.status,
+      locationId: schema.spools.locationId,
+    })
+    .from(schema.spools)
+    .where(eq(schema.spools.id, id))
+    .get()!;
+}
+
+/**
+ * The place a new bag goes into when the caller names none: the place of the first spool. A spool in a slot is judged by its
+ * home place, a spool in a bag by that bag's parent. No place at all: the top level.
+ */
+function placeOf(spool: SpoolAt, db: DBX): number | null {
+  if (spool.locationId === null) return null;
+  const place = db
+    .select({ kind: schema.locations.kind, parentId: schema.locations.parentId })
+    .from(schema.locations)
+    .where(eq(schema.locations.id, spool.locationId))
+    .get();
+  if (!place) return null;
+  if (place.kind === "slot") return homeLocationsOf([spool.id], db).get(spool.id) ?? null;
+  if (place.kind === "vacbag") return place.parentId;
+  return spool.locationId;
+}
+
+export interface CreateBagInput {
+  /** 1 to 50 different spool codes, each sealed or open */
+  spoolCodes: string[];
+  /** left out: the default name of the parent's next free bag */
+  name?: string;
+  /** undefined: where the first spool is (see placeOf); null: the top level */
+  parentId?: number | null;
+}
+
+/**
+ * Makes a bag and puts the spools into it. Refused as a whole when a spool is named twice or is empty or discarded. The 1 to 50
+ * count is the capability's to check (an empty list would make an empty bag, which the caller must not ask for).
+ */
+export function createBag(input: CreateBagInput, db: DBX = getDb()): { locationId: number; spoolIds: number[] } {
+  return inTransaction(db, (tx) => {
+    const seen = new Set<string>();
+    const spools = input.spoolCodes.map((code) => {
+      if (seen.has(code)) throw new AppError("location.error.bagSpoolTwice", { code });
+      seen.add(code);
+      const spool = spoolAt(code, tx);
+      if (!occupiesSlot(spool.status)) throw new AppError("location.error.bagSpoolState", { code: spool.code });
+      return spool;
+    });
+    const parentId = input.parentId !== undefined ? input.parentId : placeOf(spools[0]!, tx);
+    if (parentId !== null) assertLocationExists(parentId, tx);
+    const locationId = newBagPlace(parentId, input.name, tx);
+    moveSpools({ moves: spools.map((s) => ({ spoolCode: s.code, toLocationId: locationId })) }, tx);
+    return { locationId, spoolIds: spools.map((s) => s.id) };
+  });
+}
+
+/**
+ * Opens a bag: its spools go to the bag's parent (to no place, at the top level) and the bag is removed with its place code.
+ * Refused when the place is not a bag, or when places are still in it (they would be lost with it).
+ */
+export function openBag(locationId: number, db: DBX = getDb()): { spoolIds: number[] } {
+  return inTransaction(db, (tx) => {
+    const bag = tx
+      .select({ id: schema.locations.id, kind: schema.locations.kind, parentId: schema.locations.parentId })
+      .from(schema.locations)
+      .where(eq(schema.locations.id, locationId))
+      .get();
+    if (!bag) throw new AppError("location.error.notFound");
+    if (bag.kind !== "vacbag") throw new AppError("location.error.bagNotBag");
+    const child = tx.select({ id: schema.locations.id }).from(schema.locations).where(eq(schema.locations.parentId, locationId)).get();
+    if (child) throw new AppError("location.error.bagHasChildren");
+    const inside = tx
+      .select({ id: schema.spools.id, code: schema.spools.code })
+      .from(schema.spools)
+      .where(eq(schema.spools.locationId, locationId))
+      .orderBy(asc(schema.spools.code))
+      .all();
+    if (inside.length > 0) moveSpools({ moves: inside.map((s) => ({ spoolCode: s.code, toLocationId: bag.parentId })) }, tx);
+    deleteLocation(locationId, tx);
+    return { spoolIds: inside.map((s) => s.id) };
+  });
+}
+
+/** What opening a bag would do, for the `confirm_required` answer. Only reads; never throws. */
+export function bagOpenText(locationId: number, db: DBX = getDb()): string {
+  try {
+    const bag = db.select({ parentId: schema.locations.parentId }).from(schema.locations).where(eq(schema.locations.id, locationId)).get();
+    const count = db.select({ id: schema.spools.id }).from(schema.spools).where(eq(schema.spools.locationId, locationId)).all().length;
+    const target = bag?.parentId == null ? "no place" : `"${locationPath(bag.parentId, db)}"`;
+    return `Bag "${locationPath(locationId, db)}" is removed with its place code. ${count} ${count === 1 ? "spool" : "spools"} go to ${target}.`;
+  } catch {
+    // by design: a reader that fails must not break the confirmation gate; the general text still asks for confirm
+    return "This removes a bag and moves the spools in it out.";
+  }
+}

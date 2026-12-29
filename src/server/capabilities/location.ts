@@ -1,6 +1,6 @@
 import { z, ZodError } from "zod";
 import { AppError } from "@/i18n/errors";
-import { LOCATION_KINDS } from "@/lib/location-path";
+import { LOCATION_KINDS, LOCATION_NAME_MAX } from "@/lib/location-path";
 import {
   applyLocationConvert,
   CONVERT_ACTIONS,
@@ -21,6 +21,7 @@ import {
   type LocationNode,
 } from "../locations";
 import { slotList, type SlotOccupant } from "../slots";
+import { bagOpenText, createBag, openBag } from "../stock/spool-bags";
 import { moveSpools } from "../stock/spool-move";
 import { locationDeleteText } from "./confirm-text";
 import { pageInput, pageOf } from "./read-page";
@@ -244,7 +245,8 @@ export const locationCapabilities = [
       "sealed or open spool, judged on the state the whole batch leaves, so two slots can trade. A spool that holds a slot " +
       "which the batch fills, and that the batch does not move, goes back to its home (the last place that was not a slot); " +
       "an empty or discarded one left there loses its place. A sealed spool that comes into a slot is recorded as opened " +
-      "today unless mark_opened is false. Refused as a whole (rule_violation, nothing written) when an empty or discarded " +
+      "today unless mark_opened is false. new_bag puts a spool into a new bag of its own under to_location_id (only a sealed " +
+      "or open spool; a spool named twice is refused). Refused as a whole (rule_violation, nothing written) when an empty or discarded " +
       "spool would go into a slot, two spools would hold one slot, or a spool to push out has no home. Returns the spools " +
       "the batch names (spools) and the ones it pushed out (displaced).",
     kind: "write",
@@ -256,6 +258,10 @@ export const locationCapabilities = [
           z.strictObject({
             spool_code: z.string().min(1).describe("the spool code, for example FC-0001"),
             to_location_id: locationId.nullable().describe("where it goes; null: no place"),
+            new_bag: z
+              .boolean()
+              .optional()
+              .describe("true: the spool goes into a new bag of its own, made under to_location_id (null: the top level)"),
           }),
         )
         .min(1)
@@ -264,7 +270,7 @@ export const locationCapabilities = [
     }),
     run: (a) => {
       const { spoolIds, displacedIds } = moveSpools({
-        moves: a.moves.map((m) => ({ spoolCode: m.spool_code, toLocationId: m.to_location_id })),
+        moves: a.moves.map((m) => ({ spoolCode: m.spool_code, toLocationId: m.to_location_id, newBag: m.new_bag })),
         markOpened: a.mark_opened,
       });
       // one read of the catalogue for both lists
@@ -313,6 +319,43 @@ export const locationCapabilities = [
     input: z.object({ ...convertChoice, fingerprint: z.string().min(1) }),
     run: (a) => convertView(applyLocationConvert(choiceOf(a), a.fingerprint)),
   }),
+  defineCapability({
+    name: "location_bag_create",
+    description:
+      "Put spools into a new bag: a vacuum bag, a storage place of kind vacbag, with its own place code. spool_codes is 1 to 50 " +
+      "different spool codes, each sealed or open (an empty or discarded one is rule_violation). name: left out, the bag gets " +
+      "the next free default name under its parent. parent_id: where the bag goes (null: the top level); left out, it goes " +
+      "where the first spool is (a spool in a slot: its home place; a spool in a bag: that bag's parent). Each spool gets one " +
+      "history row. Refused as a whole (nothing written) when a spool is unknown, named twice or not sealed or open. Returns " +
+      "the bag and its spools.",
+    kind: "write",
+    actions: [],
+    clientRef: true,
+    input: z.object({
+      spool_codes: z.array(z.string().min(1)).min(1).max(SPOOL_MOVE_MAX).describe("the spool codes, for example FC-0001"),
+      name: z.string().trim().min(1).max(LOCATION_NAME_MAX).optional().describe('the bag name, without "/"'),
+      parent_id: locationId.nullable().optional().describe("where the bag goes; null: the top level"),
+    }),
+    run: (a) => {
+      const made = createBag({ spoolCodes: a.spool_codes, name: a.name, parentId: a.parent_id });
+      return { location: stateOf(made.locationId), spools: spoolStatesOf(made.spoolIds) };
+    },
+  }),
+  defineCapability({
+    name: "location_bag_open",
+    description:
+      "Open a vacuum bag: its spools go to the bag's own parent place (to no place, for a bag at the top level), and the bag " +
+      "is removed with its place code. A bag with places in it is rule_violation: move those out first. Returns the spools " +
+      "that were in it. This cannot be undone.",
+    kind: "destructive",
+    actions: [],
+    input: z.object({ location_id: locationId }),
+    confirmText: (a) => bagOpenText(a.location_id),
+    run: (a) => {
+      const { spoolIds } = openBag(a.location_id);
+      return { deleted: true, spools: spoolStatesOf(spoolIds) };
+    },
+>  }),
   defineCapability({
     name: "slot_list",
     description:

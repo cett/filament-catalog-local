@@ -36,6 +36,7 @@ const PINNED = [
   "equipment_dryer_delete",
   "equipment_drying_thresholds_reset",
   "location_delete",
+  "location_bag_open",
 ];
 
 const HOST = "127.0.0.1:3210";
@@ -220,6 +221,11 @@ const FIXTURES: Record<string, () => Promise<Fixture>> = {
     const id = (saved.location as { id: number }).id;
     return { args: { location_id: id }, done: () => db.select().from(S.locations).where(eq(S.locations.id, id)).all().length === 0 };
   },
+  location_bag_open: async () => {
+    const saved = await setup("location_save", { name: `Bag ${++seq}`, kind: "vacbag" });
+    const id = (saved.location as { id: number }).id;
+    return { args: { location_id: id }, done: () => db.select().from(S.locations).where(eq(S.locations.id, id)).all().length === 0 };
+  },
 };
 
 const registry = CAPABILITIES.filter((c) => c.kind === "destructive").map((c) => c.name);
@@ -310,6 +316,7 @@ const REPEAT: Record<string, string> = {
   equipment_dryer_delete: "not_found",
   equipment_drying_thresholds_reset: "ok",
   location_delete: "not_found",
+  location_bag_open: "not_found",
 };
 
 describe("a repeated call with confirm true removes nothing more", () => {
@@ -365,6 +372,7 @@ const MISSING_ID: Record<string, () => Record<string, unknown>[]> = {
   document_delete: ofProfile("document_id"),
   print_merge: () => [{ target_print_id: GONE, source_print_ids: [GONE + 1] }],
   location_delete: () => [{ location_id: GONE }],
+  location_bag_open: () => [{ location_id: GONE }],
 };
 const NO_ID: Record<string, string> = {
   data_import: "takes the text of a file, not an id: there is no entity to miss",

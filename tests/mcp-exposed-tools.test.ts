@@ -53,9 +53,10 @@ const EXPOSED = [
   "location_move",
   "spool_move",
   "location_convert_apply",
+  "location_bag_create",
 ];
 
-// the 14 destructive tools, each takes `confirm: true` (destructive-tools.test.ts runs every one of them on both channels)
+// the 15 destructive tools, each takes `confirm: true` (destructive-tools.test.ts runs every one of them on both channels)
 const EXPOSED_DESTRUCTIVE = [
   "document_delete",
   "data_import",
@@ -72,6 +73,7 @@ const EXPOSED_DESTRUCTIVE = [
   "equipment_dryer_delete",
   "equipment_drying_thresholds_reset",
   "location_delete",
+  "location_bag_open",
 ];
 
 const token = createApiToken("agent-a");

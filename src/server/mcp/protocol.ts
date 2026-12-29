@@ -78,6 +78,7 @@ export const EXPOSED_WRITE_TOOLS: readonly string[] = [
   "location_move",
   "spool_move",
   "location_convert_apply",
+  "location_bag_create",
 ];
 
 /**
@@ -102,6 +103,7 @@ export const EXPOSED_DESTRUCTIVE_TOOLS: readonly string[] = [
   "equipment_dryer_delete",
   "equipment_drying_thresholds_reset",
   "location_delete",
+  "location_bag_open",
 ];
 
 /**
