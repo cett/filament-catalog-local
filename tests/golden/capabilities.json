@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.8",
+  "schema_version": "1.9",
   "validation": "advisory",
   "capabilities": [
     {
@@ -118,6 +118,19 @@
       },
       "client_ref": false,
       "input_fingerprint": "1ef9bdabffc38b27"
+    },
+    {
+      "name": "spool_move_history",
+      "kind": "read",
+      "method": "GET",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "731a266520920e51"
     },
     {
       "name": "print_add",

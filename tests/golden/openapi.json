@@ -2,10 +2,10 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Filament catalog REST API",
-    "version": "1.8",
+    "version": "1.9",
     "description": "The REST projection of the capabilities an access token may call: GET for a read, POST for everything else, the input of a POST as a JSON object. The schemas here are ADVISORY (validation: advisory): they show the shape to send, and the server checks every call again with the full rules, so a call that fits a schema can still be refused. Every error is {\"error\":{\"code\",\"message\"}}; the HTTP status is the one of the code. A token is required for every call, this file included."
   },
-  "x-schema-version": "1.8",
+  "x-schema-version": "1.9",
   "security": [
     {
       "bearer": []
@@ -525,6 +525,92 @@
               "type": "string",
               "minLength": 1,
               "description": "the spool code, for example FC-0001"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/spool_move_history": {
+      "get": {
+        "operationId": "spool_move_history",
+        "summary": "Where one spool was, newest move first. One entry per change of its place: at (the time of the change), from_path and to_path (the place as a path, as it was written at that time; null = no place; a place renamed or removed since keeps its old path here), reason (move, swap, replaced or container: a place above it was moved), source (ui, mcp, rest or import) and actor (the name of the agent's token, null for the interface). The spool is named by its code; an unknown code is not_found. limit is 1 to 200 (default 50), offset the rows to skip; the answer carries the total and has_more. Writes nothing.",
+        "tags": [
+          "spool"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "spool_code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "the spool code, for example FC-0001"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "rows to return, 1 to 200; default 50",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "rows to skip; default 0",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
             }
           }
         ]
