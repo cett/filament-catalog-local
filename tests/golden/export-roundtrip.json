@@ -9,8 +9,7 @@
  "differences": [
   "$.profiles[0].provenance.nozzle_temp_min_c.source_ref: 1 != null",
   "$.profiles[1].sources[1].title: null != \"(cím nélkül)\"",
-  "$.profiles[2].fields.sku: \"\" != null",
-  "$.spools[4].location: \"\" != null"
+  "$.profiles[2].fields.sku: \"\" != null"
  ],
  "after": {
   "format": "filament-catalog-export",
@@ -775,7 +774,7 @@
     "received_at": null,
     "opened_at": "2026-03-15",
     "last_measured_at": null,
-    "location": null,
+    "location": "",
     "storage_method": null,
     "moisture_state": null,
     "notes": null,

@@ -24,6 +24,11 @@ export interface SetLocationOptions {
   record?: boolean;
   /** false: the caller indexes the profile itself, at the end of its batch */
   reindex?: boolean;
+  /**
+   * The import's only: a text that links to no place is stored exactly as given (blank and outer spaces included), because an
+   * import restores data. It is still resolved trimmed, and a linked place gives its path as everywhere.
+   */
+  verbatim?: boolean;
 }
 
 const trimmed = (text: string | null): string | null => text?.trim() || null;
@@ -52,15 +57,18 @@ export function setSpoolLocation(tx: DBX, spoolId: number, target: SpoolTarget, 
       locationId = target.locationId;
       text = locationPath(locationId, db);
     } else {
-      text = trimmed(target.text);
-      if (text === before) return { changed: false };
-      locationId = text === null ? null : resolveLocationText(text, db);
+      const typed = trimmed(target.text);
+      if (!opts.verbatim && typed === before) return { changed: false };
+      locationId = typed === null ? null : resolveLocationText(typed, db);
       if (locationId !== null) text = locationPath(locationId, db);
+      else text = opts.verbatim ? target.text : typed;
     }
-    if (locationId === spool.locationId && text === before) return { changed: false };
+    if (locationId === spool.locationId && text === (opts.verbatim ? spool.location : before)) return { changed: false };
 
     db.update(schema.spools).set({ location: text, locationId }).where(eq(schema.spools.id, spoolId)).run();
-    if (opts.record !== false) {
+    // a blank text and no text are the same place (none): no history row for the difference
+    const moved = locationId !== spool.locationId || trimmed(text) !== before;
+    if (moved && opts.record !== false) {
       const context = opts.source ? { source: opts.source, actor: null } : currentRequestContext();
       db.insert(schema.spoolMoves)
         .values({

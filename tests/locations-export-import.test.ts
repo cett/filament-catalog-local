@@ -31,7 +31,7 @@ function shape(data: Exported) {
   const code = (ref: number | null | undefined) => (ref == null ? null : codeOf.get(ref));
   return {
     locations: (data.locations ?? [])
-      .map(({ ref: _ref, parent_ref: parent, ...l }) => ({ ...l, parent: code(parent) }))
+      .map((l) => ({ ...l, ref: undefined, parent_ref: undefined, parent: code(l.parent_ref) }))
       .sort((a, b) => a.code.localeCompare(b.code)),
     spools: data.spools.map((s) => ({
       code: s.code,
@@ -162,6 +162,30 @@ describe("export and import of storage places", () => {
     const spool = getDb().query.spools.findFirst().sync()!;
     expect(spool.location).toBe("Shelf");
     expect(spool.locationId).toBe(listLocations()[0].id);
+  });
+
+  it.each(["", "   "])("restores the blank text %j as it was, without a history row", (location) => {
+    importJsonExport(withSpool([], { location }));
+    expect(getDb().query.spools.findFirst().sync()).toMatchObject({ location, locationId: null });
+    expect(allMoves()).toEqual([]);
+    const data = file();
+    restore(data);
+    expect(file().spools).toEqual(data.spools);
+  });
+
+  it("restores an unlinked text with its outer spaces, and the history row names the stored value", () => {
+    importJsonExport(withSpool([], { location: "  Cellar  " }));
+    expect(getDb().query.spools.findFirst().sync()).toMatchObject({ location: "  Cellar  ", locationId: null });
+    expect(allMoves()).toEqual([expect.objectContaining({ source: "import", toPath: "  Cellar  " })]);
+    const data = file();
+    restore(data);
+    expect(file().spools).toEqual(data.spools);
+  });
+
+  it("links a spaced text that names a place, and stores the path of the place", () => {
+    const shelf = place("Shelf 1", null, "shelf");
+    importJsonExport(withSpool([], { location: "  shelf 1 " }));
+    expect(getDb().query.spools.findFirst().sync()).toMatchObject({ location: "Shelf 1", locationId: shelf });
   });
 
   it("defaults an unknown source and reason and drops a ref that names no place", () => {

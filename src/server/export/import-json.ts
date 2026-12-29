@@ -384,6 +384,7 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
         source: "import",
         record: s.moves.length === 0,
         reindex: false,
+        verbatim: true,
       });
       spoolProfiles.add(profileId);
       for (const m of s.moves)
