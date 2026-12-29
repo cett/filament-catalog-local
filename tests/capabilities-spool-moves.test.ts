@@ -1,6 +1,6 @@
 import { getDb } from "@/db/client";
 import { describe, expect, it } from "vitest";
-import { createLocation, locationPath, moveLocation, updateLocation } from "@/server/locations";
+import { createLocation, deleteLocation, locationPath, moveLocation, updateLocation } from "@/server/locations";
 import { createProfile } from "@/server/profiles";
 import { runWithRequestContext } from "@/server/request-context";
 import { setSpoolLocation } from "@/server/stock/spool-location";
@@ -82,6 +82,20 @@ describe("spool_move_history", () => {
     expect(v.moves.map((m) => m.to_path)).toEqual(["Only A"]);
   });
 
+  it("keeps the path of a place that was removed: the row that named it still names it after the place is gone", async () => {
+    const s = fresh();
+    const shelf = createLocation({ name: "Shelf Gone", parentId: null, kind: "other" }).id;
+    setSpoolLocation(db(), s.id, { locationId: shelf });
+    // the spool leaves the place (a text change that links to none), and only then the empty place is removed
+    text(s.id, null);
+    deleteLocation(shelf);
+    const v = await okOf<Page>("spool_move_history", { spool_code: s.code });
+    expect(v.moves.map((m) => [m.from_path, m.to_path])).toEqual([
+      ["Shelf Gone", null],
+      [null, "Shelf Gone"],
+    ]);
+  });
+
   it("shows the path as it was when the place was renamed or removed, not the place as it is now", async () => {
     const s = fresh();
     const rack = createLocation({ name: "Rack One", parentId: null, kind: "other" }).id;
@@ -124,12 +138,20 @@ describe("spool_move_history", () => {
     text(s.id, "Shelf Q");
     const v = await okOf<Record<string, unknown>>("spool_move_history", { spool_code: s.code });
     expect(Object.keys(v).sort()).toEqual(["has_more", "limit", "moves", "offset", "total"]);
-    for (const m of (v as unknown as Page).moves) expect(Object.keys(m).sort()).toEqual(["actor", "at", "from_path", "reason", "source", "to_path"]);
+    for (const m of (v as unknown as Page).moves)
+      expect(Object.keys(m).sort()).toEqual(["actor", "at", "from_path", "reason", "source", "to_path"]);
   });
 
   it("is not_found for an unknown code and invalid_input for a bad window", async () => {
     expect(await codeOf("spool_move_history", { spool_code: "FC-9999" })).toBe("not_found");
-    for (const bad of [{}, { spool_code: "" }, { spool_code: 3 }, { spool_code: "x", limit: 0 }, { spool_code: "x", offset: -1 }, { spool_id: 1 }])
+    for (const bad of [
+      {},
+      { spool_code: "" },
+      { spool_code: 3 },
+      { spool_code: "x", limit: 0 },
+      { spool_code: "x", offset: -1 },
+      { spool_id: 1 },
+    ])
       expect(await codeOf("spool_move_history", bad)).toBe("invalid_input");
   });
 
