@@ -36,6 +36,9 @@ test.describe.serial("the place history of a spool", () => {
     await expect(page.getByRole("status")).toContainText("Event recorded");
 
     const card3 = page.locator('li[id^="keszlet-"]').first();
+    // the event log is a closed details after the save: open it again, so the rows and their buttons are visible
+    const log = card3.locator("details").first();
+    if (!(await log.evaluate((d) => (d as HTMLDetailsElement).open))) await card3.getByText(/Record event/).click();
     const rows = card3.locator("ol > li");
     // the move of today is above the measurement of today; the move reads from no place to the shelf, by the interface
     await expect(rows).toHaveCount(2);
