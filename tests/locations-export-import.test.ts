@@ -101,6 +101,10 @@ describe("export and import of storage places", () => {
     createLocation({ name: "Unit", kind: "ams", printerProfileId: addPrinter("Printer A", true) });
     createLocation({ name: "Cabinet", kind: "dryer", dryerProfileId: addDryer("Dryer A", true) });
     const data = file();
+    expect(Object.fromEntries((data.locations ?? []).map((l) => [l.name, [l.printer, l.dryer]]))).toEqual({
+      Unit: ["Printer A", null],
+      Cabinet: [null, "Dryer A"],
+    });
     // two of each in the new database: the binding cannot come from "the only one there is", and the ids are other than before
     freshDb();
     setSetting("language", "en");
