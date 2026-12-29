@@ -3,6 +3,7 @@ import { Field } from "@/components/field";
 import { Select } from "@/components/select";
 import { getT } from "@/i18n/server";
 import { todayIso } from "@/lib/format";
+import { PROJECT_LIST_ID, PROJECT_MAX } from "@/server/stock/print-project";
 import { failReasonOptions } from "@/server/stock/print-waste";
 
 /**
@@ -59,6 +60,9 @@ export async function UsedForm({
         </Field>
         <Field label={t("spool.use.note")}>
           <input name="printNote" className="input" placeholder={t("spool.use.notePlaceholder")} maxLength={500} />
+        </Field>
+        <Field label={t("prints.project")}>
+          <input name="printProject" list={PROJECT_LIST_ID} className="input" maxLength={PROJECT_MAX} autoComplete="off" />
         </Field>
         <label className="flex cursor-pointer items-start gap-2 text-sm">
           <input type="checkbox" name="printFailed" value="on" className="mt-0.5" />

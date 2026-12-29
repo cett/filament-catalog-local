@@ -87,6 +87,7 @@ const eventFields = {
     .optional()
     .describe("a new successful print only: grams of used_g that went to waste, at most used_g"),
   print_fail_reason: z.enum(FAIL_REASONS).nullable().optional().describe("a new failed print only: why it failed"),
+  print_project: z.string().nullable().optional().describe("a new print only: the project it belongs to, at most 200 characters"),
 };
 type EventFields = { [K in keyof typeof eventFields]?: z.output<(typeof eventFields)[K]> };
 
@@ -104,6 +105,7 @@ const eventInputOf = (a: EventFields, at: string) => ({
   printFailed: a.print_failed,
   printWasteG: a.print_waste_g,
   printFailReason: a.print_fail_reason,
+  printProject: a.print_project,
 });
 
 /** A change to a stored list of events: add, edit or delete one. Flat on purpose: edit and delete take `event_id`. */

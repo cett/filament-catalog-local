@@ -2,12 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { updatePrintAction } from "@/app/actions";
 import { Field } from "@/components/field";
+import { ProjectDatalist } from "@/components/project-datalist";
 import { Select } from "@/components/select";
 import { StatusIcon } from "@/components/status-icon";
 import { Flash, PageHeader, SpoolCodeLink } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { makeFormat } from "@/lib/format";
 import { listPrinterChoices, loadPrint, printCost, printSpools } from "@/server/prints";
+import { PROJECT_LIST_ID, PROJECT_MAX } from "@/server/stock/print-project";
 import { failReasonOptions } from "@/server/stock/print-waste";
 import { getMoneyScope } from "@/server/system-currency";
 
@@ -49,6 +51,17 @@ export default async function EditPrintPage({
         <Field label={t("prints.edit.name")}>
           <input name="name" defaultValue={print.name} className="input" maxLength={200} />
         </Field>
+        <Field label={t("prints.project")}>
+          <input
+            name="project"
+            defaultValue={print.project ?? ""}
+            list={PROJECT_LIST_ID}
+            className="input"
+            maxLength={PROJECT_MAX}
+            autoComplete="off"
+          />
+        </Field>
+        <ProjectDatalist />
         <Field label={t("prints.edit.note")}>
           <textarea name="note" defaultValue={print.note ?? ""} className="input" rows={3} maxLength={2000} />
         </Field>

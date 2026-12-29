@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { getLowStockG } from "../app-settings";
 import { todayIso } from "@/lib/format";
-import { OUTCOMES, PERIODS, windowOf, type CostsParams } from "../costs/params";
+import { OUTCOMES, PERIODS, usageFilterOf, windowOf, type CostsParams } from "../costs/params";
+import { projectLines } from "../costs/projects";
 import { buildCostsView, type CostsView } from "../costs/view";
 import { buildForecastView, buildStockView } from "../costs/stock-view";
 import { buildSpendView } from "../costs/spend-view";
@@ -129,15 +130,7 @@ export const costReadCapabilities = [
       const today = todayIso();
       const win = windowOf(p, today);
       const currency = getMoneyScope().currency;
-      const rows = usageRows({
-        from: win.from,
-        to: win.to,
-        materialFamily: p.material || undefined,
-        manufacturer: p.maker || undefined,
-        printerProfileId: p.printerProfileId,
-        outcome: p.outcome,
-      }).filter((r) => (p.profileId === undefined || r.profileId === p.profileId) && (p.color === "" || r.colorName === p.color));
-      const view: CostsView = buildCostsView(rows, currency, monthsOf(win, today.slice(0, 7)));
+      const view: CostsView = buildCostsView(usageRows(usageFilterOf(p, win)), currency, monthsOf(win, today.slice(0, 7)));
       const labels = printLabels(view.topPrints.map((x) => x.printId));
       return {
         from: win.from ?? null,
@@ -151,6 +144,36 @@ export const costReadCapabilities = [
           label: labels.get(x.printId)?.label ?? null,
           unnamed: labels.get(x.printId)?.unnamed ?? null,
         })),
+      };
+    },
+  }),
+  defineCapability({
+    name: "costs_projects",
+    description:
+      "The cost of the prints per project, and per print name for the prints without a project, for a window and filters: the " +
+      "kind of each line, its name (null for the unnamed prints), prints, grams, cost (null when unknown, not zero), prints with " +
+      "an unknown price, failed prints and the first and last date; the largest cost first. Case, accents and edge spaces do not " +
+      `split a group. Paged over all groups: limit 1 to ${MAX_LIMIT} (default ${DEFAULT_LIMIT}) and offset. Money is in the ` +
+      "system currency. Writes nothing.",
+    kind: "read",
+    actions: [],
+    input: z
+      .object({
+        ...windowFields,
+        ...filterFields,
+        limit: z.number().int().min(1).max(MAX_LIMIT).optional().describe(`lines to return, 1 to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}`),
+        offset: z.number().int().min(0).optional().describe("lines to skip; default 0"),
+      })
+      .refine(notAfter, FROM_AFTER_TO),
+    run: (a) => {
+      const p = paramsOf(a);
+      const win = windowOf(p, todayIso());
+      const currency = getMoneyScope().currency;
+      return {
+        currency,
+        from: win.from ?? null,
+        to: win.to ?? null,
+        projects: pageOf(projectLines(usageRows(usageFilterOf(p, win)), currency), a.limit, a.offset),
       };
     },
   }),

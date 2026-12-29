@@ -13,6 +13,8 @@ function row(p: Partial<UsageRow> & { month: string }): UsageRow {
     at: `${p.month}-05T10:00:00Z`,
     printId: p.printId ?? eventNo,
     printFailed: false,
+    printName: "Part",
+    printProject: null,
     printerProfileId: null,
     spoolId: 1,
     profileId: 1,

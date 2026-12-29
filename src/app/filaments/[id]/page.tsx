@@ -7,6 +7,7 @@ import { makeFormat } from "@/lib/format";
 import { dryingAdviceMap } from "@/lib/drying-advice";
 import { moistureOf } from "@/lib/drying";
 import { moistureLine } from "@/components/drying-badge";
+import { ProjectDatalist } from "@/components/project-datalist";
 import { FilamentAudit } from "@/components/filament-page/audit";
 import { FilamentDangerZone } from "@/components/filament-page/danger-zone";
 import { FilamentDatasheet } from "@/components/filament-page/datasheet";
@@ -93,6 +94,7 @@ export default async function FilamentPage({ params, searchParams }: { params: P
             t={t}
             fm={fm}
           />
+          <ProjectDatalist />
 
           <FilamentDatasheet p={p} prov={prov} sourceById={sourceById} O={O} t={t} fm={fm} locale={locale} />
 

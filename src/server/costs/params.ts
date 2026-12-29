@@ -1,4 +1,5 @@
 import { addMonths } from "@/server/stats/forecast";
+import type { UsageFilter } from "@/server/stats/usage";
 
 // The address of the cost statistics page holds the whole state of its filters, so a link can be shared and the back button
 // works. Every value is read here, once, and an invalid one is ignored (the default applies), never shown as an error.
@@ -64,6 +65,23 @@ export function windowOf(p: CostsParams, today: string): { from?: string; to?: s
   if (p.period === "all") return {};
   const thisMonth = today.slice(0, 7);
   return { from: `${addMonths(thisMonth, -(Number(p.period) - 1))}-01` };
+}
+
+/**
+ * The filter of the usage rows for the page's state and its window. The page and the cost capabilities build it here, so they
+ * cut the same rows.
+ */
+export function usageFilterOf(p: CostsParams, win: { from?: string; to?: string }): UsageFilter {
+  return {
+    from: win.from,
+    to: win.to,
+    materialFamily: p.material || undefined,
+    manufacturer: p.maker || undefined,
+    printerProfileId: p.printerProfileId,
+    profileId: p.profileId,
+    color: p.color || undefined,
+    outcome: p.outcome,
+  };
 }
 
 /** The query string of the page for the given state; the default values are left out, so the plain address stays short. */

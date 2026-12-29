@@ -6,6 +6,7 @@ import { Empty } from "@/components/empty";
 import { Field } from "@/components/field";
 import { Select } from "@/components/select";
 import { useT } from "@/i18n/client";
+import { PROJECT_LIST_ID, PROJECT_MAX } from "@/server/stock/print-project";
 import { failReasonOptions } from "@/server/stock/print-waste";
 
 // The most spool lines one print can have. The server checks the same limit (PRINT_ENTRY_MAX_LINES in server/stock/print-entry.ts).
@@ -44,6 +45,9 @@ export function PrintEntryForm({
       <input type="hidden" name="lines" value={JSON.stringify(lines)} />
       <Field label={t("prints.new.name")}>
         <input name="name" className="input" maxLength={2000} required />
+      </Field>
+      <Field label={t("prints.project")}>
+        <input name="project" list={PROJECT_LIST_ID} className="input" maxLength={PROJECT_MAX} autoComplete="off" />
       </Field>
       <Field label={t("prints.new.at")}>
         <input name="at" type="date" defaultValue={today} className="input" required />

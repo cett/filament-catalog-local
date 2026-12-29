@@ -67,6 +67,8 @@ export interface SpoolEventPlan {
   drift: { field: EventStateField; stored: FieldValue; after: FieldValue }[];
   /** events whose status is unknown (the note carries no status label): the replay cannot be done, nothing is saved */
   blocked: { reason: "statusUnknown"; eventIds: number[] }[];
+  /** the facts of the print this change creates, as they will be stored; null when it creates none */
+  print: { failed: boolean; wasteG: number | null; failReason: string | null; project: string | null } | null;
   fingerprint: string;
 }
 
@@ -169,11 +171,14 @@ function computeChange(spoolId: number, change: SpoolEventChange, db: DBX): Comp
   // the form creates a new print unless it edits a print_use event that already has its print
   const newPrint = change.kind === "add" || target?.type !== "print_use" || target.printId == null;
   const typed = change.kind === "delete" ? null : editedInput(target?.id ?? null, change.input, newPrint);
-  // A new print's waste and reason are judged here too: the summary must not offer a change the save would refuse.
+  // A new print's waste and reason are judged here too: the summary must not offer a change the save would refuse. The same
+  // parsed values are what the summary shows of the new print.
+  let newFacts: SpoolEventPlan["print"] = null;
   if (newPrint && change.kind !== "delete" && typed?.type === "print_use") {
     const print = spoolEventInput.parse(change.input);
     const facts = { failed: print.printFailed, wasteG: print.printWasteG ?? null, failReason: print.printFailReason };
-    resolveFacts(NO_OUTCOME_FACTS, facts, typed.usedG ?? 0);
+    const { wasteG, failReason } = resolveFacts(NO_OUTCOME_FACTS, facts, typed.usedG ?? 0);
+    newFacts = { failed: print.printFailed, wasteG, failReason, project: print.printProject ?? null };
   }
   // The edit form holds the DATE of the stored event (YYYY-MM-DD). A stored date that carries a time (an import) is kept as it
   // is when the date is the same, so an untouched event is not rewritten and shows no false date row.
@@ -241,6 +246,7 @@ function computeChange(spoolId: number, change: SpoolEventChange, db: DBX): Comp
     laterEvents,
     drift,
     blocked: unknownOthers.length ? [{ reason: "statusUnknown", eventIds: unknownOthers }] : [],
+    print: newFacts,
     fingerprint: "",
   };
 
@@ -297,8 +303,8 @@ export function applySpoolEventChange(
     if (edited) {
       const snap = derived.events.find((e) => e.id === eventId)?.snapshot as EventSnapshot;
       const target = eventId === null ? null : (rows.find((r) => r.id === eventId) ?? null);
-      // A print_use event belongs to a print. An edit renames the print it already has (its note, failed flag, waste and reason
-      // are not on this form); a new print_use event, or one that just became print_use, creates its print with the form's.
+      // A print_use event belongs to a print. An edit renames the print it already has (its note, project, failed flag, waste and
+      // reason are not on this form); a new print_use event, or one that just became print_use, creates its print with the form's.
       const printed = edited.type === "print_use";
       let printId: number | null = null;
       if (printed) {
@@ -311,6 +317,7 @@ export function applySpoolEventChange(
           printId = createPrint(tx, {
             name: edited.note ?? "",
             note: print.printNote ?? null,
+            project: print.printProject,
             failed: print.printFailed,
             wasteG: print.printWasteG ?? null,
             failReason: print.printFailReason,

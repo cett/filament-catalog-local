@@ -110,8 +110,14 @@ beforeAll(async () => {
 });
 
 describe("the cost reads are registered as reads, with flat inputs", () => {
-  it("four reads, each GET with a flat input and no write", () => {
-    expect(costReadCapabilities.map((c) => c.name)).toEqual(["costs_summary", "costs_stock", "costs_spend", "costs_suppliers"]);
+  it("five reads, each GET with a flat input and no write", () => {
+    expect(costReadCapabilities.map((c) => c.name)).toEqual([
+      "costs_summary",
+      "costs_projects",
+      "costs_stock",
+      "costs_spend",
+      "costs_suppliers",
+    ]);
     for (const c of costReadCapabilities) {
       expect(c.kind).toBe("read");
       expect(c.method).toBe("GET");
@@ -325,6 +331,7 @@ describe("the reads write nothing", () => {
       ["costs_stock", {}],
       ["costs_spend", { period: "all" }],
       ["costs_suppliers", { from: "2020-01-01", to: "2020-12-31" }],
+      ["costs_projects", { period: "all" }],
     ];
     for (const [name, input] of calls) await read(name, input);
     expect(dump()).toBe(before);
@@ -333,7 +340,7 @@ describe("the reads write nothing", () => {
 
 describe("the values are plain JSON", () => {
   it("each read survives a JSON round trip unchanged", async () => {
-    for (const name of ["costs_summary", "costs_stock", "costs_spend", "costs_suppliers"]) {
+    for (const name of ["costs_summary", "costs_projects", "costs_stock", "costs_spend", "costs_suppliers"]) {
       const v = await okOf(name, name === "costs_stock" ? {} : { period: "all" });
       expect(JSON.parse(JSON.stringify(v))).toEqual(v);
     }

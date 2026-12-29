@@ -3,6 +3,7 @@ import { FilterBar } from "@/components/catalog-page/filter-bar";
 import { ProfileCard } from "@/components/catalog-page/profile-card";
 import { ProfilesTable } from "@/components/catalog-page/profiles-table";
 import { SpoolsTable } from "@/components/catalog-page/spools-table";
+import { ProjectDatalist } from "@/components/project-datalist";
 import { EmptyStart } from "@/components/empty-start";
 import { Empty, Flash, PageHeader } from "@/components/ui";
 import { getT } from "@/i18n/server";
@@ -135,7 +136,10 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       ) : spoolRows.length === 0 ? (
         <Empty title={t("catalog.spools.empty")} />
       ) : (
-        <SpoolsTable spoolRows={pageSpoolRows} returnTo={qs({}, paging)} advice={advice} t={t} fm={fm} />
+        <>
+          <SpoolsTable spoolRows={pageSpoolRows} returnTo={qs({}, paging)} advice={advice} t={t} fm={fm} />
+          <ProjectDatalist />
+        </>
       )}
       <Pagination paging={paging} href={(over) => qs({}, { page: over.page ?? 1, size: over.size ?? paging.size })} t={t} f={fm} />
     </>

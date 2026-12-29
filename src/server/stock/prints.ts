@@ -3,6 +3,8 @@ import { getDb, schema, type DBX } from "@/db/client";
 import { AppError } from "@/i18n/errors";
 import { audit } from "../audit";
 import { storedT } from "../settings";
+import { optProject } from "./input";
+import { cleanProject } from "./print-project";
 import { NO_OUTCOME_FACTS, resolveFacts } from "./print-waste";
 
 // The prints (one print = a name, a note, a failed flag and its waste grams or failure reason; each of its spool events is one
@@ -21,6 +23,8 @@ export interface PrintFacts {
    * clears, undefined keeps the stored value (update only) */
   wasteG?: number | null;
   failReason?: string | null;
+  /** the project of the print; null or a blank text is none, undefined leaves it as it is (update only) */
+  project?: string | null;
 }
 
 /** A new print. A waste figure is checked against the grams the print uses (`totalG`), so the two come together. */
@@ -79,7 +83,7 @@ export function createPrint(db: DBX, p: NewPrint): number {
   const facts = resolveFacts(NO_OUTCOME_FACTS, p, p.totalG ?? 0);
   return db
     .insert(schema.prints)
-    .values({ name: p.name, note: p.note, failed: p.failed, printerProfileId, ...facts })
+    .values({ name: p.name, note: p.note, failed: p.failed, printerProfileId, project: cleanProject(p.project), ...facts })
     .returning({ id: schema.prints.id })
     .get().id;
 }
@@ -106,10 +110,41 @@ export function updatePrintFacts(db: DBX, printId: number, p: PrintFacts) {
   assertPrinter(db, p.printerProfileId);
   const printer = p.printerProfileId === undefined ? {} : { printerProfileId: p.printerProfileId };
   const facts = resolveFacts(row, p, printTotalG(db, printId));
+  const project = p.project === undefined ? {} : { project: cleanProject(p.project) };
   db.update(schema.prints)
-    .set({ name: p.name, note: p.note, failed: p.failed, ...printer, ...facts })
+    .set({ name: p.name, note: p.note, failed: p.failed, ...printer, ...project, ...facts })
     .where(eq(schema.prints.id, printId))
     .run();
+}
+
+/**
+ * Sets the project of several prints at once; null clears it. All or nothing: every id must name a print, and a blank or too
+ * long text is refused before anything is written (a blank one is not "clear", so a caller cannot mass-clear by accident).
+ * One audit row per call.
+ */
+export function setPrintsProject(db: DBX, printIds: number[], project: string | null) {
+  const ids = [...new Set(printIds)];
+  if (ids.length === 0) throw new AppError("prints.error.noneTicked");
+  if (project !== null && cleanProject(project) === null) throw new AppError("prints.error.projectEmpty");
+  const value = optProject.parse(project);
+  const write = (tx: DBX) => {
+    const found = tx.select({ id: schema.prints.id }).from(schema.prints).where(inArray(schema.prints.id, ids)).all();
+    if (found.length !== ids.length) throw new AppError("prints.error.notFound");
+    tx.update(schema.prints).set({ project: value }).where(inArray(schema.prints.id, ids)).run();
+    const st = storedT(tx);
+    const summary =
+      value === null
+        ? st("audit.print.projectClear", { count: ids.length })
+        : st("audit.print.projectSet", { count: ids.length, project: value });
+    audit("print", ids.length === 1 ? (ids[0] ?? null) : null, "print-project", summary, tx);
+  };
+  if ("rollback" in db) write(db);
+  else db.transaction((tx) => write(tx));
+}
+
+/** setPrintsProject on the application database (the form action and the capability call this). */
+export function setListedPrintsProject(printIds: number[], project: string | null) {
+  setPrintsProject(getDb(), printIds, project);
 }
 
 /** Deletes the prints no spool event refers to any more. Idempotent: a call where nothing is orphaned is a no-op. */
@@ -161,8 +196,10 @@ export function joinNotes(notes: (string | null)[]): string | null {
 export function updateListedPrintFacts(printId: number, p: PrintFacts) {
   const db = getDb();
   const name = p.name.trim();
+  // the same rule as every other input: cleaned, a blank one clears, a too long one is refused; left out keeps the stored one
+  const project = p.project === undefined ? undefined : optProject.parse(p.project);
   db.transaction((tx) => {
-    updatePrintFacts(tx, printId, { ...p, name, note: p.note?.trim() || null });
+    updatePrintFacts(tx, printId, { ...p, name, note: p.note?.trim() || null, project });
     audit("print", printId, "print-update", storedT(tx)("audit.print.update", { name: printLabel(tx, name) }), tx);
   });
 }

@@ -23,6 +23,7 @@ const rawEventInput = z.object({
   printFailed: z.string().optional(),
   printWasteG: z.string().optional(),
   printFailReason: z.string().optional(),
+  printProject: z.string().optional(),
 });
 /** The `type` is checked later, by the same schema that checks a new event (`spoolEventInput`), so a bad value reports the usual error. */
 export type RawEventInput = Omit<z.infer<typeof rawEventInput>, "type"> & { type: "measure" };
@@ -46,6 +47,7 @@ export function readEventInput(fd: FormData, fallbackAt: string): RawEventInput 
     printFailed: s("printFailed"),
     printWasteG: failed ? "" : s("printWasteG"),
     printFailReason: failed ? s("printFailReason") : "",
+    printProject: s("printProject"),
   };
 }
 

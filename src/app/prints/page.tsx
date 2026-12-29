@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { mergePrintsAction } from "@/app/actions";
+import { mergePrintsAction, setPrintProjectAction } from "@/app/actions";
 import { DataTable } from "@/components/data-table";
 import { Field } from "@/components/field";
 import { MergeBar, SelectAll, type MergeRow } from "@/components/merge-bar";
@@ -7,17 +7,25 @@ import { Select } from "@/components/select";
 import { StatusIcon } from "@/components/status-icon";
 import { FilterForm } from "@/components/filter-form";
 import { Pagination } from "@/components/pagination";
+import { ProjectDatalist } from "@/components/project-datalist";
 import { Empty, Flash, PageHeader, SpoolCodeLink } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { makeFormat } from "@/lib/format";
 import { DEFAULT_PAGE_SIZE, parsePaging, setPaging, sliceOf } from "@/lib/paging";
-import { listPrintFilterChoices, listPrints, summarizePrints, type PrintSort } from "@/server/prints";
+import { OUTCOMES, type Outcome } from "@/server/costs/params";
+import { listPrinterChoices, listPrintFilterChoices, listPrints, listProjects, summarizePrints, type PrintSort } from "@/server/prints";
 import { failReasonKey } from "@/server/stock/print-waste";
 import { getMoneyScope } from "@/server/system-currency";
 
 // The print list: every print with the filament logged for it, searched, filtered and sorted here. Read-only.
 
 const SORTS: readonly PrintSort[] = ["recent", "name", "used"];
+
+/** A positive id from the address, or undefined. */
+const positive = (v: string | undefined): number | undefined => {
+  const n = Number.parseInt(v ?? "", 10);
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+};
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -39,6 +47,12 @@ export default async function PrintsPage({
     maker?: string;
     spool?: string;
     cost?: string;
+    project?: string;
+    printer?: string;
+    profile?: string;
+    color?: string;
+    outcome?: string;
+    group?: string;
     ok?: string;
     err?: string;
   }>;
@@ -47,22 +61,48 @@ export default async function PrintsPage({
   const { t, locale } = await getT();
   const f = makeFormat(locale, getMoneyScope());
   const q = (sp.q ?? "").trim();
-  const failedOnly = sp.failed === "1";
+  // `failed=1` is the address of the older failed-only filter: it still means the failed prints
+  const outcome: Outcome = (OUTCOMES as readonly string[]).includes(sp.outcome ?? "")
+    ? (sp.outcome as Outcome)
+    : sp.failed === "1"
+      ? "failed"
+      : "all";
   const sort: PrintSort = (SORTS as readonly string[]).includes(sp.sort ?? "") ? (sp.sort as PrintSort) : "recent";
   const from = (sp.from ?? "").trim();
   const to = (sp.to ?? "").trim();
   const material = (sp.material ?? "").trim();
   const maker = (sp.maker ?? "").trim();
-  const spoolNum = Number.parseInt(sp.spool ?? "", 10);
-  const spoolId = Number.isInteger(spoolNum) && spoolNum > 0 ? spoolNum : undefined;
+  const spoolId = positive(sp.spool);
   const costUnknown = sp.cost === "unknown";
-  const filtered = Boolean(q || failedOnly || from || to || material || maker || spoolId || costUnknown);
+  const project = (sp.project ?? "").trim();
+  const printerProfileId = positive(sp.printer);
+  const profileId = positive(sp.profile);
+  const color = (sp.color ?? "").trim();
+  // the key of a line of the Costs page: with it the list holds that line's prints (see PrintListOptions.group)
+  const group = sp.group ?? "";
+  const filtered = Boolean(
+    q ||
+    outcome !== "all" ||
+    from ||
+    to ||
+    material ||
+    maker ||
+    spoolId ||
+    costUnknown ||
+    project ||
+    printerProfileId ||
+    profileId ||
+    color ||
+    group,
+  );
   const choices = listPrintFilterChoices();
+  const projects = listProjects();
+  const printers = listPrinterChoices();
 
   // the totals are over every row the filters leave, the table shows one page of them
   const rows = listPrints(undefined, {
     q,
-    failedOnly,
+    outcome,
     sort,
     from,
     to,
@@ -70,6 +110,11 @@ export default async function PrintsPage({
     maker: maker || undefined,
     spoolId,
     costUnknown,
+    project: project || undefined,
+    printerProfileId,
+    profileId,
+    color: color || undefined,
+    group: group || undefined,
   });
   const totals = summarizePrints(rows);
   const paging = parsePaging(sp, rows.length);
@@ -87,10 +132,16 @@ export default async function PrintsPage({
     spools: r.spools.map((s) => ({ id: s.id, code: s.code })),
   }));
 
-  const href = (over: { page?: number; size?: number }) => {
+  const href = (over: { page?: number; size?: number; group?: string }) => {
     const p = new URLSearchParams();
+    const g = over.group ?? group;
+    if (g) p.set("group", g);
     if (q) p.set("q", q);
-    if (failedOnly) p.set("failed", "1");
+    if (outcome !== "all") p.set("outcome", outcome);
+    if (project) p.set("project", project);
+    if (printerProfileId) p.set("printer", String(printerProfileId));
+    if (profileId) p.set("profile", String(profileId));
+    if (color) p.set("color", color);
     if (sort !== "recent") p.set("sort", sort);
     if (from) p.set("from", from);
     if (to) p.set("to", to);
@@ -111,8 +162,21 @@ export default async function PrintsPage({
         </Link>
       </PageHeader>
       <Flash ok={sp.ok} err={sp.err} />
+      <ProjectDatalist />
+      {group ? (
+        <div className="card mb-5 !p-4 text-sm">
+          <p>
+            {t("prints.group.notice")}{" "}
+            <Link href={href({ group: "" })} className="link">
+              {t("prints.group.drop")}
+            </Link>
+          </p>
+          <p className="mt-1 text-muted">{t("prints.group.help")}</p>
+        </div>
+      ) : null}
       <div role="search" className="card mb-5 !p-4">
         <FilterForm action="/prints" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end">
+          {group ? <input type="hidden" name="group" value={group} /> : null}
           {paging.size !== DEFAULT_PAGE_SIZE ? <input type="hidden" name="size" value={paging.size} /> : null}
           <Field label={t("prints.search")}>
             <input name="q" type="search" defaultValue={q} className="input" maxLength={200} />
@@ -159,10 +223,52 @@ export default async function PrintsPage({
               options={choices.spools.map((s) => ({ value: String(s.id), label: s.label }))}
             />
           </Field>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="failed" value="1" defaultChecked={failedOnly} />
-            {t("prints.failedOnly")}
-          </label>
+          <Field label={t("prints.project")}>
+            <Select
+              name="project"
+              defaultValue={project}
+              placeholder={t("prints.filter.any")}
+              options={projects.map((p) => ({ value: p, label: p }))}
+            />
+          </Field>
+          <Field label={t("costs.filter.printer")}>
+            <Select
+              name="printer"
+              defaultValue={printerProfileId ? String(printerProfileId) : ""}
+              placeholder={t("prints.filter.any")}
+              options={printers.map((p) => ({
+                value: String(p.id),
+                label: p.name?.trim() ? p.name : t("prints.printer.unnamed", { id: String(p.id) }),
+              }))}
+            />
+          </Field>
+          <Field label={t("costs.filter.profile")}>
+            <Select
+              name="profile"
+              defaultValue={profileId ? String(profileId) : ""}
+              placeholder={t("prints.filter.any")}
+              options={choices.profiles.map(([id, label]) => ({ value: String(id), label }))}
+            />
+          </Field>
+          <Field label={t("costs.filter.color")}>
+            <Select
+              name="color"
+              defaultValue={color}
+              placeholder={t("prints.filter.any")}
+              options={choices.colors.map((c) => ({ value: c, label: c }))}
+            />
+          </Field>
+          <Field label={t("costs.filter.outcome")}>
+            <Select
+              name="outcome"
+              defaultValue={outcome}
+              options={[
+                { value: "all", label: t("costs.outcome.all") },
+                { value: "ok", label: t("costs.outcome.ok") },
+                { value: "failed", label: t("costs.outcome.failed") },
+              ]}
+            />
+          </Field>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="cost" value="unknown" defaultChecked={costUnknown} />
             {t("prints.costUnknownOnly")}
@@ -189,7 +295,7 @@ export default async function PrintsPage({
           <p className="mb-3 text-sm text-muted tabular-nums">
             {t("prints.summary", { count: f.num(totals.count), grams: f.num(totals.usedG, 1), failed: f.num(totals.failed) })}
           </p>
-          <MergeBar action={mergePrintsAction} rows={mergeRows}>
+          <MergeBar action={mergePrintsAction} projectAction={setPrintProjectAction} rows={mergeRows}>
             <DataTable className="card overflow-x-auto !p-0" tableClassName="min-w-[640px]">
               <thead>
                 <tr>
@@ -223,6 +329,7 @@ export default async function PrintsPage({
                           {r.failReason ? `: ${t(failReasonKey(r.failReason))}` : null}
                         </span>
                       )}
+                      {r.project ? <span className="block text-xs text-muted">{r.project}</span> : null}
                     </td>
                     <td className="text-right tabular-nums">{f.num(r.usedG, 1)} g</td>
                     <td className="whitespace-nowrap text-right tabular-nums">

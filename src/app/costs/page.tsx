@@ -8,8 +8,9 @@ import { Select } from "@/components/select";
 import { Empty, PageHeader, Section } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { makeFormat, safeHex, todayIso } from "@/lib/format";
-import { hrefOf, lastDayOf, OUTCOMES, parseParams, PERIODS, windowOf, type CostsParams } from "@/server/costs/params";
+import { hrefOf, lastDayOf, OUTCOMES, parseParams, PERIODS, usageFilterOf, windowOf, type CostsParams } from "@/server/costs/params";
 import { allUnknown, buildCostsView, COLOR_LINES, profileChoices, TOP_PRINTS, type GroupLine } from "@/server/costs/view";
+import { projectSection } from "@/server/costs/projects";
 import { listPrinterChoices, printLabels } from "@/server/prints";
 import { loadStockRows } from "@/server/stats/stock-value";
 import { profileSkus, usageRows, type UsageSummary } from "@/server/stats/usage";
@@ -21,6 +22,7 @@ import { buildForecastView, buildStockView } from "@/server/costs/stock-view";
 import { buildSpendView } from "@/server/costs/spend-view";
 import { buildSupplierView } from "@/server/costs/supplier-view";
 import { SupplierSection } from "./supplier-section";
+import { ProjectSection } from "./project-section";
 import { ForecastSection } from "./forecast-section";
 import { SpendSection } from "./spend-section";
 import { StockSection } from "./stock-section";
@@ -46,14 +48,7 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
 
   // the choices of the filters come from the window alone, so that a choice never empties the list it sits in
   const windowRows = usageRows({ from: win.from, to: win.to });
-  const rows = usageRows({
-    from: win.from,
-    to: win.to,
-    materialFamily: p.material || undefined,
-    manufacturer: p.maker || undefined,
-    printerProfileId: p.printerProfileId,
-    outcome: p.outcome,
-  }).filter((r) => (p.profileId === undefined || r.profileId === p.profileId) && (p.color === "" || r.colorName === p.color));
+  const rows = usageRows(usageFilterOf(p, win));
   const choices = {
     materials: [...new Set(windowRows.map((r) => r.materialFamily))].sort((a, b) => a.localeCompare(b)),
     makers: [...new Set(windowRows.map((r) => r.manufacturer))].sort((a, b) => a.localeCompare(b)),
@@ -171,7 +166,7 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
       {rows.length === 0 ? (
         <Empty title={filtered ? t("costs.none") : t("costs.empty.title")}>{filtered ? null : t("costs.empty.hint")}</Empty>
       ) : (
-        <Body p={p} win={win} view={view} f={f} locale={locale} t={t} labels={labels} />
+        <Body p={p} win={win} view={view} projects={projectSection(rows, currency)} f={f} locale={locale} t={t} labels={labels} />
       )}
       {shelf ? (
         <>
@@ -192,6 +187,7 @@ function Body({
   p,
   win,
   view,
+  projects,
   f,
   locale,
   t,
@@ -200,6 +196,7 @@ function Body({
   p: CostsParams;
   win: { from?: string; to?: string };
   view: ReturnType<typeof buildCostsView>;
+  projects: ReturnType<typeof projectSection>;
   f: F;
   locale: string;
   t: T;
@@ -336,6 +333,8 @@ function Body({
           other={view.byColor.other}
         />
       </Section>
+
+      <ProjectSection view={projects} currency={cur} p={p} win={win} f={f} t={t} />
 
       <Section id="costs-print" title={t("costs.section.print.title")} className="mb-6">
         <p className="mb-4 text-sm text-muted">{t("costs.section.print.explain")}</p>
