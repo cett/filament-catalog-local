@@ -168,6 +168,41 @@ describe("drying from a place", () => {
     expect(warnings()).toContain("Recorded.");
   });
 
+  it("cannot record the same drying twice: off after a save until a tick or a field changes", async () => {
+    show();
+    await submit();
+    expect(save().disabled).toBe(true);
+
+    // each of the five things a drying is made of turns the save on again
+    tick("FC-0002");
+    expect(save().disabled).toBe(false);
+    tick("FC-0002");
+    expect(save().disabled).toBe(true);
+    for (const [name, other] of [
+      ["dryTempC", "50"],
+      ["dryHours", "8"],
+      ["at", "2026-06-14"],
+      ["note", "second round"],
+    ] as const) {
+      const before = field(name).value;
+      set(name, other);
+      expect(save().disabled, name).toBe(false);
+      set(name, before);
+      expect(save().disabled, name).toBe(true);
+    }
+  });
+
+  it("stays off for a recorded drying after a later one is refused", async () => {
+    show();
+    await submit();
+    actions.dry.mockImplementation(async (): Promise<DryFormState> => ({ errors: ["No."] }));
+    set("note", "other");
+    await submit();
+    expect(save().disabled).toBe(false);
+    set("note", "");
+    expect(save().disabled).toBe(true);
+  });
+
   it("a refusal is shown and what was put together stays", async () => {
     actions.dry.mockImplementation(async (): Promise<DryFormState> => ({ errors: ["No."] }));
     show();

@@ -51,8 +51,11 @@ export interface SlotGroup {
   path: string;
   /** the printer an external holder is added under */
   printerId: number | null;
-  /** of a unit that has a dryer (its own or one above it), else null */
-  dryer: PlaceDryer | null;
+  /**
+   * of a unit that has a dryer (its own or one above it), else null. `inheritedFrom`: the name of the place above the unit
+   * that the dryer is bound to, null when it is bound to the unit itself
+   */
+  dryer: (PlaceDryer & { inheritedFrom: string | null }) | null;
   slots: SlotCard[];
 }
 
@@ -143,6 +146,11 @@ export function slotsView(): SlotsView {
     else loose.push(slot);
   }
 
+  const dryerOf = (id: number): SlotGroup["dryer"] => {
+    const dryer = dryers.get(id);
+    return dryer ? { ...dryer, inheritedFrom: dryer.placeId === id ? null : byId.get(dryer.placeId)!.name } : null;
+  };
+
   const unitGroup = (id: number): SlotGroup => {
     const unit = byId.get(id)!;
     return {
@@ -153,7 +161,7 @@ export function slotsView(): SlotsView {
       printerName: printerOf(unit)?.name ?? null,
       path: unit.path,
       printerId: null,
-      dryer: dryers.get(id) ?? null,
+      dryer: dryerOf(id),
       slots: units.get(id)!.map(cardOf),
     };
   };

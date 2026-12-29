@@ -3,8 +3,9 @@ import { addHolderAction, slotMoveAction, slotUndoAction, slotUsedUpAction } fro
 import { getDb } from "@/db/client";
 import { todayIso } from "@/lib/format";
 import type { SlotFormState } from "@/lib/location-rules";
+import { addDryer } from "@/server/equipment";
 import { pickerPlaces } from "@/server/location-view";
-import { deleteLocation } from "@/server/locations";
+import { deleteLocation, updateLocation } from "@/server/locations";
 import { createProfile } from "@/server/profiles";
 import { setSetting } from "@/server/settings";
 import { slotsView } from "@/server/slot-view";
@@ -292,6 +293,18 @@ describe("what the tab and the pickers are handed", () => {
       ["loose", "", null, ["Desk holder"]],
     ]);
     expect(slotsView().places.map((p) => p.id)).not.toContain(one);
+  });
+
+  it("says when the dryer of a unit is inherited, and from which place", () => {
+    const { printer, unit } = rig();
+    const dryer = addDryer({ name: "A" }).id;
+    const dryerOfUnit = () => slotsView().groups.find((g) => g.type === "unit")!.dryer;
+    expect(dryerOfUnit()).toBeNull();
+    updateLocation(printer, { dryerProfileId: dryer });
+    expect(dryerOfUnit()).toEqual({ placeId: printer, name: "A", inheritedFrom: "Printer" });
+    // its own binding wins over the one above, and is not an inherited one
+    updateLocation(unit, { dryerProfileId: dryer });
+    expect(dryerOfUnit()).toEqual({ placeId: unit, name: "A", inheritedFrom: null });
   });
 
   it("offers the sealed and open spools that are in no slot, the open ones first", () => {

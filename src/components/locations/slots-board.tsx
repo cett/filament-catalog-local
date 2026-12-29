@@ -437,9 +437,12 @@ function GroupHead({ group }: { group: SlotGroup }) {
       {group.path && <span className="text-sm text-muted">{group.path}</span>}
       {group.dryer && (
         <>
-          <span className="badge">{group.dryer.name ?? t("equipment.dryer.unnamed")}</span>
+          <span className="badge min-w-0 whitespace-normal [overflow-wrap:anywhere]">
+            {group.dryer.name ?? t("equipment.dryer.unnamed")}
+          </span>
           <Link href={`/equipment?place=${group.dryer.placeId}#dry-from`} className="link ml-auto text-sm">
-            {t("slots.dry", { unit: name })}
+            {/* an inherited dryer: the drying takes everything below the bound place, so that place is named, not the unit */}
+            {t("slots.dry", { unit: group.dryer.inheritedFrom ?? name })}
           </Link>
         </>
       )}

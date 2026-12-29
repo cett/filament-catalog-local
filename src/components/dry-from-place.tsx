@@ -21,6 +21,9 @@ const MAX_SPOOLS = 50;
 
 const numberOf = (text: string): number => (text.trim() === "" ? NaN : Number(text.trim().replace(",", ".")));
 
+/** What one drying is made of: the ticked codes and the four values. Two equal ones would record the same drying twice. */
+const signatureOf = (codes: readonly unknown[], ...values: unknown[]): string => JSON.stringify([codes, ...values]);
+
 const Dot = ({ hex }: { hex: string | null }) => (
   <span
     aria-hidden="true"
@@ -44,7 +47,13 @@ function SpoolText({ spool }: { spool: DrySpool }) {
 function DryForm({ view, today }: { view: DryFromView & { selected: NonNullable<DryFromView["selected"]> }; today: string }) {
   const t = useT();
   const { id, maxC, capacity, inside } = view.selected;
-  const [state, submit, pending] = useActionState(dryAtPlaceAction, INITIAL);
+  // the last drying that was recorded: the same one cannot be sent again by another click
+  const [recorded, setRecorded] = useState<string | null>(null);
+  const [state, submit, pending] = useActionState(async (prev: typeof INITIAL, fd: FormData) => {
+    const next = await dryAtPlaceAction(prev, fd);
+    if (next.done) setRecorded(signatureOf(fd.getAll("code"), ...["dryTempC", "dryHours", "at", "note"].map((k) => fd.get(k))));
+    return next;
+  }, INITIAL);
   const [ticked, setTicked] = useState(() => new Set(inside));
   const [added, setAdded] = useState<string[]>([]);
   // null: the value offered for the ticked spools
@@ -78,7 +87,15 @@ function DryForm({ view, today }: { view: DryFromView & { selected: NonNullable<
     ...(offered.capped ? [t("dryFrom.capped", { max: maxC! })] : []),
     ...(offered.noTemp > 0 ? [t("dryFrom.noTemp", { count: offered.noTemp })] : []),
   ];
-  const blocked = pending || chosen.length === 0 || errors.length > 0 || !(numberOf(tempText) > 0) || !(numberOf(hoursText) > 0);
+  const current = signatureOf(
+    chosen.map((s) => s.code),
+    tempText,
+    hoursText,
+    date,
+    note,
+  );
+  const blocked =
+    pending || current === recorded || chosen.length === 0 || errors.length > 0 || !(numberOf(tempText) > 0) || !(numberOf(hoursText) > 0);
 
   const toggle = (code: string) => {
     const next = new Set(ticked);

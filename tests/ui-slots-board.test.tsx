@@ -142,11 +142,21 @@ describe("the head of a unit", () => {
 
   it("names the dryer and links to the drying of the place it is bound to; nothing without one", () => {
     const [unit, external] = VIEW.groups;
-    const bound = { ...VIEW, groups: [{ ...unit, dryer: { placeId: 3, name: "DEMO Dryer" } }, external] };
+    const bound = { ...VIEW, groups: [{ ...unit, dryer: { placeId: 3, name: "DEMO Dryer", inheritedFrom: null } }, external] };
     renderLocalized(<SlotsBoard view={bound} today="2026-01-15" />, "en");
     expect(screen.getByRole("link", { name: link }).getAttribute("href")).toBe("/equipment?place=3#dry-from");
     expect(screen.getByText("DEMO Dryer").className).toContain("badge");
+    // a long dryer name has to wrap on a phone; the width itself is measured in the browser journey
+    expect(screen.getByText("DEMO Dryer").className).toContain("whitespace-normal");
     expect(screen.getAllByRole("link", { name: /^Dry the spools of/ })).toHaveLength(1);
+  });
+
+  it("names the place above the unit when the dryer is inherited from it: the drying takes everything below that", () => {
+    const [unit, external] = VIEW.groups;
+    const inherited = { ...VIEW, groups: [{ ...unit, dryer: { placeId: 9, name: "DEMO Dryer", inheritedFrom: "Room" } }, external] };
+    renderLocalized(<SlotsBoard view={inherited} today="2026-01-15" />, "en");
+    expect(screen.getByRole("link", { name: "Dry the spools of Room" }).getAttribute("href")).toBe("/equipment?place=9#dry-from");
+    expect(screen.queryByRole("link", { name: link })).toBeNull();
   });
 
   it("has no dryer link for a unit with no dryer", () => {

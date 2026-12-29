@@ -131,7 +131,9 @@ export async function LocationTreeView({ params }: { params: TreeViewParams }) {
               <span className="badge badge-accent">{t(`location.kind.${node.kind}`)}</span>
               {dryer && (
                 <>
-                  <span className="badge min-w-0 [overflow-wrap:anywhere]">{dryer.name ?? t("equipment.dryer.unnamed")}</span>
+                  <span className="badge min-w-0 whitespace-normal [overflow-wrap:anywhere]">
+                    {dryer.name ?? t("equipment.dryer.unnamed")}
+                  </span>
                   <Link href={`/equipment?place=${dryer.placeId}#dry-from`} className="link text-sm">
                     {t("locations.dry")}
                   </Link>
