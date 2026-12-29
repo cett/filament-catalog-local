@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
+import { SpoolSelectionProvider } from "@/components/catalog-page/spool-selection";
 import { SpoolsTable, type SpoolRow } from "@/components/catalog-page/spools-table";
 import { FilamentSpools } from "@/components/filament-page/spools";
 import { I18nProvider } from "@/i18n/client";
@@ -164,7 +165,9 @@ describe("catalog: the last drying under the status of a spool", () => {
   it("prints the last drying with its label under the status (en)", async () => {
     const fm = makeFormat("en");
     const dom = await toDom(
-      <SpoolsTable spoolRows={[row({ id: 1, code: "S-1", ...full })]} returnTo="/catalog" advice={new Map()} t={tFor("en")} fm={fm} />,
+      <SpoolSelectionProvider>
+        <SpoolsTable spoolRows={[row({ id: 1, code: "S-1", ...full })]} returnTo="/catalog" advice={new Map()} t={tFor("en")} fm={fm} />
+      </SpoolSelectionProvider>,
       "en",
     );
     expect(byText(dom, `Last drying: ${fm.date("2026-02-25")} · 55 °C · 4 h`)).toHaveLength(1);
@@ -173,7 +176,9 @@ describe("catalog: the last drying under the status of a spool", () => {
   it("prints only the date when the temperature and the hours are not stored (hu)", async () => {
     const fm = makeFormat("hu");
     const dom = await toDom(
-      <SpoolsTable spoolRows={[row({ id: 1, code: "S-1", ...dateOnly })]} returnTo="/catalog" advice={new Map()} t={tFor("hu")} fm={fm} />,
+      <SpoolSelectionProvider>
+        <SpoolsTable spoolRows={[row({ id: 1, code: "S-1", ...dateOnly })]} returnTo="/catalog" advice={new Map()} t={tFor("hu")} fm={fm} />
+      </SpoolSelectionProvider>,
       "hu",
     );
     expect(byText(dom, `Utolsó szárítás: ${fm.date("2026-02-25")}`)).toHaveLength(1);
@@ -182,7 +187,9 @@ describe("catalog: the last drying under the status of a spool", () => {
   it("prints nothing for a spool without a last drying", async () => {
     const fm = makeFormat("en");
     const dom = await toDom(
-      <SpoolsTable spoolRows={[row({ id: 1, code: "S-1", ...none })]} returnTo="/catalog" advice={new Map()} t={tFor("en")} fm={fm} />,
+      <SpoolSelectionProvider>
+        <SpoolsTable spoolRows={[row({ id: 1, code: "S-1", ...none })]} returnTo="/catalog" advice={new Map()} t={tFor("en")} fm={fm} />
+      </SpoolSelectionProvider>,
       "en",
     );
     expect(dom.textContent).not.toContain("Last drying");

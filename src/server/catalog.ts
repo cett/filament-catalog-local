@@ -4,6 +4,7 @@ import { LOW_STOCK_G, type SpoolStatus } from "@/lib/fields";
 import { norm } from "@/lib/normalize";
 import { getLowStockG } from "@/server/app-settings";
 import { decimal } from "@/lib/parse";
+import { isLocationKind, type LocationKind } from "@/lib/location-path";
 import { LIST_SEPARATOR, splitList } from "@/lib/profile-values";
 import { searchProfileIds } from "./search";
 import { spoolCost, type SpoolCost } from "./stock";
@@ -15,6 +16,8 @@ export interface SpoolView extends schema.Spool {
   purchasedAt: string | null;
   seller: string | null;
   cost: SpoolCost | null;
+  /** the kind of the place the spool is in (a bag, a slot, ...); null when the spool has no place */
+  locationKind: LocationKind | null;
 }
 
 export interface CatalogRow {
@@ -47,6 +50,13 @@ export function loadCatalog(db: DBX = getDb()): CatalogRow[] {
   const items = db.select().from(S.purchaseItems).all();
   const purchases = db.select().from(S.purchases).all();
   const itemById = new Map(items.map((i) => [i.id, i]));
+  const kindById = new Map(
+    db
+      .select({ id: S.locations.id, kind: S.locations.kind })
+      .from(S.locations)
+      .all()
+      .map((l) => [l.id, isLocationKind(l.kind) ? l.kind : null] as const),
+  );
   const purchaseById = new Map(purchases.map((p) => [p.id, p]));
   const itemsByPurchase = new Map<number, schema.PurchaseItem[]>();
   for (const i of items) itemsByPurchase.set(i.purchaseId, [...(itemsByPurchase.get(i.purchaseId) ?? []), i]);
@@ -61,6 +71,7 @@ export function loadCatalog(db: DBX = getDb()): CatalogRow[] {
       purchasedAt: purchase?.purchasedAt ?? null,
       seller: purchase?.seller ?? null,
       cost: item && purchase ? spoolCost(item, purchase, itemsByPurchase.get(purchase.id) ?? [item]) : null,
+      locationKind: s.locationId === null ? null : (kindById.get(s.locationId) ?? null),
     };
     byProfile.set(s.profileId, [...(byProfile.get(s.profileId) ?? []), view]);
   }

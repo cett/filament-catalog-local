@@ -25,6 +25,25 @@ function LastDrying({ s, t, fm }: { s: SpoolRow["s"]; t: TFn; fm: Fmt }) {
 }
 
 /**
+ * Where a spool is, in one word under its place text: in a bag, in a slot, or the text is not a place of the tree. A spool with no
+ * place text at all shows nothing (the dash says it), and a place of another kind shows nothing extra.
+ */
+export function PlaceBadge({ s, t }: { s: SpoolRow["s"]; t: TFn }) {
+  const label =
+    s.location === null
+      ? null
+      : s.locationId === null
+        ? t("catalog.place.none")
+        : s.locationKind === "vacbag"
+          ? t("catalog.place.inBag")
+          : s.locationKind === "slot"
+            ? t("catalog.place.inSlot")
+            : null;
+  if (!label) return null;
+  return <span className="badge ml-1.5 !px-1.5 !text-[10px] !leading-4">{label}</span>;
+}
+
+/**
  * The spools table of the catalog: one row per spool; `returnTo` is where the use form of a row sends the user back; `advice` holds
  * the drying advice of the spools that have some (the others are absent).
  */
@@ -89,7 +108,10 @@ export function SpoolsTable({
             <td>
               <Gauge value={s.stockG} max={s.initialWeightG} basis={s.stockBasis} />
             </td>
-            <td className="text-muted">{s.location ?? "—"}</td>
+            <td className="text-muted">
+              {s.location ?? "—"}
+              <PlaceBadge s={s} t={t} />
+            </td>
             <td className="text-muted">{fm.date(s.purchasedAt)}</td>
             <td className="text-muted">{s.seller ?? "—"}</td>
             <td className="tabular-nums">

@@ -1,7 +1,11 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { spoolsInPlace, type SpoolView } from "@/server/catalog";
+import { loadCatalog, spoolsInPlace, type SpoolView } from "@/server/catalog";
 import { placeSubtreeIds } from "@/server/locations";
-import { freshDb, place, removeDbs } from "./locations-helpers";
+import { createProfile } from "@/server/profiles";
+import { addSpool } from "@/server/stock";
+import { freshDb, place, removeDbs, spoolRow } from "./locations-helpers";
+import { noSpool } from "./capabilities-helpers";
+import { profile } from "./helpers";
 
 beforeEach(freshDb);
 afterAll(removeDbs);
@@ -23,6 +27,19 @@ describe("the place filter of the spool table", () => {
 
   it("keeps nothing when the subtree holds no spool", () => {
     expect(spoolsInPlace([row("A", 1)], new Set([99]))).toEqual([]);
+  });
+});
+
+describe("the place kind a spool carries", () => {
+  it("is the kind of the place the spool is in, and null when it has no place", () => {
+    const bag = place("Bag", null, "vacbag");
+    const sku = (s: string) => createProfile(profile({ sku: s }));
+    const inBag = addSpool(sku("KIND-1"), { ...noSpool, location: "Bag" });
+    const loose = addSpool(sku("KIND-2"), { ...noSpool, location: null });
+    const spools = loadCatalog().flatMap((r) => r.spools);
+    expect(spoolRow(inBag.id).locationId).toBe(bag);
+    expect(spools.find((s) => s.id === inBag.id)?.locationKind).toBe("vacbag");
+    expect(spools.find((s) => s.id === loose.id)?.locationKind).toBeNull();
   });
 });
 
