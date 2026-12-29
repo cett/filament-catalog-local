@@ -71,6 +71,7 @@ export const EXPOSED_WRITE_TOOLS: readonly string[] = [
   "settings_low_stock_save",
   "settings_system_currency_save",
   "settings_advanced_save",
+  "settings_label_base_url_save",
   "document_upload",
   "demo_load",
   "backup_create",

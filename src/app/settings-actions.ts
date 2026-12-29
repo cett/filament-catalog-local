@@ -7,7 +7,14 @@ import { revalidatePath } from "next/cache";
 import { ADVANCED_FIELDS, type AdvancedKey } from "@/lib/app-settings";
 import type { FormState } from "@/lib/form-state";
 import { createApiToken, revokeApiToken } from "@/server/api-tokens/store";
-import { saveAdvancedValues, saveCatalogSettings, saveLowStockG, saveMcpEnabled, saveRestEnabled } from "@/server/app-settings";
+import {
+  saveAdvancedValues,
+  saveCatalogSettings,
+  saveLabelBaseUrl,
+  saveLowStockG,
+  saveMcpEnabled,
+  saveRestEnabled,
+} from "@/server/app-settings";
 import { setSystemCurrency } from "@/server/system-currency";
 import { runForm } from "@/server/action";
 import { formString } from "@/server/form-data";
@@ -15,6 +22,15 @@ import { formString } from "@/server/form-data";
 export async function saveLowStockAction(_prev: FormState, fd: FormData): Promise<FormState> {
   const values = { low_stock_g: formString(fd, "low_stock_g") };
   const r = await runForm(() => saveLowStockG(values.low_stock_g), values);
+  if (r.failed) return { ok: false, ...r.failed };
+  revalidatePath("/", "layout");
+  return { ok: true, errors: [] };
+}
+
+// An empty field removes the saved address: the labels then carry the address they are viewed on.
+export async function saveLabelBaseUrlAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const values = { label_base_url: formString(fd, "label_base_url") };
+  const r = await runForm(() => saveLabelBaseUrl(values.label_base_url), values);
   if (r.failed) return { ok: false, ...r.failed };
   revalidatePath("/", "layout");
   return { ok: true, errors: [] };

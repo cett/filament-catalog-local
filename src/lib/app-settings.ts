@@ -7,6 +7,9 @@ import { DEFAULT_FIT_TUNING } from "@/lib/fit";
 
 export const LOW_STOCK_KEY = "low_stock_g";
 
+// The base address the QR code of a label carries (see label-base-url.ts); absent: the address the app is viewed on.
+export const LABEL_BASE_URL_KEY = "label_base_url";
+
 // The SpoolmanDB catalogue search: the address of the list, and a switch that turns the search on or off.
 export const CATALOG_ADDRESS_KEY = "catalog_address";
 export const CATALOG_ENABLED_KEY = "catalog_enabled";

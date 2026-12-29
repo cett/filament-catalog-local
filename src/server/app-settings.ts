@@ -6,6 +6,7 @@ import {
   ADVANCED_FIELDS,
   CATALOG_ADDRESS_KEY,
   CATALOG_ENABLED_KEY,
+  LABEL_BASE_URL_KEY,
   LOW_STOCK_KEY,
   LOW_STOCK_MAX_G,
   LOW_STOCK_MIN_G,
@@ -24,8 +25,32 @@ import {
   type AdvancedValues,
 } from "@/lib/app-settings";
 import type { FitTuning } from "@/lib/fit";
+import { LABEL_BASE_URL_MAX, parseLabelBaseUrl } from "@/lib/label-base-url";
 import { audit } from "@/server/audit";
-import { getSetting, setSetting, storedT } from "@/server/settings";
+import { clearSetting, getSetting, setSetting, storedT } from "@/server/settings";
+
+/** The saved base address of the labels, or null. A value changed by hand in the database that does not pass counts as none. */
+export function getLabelBaseUrl(db: DBX = getDb()): string | null {
+  return parseLabelBaseUrl(getSetting(LABEL_BASE_URL_KEY, db) ?? "");
+}
+
+/**
+ * Saves the base address of the labels; a blank text removes it. AppError("settings.labelBaseUrl.invalid") for anything but
+ * http or https, a host and an optional port: nothing is stored then. The address itself is not copied into the log.
+ */
+export function saveLabelBaseUrl(text: string, db: DBX = getDb()): void {
+  const blank = text.trim() === "";
+  const url = blank ? null : parseLabelBaseUrl(text);
+  if (!blank && url === null) throw new AppError("settings.labelBaseUrl.invalid", { max: LABEL_BASE_URL_MAX });
+  const run = (tx: DBX) => {
+    if (url === null) clearSetting(LABEL_BASE_URL_KEY, tx);
+    else setSetting(LABEL_BASE_URL_KEY, url, tx);
+    const key = url === null ? "audit.settings.labelUrlCleared" : "audit.settings.labelUrl";
+    audit("settings", null, "label-base-url", storedT(tx)(key), tx);
+  };
+  if ("rollback" in db) run(db);
+  else db.transaction((tx) => run(tx));
+}
 
 /** The low-stock limit in effect. Read on every call, no process-level cache (see getSystemCurrency). */
 export function getLowStockG(db: DBX = getDb()): number {

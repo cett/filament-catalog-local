@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { saveAdvancedValues, saveCatalogSettings, saveLowStockG } from "../app-settings";
+import { saveAdvancedValues, saveCatalogSettings, saveLabelBaseUrl, saveLowStockG } from "../app-settings";
 import { setSystemCurrency } from "../system-currency";
 import { defineCapability } from "./types";
 
-// The settings of the app: the low-stock threshold, the catalogue address and its switch, the system currency and the four advanced
-// values. Each value is checked by the same function the settings page uses; a refused value stores nothing. Every field is required:
+// The settings of the app: the low-stock threshold, the catalogue address and its switch, the system currency, the base address of
+// the labels and the four advanced values. Each value is checked by the same function the settings page uses; a refused value stores nothing. Every field is required:
 // a missing field is refused (it never clears a setting), and a blank text is refused (a setting is emptied by no capability).
 
 /** A number is taken as its text, the way the form sends it, so the check is the same for both. A blank text is refused. */
@@ -18,6 +18,17 @@ export const settingsCapabilities = [
     actions: ["saveLowStockAction"],
     input: z.object({ low_stock_g: text.describe("grams, a whole number") }),
     run: (a) => saveLowStockG(String(a.low_stock_g)),
+  }),
+  defineCapability({
+    name: "settings_label_base_url_save",
+    description:
+      "Set the base address the QR codes of the labels carry, for example the address of this computer on the local network: " +
+      "http or https, a host and an optional port, no path. Any other form is refused. The app never calls this address.",
+    kind: "write",
+    actions: ["saveLabelBaseUrlAction"],
+    idempotent: true,
+    input: z.object({ label_base_url: z.string().trim().min(1).describe("scheme, host and optional port") }),
+    run: (a) => saveLabelBaseUrl(a.label_base_url),
   }),
   defineCapability({
     name: "settings_catalog_save",
