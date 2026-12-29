@@ -39,8 +39,8 @@ export async function PlaceSpools({ view }: { view: PlaceView }) {
               const name = [s.profile.manufacturer, s.profile.productName, s.profile.colorName].filter(Boolean).join(" · ");
               return (
                 <tr key={s.id} className={gone ? "text-faint" : undefined}>
-                  <td>
-                    <Link href={`/filaments/${s.profile.id}#keszlet`} className="mono link whitespace-nowrap">
+                  <td className="whitespace-nowrap">
+                    <Link href={`/filaments/${s.profile.id}#keszlet`} className="mono link">
                       {s.code}
                     </Link>
                   </td>
@@ -57,10 +57,10 @@ export async function PlaceSpools({ view }: { view: PlaceView }) {
                     </span>
                   </td>
                   <td>{s.profile.materialFamily}</td>
-                  <td>
+                  <td className="whitespace-nowrap">
                     <StockValue g={s.stockG} basis={s.stockBasis} />
                     {!gone && s.stockG !== null && s.initialWeightG !== null && s.initialWeightG !== USUAL_WEIGHT_G && (
-                      <span className="whitespace-nowrap text-faint"> / {fmtG(s.initialWeightG, locale)}</span>
+                      <span className="text-faint"> / {fmtG(s.initialWeightG, locale)}</span>
                     )}
                   </td>
                   <td className="text-muted">{s.below.length === 0 ? t("locations.here") : joinLocationPath(s.below)}</td>

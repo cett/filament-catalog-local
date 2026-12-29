@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { createProfile } from "./helpers";
 
 // Journey 25: the Locations page. A place is made, one is put inside it, renamed, moved and deleted through the dialogs, a
@@ -21,6 +21,16 @@ async function newRoot(page: Page, name: string) {
   await expect(dialog(page)).toHaveCount(0);
   await expect(status(page)).toHaveText(`Created: ${name}`);
 }
+
+/** How many lines the text of an element takes: its text boxes, those at about the same height counted once. */
+const linesOf = (cell: Locator) =>
+  cell.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const middles = [...range.getClientRects()].filter((r) => r.width > 0).map((r) => r.top + r.height / 2);
+    middles.sort((a, b) => a - b);
+    return middles.filter((m, i) => i === 0 || m - middles[i - 1] > 8).length;
+  });
 
 test.describe.serial("storage places", () => {
   test("a place and a place inside it are made through the dialogs", async ({ page }) => {
@@ -80,7 +90,8 @@ test.describe.serial("storage places", () => {
   });
 
   test("a spool typed into the place shows up there, and a phone does not scroll sideways", async ({ page }) => {
-    await createProfile(page, { manufacturer: "Acme Testfil", product: "Journey Places PLA", netWeight: "1000" });
+    // 500 g: not the usual weight, so the remaining cell reads "500 g ... / 500 g", the longest form
+    await createProfile(page, { manufacturer: "Acme Testfil", product: "Journey Places PLA", netWeight: "500" });
     await page.getByText("Add spool without a purchase").click();
     const add = page.locator("form").filter({ has: page.getByRole("button", { name: "Add spool" }) });
     await add.locator('[name="location"]').fill(ROOM);
@@ -96,6 +107,10 @@ test.describe.serial("storage places", () => {
       .click();
     await expect(page.getByRole("cell", { name: "directly here" })).toBeVisible();
     expect(await sideways()).toBe(0);
+    // the code and what is left stay on one line: the table scrolls in its own box instead
+    const cells = page.locator("table.tbl tbody tr").first().locator("td");
+    await expect(cells.nth(3)).toContainText("/ 500 g");
+    for (const column of [0, 3]) expect(await linesOf(cells.nth(column))).toBe(1);
     // the dialogs lie over the page, so their own width is what counts; open them on the place with the longest name
     await tree(page)
       .getByRole("link", { name: new RegExp(`^${LONG}`) })
