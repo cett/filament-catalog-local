@@ -94,7 +94,9 @@ test.describe.serial("storage places", () => {
     await createProfile(page, { manufacturer: "Acme Testfil", product: "Journey Places PLA", netWeight: "500" });
     await page.getByText("Add spool without a purchase").click();
     const add = page.locator("form").filter({ has: page.getByRole("button", { name: "Add spool" }) });
-    await add.locator('[name="location"]').fill(ROOM);
+    // with a tree the location is the place picker
+    await add.getByRole("button", { name: /^Location / }).click();
+    await add.getByRole("option", { name: new RegExp(`^${ROOM}`) }).click();
     await add.getByRole("button", { name: "Add spool" }).click();
     await expect(page.getByText("Spool added")).toBeVisible();
 
