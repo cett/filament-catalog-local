@@ -31,7 +31,8 @@ export const printReadCapabilities = [
   defineCapability({
     name: "print_list",
     description:
-      "The prints, latest date first by default: label, note, failed flag, date, grams used, event and spool counts, the spools " +
+      "The prints, latest date first by default: label, note, failed flag, waste grams and failure reason (as stored), date, grams " +
+      "used, event and spool counts, the spools " +
       "(by code), the printer and the material cost (null when unknown). Filter by a name search, failed only, a date range, a " +
       "material, a maker, a spool code, or unknown cost. limit is 1 to 200 (default 50), offset the rows to skip; the answer " +
       "carries the total, has_more and the totals of all rows the filters leave. Writes nothing.",
@@ -85,6 +86,8 @@ export const printReadCapabilities = [
           unnamed: r.unnamed,
           note: r.note,
           failed: r.failed,
+          wasteG: r.wasteG,
+          failReason: r.failReason,
           at: r.at,
           usedG: r.usedG,
           eventCount: r.eventCount,
@@ -100,8 +103,9 @@ export const printReadCapabilities = [
   defineCapability({
     name: "print_get",
     description:
-      "One print the way its edit page shows it: name, note, failed flag, printer profile id, the spools by code, and the material " +
-      "cost (null when unknown). An unknown id is not_found. Writes nothing.",
+      "One print the way its edit page shows it: name, note, failed flag, waste grams, failure reason, printer profile id, the " +
+      "spools by code, and the material cost (null when unknown). wasteG and failReason are the stored values: a failed print has " +
+      "no wasteG (all of its grams are waste). An unknown id is not_found. Writes nothing.",
     kind: "read",
     actions: [],
     input: z.object({ print_id: z.number().int().positive() }),
@@ -113,6 +117,8 @@ export const printReadCapabilities = [
         name: print.name,
         note: print.note,
         failed: print.failed,
+        wasteG: print.wasteG,
+        failReason: print.failReason,
         printerProfileId: print.printerProfileId,
         spools: printSpools(print.id).map(spoolView),
         cost: printCost(print.id),

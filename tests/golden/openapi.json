@@ -2,10 +2,10 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Filament catalog REST API",
-    "version": "1.0",
+    "version": "1.1",
     "description": "The REST projection of the capabilities an access token may call: GET for a read, POST for everything else, the input of a POST as a JSON object. The schemas here are ADVISORY (validation: advisory): they show the shape to send, and the server checks every call again with the full rules, so a call that fits a schema can still be refused. Every error is {\"error\":{\"code\",\"message\"}}; the HTTP status is the one of the code. A token is required for every call, this file included."
   },
-  "x-schema-version": "1.0",
+  "x-schema-version": "1.1",
   "security": [
     {
       "bearer": []
@@ -267,6 +267,46 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "print_waste_g",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "a new successful print only: grams of used_g that went to waste, at most used_g",
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "print_fail_reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "a new failed print only: why it failed",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "adhesion",
+                    "spaghetti",
+                    "layer_shift",
+                    "clog",
+                    "filament",
+                    "quality",
+                    "design",
+                    "stopped",
+                    "printer",
+                    "other"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
           }
         ]
       }
@@ -522,7 +562,7 @@
     "/api/v1/print_list": {
       "get": {
         "operationId": "print_list",
-        "summary": "The prints, latest date first by default: label, note, failed flag, date, grams used, event and spool counts, the spools (by code), the printer and the material cost (null when unknown). Filter by a name search, failed only, a date range, a material, a maker, a spool code, or unknown cost. limit is 1 to 200 (default 50), offset the rows to skip; the answer carries the total, has_more and the totals of all rows the filters leave. Writes nothing.",
+        "summary": "The prints, latest date first by default: label, note, failed flag, waste grams and failure reason (as stored), date, grams used, event and spool counts, the spools (by code), the printer and the material cost (null when unknown). Filter by a name search, failed only, a date range, a material, a maker, a spool code, or unknown cost. limit is 1 to 200 (default 50), offset the rows to skip; the answer carries the total, has_more and the totals of all rows the filters leave. Writes nothing.",
         "tags": [
           "print"
         ],
@@ -687,7 +727,7 @@
     "/api/v1/print_get": {
       "get": {
         "operationId": "print_get",
-        "summary": "One print the way its edit page shows it: name, note, failed flag, printer profile id, the spools by code, and the material cost (null when unknown). An unknown id is not_found. Writes nothing.",
+        "summary": "One print the way its edit page shows it: name, note, failed flag, waste grams, failure reason, printer profile id, the spools by code, and the material cost (null when unknown). wasteG and failReason are the stored values: a failed print has no wasteG (all of its grams are waste). An unknown id is not_found. Writes nothing.",
         "tags": [
           "print"
         ],
@@ -2371,6 +2411,36 @@
                   "failed": {
                     "type": "boolean"
                   },
+                  "waste_g": {
+                    "description": "a successful print only: grams of it that went to waste, a part of the grams used (not on top), at most their sum",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "fail_reason": {
+                    "description": "a failed print only: why it failed",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "adhesion",
+                          "spaghetti",
+                          "layer_shift",
+                          "clog",
+                          "filament",
+                          "quality",
+                          "design",
+                          "stopped",
+                          "printer",
+                          "other"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "printer_profile_id": {
                     "description": "the printer profile the print was made on; omitted or null: no printer",
                     "anyOf": [
@@ -2442,7 +2512,7 @@
     "/api/v1/print_update": {
       "post": {
         "operationId": "print_update",
-        "summary": "Replace the name, the note and the failed flag of a print: send all three, a missing one is not kept. An empty name is the unnamed print. Leave printer_profile_id out to keep the printer, send null for none.",
+        "summary": "Replace the name, the note and the failed flag of a print: send all three, a missing one is not kept. An empty name is the unnamed print. Leave printer_profile_id out to keep the printer, send null for none. Leave waste_g or fail_reason out to keep it, send null to clear it; the one the failed flag does not allow is cleared.",
         "tags": [
           "print"
         ],
@@ -2515,6 +2585,36 @@
                   },
                   "failed": {
                     "type": "boolean"
+                  },
+                  "waste_g": {
+                    "description": "a successful print only: grams of it that went to waste, a part of the grams used (not on top), at most their sum",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "fail_reason": {
+                    "description": "a failed print only: why it failed",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "adhesion",
+                          "spaghetti",
+                          "layer_shift",
+                          "clog",
+                          "filament",
+                          "quality",
+                          "design",
+                          "stopped",
+                          "printer",
+                          "other"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "printer_profile_id": {
                     "anyOf": [
@@ -2680,6 +2780,36 @@
                   },
                   "print_failed": {
                     "type": "boolean"
+                  },
+                  "print_waste_g": {
+                    "description": "a new successful print only: grams of used_g that went to waste, at most used_g",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "print_fail_reason": {
+                    "description": "a new failed print only: why it failed",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "adhesion",
+                          "spaghetti",
+                          "layer_shift",
+                          "clog",
+                          "filament",
+                          "quality",
+                          "design",
+                          "stopped",
+                          "printer",
+                          "other"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "client_ref": {
                     "description": "your own reference for this write: repeating the call with the same reference and input does not write twice",
@@ -2867,6 +2997,36 @@
                   },
                   "print_failed": {
                     "type": "boolean"
+                  },
+                  "print_waste_g": {
+                    "description": "a new successful print only: grams of used_g that went to waste, at most used_g",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "print_fail_reason": {
+                    "description": "a new failed print only: why it failed",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "adhesion",
+                          "spaghetti",
+                          "layer_shift",
+                          "clog",
+                          "filament",
+                          "quality",
+                          "design",
+                          "stopped",
+                          "printer",
+                          "other"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "fingerprint": {
                     "type": "string",

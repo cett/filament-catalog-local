@@ -9,8 +9,9 @@ import { emptyToNull } from "@/lib/parse";
 import { audit } from "../audit";
 import { reindexProfile } from "../search";
 import { storedT } from "../settings";
-import { createPrint, joinNotes, logPrintsMerged, PRINT_TEXT_MAX, pruneEmptyPrints } from "./prints";
-import { optDate, optNum, optText } from "./input";
+import { createPrint, joinNotes, logPrintsMerged, PRINT_TEXT_MAX, printTotalG, pruneEmptyPrints } from "./prints";
+import { effectiveWasteG } from "./print-waste";
+import { optDate, optFailReason, optNum, optText } from "./input";
 import { storedEventCost } from "./cost";
 import { fillUnknownCosts } from "./fill-costs";
 import {
@@ -164,9 +165,12 @@ const spoolEventShape = z.object({
   newStatus: z.preprocess(emptyToNull, z.enum(SPOOL_STATUSES).nullable()),
   /** print_use: the print's name (the item). Required for a new print; for the other types it is the event's note. */
   note: optText(2000),
-  /** print_use, a new print only: its own note and its failed flag (the edit form does not send them). */
+  /** print_use, a new print only: its own note, its failed flag, its waste grams and its failure reason (the edit form does
+   * not send them). */
   printNote: optText(2000).optional(),
   printFailed: z.preprocess((v) => v === true || v === "on" || v === "true", z.boolean()).default(false),
+  printWasteG: optNum(0, 20000, "spool.event.waste").optional(),
+  printFailReason: optFailReason.optional(),
 });
 
 /**
@@ -189,7 +193,7 @@ const eventRules = (namedPrint: boolean) =>
     // empty, whether it is added or edited.
     .transform((v) => {
       const out = v.type === "dry" ? v : { ...v, dryTempC: null, dryHours: null };
-      return out.type === "print_use" ? out : { ...out, printNote: null, printFailed: false };
+      return out.type === "print_use" ? out : { ...out, printNote: null, printFailed: false, printWasteG: null, printFailReason: null };
     });
 
 /** A new event: the add form (its print needs a name). */
@@ -277,7 +281,15 @@ export function addSpoolEvent(
     // The print entry form logs its print once, in addPrintEntry.
     const printId =
       v.type === "print_use"
-        ? (existingPrintId ?? createPrint(tx, { name: v.note ?? "", note: v.printNote ?? null, failed: v.printFailed }))
+        ? (existingPrintId ??
+          createPrint(tx, {
+            name: v.note ?? "",
+            note: v.printNote ?? null,
+            failed: v.printFailed,
+            wasteG: v.printWasteG ?? null,
+            failReason: v.printFailReason,
+            totalG: v.usedG ?? 0,
+          }))
         : null;
     tx.insert(schema.spoolEvents)
       .values({
@@ -353,6 +365,8 @@ export function eventGoesLast(spoolId: number, input: z.input<typeof spoolEventI
  * Merges prints: every event of the sources moves to the target, then the prints left without events are
  * removed by the same prune every deletion uses. The target keeps its name and its failed flag. Its name is filled from the first
  * ticked print with a name when the target is unnamed; its note gets the notes of the sources below its own (see joinNotes).
+ * No waste is lost: a successful target takes the sum of what every print wasted (all grams of a failed source), a failed target
+ * is waste in full and keeps its own reason, or the first one a source names.
  * One transaction; a target that does not exist is refused, and a source equal to the target is ignored. A joined note longer than
  * PRINT_TEXT_MAX refuses the whole merge before anything is written.
  */
@@ -365,6 +379,9 @@ export function mergePrints(db: DBX, targetId: number, sourceIds: number[]) {
         name: schema.prints.name,
         note: schema.prints.note,
         printerProfileId: schema.prints.printerProfileId,
+        failed: schema.prints.failed,
+        wasteG: schema.prints.wasteG,
+        failReason: schema.prints.failReason,
       })
       .from(schema.prints)
       .where(eq(schema.prints.id, targetId))
@@ -377,6 +394,9 @@ export function mergePrints(db: DBX, targetId: number, sourceIds: number[]) {
         name: schema.prints.name,
         note: schema.prints.note,
         printerProfileId: schema.prints.printerProfileId,
+        failed: schema.prints.failed,
+        wasteG: schema.prints.wasteG,
+        failReason: schema.prints.failReason,
       })
       .from(schema.prints)
       .where(inArray(schema.prints.id, sources))
@@ -391,7 +411,13 @@ export function mergePrints(db: DBX, targetId: number, sourceIds: number[]) {
     if (note !== null && Array.from(note).length > PRINT_TEXT_MAX) throw new AppError("prints.error.mergeTooLong");
     // the printer: an empty target takes the first printer a source names, like the name; a target that has one keeps it
     const printerProfileId = target.printerProfileId ?? ordered.find((x) => x.printerProfileId != null)?.printerProfileId ?? null;
-    tx.update(schema.prints).set({ name, note, printerProfileId }).where(eq(schema.prints.id, targetId)).run();
+    // worked out while every print still has its own events: after the re-point the grams of the sources are the target's
+    const merged = [target, ...ordered];
+    const wasted = target.failed ? 0 : merged.reduce((sum, p) => sum + effectiveWasteG(p, printTotalG(tx, p.id)), 0);
+    // rounded, so a sum of decimals is stored as the figure the user added up; nothing wasted is stored as no figure
+    const wasteG = Math.round(wasted * 1e6) / 1e6 || null;
+    const failReason = target.failed ? (merged.find((p) => p.failReason)?.failReason ?? null) : null;
+    tx.update(schema.prints).set({ name, note, printerProfileId, wasteG, failReason }).where(eq(schema.prints.id, targetId)).run();
     tx.update(schema.spoolEvents).set({ printId: targetId }).where(inArray(schema.spoolEvents.printId, sources)).run();
     pruneEmptyPrints(tx);
     logPrintsMerged(tx, targetId, name, sources.length);

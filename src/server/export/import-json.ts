@@ -24,6 +24,7 @@ import { SYSTEM_CURRENCIES } from "@/lib/system-currency";
 import { nextSpoolCode, syncSpoolDrying } from "../stock";
 import { fillUnknownCosts } from "../stock/fill-costs";
 import { createPrint } from "../stock/prints";
+import { importedFacts } from "../stock/print-waste";
 import { skipUncertain, type BulkImportReport } from "./import-csv";
 import { exportFileSchema } from "./import-schema";
 
@@ -326,6 +327,9 @@ export function importJsonExport(raw: unknown, t: TFn = tFor(DEFAULT_LOCALE)): B
           name: def.name ?? "",
           note: def.note ?? null,
           failed: def.failed,
+          ...importedFacts({ failed: def.failed, wasteG: def.waste_g, failReason: def.fail_reason }),
+          // no total to check against: the print's events are written after it (see importedFacts)
+          totalG: Number.POSITIVE_INFINITY,
           // a file that names no printer key gets the default (the only printer); a file that says null keeps none
           printerProfileId: def.printer === undefined ? undefined : (printerRow?.id ?? null),
         });

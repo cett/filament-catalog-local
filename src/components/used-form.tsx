@@ -1,7 +1,9 @@
 import { addSpoolEventAction } from "@/app/actions";
 import { Field } from "@/components/field";
+import { Select } from "@/components/select";
 import { getT } from "@/i18n/server";
 import { todayIso } from "@/lib/format";
+import { failReasonOptions } from "@/server/stock/print-waste";
 
 /**
  * „Használtam” gomb + kis űrlap egy tekercshez: felhasznált gramm (a szeletelő becslése), dátum, megjegyzés.
@@ -65,6 +67,15 @@ export async function UsedForm({
             <span className="block text-[11px] leading-snug text-faint">{t("spool.use.failedHint")}</span>
           </span>
         </label>
+        {/* both are here, the form works without JavaScript: the action reads the one the failed box allows */}
+        <Field label={t("prints.waste.label")}>
+          <input name="printWasteG" inputMode="decimal" className="input" autoComplete="off" />
+          <span className="mt-1 block text-[11px] leading-snug text-faint">{t("prints.waste.hint")}</span>
+        </Field>
+        <Field label={t("prints.reason.label")}>
+          <Select name="printFailReason" placeholder={t("prints.reason.none")} options={failReasonOptions(t)} />
+          <span className="mt-1 block text-[11px] leading-snug text-faint">{t("prints.reason.hint")}</span>
+        </Field>
         <p className="text-[11px] leading-snug text-faint">{t("spool.use.hint")}</p>
         {drying && <p className="text-[11px] leading-snug text-muted">{t("drying.advised.notice", { count: drying.days })}</p>}
         <button className="btn btn-primary btn-sm">{t("spool.use.submit")}</button>

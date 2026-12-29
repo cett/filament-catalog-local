@@ -1235,7 +1235,9 @@
     "note": null,
     "failed": 0,
     "created_at": "<sql-now>",
-    "printer_profile_id": null
+    "printer_profile_id": null,
+    "waste_g": null,
+    "fail_reason": null
    },
    {
     "id": 2,
@@ -1243,7 +1245,9 @@
     "note": null,
     "failed": 0,
     "created_at": "<sql-now>",
-    "printer_profile_id": null
+    "printer_profile_id": null,
+    "waste_g": null,
+    "fail_reason": null
    },
    {
     "id": 3,
@@ -1251,7 +1255,9 @@
     "note": null,
     "failed": 0,
     "created_at": "<sql-now>",
-    "printer_profile_id": null
+    "printer_profile_id": null,
+    "waste_g": null,
+    "fail_reason": null
    }
   ],
   "purchase_items": [

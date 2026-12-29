@@ -16,6 +16,9 @@ export interface PrintListRow {
   unnamed: boolean;
   note: string | null;
   failed: boolean;
+  /** as stored (stock/print-waste.ts): the grams of a successful print that went to waste, why a failed one failed */
+  wasteG: number | null;
+  failReason: string | null;
   /** the date of its latest event (YYYY-MM-DD) */
   at: string;
   /** grams used, summed over its events */
@@ -211,6 +214,8 @@ export function listPrints(db: DBX = getDb(), opts: PrintListOptions = {}): Prin
       name: schema.prints.name,
       note: schema.prints.note,
       failed: schema.prints.failed,
+      wasteG: schema.prints.wasteG,
+      failReason: schema.prints.failReason,
       // the latest date; an imported event may carry a time, the list shows the date only (the first 10 characters)
       at: sql<string>`substr(MAX(${schema.spoolEvents.at}), 1, 10)`,
       usedG: sql<number>`-COALESCE(SUM(${schema.spoolEvents.deltaG}), 0)`,
@@ -315,7 +320,7 @@ export function listSpoolChoices(db: DBX = getDb()): { id: number; label: string
 export function loadPrint(
   id: number,
   db: DBX = getDb(),
-): { id: number; name: string; note: string | null; failed: boolean; printerProfileId: number | null } | null {
+): Pick<typeof schema.prints.$inferSelect, "id" | "name" | "note" | "failed" | "wasteG" | "failReason" | "printerProfileId"> | null {
   return (
     db
       .select({
@@ -323,6 +328,8 @@ export function loadPrint(
         name: schema.prints.name,
         note: schema.prints.note,
         failed: schema.prints.failed,
+        wasteG: schema.prints.wasteG,
+        failReason: schema.prints.failReason,
         printerProfileId: schema.prints.printerProfileId,
       })
       .from(schema.prints)

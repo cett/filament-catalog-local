@@ -45,6 +45,9 @@ export function exportJson(t: TFn = tFor(DEFAULT_LOCALE)) {
       name: p.name,
       note: p.note,
       failed: p.failed,
+      // written only when filled, so a file of prints without them reads as it did
+      ...(p.wasteG === null ? {} : { waste_g: p.wasteG }),
+      ...(p.failReason === null ? {} : { fail_reason: p.failReason }),
       // the printer by its name (not its id); a printer with no name exports as none
       printer: p.printerProfileId == null ? null : (printerNameOf.get(p.printerProfileId) ?? null),
     })),
