@@ -113,12 +113,18 @@ describe("the QR code", () => {
     // nothing in the quiet zone, the three finder patterns right inside it
     expect(matrix.slice(0, 4).flat().some(Boolean)).toBe(false);
     expect(matrix.every((row) => !row.slice(0, 4).some(Boolean) && !row.slice(-4).some(Boolean))).toBe(true);
-    for (const [x, y] of [[4, 4], [size - 11, 4], [4, size - 11]] as const)
+    for (const [x, y] of [
+      [4, 4],
+      [size - 11, 4],
+      [4, size - 11],
+    ] as const)
       expect(matrix[y]!.slice(x, x + 7).every(Boolean), `finder at ${x},${y}`).toBe(true);
   });
 
   it("stays the same picture for the same address (golden)", () => {
-    expect(createHash("sha256").update(qrDrawing(url).path).digest("hex")).toBe("f2b72c2321bc1f2c9518f436049ff529306f8967c566d61777bb5aa259a8c4d9");
+    expect(createHash("sha256").update(qrDrawing(url).path).digest("hex")).toBe(
+      "f2b72c2321bc1f2c9518f436049ff529306f8967c566d61777bb5aa259a8c4d9",
+    );
   });
 
   it("joins the dark modules of a row into runs", () => {

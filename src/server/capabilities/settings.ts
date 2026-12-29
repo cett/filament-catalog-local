@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { saveAdvancedValues, saveCatalogSettings, saveLabelBaseUrl, saveLowStockG } from "../app-settings";
+import { saveAdvancedValues, saveCatalogSettings, saveLowStockG } from "../app-settings";
+import { saveLabelBaseUrlByAgent } from "../label-url";
 import { setSystemCurrency } from "../system-currency";
 import { defineCapability } from "./types";
 
@@ -23,12 +24,14 @@ export const settingsCapabilities = [
     name: "settings_label_base_url_save",
     description:
       "Set the base address the QR codes of the labels carry, for example the address of this computer on the local network: " +
-      "http or https, a host and an optional port, no path. Any other form is refused. The app never calls this address.",
+      "http or https, a host and an optional port, no path. Any other form is refused, and so is a host the app does not answer " +
+      "to (localhost, 127.0.0.1 and the listed host names are taken; another host can only be saved on the Settings page). " +
+      "The app never calls this address.",
     kind: "write",
     actions: ["saveLabelBaseUrlAction"],
     idempotent: true,
     input: z.object({ label_base_url: z.string().trim().min(1).describe("scheme, host and optional port") }),
-    run: (a) => saveLabelBaseUrl(a.label_base_url),
+    run: (a) => saveLabelBaseUrlByAgent(a.label_base_url),
   }),
   defineCapability({
     name: "settings_catalog_save",

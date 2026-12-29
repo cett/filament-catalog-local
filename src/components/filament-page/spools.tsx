@@ -265,6 +265,9 @@ export function FilamentSpools({
                   <StatusBadge status={s.status} />
                   <DryingBadge advice={advice.get(s.id) ?? null} t={t} fm={fm} />
                   {s.isDemo && <DemoBadge />}
+                  <Link href={`/locations/labels?spool=${s.code}`} className="link no-print text-xs">
+                    {t("labels.button")}
+                  </Link>
                   <span className="min-w-[9rem] flex-1">
                     <Gauge value={st.stockG} max={s.initialWeightG} basis={st.stockBasis} />
                   </span>

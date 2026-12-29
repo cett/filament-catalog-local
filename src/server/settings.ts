@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { getDb, schema, type DBX } from "@/db/client";
-import { DEFAULT_LOCALE, isLocale, tFor, type TFn } from "@/i18n/core";
+import { DEFAULT_LOCALE, isLocale, tFor, type Locale, type TFn } from "@/i18n/core";
 
 /** Kulcs/érték beállítások (settings tábla). Hiányzó kulcs → null. */
 export function getSetting(key: string, db: DBX = getDb()): string | null {
@@ -25,6 +25,11 @@ export function clearSetting(key: string, db: DBX = getDb()): void {
  * az elmentett alapértelmezett nyelven íródnak, és később már nem fordítjuk újra őket.
  */
 export function storedT(db: DBX = getDb()): TFn {
+  return tFor(storedLocale(db));
+}
+
+/** The saved language of the app, for texts written or printed away from a request. */
+export function storedLocale(db: DBX = getDb()): Locale {
   const lang = getSetting("language", db);
-  return tFor(isLocale(lang) ? lang : DEFAULT_LOCALE);
+  return isLocale(lang) ? lang : DEFAULT_LOCALE;
 }

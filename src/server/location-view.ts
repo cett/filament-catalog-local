@@ -73,34 +73,24 @@ function levelsBelow(id: number, selected: number, byId: Map<number, LocationNod
   return names;
 }
 
-/** `id` unknown or null: the first place of the tree. `page` outside the list: the nearest one. */
-export function placeView(id: number | null, page: number): PlaceView {
-  const nodes = locationTree();
-  const byId = new Map(nodes.map((n) => [n.id, n]));
-  const selected = (id === null ? undefined : byId.get(id)) ?? nodes[0] ?? null;
+/** The places above `node`, the outermost first. */
+export function chainOf(node: LocationNode | null, byId: ReadonlyMap<number, LocationNode>): LocationNode[] {
   const chain: LocationNode[] = [];
-  for (let p = selected?.parentId ?? null; p !== null; p = byId.get(p)!.parentId) chain.unshift(byId.get(p)!);
+  for (let p = node?.parentId ?? null; p !== null; p = byId.get(p)!.parentId) chain.unshift(byId.get(p)!);
+  return chain;
+}
 
-  const within = new Set<number>(selected ? [selected.id] : []);
+/** Every spool in `selected` and in the places below it, by code. */
+export function subtreeSpools(nodes: readonly LocationNode[], selected: LocationNode | null): PlaceSpool[] {
+  if (!selected) return [];
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const within = new Set<number>([selected.id]);
   for (const n of nodes) if (n.parentId !== null && within.has(n.parentId)) within.add(n.id);
-  const all = loadCatalog()
+  return loadCatalog()
     .flatMap((r) => r.spools.map((s) => ({ s, profile: r.profile })))
     .filter(({ s }) => s.locationId !== null && within.has(s.locationId))
-    .sort((a, b) => (a.s.code < b.s.code ? -1 : a.s.code > b.s.code ? 1 : 0));
-
-  const pages = Math.max(1, Math.ceil(all.length / PLACE_PAGE_SIZE));
-  const at = Math.min(Math.max(1, Math.trunc(page) || 1), pages);
-  const offset = (at - 1) * PLACE_PAGE_SIZE;
-  const shown = all.slice(offset, offset + PLACE_PAGE_SIZE);
-
-  return {
-    nodes,
-    selected,
-    chain,
-    children: selected ? nodes.filter((n) => n.parentId === selected.id) : [],
-    empty: all.filter(({ s }) => s.status === "empty").length,
-    discarded: all.filter(({ s }) => s.status === "discarded").length,
-    spools: shown.map(({ s, profile: p }) => ({
+    .sort((a, b) => (a.s.code < b.s.code ? -1 : a.s.code > b.s.code ? 1 : 0))
+    .map(({ s, profile: p }) => ({
       id: s.id,
       code: s.code,
       status: s.status as SpoolStatus,
@@ -116,8 +106,30 @@ export function placeView(id: number | null, page: number): PlaceView {
         materialFamily: p.materialFamily,
         isDemo: p.isDemo,
       },
-      below: levelsBelow(s.locationId!, selected!.id, byId),
-    })),
+      below: levelsBelow(s.locationId!, selected.id, byId),
+    }));
+}
+
+/** `id` unknown or null: the first place of the tree. `page` outside the list: the nearest one. */
+export function placeView(id: number | null, page: number): PlaceView {
+  const nodes = locationTree();
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const selected = (id === null ? undefined : byId.get(id)) ?? nodes[0] ?? null;
+  const all = subtreeSpools(nodes, selected);
+
+  const pages = Math.max(1, Math.ceil(all.length / PLACE_PAGE_SIZE));
+  const at = Math.min(Math.max(1, Math.trunc(page) || 1), pages);
+  const offset = (at - 1) * PLACE_PAGE_SIZE;
+  const shown = all.slice(offset, offset + PLACE_PAGE_SIZE);
+
+  return {
+    nodes,
+    selected,
+    chain: chainOf(selected, byId),
+    children: selected ? nodes.filter((n) => n.parentId === selected.id) : [],
+    empty: all.filter((s) => s.status === "empty").length,
+    discarded: all.filter((s) => s.status === "discarded").length,
+    spools: shown,
     page: at,
     pages,
     from: all.length === 0 ? 0 : offset + 1,

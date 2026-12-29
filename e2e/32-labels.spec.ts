@@ -1,0 +1,63 @@
+import { expect, test, type Page } from "@playwright/test";
+import { createProfile } from "./helpers";
+
+// Journey 32: labels, at phone width. A place with a spool gets its label; on paper only the label is left; the page the label
+// opens leads to the spool, where a drying is recorded. The journey uses its own names.
+
+const PLACE = "Label Shelf With A Deliberately Long Name For The Sticker";
+
+const dialog = (page: Page) => page.getByRole("dialog");
+const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+test.use({ viewport: { width: 360, height: 800 } });
+
+test("a place label is printed alone, and its page leads to a spool that is dried there", async ({ page }) => {
+  await page.goto("/locations");
+  await page.getByRole("button", { name: /^\+ (First place|New top-level place)$/ }).click();
+  await dialog(page).locator('input[name="name"]').fill(PLACE);
+  await dialog(page).getByRole("button", { name: "Create" }).click();
+  await expect(page.getByRole("status")).toHaveText(`Created: ${PLACE}`);
+
+  await createProfile(page, { manufacturer: "Acme Testfil", product: "Journey Label PLA", netWeight: "1000" });
+  await page.getByText("Add spool without a purchase").click();
+  const spool = page.locator("form").filter({ has: page.getByRole("button", { name: "Add spool" }) });
+  await spool.getByRole("button", { name: /^Location/ }).click();
+  await spool.getByRole("combobox", { name: "Search the places" }).fill(PLACE);
+  await spool.getByRole("combobox", { name: "Search the places" }).press("Enter");
+  await spool.getByRole("button", { name: "Add spool" }).click();
+  await expect(page.getByText("Spool added")).toBeVisible();
+
+  await page.goto("/locations");
+  await page.getByRole("link", { name: PLACE }).first().click();
+  await expect(page.getByRole("heading", { level: 2, name: PLACE })).toBeVisible();
+  await page.getByRole("link", { name: "Label", exact: true }).click();
+  await expect(page).toHaveURL(/\/locations\/labels\?place=\d+/);
+  const sheet = page.locator(".label-sheet");
+  await expect(sheet.getByRole("img", { name: /^QR code: / })).toBeVisible();
+  expect(await sideways(page)).toBe(0);
+  // nothing runs out of the sticker, however long the name is
+  expect(await sheet.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+  const url = (await page.locator("dd.mono").innerText()).trim();
+  expect(url).toMatch(/\/l\/[2-9A-Z]{8}$/);
+
+  await page.emulateMedia({ media: "print" });
+  await expect(sheet).toBeVisible();
+  await expect(page.getByRole("button", { name: "Print" })).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Label" })).toBeHidden();
+  await expect(page.locator("nav").first()).toBeHidden();
+  await page.emulateMedia({ media: "screen" });
+
+  // the code is taken in any case
+  const path = new URL(url).pathname;
+  await page.goto(`/l/${path.slice("/l/".length).toLowerCase()}`);
+  await expect(page.getByRole("heading", { level: 1, name: PLACE })).toBeVisible();
+  expect(await sideways(page)).toBe(0);
+  await page.locator('a[href^="/s/"]').first().click();
+  await expect(page).toHaveURL(/\/s\/FC-\d+$/);
+  await expect(page.getByText(PLACE)).toBeVisible();
+  await page.getByText("Record a drying", { exact: true }).click();
+  await page.getByRole("button", { name: "Record", exact: true }).click();
+  await expect(page).toHaveURL(/\/s\/FC-\d+\?ok=/);
+  await expect(page.getByRole("status")).toBeVisible();
+  expect(await sideways(page)).toBe(0);
+});

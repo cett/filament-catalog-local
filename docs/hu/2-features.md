@@ -472,3 +472,14 @@ A tekercslistákon (a Katalógusban, a filament oldal tekercseinél és a Helyek
 A tekercs kártyáján látszik, melyik zsákban van és mióta, a zsáktársainak kódjai, és van **Kivétel a zsákból** művelet.
 
 A Slotok fülön a „Zsákba teszem” jelölő három választót ad: **ugyanabba a zsákba**, ahonnan a tekercs a slotba került (ez alapból be van jelölve, ha a tekercs zsákból jött; ilyenkor a „Vissza ide” a zsák szülőhelye, és zárolt, mert a hely a zsáké); **üres zsákba**, ha a fában van üres zsák; vagy **új zsákba** a megadott helyen, alapnévvel. Zsákból nem jött tekercs kivételekor a jelölő alapból ki van kapcsolva. Zsákba csak üres zsák kerülhet: ha benne már tekercs vagy hely van, a zsák nem választható. Zsák nem kerülhet zsákba.
+
+### Címkék
+
+A helynek és a tekercsnek is van QR-kódos címkéje. A **Címke** gomb a Helyek oldal kijelölt helyénél, a filament oldalán a tekercsnél, és a címkéről megnyíló két oldalon van.
+
+- **Mi van rajta.** Helynél: a név, az útvonal, a típus és a hely-kód. Vákuumzsáknál csak a név és a hely-kód, mert a tartalma és a helye változik. Tekercsnél: a kódja (`FC-0001`), a gyártó, az anyag és a szín, az átmérő és a nettó súly.
+- **A címkeoldal** valódi méretben (62 × 29 mm) mutatja a címkét, a QR-kódban lévő címet és a **Nyomtatás** gombot. A méretarány legyen 100%, és a nyomtató meghajtójában is ugyanez a papírméret; csak a címke nyomtatódik.
+- **A cím.** A QR-kód a `<alapcím>/l/<hely-kód>` vagy a `<alapcím>/s/<tekercs-kód>` oldalt nyitja meg. Az alapcímet a Beállítások oldal **Címkék alapcíme** kártyáján add meg (`http` vagy `https`, gépnév és port, útvonal nélkül). Amíg üres, a címkére az a cím kerül, amin az oldalt nézed. Figyelmeztetést látsz, ha a telefon nem tudná használni a címet. Ugyanez a cím NFC tagre is írható.
+- **Mit nyit meg a beolvasás.** Helynél a benne lévő helyeket és minden tekercset benne vagy alatta. Tekercsnél a maradékot, a helyét, az utolsó szárítást és a **Szárítás rögzítése** gombot.
+
+Hogy a telefonod elérje ezeket az oldalakat, lásd: [Címkék beolvasása telefonnal](3-operations.md#címkék-beolvasása-telefonnal).

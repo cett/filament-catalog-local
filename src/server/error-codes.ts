@@ -117,6 +117,7 @@ export const ERROR_CODE_BY_KEY: Record<string, ErrorCode> = {
   "settings.advanced.fitReserve.invalid": "invalid_input",
   "settings.advanced.uploadMax.invalid": "invalid_input",
   "settings.catalog.invalid": "invalid_input",
+  "settings.labelBaseUrl.hostNotAllowed": "rule_violation",
   "settings.labelBaseUrl.invalid": "invalid_input",
   "settings.lowStock.invalid": "invalid_input",
   "settings.mcp.tokenName.invalid": "invalid_input",

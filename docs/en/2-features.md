@@ -472,3 +472,14 @@ On the spool lists (in the Catalogue, on the spools of a filament page and on th
 The card of a spool shows which bag it is in and since when, the codes of the bag-mates, and has a **Take out of the bag** action.
 
 On the Slots tab, the **Put it into a bag** box gives three choices: **the same bag** the spool came into the slot from (on by default when the spool came from a bag; then "Return to" is the bag's parent place and is locked, because the place is the bag's own); **an empty bag**, when the storage has one; or **a new bag** at the place you give, with the default name. For a spool that did not come from a bag the box starts off. A bag takes a spool only when it is empty: a bag with a spool or a place in it cannot be chosen. A bag does not go into a bag.
+
+### Labels
+
+A place and a spool have a label with a QR code. The **Label** button is on the selected place of the Locations page, on a spool of the filament page and on the two pages a label opens.
+
+- **What is on it.** A place: its name, path, kind and place code. A vacuum bag: its name and place code only, because its content and where it is change. A spool: its code (`FC-0001`), the manufacturer, the material and colour, the diameter and the net weight.
+- **The label page** shows the label at its real size (62 × 29 mm), the address in the QR code and the **Print** button. Print at 100% scale and set the same paper size in the printer driver; only the label is printed.
+- **The address.** The QR code opens `<base address>/l/<place code>` or `<base address>/s/<spool code>`. Set the base address in the **Label address** card of the Settings page (`http` or `https`, a host name and a port, no path). While it is empty, the label carries the address you view the page on. A warning is shown when a phone could not use the address. The same address can be written on an NFC tag.
+- **What a scan opens.** A place: the places in it and every spool in it or below it. A spool: what is left, where it is, the last drying, and **Record a drying**.
+
+To reach these pages from a phone, see [Scanning labels with a phone](3-operations.md#scanning-labels-with-a-phone).

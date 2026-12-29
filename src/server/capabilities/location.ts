@@ -1,6 +1,7 @@
 import { z, ZodError } from "zod";
 import { AppError } from "@/i18n/errors";
 import { LOCATION_KINDS, LOCATION_NAME_MAX } from "@/lib/location-path";
+import { qrDrawing, qrSvg } from "@/lib/qr";
 import {
   applyLocationConvert,
   CONVERT_ACTIONS,
@@ -20,6 +21,9 @@ import {
   updateLocation,
   type LocationNode,
 } from "../locations";
+import { labelOf } from "../labels";
+import { resolveLabelBaseUrl } from "../label-url";
+import { storedLocale } from "../settings";
 import { slotList, type SlotOccupant } from "../slots";
 import { bagOpenText, createBag, openBag } from "../stock/spool-bags";
 import { moveSpools } from "../stock/spool-move";
@@ -176,6 +180,31 @@ export const locationCapabilities = [
         total: page.total,
         has_more: page.has_more,
       };
+    },
+  }),
+  defineCapability({
+    name: "location_label",
+    description:
+      "The label of one storage place or one spool, named by exactly one of location_id or spool_code: its code, the address " +
+      "its QR code carries (url), the large line (title), the small lines (lines) and the QR code as an SVG document (qr_svg), " +
+      "for a 62 x 29 mm label. The texts are in the language of the app. The address starts with the base address of the labels " +
+      "(settings_label_base_url_save); with none set the call is refused (rule_violation). An unknown place or code is " +
+      "not_found. Writes nothing.",
+    kind: "read",
+    actions: [],
+    input: z.object({
+      location_id: locationId.optional(),
+      spool_code: z.string().trim().min(1).optional().describe("the spool code, for example FC-0001"),
+    }),
+    run: (a) => {
+      if ((a.location_id === undefined) === (a.spool_code === undefined))
+        throw refuse([], "Give exactly one of location_id or spool_code.");
+      // an agent looks at no page: only the saved address counts
+      const base = resolveLabelBaseUrl(null);
+      if (base === null) throw new AppError("label.error.noBaseUrl");
+      const target = a.location_id !== undefined ? { locationId: a.location_id } : { spoolCode: a.spool_code! };
+      const label = labelOf(target, base, storedLocale());
+      return { ...label, qr_svg: qrSvg(qrDrawing(label.url)) };
     },
   }),
   defineCapability({

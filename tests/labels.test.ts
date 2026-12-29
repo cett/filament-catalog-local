@@ -1,0 +1,262 @@
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import PlaceScanPage, { generateMetadata as placeMetadata } from "@/app/l/[code]/page";
+import LabelPage from "@/app/locations/labels/page";
+import SpoolScanPage from "@/app/s/[code]/page";
+import { tFor } from "@/i18n/core";
+import { spoolLabel } from "@/lib/label-content";
+import { qrDrawing } from "@/lib/qr";
+import { SAFE_RETURN } from "@/lib/safe-return";
+import { getLabelBaseUrl, saveLabelBaseUrl } from "@/server/app-settings";
+import { execute, getCapability } from "@/server/capabilities";
+import { labelUrlWarnings, resolveLabelBaseUrl } from "@/server/label-url";
+import { labelOf } from "@/server/labels";
+import { listLocations } from "@/server/locations";
+import { createProfile } from "@/server/profiles";
+import { setSetting } from "@/server/settings";
+import { addSpool } from "@/server/stock";
+import { noSpool } from "./capabilities-helpers";
+import { freshDb, place, removeDbs } from "./locations-helpers";
+import { profile } from "./helpers";
+import { routerStub } from "./next-stubs";
+import { renderPage } from "./render-page";
+
+// The base address of the labels, the two scan pages, the label page and the location_label capability.
+
+const request = vi.hoisted(() => ({ headers: new Map<string, string>() }));
+
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: () => undefined, set: () => undefined }),
+  headers: async () => ({ get: (name: string) => request.headers.get(name) ?? null }),
+}));
+vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+vi.mock("next/link", async () => ({ default: (await import("./next-stubs")).LinkStub }));
+vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("NOT_FOUND");
+  },
+  redirect: (url: string) => {
+    throw new Error(`REDIRECT ${url}`);
+  },
+  usePathname: () => "/",
+  useRouter: () => routerStub(),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+const t = tFor("en");
+const codeOf = (id: number) => listLocations().find((l) => l.id === id)!.code;
+const spoolIn = (locationId: number | null, status: (typeof noSpool)["status"] = "sealed") =>
+  addSpool(createProfile(profile()), { ...noSpool, status, initialWeightG: 1000, location: null, locationId }).code;
+
+const placePage = async (code: string) => renderPage(await PlaceScanPage({ params: Promise.resolve({ code }) }));
+const spoolPage = async (code: string) =>
+  renderPage(await SpoolScanPage({ params: Promise.resolve({ code }), searchParams: Promise.resolve({}) }));
+const labelPage = async (params: { place?: string; spool?: string }) =>
+  renderPage(await LabelPage({ searchParams: Promise.resolve(params) }));
+const label = (input: Record<string, unknown>) => execute(getCapability("location_label")!, input, { source: "mcp", actor: "agent-a" });
+const saveByAgent = (url: string) =>
+  execute(getCapability("settings_label_base_url_save")!, { label_base_url: url }, { source: "mcp", actor: "agent-a" });
+
+beforeEach(() => {
+  freshDb();
+  setSetting("language", "en");
+  request.headers = new Map([["host", "localhost:3210"]]);
+});
+afterAll(() => {
+  vi.unstubAllEnvs();
+  removeDbs();
+});
+
+describe("the base address of the labels", () => {
+  it("is stored as an origin, and a blank text removes it", () => {
+    saveLabelBaseUrl("  HTTP://Printer.LAN:3210/ ");
+    expect(getLabelBaseUrl()).toBe("http://printer.lan:3210");
+    saveLabelBaseUrl("   ");
+    expect(getLabelBaseUrl()).toBeNull();
+  });
+
+  it.each([
+    "ftp://host",
+    "host:3210",
+    "http://host/app",
+    "http://host?",
+    "http://host#x",
+    "http://user@host",
+    "http://",
+    "javascript:alert(1)",
+    "http://ho st",
+    `http://${"a".repeat(200)}`,
+  ])("refuses %s and stores nothing", (text) => {
+    saveLabelBaseUrl("http://kept.lan");
+    expect(() => saveLabelBaseUrl(text)).toThrow();
+    expect(getLabelBaseUrl()).toBe("http://kept.lan");
+  });
+
+  it("is the saved one, else the address the page was reached on", () => {
+    expect(resolveLabelBaseUrl("http://viewed.lan")).toBe("http://viewed.lan");
+    expect(resolveLabelBaseUrl(null)).toBeNull();
+    saveLabelBaseUrl("http://saved.lan");
+    expect(resolveLabelBaseUrl("http://viewed.lan")).toBe("http://saved.lan");
+  });
+
+  it("is warned about when a phone cannot use it", () => {
+    vi.stubEnv("FILAMENT_CATALOG_ALLOWED_HOSTS", "printer.lan");
+    expect(labelUrlWarnings("http://printer.lan:3210")).toEqual([]);
+    expect(labelUrlWarnings("http://localhost:3210")).toEqual(["loopback"]);
+    expect(labelUrlWarnings("http://other.lan")).toEqual(["hostNotAllowed"]);
+    vi.unstubAllEnvs();
+  });
+
+  it("can be set by an agent only to a host the app answers to", async () => {
+    vi.stubEnv("FILAMENT_CATALOG_ALLOWED_HOSTS", "printer.lan");
+    expect((await saveByAgent("http://printer.lan:3210")).ok).toBe(true);
+    for (const url of ["http://elsewhere.example", "http://printer.lan.elsewhere.example", "http://sub.printer.lan"]) {
+      expect(await saveByAgent(url)).toMatchObject({ ok: false, error: { code: "rule_violation" } });
+    }
+    expect(await saveByAgent("http://printer.lan/path")).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+    expect(getLabelBaseUrl()).toBe("http://printer.lan:3210");
+    // the owner, on the Settings page, may save any host
+    saveLabelBaseUrl("http://elsewhere.example");
+    expect(getLabelBaseUrl()).toBe("http://elsewhere.example");
+    vi.unstubAllEnvs();
+  });
+});
+
+describe("the label content and its QR code", () => {
+  it("names a place by name, path, kind and code, a vacuum bag by name and code only", () => {
+    const room = place("Room", null, "room");
+    const bag = place("Bag 1", room, "vacbag");
+    expect(labelOf({ locationId: room }, "http://a.lan", "en")).toEqual({
+      code: codeOf(room),
+      url: `http://a.lan/l/${codeOf(room)}`,
+      title: "Room",
+      lines: ["Room", t("location.kind.room"), codeOf(room)],
+    });
+    expect(labelOf({ locationId: bag }, "http://a.lan", "en").lines).toEqual([codeOf(bag)]);
+  });
+
+  it("names a spool by its code, in any case, and leaves out what is not known", () => {
+    const code = spoolIn(null);
+    const made = labelOf({ spoolCode: code.toLowerCase() }, "http://a.lan", "en");
+    expect(made).toMatchObject({ code, title: code, url: `http://a.lan/s/${code}` });
+    expect(made.lines).not.toContain("");
+    const bare = { code, manufacturer: "M", material: "PLA", colorName: null, diameterMm: null, netWeightG: null };
+    expect(spoolLabel(bare, "http://a.lan", "en").lines).toEqual(["M", "PLA"]);
+  });
+
+  // a golden of the encoder's output for one address: a change of the library or of the drawing shows here
+  it("draws the same code for the same address, with its quiet zone", () => {
+    const drawn = qrDrawing("http://printer.lan:3210/s/FC-0001");
+    expect(drawn.size).toBe(37);
+    // the top left finder pattern starts after the four quiet modules
+    expect(drawn.path.startsWith("M4 4h7v1h-7z")).toBe(true);
+    expect(qrDrawing("http://printer.lan:3210/s/FC-0001")).toEqual(drawn);
+    expect(qrDrawing("http://printer.lan:3210/s/FC-0002").path).not.toBe(drawn.path);
+  });
+});
+
+describe("the scan page of a place", () => {
+  it("takes the code in any case and lists the places and every spool below", async () => {
+    const room = place("Hobby room", null, "room");
+    const shelf = place("Shelf", room);
+    const box = place("Box", shelf, "box");
+    const [here, deep] = [spoolIn(room), spoolIn(box, "empty")];
+    const elsewhere = spoolIn(place("Other"));
+
+    const page = await placePage(codeOf(room).toLowerCase());
+    expect(page).toContain(`href="/l/${codeOf(shelf)}"`);
+    expect(page).not.toContain(`href="/l/${codeOf(box)}"`);
+    expect(page).toContain(`href="/s/${here}"`);
+    expect(page).toContain(`href="/s/${deep}"`);
+    expect(page).not.toContain(elsewhere);
+    expect(page).toContain("Shelf / Box");
+    expect(page).toContain(`href="/locations/labels?place=${room}"`);
+  });
+
+  it("is a 404 for a code no place has", async () => {
+    await expect(placePage("ZZZZZZZZ")).rejects.toThrow("NOT_FOUND");
+    expect((await placeMetadata({ params: Promise.resolve({ code: "ZZZZZZZZ" }) })).title).toBe(t("scan.missing.place"));
+  });
+});
+
+describe("the scan page of a spool", () => {
+  it("shows where it is and records a drying through the event action, coming back to itself", async () => {
+    const code = spoolIn(place("Shelf", place("Room", null, "room")));
+    const page = await spoolPage(code.toLowerCase());
+    expect(page).toContain("Room / Shelf");
+    expect(page).toContain(t("scan.dryRecord"));
+    expect(page).toContain(`name="returnTo" value="/s/${code}"`);
+    expect(SAFE_RETURN.test(`/s/${code}`)).toBe(true);
+  });
+
+  it.each(["empty", "discarded"] as const)("offers no drying for a %s spool", async (status) => {
+    expect(await spoolPage(spoolIn(null, status))).not.toContain(t("scan.dryRecord"));
+  });
+
+  it("is a 404 for a code no spool has", async () => {
+    await expect(spoolPage("FC-9999")).rejects.toThrow("NOT_FOUND");
+  });
+});
+
+describe("the return address of the spool forms", () => {
+  it.each(["/catalog", "/catalog?q=a+b&page=2", "/s/FC-0001"])("takes %s", (url) => {
+    expect(SAFE_RETURN.test(url)).toBe(true);
+  });
+
+  it.each([
+    "//elsewhere.example",
+    "https://elsewhere.example/s/FC-0001",
+    "/s/../data",
+    "/s/FC-0001/x",
+    "/s/FC-0001?next=//elsewhere.example",
+    "/s/",
+    "/data",
+    "/catalog/../data",
+    "",
+  ])("refuses %s", (url) => {
+    expect(SAFE_RETURN.test(url)).toBe(false);
+  });
+});
+
+describe("the label page", () => {
+  it("shows the label with the address it is viewed on, the warning and the print rules", async () => {
+    const room = place("Room", null, "room");
+    const page = await labelPage({ place: String(room) });
+    expect(page).toContain(`http://localhost:3210/l/${codeOf(room)}`);
+    expect(page).toContain(t("labels.warning.loopback"));
+    expect(page).toContain("size: 62mm 29mm");
+  });
+
+  it("uses the saved address", async () => {
+    saveLabelBaseUrl("http://saved.lan");
+    const code = spoolIn(null);
+    expect(await labelPage({ spool: code })).toContain(`http://saved.lan/s/${code}`);
+  });
+
+  it("is a 404 without exactly one thing that exists", async () => {
+    const room = String(place("Room"));
+    const code = spoolIn(null);
+    for (const params of [{}, { place: room, spool: code }, { place: "999" }, { place: "1.0" }, { spool: "FC-9999" }]) {
+      await expect(labelPage(params)).rejects.toThrow("NOT_FOUND");
+    }
+  });
+});
+
+describe("location_label", () => {
+  it("answers with the label and its QR code as SVG", async () => {
+    saveLabelBaseUrl("http://saved.lan");
+    const code = spoolIn(null);
+    const answer = await label({ spool_code: code });
+    expect(answer).toMatchObject({ ok: true, value: { code, url: `http://saved.lan/s/${code}`, title: code } });
+    expect(answer.ok && (answer.value as { qr_svg: string }).qr_svg).toMatch(/^<svg [^>]*viewBox="0 0 \d+ \d+"/);
+  });
+
+  it("refuses without a saved address, with both or no key, and an unknown target", async () => {
+    const room = place("Room");
+    expect(await label({ location_id: room })).toMatchObject({ ok: false, error: { code: "rule_violation" } });
+    saveLabelBaseUrl("http://saved.lan");
+    expect(await label({})).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+    expect(await label({ location_id: room, spool_code: "FC-0001" })).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+    expect(await label({ location_id: 999 })).toMatchObject({ ok: false, error: { code: "not_found" } });
+    expect(await label({ spool_code: "FC-9999" })).toMatchObject({ ok: false, error: { code: "not_found" } });
+  });
+});

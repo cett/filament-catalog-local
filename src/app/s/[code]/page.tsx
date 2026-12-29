@@ -1,0 +1,103 @@
+// What a scanned spool label opens: what the spool is, what is left on it, where it is, and recording a drying. Made for a
+// phone. The drying goes through the event form of the filament page and its action: there is no second writer.
+
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { addSpoolEventAction } from "@/app/actions";
+import { EMPTY_EVENT_FORM, SpoolEventFields } from "@/components/filament-page/spool-event-fields";
+import { DemoBadge, Flash, StatusBadge, StockValue, Swatch } from "@/components/ui";
+import { getT } from "@/i18n/server";
+import { makeFormat, todayIso } from "@/lib/format";
+import { spoolScanPath } from "@/lib/label-content";
+import { lastDryingLine } from "@/lib/last-drying";
+import { spoolByCode } from "@/server/labels";
+import { locationPath } from "@/server/locations";
+
+type Params = Promise<{ code: string }>;
+
+export async function generateMetadata({ params }: { params: Params }) {
+  const { code } = await params;
+  const { t } = await getT();
+  return { title: spoolByCode(code)?.spool.code ?? t("scan.missing.spool") };
+}
+
+export default async function SpoolScanPage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: Promise<{ ok?: string; err?: string }>;
+}) {
+  const { code } = await params;
+  const { ok, err } = await searchParams;
+  const { t, locale } = await getT();
+  const found = spoolByCode(code);
+  if (!found) notFound();
+  const { spool, profile } = found;
+  const fm = makeFormat(locale);
+  const where = spool.locationId === null ? spool.location : locationPath(spool.locationId);
+  const lastDrying = lastDryingLine(spool, fm.date);
+  // an empty or thrown out spool is not dried
+  const usable = spool.status === "sealed" || spool.status === "open";
+
+  return (
+    <div className="mx-auto max-w-xl space-y-4 break-words">
+      <Flash ok={ok} err={err} />
+      <header className="card space-y-3">
+        <div className="flex items-center gap-3">
+          <Swatch hex={profile.colorHex} size={44} />
+          <div className="min-w-0">
+            <h1 className="mono text-xl font-semibold">{spool.code}</h1>
+            <p className="text-sm text-muted">
+              {[profile.manufacturer, profile.materialFamily, profile.colorName].filter(Boolean).join(" · ")}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <StatusBadge status={spool.status} />
+          {(spool.isDemo || profile.isDemo) && <DemoBadge />}
+          <StockValue g={spool.stockG} basis={spool.stockBasis} />
+        </div>
+        <dl className="kv !grid-cols-[minmax(0,8rem)_minmax(0,1fr)]">
+          <dt>{t("scan.where")}</dt>
+          <dd>{where ?? "—"}</dd>
+          <dt>{t("spool.lastDrying")}</dt>
+          <dd>{lastDrying ?? "—"}</dd>
+        </dl>
+      </header>
+
+      {usable && (
+        <details className="card">
+          <summary className="btn btn-primary w-full justify-center">{t("scan.dryRecord")}</summary>
+          <form action={addSpoolEventAction} className="mt-3 grid gap-2 sm:grid-cols-2">
+            <input type="hidden" name="profileId" value={profile.id} />
+            <input type="hidden" name="spoolId" value={spool.id} />
+            <input type="hidden" name="returnTo" value={spoolScanPath(spool.code)} />
+            <SpoolEventFields
+              t={t}
+              values={{
+                ...EMPTY_EVENT_FORM,
+                type: "dry",
+                at: todayIso(),
+                dryTempC: profile.dryingTempC === null ? "" : String(profile.dryingTempC),
+                dryHours: profile.dryingTimeH === null ? "" : String(profile.dryingTimeH),
+              }}
+            />
+            <div className="flex items-end">
+              <button className="btn btn-primary w-full">{t("spool.event.submit")}</button>
+            </div>
+          </form>
+        </details>
+      )}
+
+      <div className="flex flex-wrap gap-2">
+        <Link href={`/filaments/${profile.id}#keszlet`} className="btn">
+          {t("scan.filament")}
+        </Link>
+        <Link href={`/locations/labels?spool=${spool.code}`} className="btn">
+          {t("labels.button")}
+        </Link>
+      </div>
+    </div>
+  );
+}

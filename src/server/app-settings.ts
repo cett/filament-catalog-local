@@ -36,7 +36,8 @@ export function getLabelBaseUrl(db: DBX = getDb()): string | null {
 
 /**
  * Saves the base address of the labels; a blank text removes it. AppError("settings.labelBaseUrl.invalid") for anything but
- * http or https, a host and an optional port: nothing is stored then. The address itself is not copied into the log.
+ * http or https, a host and an optional port: nothing is stored then. The log names the saved address: it is printed on labels,
+ * so a change of it has to be visible.
  */
 export function saveLabelBaseUrl(text: string, db: DBX = getDb()): void {
   const blank = text.trim() === "";
@@ -45,8 +46,8 @@ export function saveLabelBaseUrl(text: string, db: DBX = getDb()): void {
   const run = (tx: DBX) => {
     if (url === null) clearSetting(LABEL_BASE_URL_KEY, tx);
     else setSetting(LABEL_BASE_URL_KEY, url, tx);
-    const key = url === null ? "audit.settings.labelUrlCleared" : "audit.settings.labelUrl";
-    audit("settings", null, "label-base-url", storedT(tx)(key), tx);
+    const line = url === null ? storedT(tx)("audit.settings.labelUrlCleared") : storedT(tx)("audit.settings.labelUrl", { url });
+    audit("settings", null, "label-base-url", line, tx);
   };
   if ("rollback" in db) run(db);
   else db.transaction((tx) => run(tx));

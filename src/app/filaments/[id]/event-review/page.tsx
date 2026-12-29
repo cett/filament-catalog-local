@@ -6,6 +6,7 @@ import { getT } from "@/i18n/server";
 import { spoolEventKey } from "@/lib/fields";
 import { getMoneyScope } from "@/server/system-currency";
 import { makeFormat } from "@/lib/format";
+import { SAFE_RETURN } from "@/lib/safe-return";
 import { runForm } from "@/server/action";
 import { getProfileFull } from "@/server/profiles";
 import { changeText, parseChange } from "@/server/spool-event-form";
@@ -15,9 +16,6 @@ export async function generateMetadata() {
   const { t } = await getT();
   return { title: t("spool.event.review.page") };
 }
-
-/** The same catalog addresses the add action may return to (see SAFE_RETURN in the actions). */
-const SAFE_RETURN = /^\/catalog(\?[A-Za-z0-9_=&%.,+-]*)?$/;
 
 type SP = Promise<{ spool?: string; change?: string; returnTo?: string }>;
 
