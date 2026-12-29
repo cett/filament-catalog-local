@@ -20,7 +20,6 @@ export function PlaceSpoolsSelection({
   rows,
   places,
   returnTo,
-  startPlaceId,
   resetKey,
   children,
 }: {

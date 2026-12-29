@@ -12,6 +12,7 @@ import { LOCATION_PATH_MAX } from "@/lib/location-path";
 import { goneList, placeRefOf } from "@/lib/location-rules";
 import { placeView } from "@/server/location-view";
 import type { LocationNode } from "@/server/locations";
+import { selectionKeyOf } from "@/lib/selection-key";
 
 export interface TreeViewParams {
   id?: string;
@@ -174,7 +175,7 @@ export async function LocationTreeView({ params }: { params: TreeViewParams }) {
             </section>
           )}
 
-          <PlaceSpools view={view} resetKey={`${params.ok ?? ""}|${params.err ?? ""}`} />
+          <PlaceSpools view={view} resetKey={selectionKeyOf(params)} />
         </div>
       </div>
     </>

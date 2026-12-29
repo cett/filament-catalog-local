@@ -21,6 +21,7 @@ import { getLowStockG } from "@/server/app-settings";
 import { getDryingThresholds } from "@/server/drying-settings";
 import { locationPath, placeSubtreeIds } from "@/server/locations";
 import { pickerPlaces } from "@/server/location-view";
+import { selectionKeyOf } from "@/lib/selection-key";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -159,7 +160,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
         <Empty title={t("catalog.spools.empty")} />
       ) : (
         // keyed on the flash: a finished bulk action comes back with its message, and the ticks start over with it
-        <SpoolSelectionProvider key={`${one(sp.ok)}|${one(sp.err)}`}>
+        <SpoolSelectionProvider key={selectionKeyOf(sp)}>
           <SelectionBar>
             <SpoolBulkButtons rows={pageSpoolRows} places={pickerPlaces()} returnTo={qs({}, paging)} />
           </SelectionBar>
