@@ -15,6 +15,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-29
+
 ### Added
 
 - A print can record what went to waste: the waste grams of a successful print (a part of the grams used) and the failure reason of a failed one (ten reasons). Both are on the new print form, the "I used some" form and the print page, the print list shows the reason, a merge loses no waste, and the JSON export carries them. MCP and REST take them in `print_add`, `print_update` and the spool event calls and give them back in `print_get` and `print_list` (schema version 1.1; reconnect the client after the update). The help text under the grams now asks for what was actually used up, not the slicer's figure. The database migration `0012_print_waste_and_fail_reason` adds two empty columns and rewrites no row. (#58)
