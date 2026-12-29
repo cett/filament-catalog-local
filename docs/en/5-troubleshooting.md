@@ -54,6 +54,9 @@ It is in the data folder: `%LOCALAPPDATA%\FilamentCatalog`. If you started the a
 **I can't find the “I used some” button.**
 It is on the spool rows of the filament data sheet and in the **Spools** view of the catalog. It is not in the Cards and Table views, because there one filament can have several spools.
 
+**A spool's location is marked "not in the tree". What do I do?**
+Its location is a text that names no storage place. It stays as it is until you change it. To move many such spools into the tree at once, open the Locations page and click **Take over locations** (see [Storage places](2-features.md#taking-over-the-text-locations)).
+
 **I closed the browser, but is the app still running?**
 Yes. The app runs in the background until you click "Quit" (or run `stop.bat`). You can reopen the browser with `start.bat`, or at the address (usually `http://127.0.0.1:3210`).
 

@@ -52,6 +52,7 @@ const EXPOSED = [
   "location_save",
   "location_move",
   "spool_move",
+  "location_convert_apply",
 ];
 
 // the 14 destructive tools, each takes `confirm: true` (destructive-tools.test.ts runs every one of them on both channels)

@@ -207,6 +207,13 @@ const CALLS: Record<string, () => Promise<unknown>> = {
     const slot = (await ok("location_save", { name: `Slot ${++seq}`, kind: "slot" })) as { location: { id: number } };
     return { moves: [{ spool_code: newSpool().code, to_location_id: slot.location.id }] };
   },
+  location_convert_apply: async () => {
+    const text = `Attic ${++seq}`;
+    await ok("spool_update", { spool_code: newSpool().code, location: text });
+    const choice = { items: [{ text, action: "new_root" }] };
+    const shown = (await ok("location_convert_preview", choice)) as { fingerprint: string };
+    return { ...choice, fingerprint: shown.fingerprint };
+  },
 };
 
 describe("the writers of this list", () => {

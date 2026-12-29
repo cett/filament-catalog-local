@@ -189,6 +189,15 @@ describe("no REST answer shows the id of a spool", () => {
     expect((pushed.body as { displaced: unknown[] }).displaced, pushed.text).toHaveLength(1);
     answers.push(pushed);
     answers.push(await call("slot_list"));
+    // a conversion with a bag: the preview and the carried-out plan both name spools
+    const texted = newSpool({}, s.pid);
+    answers.push(await call("spool_update", { spool_code: texted.code, location: "Attic", storage_method: "Vacuum" }));
+    const choice = { items: [{ text: "Attic", action: "new_root" }], bag_storage_methods: ["Vacuum"] };
+    const shown = await call("location_convert_preview", choice);
+    answers.push(shown);
+    const applied = await call("location_convert_apply", { ...choice, fingerprint: (shown.body as { fingerprint: string }).fingerprint });
+    expect((applied.body as { plan: { bags: unknown[] } }).plan.bags, applied.text).toHaveLength(1);
+    answers.push(applied);
 
     // the destructive tools that touch a spool: the refusal without confirm (it names what goes, by code and count) and the carried-out call
     const askAndDo = async (name: string, args: Record<string, unknown>) => {

@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.10",
+  "schema_version": "1.11",
   "validation": "advisory",
   "capabilities": [
     {
@@ -924,6 +924,32 @@
       },
       "client_ref": true,
       "input_fingerprint": "6ffd95e22074f533"
+    },
+    {
+      "name": "location_convert_preview",
+      "kind": "read",
+      "method": "POST",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "ea717cbf40d89d65"
+    },
+    {
+      "name": "location_convert_apply",
+      "kind": "write",
+      "method": "POST",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "client_ref": false,
+      "input_fingerprint": "eadaf6506616b149"
     },
     {
       "name": "slot_list",

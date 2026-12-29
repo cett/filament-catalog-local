@@ -54,6 +54,9 @@ Az adatmappában vannak: `%LOCALAPPDATA%\FilamentCatalog`. Ha új ZIP-ből indí
 **A „Használtam” gombot nem találom.**
 Az adatlapon a tekercseknél és a katalógus „Tekercsek” nézetében van. A Kártyák és a Táblázat nézetben nincs, mert ott egy filamenthez több tekercs is tartozhat.
 
+**Egy tekercs helye „nincs a fában” jelölést kapott. Mi a teendő?**
+A helye olyan szöveg, amely nem nevez meg tárolóhelyet. Úgy marad, amíg meg nem változtatod. Ha sok ilyet akarsz egyszerre a fába tenni, nyisd meg a Helyek oldalt, és kattints a **Helyek átvétele** linkre (lásd [Tárolóhelyek](2-features.md#a-szöveges-helyek-átvétele)).
+
 **Bezártam a böngészőt, de az app fut még?**
 Igen. Az app a „Kilépés” gombig (vagy a `stop.bat` futtatásáig) a háttérben fut. A böngészőt újra megnyithatod a `start.bat` fájllal, vagy a címen (alapesetben `http://127.0.0.1:3210`).
 

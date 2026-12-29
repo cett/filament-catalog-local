@@ -2,10 +2,10 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Filament catalog REST API",
-    "version": "1.10",
+    "version": "1.11",
     "description": "The REST projection of the capabilities an access token may call: GET for a read, POST for everything else, the input of a POST as a JSON object. The schemas here are ADVISORY (validation: advisory): they show the shape to send, and the server checks every call again with the full rules, so a call that fits a schema can still be refused. Every error is {\"error\":{\"code\",\"message\"}}; the HTTP status is the one of the code. A token is required for every call, this file included."
   },
-  "x-schema-version": "1.10",
+  "x-schema-version": "1.11",
   "security": [
     {
       "bearer": []
@@ -2848,6 +2848,119 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/location_convert_preview": {
+      "post": {
+        "operationId": "location_convert_preview",
+        "summary": "Show how the location texts that name no storage place can be taken into the tree. texts lists them (demo spools left out) with the number of spools and a suggested action, storage_methods the storage methods of the sealed and open spools. With items and/or bag_storage_methods, plan says what location_convert_apply would do: the new places, the links, the vacuum bags, the spools that get none and why (already_bagged, in_slot, text_kept) and the texts kept. problems must be empty to apply. Returns a fingerprint. An unknown or repeated text is rule_violation. Writes nothing.",
+        "tags": [
+          "location"
+        ],
+        "x-annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "description": "what to do with each text; a text left out stays a text",
+                    "maxItems": 1000,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "a location text as the preview lists it"
+                        },
+                        "action": {
+                          "type": "string",
+                          "enum": [
+                            "new_root",
+                            "path",
+                            "existing",
+                            "keep"
+                          ],
+                          "description": "new_root: a top-level place with the whole text as its name; path: the text split at \"/\" into levels; existing: the place location_id names; keep: it stays a text"
+                        },
+                        "location_id": {
+                          "description": "with existing: the place",
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "text",
+                        "action"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "bag_storage_methods": {
+                    "description": "storage methods (as the preview lists them) whose sealed and open spools get a vacuum bag each",
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/slot_list": {
@@ -13500,6 +13613,126 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/location_convert_apply": {
+      "post": {
+        "operationId": "location_convert_apply",
+        "summary": "Carry out what location_convert_preview showed: the same items and bag_storage_methods with its fingerprint. All of it is written or nothing: new places, the link of each spool (one history row each) and the vacuum bags; the storage method text of a spool stays. preview_stale when the tree or the spools changed since the preview (a repeated call too), rule_violation when the plan has a problem. Returns the plan that was carried out.",
+        "tags": [
+          "location"
+        ],
+        "x-annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": false,
+          "openWorldHint": false
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the call: the value itself as the JSON body.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "description": "what to do with each text; a text left out stays a text",
+                    "maxItems": 1000,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "a location text as the preview lists it"
+                        },
+                        "action": {
+                          "type": "string",
+                          "enum": [
+                            "new_root",
+                            "path",
+                            "existing",
+                            "keep"
+                          ],
+                          "description": "new_root: a top-level place with the whole text as its name; path: the text split at \"/\" into levels; existing: the place location_id names; keep: it stays a text"
+                        },
+                        "location_id": {
+                          "description": "with existing: the place",
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "text",
+                        "action"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "bag_storage_methods": {
+                    "description": "storage methods (as the preview lists them) whose sealed and open spools get a vacuum bag each",
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "fingerprint": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "fingerprint"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/document_delete": {

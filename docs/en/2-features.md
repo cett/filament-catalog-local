@@ -441,3 +441,13 @@ The card of a loaded slot shows the spool, what is left (in a warning colour bel
 - **Undo**: the last operation can be taken back while you are on the page, as long as neither the spool nor the slot has changed since. The recorded event is removed and the spool moved back; the move history keeps both directions, and the rows the undo writes carry the reason **undone**.
 
 When an undone "empty" mark leaves two spools in one slot, the card says so and either can be unloaded.
+
+### Taking over the text locations
+
+Locations typed before the tree existed stay texts until you take them over. While there is such a spool, the Tree tab shows a bar with their number; the **Take over locations** link next to it is always there. Nothing happens by itself:
+
+1. **Text locations.** One row per different text (spellings that differ only in case or spacing are one row), with the number of spools. For each row choose **New top-level place** (the whole text is the name; not offered for a text with `/`), **Split the path at "/"** (missing levels are created, a new first level is a room, the deeper ones "other"; you can change the kind later), **Existing place** (for example one of the slots you made on the Tree tab) or **Stays a text**. The page suggests one. An existing place with the same name is used, never copied.
+2. **A bag from the storage method** (optional). Every sealed and open spool with a ticked storage method gets a vacuum bag of its own ("Bag 0001" and on) where it is now. A spool already in a bag, in a slot, or whose location stays a text gets none, and the preview says why. The storage method text stays.
+3. **Make a preview**, then **Apply in one step**. The preview shows the new places, the links, the bags and what stays; nothing is written without it. A problem (two spools for one slot, a name over 60 characters, a path over 200) stops the whole run. All of it is written or nothing, each spool gets one history row, and you can run it again any time.
+
+Demo spools are left out.

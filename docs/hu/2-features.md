@@ -441,3 +441,13 @@ Egy betöltött slot kártyáján látszik a tekercs, a maradék (20% alatt figy
 - **Visszavonás**: a legutóbbi művelet vonható vissza, amíg az oldalon vagy, és közben sem a tekercs, sem a slot nem változott. A rögzített esemény törlődik, a tekercs visszakerül; a mozgatási előzményben mindkét irány megmarad, és a visszavonás sorainak oka **visszavonás**.
 
 Ha egy visszavont „üres” jelölés miatt két tekercs van egy slotban, a kártya jelzi, és mindkettő kivehető.
+
+### A szöveges helyek átvétele
+
+A fa előtt beírt helyek szövegek maradnak, amíg át nem veszed őket. Amíg van ilyen tekercs, a Fa fülön egy sáv írja ki a számukat; a **Helyek átvétele** link mellette mindig elérhető. Magától semmi nem történik:
+
+1. **Szöveges helyek.** Minden különböző szöveg egy sor (a csak kis- és nagybetűben vagy szóközben eltérő írásmód egy sor), a tekercsek számával. Soronként választhatsz: **Új gyökérhely** (a teljes szöveg a név; `/` jelet tartalmazó szövegnél nem választható), **Útvonal bontása „/” mentén** (a hiányzó szintek létrejönnek, az új első szint szoba, a mélyebbek „egyéb”; a típus később átírható), **Meglévő hely** (például a Fa fülön felvett slotok egyike) vagy **Marad szöveg**. Az oldal javaslatot is ad. Az azonos nevű meglévő helyet használja, nem készít róla másolatot.
+2. **Tárolási módból zsák** (nem kötelező). A kijelölt tárolási módú, bontatlan és nyitott tekercsek mindegyike saját vákuumzsákot kap („Zsák 0001” és tovább) a mostani helye alatt. Nem kap zsákot, ami már zsákban vagy slotban van, vagy aminek a helye szöveg marad; az előnézet kiírja az okát. A tárolási mód szövege megmarad.
+3. **Előnézet készítése**, majd **Alkalmazás egy lépésben**. Az előnézet mutatja az új helyeket, a hozzárendeléseket, a zsákokat és azt, ami marad; nélküle semmi nem íródik. Ha hiba van (két tekercs egy slotba, 60 karakternél hosszabb név, 200-nál hosszabb útvonal), az egész nem fut le. Vagy minden beíródik, vagy semmi, tekercsenként egy előzménysorral, és bármikor újra futtatható.
+
+A demo tekercsek kimaradnak.
