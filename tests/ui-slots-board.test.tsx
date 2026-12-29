@@ -61,15 +61,16 @@ const VIEW: SlotsView = {
       path: "Printer / Unit",
       printerId: null,
       slots: [
-        slot(10, "Full", { holders: [{ ...spool(1, { stockG: 100, stockBasis: "estimate" }), homeId: 2 }] }),
+        slot(10, "Full", { holders: [{ ...spool(1, { stockG: 100, stockBasis: "estimate" }), homeId: 2, homeInBag: false }] }),
         slot(11, "Free"),
         slot(12, "Spent", { spent: ["FC-0002"] }),
         slot(13, "Crowded", {
           holders: [
-            { ...spool(3), homeId: 1 },
-            { ...spool(4, { stockG: null, stockBasis: "unknown" }), homeId: null },
+            { ...spool(3), homeId: 1, homeInBag: false },
+            { ...spool(4, { stockG: null, stockBasis: "unknown" }), homeId: null, homeInBag: false },
           ],
         }),
+        slot(14, "Bagged", { holders: [{ ...spool(8), homeId: 1, homeInBag: true }] }),
       ],
     },
     {
@@ -212,6 +213,19 @@ describe("the dialogs", () => {
     fireEvent.change(within(dialog()).getByRole("textbox"), { target: { value: "295" } });
     await submit();
     expect(sent(actions.move)).toEqual({ slotId: "10", outCode: "FC-0001", outTo: "", grams: "295" });
+  });
+
+  it("unload: a spool that came out of a bag goes into a new bag under its place, the box ticked; any other is not", async () => {
+    show();
+    await press(card("Full"), "Unload");
+    const bagBox = () => within(dialog()).getByRole<HTMLInputElement>("checkbox", { name: "Put it into a new bag there" });
+    expect(bagBox().checked).toBe(false);
+    await press(dialog(), "Cancel");
+    await press(card("Bagged"), "Unload");
+    expect(bagBox().checked).toBe(true);
+    expect(within(dialog()).getByRole<HTMLSelectElement>("combobox").value).toBe("1");
+    await submit();
+    expect(sent(actions.move)).toEqual({ slotId: "14", outCode: "FC-0008", outTo: "1", grams: "", outBag: "on" });
   });
 
   it("swap: names both spools; a refusal stays in the dialog with what was typed", async () => {

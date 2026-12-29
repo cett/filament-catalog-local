@@ -330,6 +330,22 @@ describe("what the tab and the pickers are handed", () => {
     expect([homeOf(s.id), offered()]).toEqual([null, false]);
   });
 
+  it("gives a spool that came out of a bag the bag's place as its home, and says it is in a bag; a plain one is not", () => {
+    const { shelf, one, two, spool } = rig();
+    const bagged = spool("Shelf");
+    const plain = spool("Shelf");
+    createBag({ spoolCodes: [bagged.code], parentId: shelf });
+    load(one, bagged.code);
+    load(two, plain.code);
+    const holderIn = (slotId: number) =>
+      slotsView()
+        .groups.flatMap((g) => g.slots)
+        .find((c) => c.id === slotId)!.holders[0]!;
+    expect(whereIs(bagged.id).locationId).toBe(one);
+    expect([holderIn(one).homeId, holderIn(one).homeInBag]).toEqual([shelf, true]);
+    expect([holderIn(two).homeId, holderIn(two).homeInBag]).toEqual([shelf, false]);
+  });
+
   it("names the spool of a taken slot, not of one with only a used-up spool in it", () => {
     const { one, two, spool } = rig();
     const a = spool("Shelf");

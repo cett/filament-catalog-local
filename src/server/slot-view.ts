@@ -32,7 +32,7 @@ export interface SlotCard {
   name: string;
   path: string;
   /** the sealed or open spools in the slot: one, or two after an undone "used up" */
-  holders: (SlotSpool & { homeId: number | null })[];
+  holders: (SlotSpool & { homeId: number | null; homeInBag: boolean })[];
   /** the codes of the used-up and discarded spools still in it */
   spent: string[];
 }
@@ -97,8 +97,16 @@ export function slotsView(): SlotsView {
   const spoolById = new Map(spools.map((s) => [s.view.id, s.view]));
   const slotIds = new Set(slots.map((s) => s.node.id));
 
+  // a spool that came out of a vacuum bag returns to the place the bag stands in, and into a bag again when it is unloaded:
+  // the home is the bag's parent (a bag inside a bag is not a thing), and homeInBag says so
+  const homeOf = (homeLocationId: number | null): { homeId: number | null; homeInBag: boolean } => {
+    const home = homeLocationId === null ? undefined : byId.get(homeLocationId);
+    if (home?.kind === "vacbag") return { homeId: home.parentId, homeInBag: true };
+    return { homeId: homeLocationId, homeInBag: false };
+  };
+
   const cardOf = (slot: Slot): SlotCard => {
-    const inside = slot.occupants.map((o) => ({ ...spoolById.get(o.spoolId)!, homeId: o.homeLocationId }));
+    const inside = slot.occupants.map((o) => ({ ...spoolById.get(o.spoolId)!, ...homeOf(o.homeLocationId) }));
     return {
       id: slot.node.id,
       name: slot.node.name,

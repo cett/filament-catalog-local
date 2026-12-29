@@ -260,7 +260,8 @@ function SlotDialog({
   const [home, setHome] = useState("");
   const [opened, setOpened] = useState(true);
   const [outTo, setOutTo] = useState(String(leaving?.homeId ?? ""));
-  const [outBag, setOutBag] = useState(false);
+  // a spool that came out of a bag goes into a new one again: the box starts ticked
+  const [outBag, setOutBag] = useState(leaving?.homeInBag ?? false);
   const [grams, setGrams] = useState("");
   const picked = view.candidates.find((c) => c.code === code);
 
