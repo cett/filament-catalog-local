@@ -206,6 +206,7 @@ describe("filament page: the spool list", () => {
       <FilamentSpools
         spools={list}
         events={[]}
+        moves={[]}
         items={[]}
         purchases={[]}
         allItems={[]}

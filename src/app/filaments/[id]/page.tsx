@@ -49,6 +49,7 @@ export default async function FilamentPage({ params, searchParams }: { params: P
     provenance: prov,
     spools,
     events,
+    moves,
     purchases,
     items,
     allItems,
@@ -84,6 +85,7 @@ export default async function FilamentPage({ params, searchParams }: { params: P
           <FilamentSpools
             spools={spools}
             events={events}
+            moves={moves}
             items={items}
             purchases={purchases}
             allItems={allItems}

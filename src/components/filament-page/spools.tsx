@@ -1,10 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { addSpoolEventAction, deleteSpoolAction } from "@/app/actions";
+import { AuditSourceBadge } from "@/components/audit-source-badge";
 import { Gauge } from "@/components/charts";
 import { SpoolEventControls } from "@/components/filament-page/spool-event-controls";
 import { EMPTY_EVENT_FORM, SpoolEventFields } from "@/components/filament-page/spool-event-fields";
 import { SpoolForm } from "@/components/filament-page/spool-form";
+import { SpoolHistoryList, type HistoryRow } from "@/components/filament-page/spool-history";
 import { DryingBadge, noticeOf } from "@/components/drying-badge";
 import { DemoBadge, Empty, Section, StatusBadge, StockValue } from "@/components/ui";
 import { UsedForm } from "@/components/used-form";
@@ -15,6 +17,7 @@ import type { DryingAdvice } from "@/lib/drying-advice";
 import type { PickerPlace } from "@/lib/location-rules";
 import { todayIso, type makeFormat } from "@/lib/format";
 import { lastDryingLine } from "@/lib/last-drying";
+import { localDayOf, mergeHistory } from "@/lib/spool-history";
 import { spoolStock } from "@/server/catalog";
 import type { ProfileFull } from "@/server/profiles";
 import { eventFormValues } from "@/server/spool-event-form";
@@ -25,6 +28,14 @@ type T = Awaited<ReturnType<typeof getT>>["t"];
 /** A stored number as the text of an input: empty when nothing is stored (the input then shows its placeholder). */
 const numText = (v: number | null) => (v == null ? "" : String(v));
 
+/** The text key of each reason a place move has (the column's values). */
+const MOVE_REASON_KEY = {
+  move: "spool.move.reason.move",
+  swap: "spool.move.reason.swap",
+  replaced: "spool.move.reason.replaced",
+  container: "spool.move.reason.container",
+} as const;
+
 /**
  * The stock section (`#keszlet`): the spools of the profile with their gauge, cost, event log and edit forms, and the form
  * for a spool bought without a purchase. `hidden` is the profileId input the page builds once for all its forms.
@@ -32,6 +43,7 @@ const numText = (v: number | null) => (v == null ? "" : String(v));
 export function FilamentSpools({
   spools,
   events,
+  moves,
   items,
   purchases,
   allItems,
@@ -46,6 +58,7 @@ export function FilamentSpools({
 }: {
   spools: ProfileFull["spools"];
   events: ProfileFull["events"];
+  moves: ProfileFull["moves"];
   items: ProfileFull["items"];
   purchases: ProfileFull["purchases"];
   allItems: ProfileFull["allItems"];
@@ -114,6 +127,81 @@ export function FilamentSpools({
                 : null;
             const evs = events.filter((e) => e.spoolId === s.id);
             const dries = evs.filter((e) => e.type === "dry").length;
+            // the place changes and the events of this spool as one list: newest day first, the moves first on a day
+            const history: HistoryRow[] = mergeHistory(
+              moves.filter((m) => m.spoolId === s.id),
+              evs,
+            ).map((h) =>
+              h.kind === "move"
+                ? {
+                    kind: "move",
+                    key: `move-${h.row.id}`,
+                    node: (
+                      <>
+                        <span className="tabular-nums text-faint">{fm.date(localDayOf(h.row.at))}</span>
+                        <span className="font-medium text-fg">{t("spool.move.title")}</span>
+                        <span className="tabular-nums">
+                          {h.row.fromPath ?? t("spool.move.none")} → {h.row.toPath ?? t("spool.move.none")}
+                        </span>
+                        <span>{t(MOVE_REASON_KEY[h.row.reason])}</span>
+                        <AuditSourceBadge source={h.row.source} actor={h.row.actor} t={t} />
+                      </>
+                    ),
+                  }
+                : {
+                    kind: "event",
+                    key: `event-${h.row.id}`,
+                    node: (
+                      <>
+                        <span className="tabular-nums text-faint">{fm.date(h.row.at)}</span>
+                        <span className="font-medium text-fg">{t(spoolEventKey(h.row.type))}</span>
+                        {h.row.deltaG != null && (
+                          <span className="tabular-nums">
+                            {h.row.deltaG > 0 ? "+" : ""}
+                            {fm.num(h.row.deltaG)} g
+                          </span>
+                        )}
+                        {h.row.remainingG != null && (
+                          <span className="tabular-nums">
+                            → {h.row.isEstimate ? "≈ " : ""}
+                            {fm.num(h.row.remainingG)} g{h.row.isEstimate ? ` (${t("common.estimate")})` : ""}
+                          </span>
+                        )}
+                        {h.row.dryTempC != null && (
+                          <span>
+                            {h.row.dryTempC} °C{h.row.dryHours != null ? ` · ${h.row.dryHours} h` : ""}
+                          </span>
+                        )}
+                        {h.row.note && <span>— {h.row.note}</span>}
+                        <SpoolEventControls
+                          // the state of the editor starts over when the event or the spool it feeds has changed (a saved change)
+                          key={[
+                            h.row.id,
+                            h.row.type,
+                            h.row.at,
+                            h.row.deltaG,
+                            h.row.remainingG,
+                            h.row.note,
+                            h.row.dryTempC,
+                            h.row.dryHours,
+                            s.status,
+                            s.remainingG,
+                            s.remainingOrigin,
+                            s.lastMeasuredAt,
+                            s.openedAt,
+                            s.moistureState,
+                            evs.length,
+                          ].join("|")}
+                          profileId={profileId}
+                          spoolId={s.id}
+                          eventId={h.row.id}
+                          {...eventFormValues(h.row)}
+                          eventNames={Object.fromEntries(evs.map((x) => [x.id, `${fm.date(x.at)} · ${t(spoolEventKey(x.type))}`]))}
+                        />
+                      </>
+                    ),
+                  },
+            );
             const lastDrying = lastDryingLine(s, fm.date);
             return (
               <li key={s.id} id={`keszlet-${s.id}`} className="rounded-xl border border-line bg-bg/40">
@@ -212,58 +300,17 @@ export function FilamentSpools({
                         <button className="btn btn-primary btn-sm w-full">{t("spool.event.submit")}</button>
                       </div>
                     </form>
-                    {evs.length > 0 && (
-                      <ol className="mt-3 space-y-1 border-l border-line pl-3 text-xs">
-                        {evs.map((e) => (
-                          <li key={e.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
-                            <span className="tabular-nums text-faint">{fm.date(e.at)}</span>
-                            <span className="font-medium text-fg">{t(spoolEventKey(e.type))}</span>
-                            {e.deltaG != null && (
-                              <span className="tabular-nums">
-                                {e.deltaG > 0 ? "+" : ""}
-                                {fm.num(e.deltaG)} g
-                              </span>
-                            )}
-                            {e.remainingG != null && (
-                              <span className="tabular-nums">
-                                → {e.isEstimate ? "≈ " : ""}
-                                {fm.num(e.remainingG)} g{e.isEstimate ? ` (${t("common.estimate")})` : ""}
-                              </span>
-                            )}
-                            {e.dryTempC != null && (
-                              <span>
-                                {e.dryTempC} °C{e.dryHours != null ? ` · ${e.dryHours} h` : ""}
-                              </span>
-                            )}
-                            {e.note && <span>— {e.note}</span>}
-                            <SpoolEventControls
-                              // the state of the editor starts over when the event or the spool it feeds has changed (a saved change)
-                              key={[
-                                e.id,
-                                e.type,
-                                e.at,
-                                e.deltaG,
-                                e.remainingG,
-                                e.note,
-                                e.dryTempC,
-                                e.dryHours,
-                                s.status,
-                                s.remainingG,
-                                s.remainingOrigin,
-                                s.lastMeasuredAt,
-                                s.openedAt,
-                                s.moistureState,
-                                evs.length,
-                              ].join("|")}
-                              profileId={profileId}
-                              spoolId={s.id}
-                              eventId={e.id}
-                              {...eventFormValues(e)}
-                              eventNames={Object.fromEntries(evs.map((x) => [x.id, `${fm.date(x.at)} · ${t(spoolEventKey(x.type))}`]))}
-                            />
-                          </li>
-                        ))}
-                      </ol>
+                    {history.length > 0 && (
+                      <SpoolHistoryList
+                        rows={history}
+                        labels={{
+                          show: t("spool.history.filter.label"),
+                          all: t("spool.history.filter.all"),
+                          move: t("spool.history.filter.move"),
+                          event: t("spool.history.filter.event"),
+                          empty: t("spool.history.empty"),
+                        }}
+                      />
                     )}
                   </details>
                   <details className="w-full">

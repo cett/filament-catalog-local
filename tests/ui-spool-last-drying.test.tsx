@@ -83,6 +83,7 @@ async function renderSpools(
     <FilamentSpools
       spools={spools}
       events={[]}
+      moves={[]}
       items={[]}
       purchases={[]}
       allItems={[]}

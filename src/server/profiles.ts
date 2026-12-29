@@ -11,6 +11,7 @@ import { audit } from "./audit";
 import { reindexProfile, removeFromIndex } from "./search";
 import { storedT } from "./settings";
 import { withPrintNames } from "./stock/prints";
+import { spoolMovesOf } from "./stock/spool-moves";
 
 /**
  * A text input that is parsed into its canonical stored form (sorted tags, upper-case hex list...).
@@ -352,6 +353,10 @@ export function getProfileFull(id: number, db: DBX = getDb()) {
           .all(),
       )
     : [];
+  const moves = spoolMovesOf(
+    spools.map((s) => s.id),
+    db,
+  );
   const items = db.select().from(S.purchaseItems).where(eq(S.purchaseItems.profileId, id)).all();
   const purchaseIds = [...new Set(items.map((i) => i.purchaseId))];
   const purchases = purchaseIds.length
@@ -367,7 +372,22 @@ export function getProfileFull(id: number, db: DBX = getDb()) {
     .orderBy(desc(S.auditEvents.id))
     .limit(30)
     .all();
-  return { profile, specs, sources, provenance, notes, printProfiles, documents, spools, events, items, purchases, allItems, auditTrail };
+  return {
+    profile,
+    specs,
+    sources,
+    provenance,
+    notes,
+    printProfiles,
+    documents,
+    spools,
+    events,
+    moves,
+    items,
+    purchases,
+    allItems,
+    auditTrail,
+  };
 }
 export type ProfileFull = NonNullable<ReturnType<typeof getProfileFull>>;
 export type Spool = typeof schema.spools.$inferSelect;
