@@ -80,6 +80,18 @@ describe("the bulk buttons of the selection bar", () => {
     expect(button("Open bags")).not.toBeNull();
   });
 
+  it("links to the labels of exactly the ticked spools, in the table's order", () => {
+    renderTable();
+    const link = () => screen.queryByRole("link", { name: "Labels" });
+    expect(link()).toBeNull();
+    tick("FC-0002");
+    expect(link()!.getAttribute("href")).toBe("/locations/labels?spool=FC-0002");
+    tick("FC-0001");
+    expect(link()!.getAttribute("href")).toBe("/locations/labels?spool=FC-0001&spool=FC-0002");
+    tick("FC-0002");
+    expect(link()!.getAttribute("href")).toBe("/locations/labels?spool=FC-0001");
+  });
+
   it("opens the move dialog with the ticked count in its title", () => {
     renderTable();
     tick("FC-0001");

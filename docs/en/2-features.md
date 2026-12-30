@@ -475,7 +475,7 @@ On the Slots tab, the **Put it into a bag** box gives three choices: **the same 
 
 ### Labels
 
-A place and a spool have a label with a QR code. The **Label** button is on the selected place of the Locations page, on a spool of the filament page and on the two pages a label opens. A place with places in it also has **Labels with the places below**, which opens them all on one page.
+A place and a spool have a label with a QR code. The **Label** button is on the selected place of the Locations page, on a spool of the filament page and on the two pages a label opens. A place with places in it also has **Labels with the places below**, which opens them all on one page. When spools are ticked in the catalogue's spool table or in the spool list of a place, the **Labels** button of the selection bar opens the labels of the ticked spools.
 
 - **What is on it.** Always the QR code and a large line: the name of a place, the code of a spool (`FC-0001`). The small lines can be switched off one by one under **Fields**. A place: the places above it (a long path is cut at its start), its kind and place code. A vacuum bag: its place code only, because its content and where it is change. A spool: the manufacturer, the material and colour, the diameter and the net weight; the nozzle, bed and drying temperatures are off until you tick them. A text that does not fit is cut.
 - **The label page** shows the labels as they will be printed, the address in the QR code and the **Print** button, which says how many labels go to the printer. Places, spools and bags are on tabs of their own, and one print takes the open tab: bags are printed only from **Bags**. Each label can be printed 1 to 9 times. At most 200 places and spools can be chosen at once.

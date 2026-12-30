@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { bagSpoolsBulkAction, moveSpoolsBulkAction, openBagsBulkAction } from "@/app/spool-bulk-actions";
 import { Dialog } from "@/components/dialog";
@@ -9,6 +10,7 @@ import { PlacePicker } from "@/components/locations/place-picker";
 import { Select } from "@/components/select";
 import { useT } from "@/i18n/client";
 import type { FormState } from "@/lib/form-state";
+import { spoolLabelsPath } from "@/lib/label-content";
 import type { PickerPlace, PlaceChoice } from "@/lib/location-rules";
 import type { BagOf } from "@/server/stock/spool-bags";
 import { useSelection } from "./spool-selection";
@@ -114,6 +116,11 @@ export function SpoolBulkButtons({
         <button type="button" className="btn btn-sm" onClick={() => setOpen("open")}>
           {t("catalog.bulk.openBags")}
         </button>
+      )}
+      {codes.length > 0 && (
+        <Link href={spoolLabelsPath(codes)} className="btn btn-sm">
+          {t("labels.title")}
+        </Link>
       )}
       {open === "move" && <MoveDialog codes={codes} places={movePlaces} returnTo={returnTo} onClose={close} onDone={finish} />}
       {open === "bag" && (

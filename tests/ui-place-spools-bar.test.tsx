@@ -66,6 +66,16 @@ describe("the spool list of the Locations page", () => {
     expect(JSON.parse(codes.value)).toEqual(["FC-0002"]);
   });
 
+  it("links to the labels of the ticked spools, with no place picked", () => {
+    renderList();
+    const link = () => screen.queryByRole("link", { name: "Labels" });
+    expect(link()).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select FC-0002" }));
+    expect(link()!.getAttribute("href")).toBe("/locations/labels?spool=FC-0002");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select FC-0001" }));
+    expect(link()!.getAttribute("href")).toBe("/locations/labels?spool=FC-0001&spool=FC-0002");
+  });
+
   it("sends no target and keeps its move button off until the user picks a place (not the current one)", () => {
     const { container } = renderList();
     fireEvent.click(screen.getByRole("checkbox", { name: "Select FC-0002" }));

@@ -55,6 +55,9 @@ export function labelLines(data: LabelData, on: LabelFieldChoice = DEFAULT_LABEL
 
 export const placeScanPath = (code: string): string => `/l/${encodeURIComponent(code)}`;
 export const spoolScanPath = (code: string): string => `/s/${encodeURIComponent(code)}`;
+/** The label page with the labels of these spools, in the order given. */
+export const spoolLabelsPath = (codes: readonly string[]): string =>
+  `/locations/labels?${codes.map((code) => `spool=${encodeURIComponent(code)}`).join("&")}`;
 
 /** About two rows of a small line on a 62 x 29 mm label. */
 export const ABOVE_PATH_MAX = 40;

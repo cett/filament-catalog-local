@@ -475,7 +475,7 @@ A Slotok fülön a „Zsákba teszem” jelölő három választót ad: **ugyana
 
 ### Címkék
 
-A helynek és a tekercsnek is van QR-kódos címkéje. A **Címke** gomb a Helyek oldal kijelölt helyénél, a filament oldalán a tekercsnél, és a címkéről megnyíló két oldalon van. Ha egy helyben további helyek vannak, ott a **Címkék az alhelyekkel is** gomb is látszik: ez mindet egy oldalon nyitja meg.
+A helynek és a tekercsnek is van QR-kódos címkéje. A **Címke** gomb a Helyek oldal kijelölt helyénél, a filament oldalán a tekercsnél, és a címkéről megnyíló két oldalon van. Ha egy helyben további helyek vannak, ott a **Címkék az alhelyekkel is** gomb is látszik: ez mindet egy oldalon nyitja meg. Ha a katalógus tekercs-táblájában vagy egy hely tekercs-listájában tekercseket jelölsz ki, a kijelölősáv **Címkék** gombja a kijelölt tekercsek címkéit nyitja meg.
 
 - **Mi van rajta.** Mindig a QR-kód és egy nagy sor: helynél a név, tekercsnél a kód (`FC-0001`). A kis sorok a **Mezők** alatt egyenként kikapcsolhatók. Helynél: a fölötte lévő helyek (a hosszú útvonal az elejéből vágódik), a típus és a hely-kód. Vákuumzsáknál csak a hely-kód, mert a tartalma és a helye változik. Tekercsnél: a gyártó, az anyag és a szín, az átmérő és a nettó súly; a fúvóka, az asztal és a szárítás hőfoka akkor kerül rá, ha bejelölöd. A ki nem férő szöveg levágódik.
 - **A címkeoldal** úgy mutatja a címkéket, ahogy nyomtatódnak, a QR-kódban lévő címet és a **Nyomtatás** gombot, amelyen látszik, hány címke megy a nyomtatóra. A helyek, a tekercsek és a zsákok külön fülön vannak, és egy nyomtatás a nyitott fület viszi: zsák csak a **Zsákok** fülről nyomtatódik. Minden címke 1-9 példányban kérhető. Egyszerre legfeljebb 200 hely és tekercs jelölhető ki.

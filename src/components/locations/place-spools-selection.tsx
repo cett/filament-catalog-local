@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState, type ReactNode } from "react";
 import { moveSpoolsBulkAction } from "@/app/spool-bulk-actions";
 import { SelectionBar, SpoolSelectionProvider, useSelection } from "@/components/catalog-page/spool-selection";
@@ -7,11 +8,12 @@ import { FormErrors } from "@/components/form-errors";
 import { PlacePicker } from "@/components/locations/place-picker";
 import { useT } from "@/i18n/client";
 import type { FormState } from "@/lib/form-state";
+import { spoolLabelsPath } from "@/lib/label-content";
 import type { PickerPlace, PlaceChoice } from "@/lib/location-rules";
 
-// The spool list of the Locations page: the ticks of its rows, and the bar that moves the ticked spools to a place the user picks.
-// The target starts empty and the move waits for a pick; a slot is never offered (the Slots tab loads them). The list is
-// server-rendered; it goes in as the children of the selection.
+// The spool list of the Locations page: the ticks of its rows, and the bar that moves the ticked spools to a place the user picks
+// or opens their labels. The target starts empty and the move waits for a pick; a slot is never offered (the Slots tab loads
+// them). The list is server-rendered; it goes in as the children of the selection.
 
 const NO_STATE: FormState = { errors: [] };
 const placeField = (choice: PlaceChoice) => ("locationId" in choice ? String(choice.locationId) : "");
@@ -75,6 +77,11 @@ function PlaceMoveBar({
       <button type="submit" className="btn btn-primary btn-sm" disabled={pending || codes.length === 0 || choice === null}>
         {t("locations.bulk.move", { n: codes.length })}
       </button>
+      {codes.length > 0 && (
+        <Link href={spoolLabelsPath(codes)} className="btn btn-sm">
+          {t("labels.title")}
+        </Link>
+      )}
       <div className="w-full">
         <FormErrors errors={state.errors} />
       </div>
