@@ -72,9 +72,13 @@ function stopQuietly() {
   if (appDir) launch("stop.bat", ["--stop"]);
 }
 
+/**
+ * `agent: false`: minden kérés új kapcsolat. Az alapértelmezett ügynök nyitva tartaná a kapcsolatot a közben leállított
+ * szerverhez, és a következő ellenőrzés arról szólna, nem arról, hogy most elérhető-e az app.
+ */
 function request(host, port, pathname, { method = "GET", headers = {} } = {}) {
   return new Promise((resolve) => {
-    const req = http.request({ host, port, path: pathname, method, headers, timeout: 5000 }, (res) => {
+    const req = http.request({ host, port, path: pathname, method, headers, agent: false, timeout: 30_000 }, (res) => {
       let body = "";
       res.setEncoding("utf8");
       res.on("data", (chunk) => (body += chunk));

@@ -175,9 +175,18 @@ const elevatedScript = (script) =>
     "} catch { exit 1223 }",
   ].join("\n");
 
-/** A meglévő szabály ehhez a porthoz és ehhez a node.exe-hez tartozik? A címkék nyelvfüggők, az értékek nem. */
-const ruleMatches = (output, port, program) =>
-  output.toLowerCase().includes(String(program).toLowerCase()) && new RegExp(`(^|\\D)${port}(\\D|$)`, "m").test(output);
+/**
+ * A meglévő szabály ehhez a porthoz és ehhez a node.exe-hez tartozik? A címkék nyelvfüggők, az értékek nem. A netsh a
+ * konzol kódlapján ír, ezért az útvonal ékezetes betűi (pl. a felhasználónévben) bárminek látszhatnak: a helyükön
+ * néhány tetszőleges, de nem mappahatár karakter lehet.
+ */
+function ruleMatches(output, port, program) {
+  const pattern = String(program)
+    .toLowerCase()
+    .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    .replace(/[^ -~]/g, "[^\\\\\\r\\n]{1,4}");
+  return new RegExp(pattern).test(output.toLowerCase()) && new RegExp(`(^|\\D)${port}(\\D|$)`, "m").test(output);
+}
 
 /** A LAN-címet viselő interfész hálózati profilja: Public, Private vagy DomainAuthenticated. */
 const profileScript = (ip) =>

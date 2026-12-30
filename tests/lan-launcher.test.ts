@@ -212,6 +212,17 @@ describe("the firewall rule", () => {
     expect(lan.ruleMatches(listing, 3210, "C:\\new\\runtime\\node.exe")).toBe(false);
   });
 
+  it("is recognised when netsh wrote the accented letters of the path in the console code page", () => {
+    const accented = "C:\\Users\\T\u00fck\u00f6r\\Filament (1)\\runtime\\node.exe";
+    const listing = (written: string) => `Helyi port: 3210\r\nProgram: ${written}\r\n`;
+    expect(lan.ruleMatches(listing(accented), 3210, accented)).toBe(true);
+    // the bytes of an OEM code page read back as UTF-8
+    expect(lan.ruleMatches(listing("C:\\Users\\T\ufffdk\ufffdr\\Filament (1)\\runtime\\node.exe"), 3210, accented)).toBe(true);
+    // the loose letter never swallows a folder
+    expect(lan.ruleMatches(listing("C:\\Users\\T\\k\\r\\Filament (1)\\runtime\\node.exe"), 3210, accented)).toBe(false);
+    expect(lan.ruleMatches(listing("C:\\Users\\Other\\Filament (1)\\runtime\\node.exe"), 3210, accented)).toBe(false);
+  });
+
   it("does not work on a public or domain network, and nothing is said when the profile is unknown", () => {
     expect(lan.profileBlocks("Public\r\n")).toBe(true);
     expect(lan.profileBlocks("DomainAuthenticated\r\n")).toBe(true);
