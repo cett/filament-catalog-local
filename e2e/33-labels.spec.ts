@@ -66,7 +66,8 @@ test("a place label is printed alone, and its page leads to a spool that is drie
   expect(await sideways(page)).toBe(0);
   await page.locator('a[href^="/s/"]').first().click();
   await expect(page).toHaveURL(/\/s\/FC-\d+$/);
-  await expect(page.getByText(PLACE)).toBeVisible();
+  // the place is named twice on the page: the way back, and where the spool stands
+  await expect(page.locator("dd").getByText(PLACE, { exact: true })).toBeVisible();
   await page.getByText("Record a drying", { exact: true }).click();
   // a double tap records one drying, and the same one cannot be sent again
   const record = page.getByRole("button", { name: "Record", exact: true });
