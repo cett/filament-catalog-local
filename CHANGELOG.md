@@ -52,8 +52,8 @@ HU: Formátum: Keep a Changelog. Verziózás: Semantic Versioning, a 0.x alakban
 
 ### Fixed
 
-- On a filament page at phone width (360 and 390 px) the purchases table no longer makes the whole page scroll sideways: the table scrolls inside its own box
-  HU: Telefon szélességen (360 és 390 px) a filament-oldal beszerzési táblázata nem görgeti oldalra az egész oldalt: a táblázat a saját dobozán belül görgethető
+- On a filament page at phone width (360 and 390 px) the purchases table no longer makes the whole page scroll sideways: the table scrolls inside its own box (#68)
+  HU: Telefon szélességen (360 és 390 px) a filament-oldal beszerzési táblázata nem görgeti oldalra az egész oldalt: a táblázat a saját dobozán belül görgethető (#68)
 
 ## [0.7.0] - 2026-12-29
 
