@@ -33,6 +33,8 @@ test.describe.serial("dragging a place on a desktop", () => {
     await newRoot(page, ROOM, "room");
     await newRoot(page, BOX, "box");
     await row(page, ROOM).click();
+    // the row's page replaces the one of the place shown before: its button is clicked only once that place is the one shown
+    await expect(page.locator("#place-name")).toHaveText(ROOM);
     await page.getByRole("button", { name: "+ New place here" }).click();
     await dialog(page).locator('input[name="name"]').fill(SHELF);
     await dialog(page).locator('select[name="kind"]').selectOption("shelf");
