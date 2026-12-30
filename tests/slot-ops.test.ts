@@ -545,6 +545,38 @@ describe("the Slots form puts an unloaded spool into a new bag when asked", () =
     expect(whereIs(a.id).location).toBe("Shelf / Bag A");
   });
 
+  it("the Slots table sends no outTo when the bag choice locks the place: the unload still goes through, with the same and the empty bag", async () => {
+    const { shelf, one, spool } = rig();
+    const a = spool("Shelf");
+    const b = spool("Shelf");
+    const bag = createBag({ spoolCodes: [b.code], name: "Bag A", parentId: shelf });
+    load(one, a.code);
+    // the field list the form sends for "the same bag": the place list is disabled, so outTo is not in the form at all
+    const same = await run(slotMoveAction, {
+      slotId: String(one),
+      outCode: a.code,
+      grams: "",
+      outBag: "on",
+      outBagMode: "same",
+      outBagId: String(bag.locationId),
+    });
+    expect(same.errors).toEqual([]);
+    expect(whereIs(a.id).location).toBe("Shelf / Bag A");
+    const empty = place("Bag Empty", shelf, "vacbag");
+    const c = spool("Shelf");
+    load(one, c.code);
+    const emptied = await run(slotMoveAction, {
+      slotId: String(one),
+      outCode: c.code,
+      grams: "",
+      outBag: "on",
+      outBagMode: "empty",
+      outBagId: String(empty),
+    });
+    expect(emptied.errors).toEqual([]);
+    expect(whereIs(c.id).location).toBe("Shelf / Bag Empty");
+  });
+
   it("'empty' puts the spool into an empty bag, and refuses a bag that holds a spool or a place", async () => {
     const { shelf, one, spool } = rig();
     const a = spool("Shelf");
