@@ -13,6 +13,7 @@ import { importJsonExport } from "@/server/export/import-json";
 import { createLocation, updateLocation } from "@/server/locations";
 import { createProfile } from "@/server/profiles";
 import { dryAtPlace, dryAtPlaceFromForm } from "@/server/stock/dry-at-place";
+import { createBag } from "@/server/stock/spool-bags";
 import { newSpool } from "./capabilities-helpers";
 import { profile } from "./helpers";
 
@@ -120,6 +121,15 @@ describe("the binding", () => {
         .sort(),
     ).toEqual([other, null, null]);
   });
+
+  it("the delete capability answers with the number of places that were bound", async () => {
+    const bound = addDryer({ name: "A" }).id;
+    const unbound = addDryer({ name: "B" }).id;
+    place("One", { dryerProfileId: bound });
+    place("Two", { dryerProfileId: bound });
+    expect(await run("equipment_dryer_delete", { dryer_id: unbound, confirm: true })).toEqual({ deleted: true, unlinked_locations: 0 });
+    expect(await run("equipment_dryer_delete", { dryer_id: bound, confirm: true })).toEqual({ deleted: true, unlinked_locations: 2 });
+  });
 });
 
 describe("drying from a place", () => {
@@ -145,6 +155,16 @@ describe("drying from a place", () => {
         .map((l) => l.summary),
     ).toEqual([...codes].sort().map((c) => `spool_dry_batch ${c}`));
     expect(db.select().from(S.spools).where(eq(S.spools.code, codes[1])).get()!.locationId).toBe(below);
+  });
+
+  it("takes a spool in a bag standing in the place, and leaves it in the bag", async () => {
+    const { top } = unit();
+    const code = spool(top, "sealed");
+    const bag = createBag({ spoolCodes: [code], parentId: top }).locationId;
+    const out = (await run("spool_dry_batch", { location_id: top, dry_temp_c: 50, dry_hours: 4 })) as { spools: unknown[] };
+    expect(out.spools).toHaveLength(1);
+    expect(events().filter((e) => e.type === "dry")).toHaveLength(1);
+    expect(db.select().from(S.spools).where(eq(S.spools.code, code)).get()!.locationId).toBe(bag);
   });
 
   it("refuses a temperature above what the dryer reaches, for spools from elsewhere too, and writes nothing", () => {
