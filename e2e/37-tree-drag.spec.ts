@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Journey 32: dragging a place in the Locations tree. On a desktop a drag onto another place opens the Move window with that place
+// Journey 37: dragging a place in the Locations tree. On a desktop a drag onto another place opens the Move window with that place
 // chosen, a cancel leaves the place where it was, and while a place is dragged no row moves (not over an accepting row, not over a
 // refused one). The approval moves the shelf, and a click on its row still selects it. On a touch screen the rows are not draggable,
 // the help line is not shown, the tree card has no empty band above it, and the Move button does the move. The journey uses its
@@ -119,6 +119,78 @@ test("at 1024 px the reason of a refusal is whole: the strip does not cut it off
   const whole = await strip.evaluate((e) => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1);
   await page.mouse.up();
   expect(whole).toBe(true);
+});
+
+// The card of the selected place carries the label buttons and, once a dryer is bound, its badge and drying link. With all of
+// them there, at a two-column and at a one-column width, a drag still moves no row.
+test.describe.serial("dragging beside the label buttons and the drying link", () => {
+  const DRYER = "Drag Journey Dryer With A Long Model Name";
+  const UNIT = "Drag Unit";
+  const TRAY = "Drag Tray";
+
+  test("a dryer is bound to a place with a place in it", async ({ page }) => {
+    await page.goto("/equipment");
+    const add = page.getByText("Add a dryer", { exact: true });
+    // with no dryer yet the dryer card itself takes the first one; otherwise there is a panel that adds one
+    let form = page.locator("form").filter({ has: page.getByLabel("Dryer model (name)") });
+    if (await add.count()) {
+      await add.click();
+      form = page.locator("details form");
+    }
+    await form.getByLabel("Dryer model (name)").fill(DRYER);
+    await form.getByLabel("Maximum temperature").fill("70");
+    await form.getByRole("button", { name: "Save" }).click();
+    await expect(page.locator(`input[name="name"][value="${DRYER}"]`)).toHaveCount(1);
+
+    await page.goto("/locations");
+    await page.getByRole("button", { name: /^\+ (First place|New top-level place)$/ }).click();
+    await dialog(page).locator('input[name="name"]').fill(UNIT);
+    await dialog(page).locator('select[name="dryerId"]').selectOption({ label: DRYER });
+    await dialog(page).getByRole("button", { name: "Create" }).click();
+    await expect(status(page)).toHaveText(`Created: ${UNIT}`);
+    await row(page, UNIT).click();
+    await page.getByRole("button", { name: "+ New place here" }).click();
+    await dialog(page).locator('input[name="name"]').fill(TRAY);
+    await dialog(page).getByRole("button", { name: "Create" }).click();
+    await expect(status(page)).toHaveText(`Created: ${UNIT} / ${TRAY}`);
+  });
+
+  // The drag events are sent by hand, so the state in the middle of a drag can be held still and measured; the real mouse drag
+  // follows with dragTo. Stepping the mouse through the tree lost its drag events in this arrangement of rows.
+  for (const width of [1024, 375]) {
+    test(`at ${width} px no row moves while a place is dragged, and a drop opens the window`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/locations");
+      await row(page, UNIT).click();
+      await expect(page.getByRole("heading", { level: 2, name: UNIT })).toBeVisible();
+      await expect(placeCard(page).getByRole("link", { name: "Label", exact: true })).toBeVisible();
+      await expect(placeCard(page).getByRole("link", { name: "Labels with the places below" })).toBeVisible();
+      await expect(placeCard(page).getByRole("link", { name: "Dry", exact: true })).toBeVisible();
+
+      await row(page, TRAY).scrollIntoViewIfNeeded();
+      const ys = () => Promise.all([UNIT, TRAY, BOX].map(async (n) => Math.round((await row(page, n).boundingBox())!.y)));
+      const before = await ys();
+      const dataTransfer = await page.evaluateHandle(() => new DataTransfer());
+      await row(page, TRAY).dispatchEvent("dragstart", { dataTransfer });
+      // over its own row: refused, and the whole reason is in the strip
+      await row(page, TRAY).dispatchEvent("dragover", { dataTransfer });
+      await expect(status(page)).toContainText("It cannot go there");
+      expect(await status(page).evaluate((e) => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1)).toBe(true);
+      expect(await ys()).toEqual(before);
+      // over a place that takes it
+      await row(page, BOX).dispatchEvent("dragover", { dataTransfer });
+      await expect(status(page)).toHaveCount(0);
+      expect(await ys()).toEqual(before);
+      await row(page, TRAY).dispatchEvent("dragend", { dataTransfer });
+      expect(await ys()).toEqual(before);
+
+      await row(page, TRAY).dragTo(row(page, BOX));
+      await expect(dialog(page).getByRole("radio", { name: BOX })).toBeChecked();
+      await dialog(page).getByRole("button", { name: "Cancel" }).click();
+      await expect(dialog(page)).toHaveCount(0);
+      expect(await ys()).toEqual(before);
+    });
+  }
 });
 
 test.describe("dragging a place on a touch screen", () => {
