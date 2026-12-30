@@ -266,6 +266,22 @@ describe("the dialogs", () => {
     expect(sent(actions.move)).toEqual({ slotId: "14", outCode: "FC-0008", grams: "", outBag: "on", outBagMode: "same", outBagId: "9" });
   });
 
+  it("unload: the foot line names the bag that takes the spool, and the place again when no bag does", async () => {
+    // the line is read from the dialog's own paragraphs: the one that starts with "Goes to"
+    const foot = () => [...dialog().querySelectorAll("p")].find((p) => p.textContent?.startsWith("Goes to:"))?.textContent;
+    show();
+    await press(card("Bagged"), "Unload");
+    expect(foot()).toBe("Goes to: Shelf / Bag 0001");
+    await press(dialog(), "Cancel");
+    await press(card("Full"), "Unload");
+    expect(foot()).toBe("Goes to: Drawer");
+    fireEvent.click(within(dialog()).getByRole("checkbox", { name: "Put it into a bag" }));
+    // the new bag is made under the place of the list: the line keeps that place
+    expect(foot()).toBe("Goes to: Drawer");
+    fireEvent.change(within(dialog()).getByRole("combobox"), { target: { value: "1" } });
+    expect(foot()).toBe("Goes to: Shelf");
+  });
+
   it("unload: ticking the box for a plain place makes a new bag under it", async () => {
     show();
     await press(card("Full"), "Unload");

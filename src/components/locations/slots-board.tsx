@@ -271,6 +271,8 @@ function SlotDialog({
   const newBagName = view.bagNames.get(outTo === "" ? null : Number(outTo)) ?? "";
   const bagPath =
     bagMode === "same" ? view.places.find((p) => p.id === bagFrom)?.path : view.emptyBags.find((b) => String(b.id) === emptyBag)?.path;
+  // the foot line names where the spool goes: the chosen bag when a bag takes it, else the place of the "back to" list
+  const goesTo = bagOn && bagMode !== "new" && bagPath !== undefined ? bagPath : view.places.find((p) => String(p.id) === outTo)?.path;
   const [grams, setGrams] = useState("");
   const picked = view.candidates.find((c) => c.code === code);
 
@@ -395,8 +397,7 @@ function SlotDialog({
               />
             </Field>
             <p className="text-sm text-muted">
-              {t("slots.dialog.goesTo")}:{" "}
-              <span className="text-fg">{view.places.find((p) => String(p.id) === outTo)?.path ?? t("picker.none")}</span>
+              {t("slots.dialog.goesTo")}: <span className="text-fg">{goesTo ?? t("picker.none")}</span>
             </p>
           </div>
         )}
