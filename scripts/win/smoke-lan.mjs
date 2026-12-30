@@ -14,6 +14,7 @@ import path from "node:path";
 
 const require = createRequire(import.meta.url);
 const lan = require("./lan.cjs");
+const { copyStandalone } = require("./copy-standalone.cjs");
 const root = path.resolve(import.meta.dirname, "..", "..");
 
 const packageDir = process.argv[2] === "--package" ? path.resolve(process.argv[3] ?? "") : null;
@@ -42,7 +43,7 @@ function assemble() {
   const standalone = path.join(root, ".next", "standalone");
   if (!fs.existsSync(path.join(standalone, "server.js"))) fail("run `npm run build` first");
   const app = path.join(work, "app");
-  fs.cpSync(standalone, app, { recursive: true, dereference: true });
+  copyStandalone(root, app);
   fs.cpSync(path.join(root, ".next", "static"), path.join(app, ".next", "static"), { recursive: true });
   if (fs.existsSync(path.join(root, "public"))) fs.cpSync(path.join(root, "public"), path.join(app, "public"), { recursive: true });
   fs.cpSync(path.join(root, "drizzle"), path.join(app, "drizzle"), { recursive: true });
