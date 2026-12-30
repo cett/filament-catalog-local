@@ -114,5 +114,27 @@ describe.skipIf(process.platform === "win32")("switching the local network mode 
     expect(output).not.toContain("Local network mode is off.");
     expect(code).toBe(4);
     expect(gone(foreground)).toBe(false);
+
+    // lan.json is gone by now: a second run must still know which port to look at
+    const again = await launcher("--lan-off");
+    expect(again.output).toContain(`something still listens on port ${port}`);
+    expect(again.code).toBe(4);
+
+    foreground.kill("SIGKILL");
+    await new Promise((resolve) => foreground.once("exit", resolve));
+    const closed = await launcher("--lan-off");
+    expect(closed.output).toContain("Local network mode is off.");
+    expect(closed.code).toBe(0);
+    expect(fs.existsSync(path.join(dataDir, "lan-off.json"))).toBe(false);
+  }, 60_000);
+
+  it("cannot vouch for a damaged setting when there is no port to check", async () => {
+    fs.writeFileSync(path.join(dataDir, "lan.json"), "not json");
+
+    const { code, output } = await launcher("--lan-off");
+
+    expect(output).toContain("it cannot be checked");
+    expect(output).not.toContain("Local network mode is off.");
+    expect(code).toBe(4);
   }, 60_000);
 });

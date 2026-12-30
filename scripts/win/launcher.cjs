@@ -25,6 +25,8 @@ const lan = require("./lan.cjs");
 const STATE = "server.json";
 const LOG = "launcher.log";
 const LOCK = "starting.lock";
+// a port, amelyet egy kikapcsolásnak még zártnak kell látnia
+const OFF_PENDING = "lan-off.json";
 
 const HOST = "127.0.0.1";
 const FIRST_PORT = 3210;
@@ -315,21 +317,36 @@ function openFirewall(port) {
   runElevated(lan.netshScript([lan.ruleDeleteArgs(), lan.ruleAddArgs(port, process.execPath)]));
 }
 
+/** true, ha a végén nincs szabály. */
 function closeFirewall() {
-  if (process.platform !== "win32") return skipFirewall();
-  if (!ruleExists()) return;
+  if (process.platform !== "win32") {
+    skipFirewall();
+    return true;
+  }
+  if (!ruleExists()) return true;
   say(
     "Tűzfal-szabály törlése; a Windows rendszergazdai engedélyt kérhet.",
     "Removing the firewall rule; Windows may ask for administrator permission.",
   );
   runElevated(lan.netshScript([lan.ruleDeleteArgs()]));
-  if (ruleExists()) {
-    say(
-      `A tűzfal-szabály megmaradt. Futtasd újra a lan-off.bat fájlt, vagy töröld kézzel: Windows Defender tűzfal, Bejövő szabályok, "${lan.RULE_NAME}".`,
-      `The firewall rule is still there. Run lan-off.bat again, or delete it by hand: Windows Defender Firewall, Inbound Rules, "${lan.RULE_NAME}".`,
-    );
+  if (!ruleExists()) return true;
+  say(
+    `A tűzfal-szabály megmaradt. Futtasd újra a lan-off.bat fájlt, vagy töröld kézzel: Windows Defender tűzfal, Bejövő szabályok, "${lan.RULE_NAME}".`,
+    `The firewall rule is still there. Run lan-off.bat again, or delete it by hand: Windows Defender Firewall, Inbound Rules, "${lan.RULE_NAME}".`,
+  );
+  return false;
+}
+
+function readPendingPort(dataDir) {
+  try {
+    const { port } = JSON.parse(fs.readFileSync(path.join(dataDir, OFF_PENDING), "utf8"));
+    return Number.isInteger(port) ? port : null;
+  } catch {
+    return null;
   }
 }
+
+const writePendingPort = (dataDir, port) => fs.writeFileSync(path.join(dataDir, OFF_PENDING), JSON.stringify({ port }));
 
 /** Amiért telefonról mégsem lenne elérhető: hiányzó szabály, vagy nem magánhálózati profil. Semmit nem állít át. */
 function firewallNotes(url) {
@@ -441,21 +458,40 @@ async function lanOff() {
   banner();
   const dataDir = chooseDataDir();
   const stored = lan.readLanState(dataDir);
+  const known = stored.on ? stored.port : readPendingPort(dataDir);
+  // a lan.json törlése ELŐTT jegyezzük fel: ha ez a futás elbukik vagy csak figyelmeztet, a következő is tudja, mit nézzen
+  if (known) writePendingPort(dataDir, known);
   lan.removeLanState(dataDir);
-  closeFirewall();
+  const ruleGone = closeFirewall();
   await waitForStart(dataDir);
   const running = await listeningInstance(dataDir);
   if (running && !(await stopInstance(dataDir, running))) stopFailed(running);
 
-  const port = stored.on ? stored.port : running?.port;
+  const port = known ?? running?.port;
   if (port && (await accepts(port, (await currentLanIp()) ?? HOST))) {
+    writePendingPort(dataDir, port);
     say(
       `FIGYELEM: a beállítás törölve, de a ${port}-es porton még figyel valami (például egy nyitva maradt --foreground ablak), az app a hálózatról elérhető lehet. Zárd be, vagy indítsd újra a gépet.`,
       `WARNING: the setting is removed, but something still listens on port ${port} (for example a --foreground window left open), so the app may be reachable from the network. Close it, or restart the computer.`,
     );
     process.exitCode = 4;
   } else {
-    say("A helyi hálózati mód ki van kapcsolva.", "Local network mode is off.");
+    fs.rmSync(path.join(dataDir, OFF_PENDING), { force: true });
+    if (stored.broken && !port) {
+      say(
+        "FIGYELEM: a beállítás sérült volt, ezért nem ellenőrizhető, figyel-e még valami a hálózaton. Zárj be minden Filament Catalog ablakot, vagy indítsd újra a gépet.",
+        "WARNING: the setting was damaged, so it cannot be checked whether anything still listens on the network. Close every Filament Catalog window, or restart the computer.",
+      );
+      process.exitCode = 4;
+    } else if (!ruleGone) {
+      say(
+        "Az alkalmazás már nem figyel a hálózaton, de a tűzfal-szabály megmaradt (lásd fent).",
+        "The app no longer listens on the network, but the firewall rule is still there (see above).",
+      );
+      process.exitCode = 4;
+    } else {
+      say("A helyi hálózati mód ki van kapcsolva.", "Local network mode is off.");
+    }
   }
   say(
     "Nézd meg a Beállításokban: vond vissza az ismeretlen tokeneket, kapcsold ki az MCP-t és a REST-et, ha nem te kapcsoltad be, és ellenőrizd a címke alapcímet és a katalógus címét.",
