@@ -4,6 +4,7 @@ import { listLocations } from "@/server/locations";
 import { createProfile } from "@/server/profiles";
 import { setSetting } from "@/server/settings";
 import { addSpool } from "@/server/stock";
+import { moveSpools } from "@/server/stock/spool-move";
 import { freshDb, place, removeDbs, whereIs } from "./locations-helpers";
 import { noSpool } from "./capabilities-helpers";
 import { profile } from "./helpers";
@@ -76,6 +77,26 @@ describe("the moves of a scanned spool go back to its page, and only to a page o
 
     expect(err.message).toMatch(new RegExp(`^REDIRECT:/s/${spool.code}\\?ok=`));
     expect(whereIs(spool.id)).toEqual({ locationId: other, location: "Drawer" });
+  });
+
+  it("the button of a spool page that came out of a bag puts it back into that bag", async () => {
+    place("Shelf", null, "shelf");
+    const printer = place("Printer", null, "printer");
+    const unit = place("Unit", printer, "ams");
+    const slot = place("1", unit, "slot");
+    const bag = place("Bag 0001", null, "vacbag");
+    const pid = createProfile(profile());
+    const spool = addSpool(pid, { ...noSpool, status: "sealed", location: "Bag 0001" });
+    moveSpools({ moves: [{ spoolCode: spool.code, toLocationId: slot }] });
+    expect(whereIs(spool.id).locationId).toBe(slot);
+
+    const err = await moveSpoolsBulkAction(NO_STATE, form([spool.code], { locationId: String(bag), returnTo: `/s/${spool.code}` })).then(
+      () => new Error("no redirect"),
+      (e: Error) => e,
+    );
+
+    expect(err.message).toMatch(/^REDIRECT:\/s\//);
+    expect(whereIs(spool.id)).toEqual({ locationId: bag, location: "Bag 0001" });
   });
 
   it("a return address that is not a page of this app is replaced by the catalog", async () => {

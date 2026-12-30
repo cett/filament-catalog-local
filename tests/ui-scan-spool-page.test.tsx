@@ -2,6 +2,9 @@
 import { screen } from "@testing-library/react";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import SpoolScanPage from "@/app/s/[code]/page";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import * as schema from "@/db/schema";
 import { createProfile } from "@/server/profiles";
 import { setSetting } from "@/server/settings";
 import { addSpool } from "@/server/stock";
@@ -97,5 +100,25 @@ describe("the moves of a scanned spool follow the card's rules", () => {
     moveSpools({ moves: [{ spoolCode: spool.code, toLocationId: slot }] });
     await open(spool.code);
     expect(button("Put it back here: Shelf").disabled).toBe(false);
+  });
+
+  it("a spool that came out of a bag into a slot is offered that bag, and only while it is usable", async () => {
+    place("Shelf", null, "shelf");
+    const printer = place("Printer", null, "printer");
+    const unit = place("Unit", printer, "ams");
+    const slot = place("1", unit, "slot");
+    place("Bag 0001", null, "vacbag");
+    const pid = createProfile(profile());
+    const spool = addSpool(pid, { ...noSpool, status: "sealed", location: "Bag 0001" });
+    moveSpools({ moves: [{ spoolCode: spool.code, toLocationId: slot }] });
+
+    const usable = await open(spool.code);
+    expect(button("Put it back here: Bag 0001").disabled).toBe(false);
+    usable.unmount();
+
+    // an empty spool is not put back anywhere by this page: the button is not offered for it
+    getDb().update(schema.spools).set({ status: "empty" }).where(eq(schema.spools.id, spool.id)).run();
+    await open(spool.code);
+    noButton(/^Put it back here/);
   });
 });

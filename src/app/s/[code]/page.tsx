@@ -51,8 +51,8 @@ export default async function SpoolScanPage({
   const places = pickerPlaces();
   const inBag = bagsOfSpools([spool.id]).has(spool.id);
   const homeId = homeLocationsOf([spool.id]).get(spool.id) ?? null;
-  const homeKind = places.find((p) => p.id === homeId)?.kind;
-  const homeText = homeId === null || homeId === spool.locationId || homeKind === "vacbag" ? null : locationPath(homeId);
+  // the place it came from may be the bag it was taken out of: that bag is the place to put it back into
+  const homeText = homeId === null || homeId === spool.locationId ? null : locationPath(homeId);
   const bagDefaults = {
     parents: bagParentsOf([spool.id]),
     names: bagNamesOf([null, ...places.filter((pl) => pl.kind !== "vacbag").map((pl) => pl.id)]),
@@ -115,7 +115,7 @@ export default async function SpoolScanPage({
       <SpoolScanActions
         code={spool.code}
         spoolId={spool.id}
-        home={homeId === null || homeText === null ? null : { id: homeId, path: homeText }}
+        home={usable && homeId !== null && homeText !== null ? { id: homeId, path: homeText } : null}
         inBag={inBag}
         bagable={usable}
         places={places}
