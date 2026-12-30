@@ -19,6 +19,21 @@ const placeCard = (page: Page) => page.locator("section").filter({ has: page.loc
 const rowsY = async (page: Page) =>
   Promise.all([ROOM, BOX, SHELF].map(async (name) => Math.round((await row(page, name).boundingBox())!.y)));
 
+/** Presses on the place's own row, near its left edge, and drags it sideways inside the row: the drag starts with the pointer 30 px
+ * from the press, which is well past the drag threshold of any browser (Chromium starts a drag at about 3 px on macOS, and the
+ * threshold on Linux is not measured here). The move stays in the row's width, so it is never over another row. Returns the point
+ * the pointer stopped at; the drag has started when the strip shows, which the caller waits for. */
+async function pressAndDragOwnRow(page: Page, name: string): Promise<{ x: number; y: number }> {
+  const from = (await row(page, name).boundingBox())!;
+  expect(from.width).toBeGreaterThan(60);
+  const start = { x: from.x + 12, y: from.y + from.height / 2 };
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  const end = { x: start.x + 30, y: start.y };
+  await page.mouse.move(end.x, end.y, { steps: 6 });
+  return end;
+}
+
 async function newRoot(page: Page, name: string, kind: string) {
   await page.goto("/locations");
   await page.getByRole("button", { name: /^\+ (First place|New top-level place)$/ }).click();
@@ -70,10 +85,8 @@ test.describe.serial("dragging a place on a desktop", () => {
     const before = await rowsY(page);
     const from = (await row(page, SHELF).boundingBox())!;
     const onSelf = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
-    await page.mouse.move(onSelf.x, onSelf.y);
-    await page.mouse.down();
-    // the first steps are over the shelf's own row: a refused target, the reason is shown in the strip
-    await page.mouse.move(onSelf.x + 4, onSelf.y + 4, { steps: 4 });
+    // the first steps are over the shelf's own row: a refused target, the reason is shown in the strip (this waits for the drag to start)
+    await pressAndDragOwnRow(page, SHELF);
     await expect(status(page)).toContainText("It cannot go there");
     expect(await rowsY(page)).toEqual(before);
 
@@ -111,11 +124,7 @@ test("at 1024 px the reason of a refusal is whole: the strip does not cut it off
   // the place is dragged over its own row: the refusal's reason is a long sentence, and the strip must show all of it
   await page.setViewportSize({ width: 1024, height: 800 });
   await page.goto("/locations");
-  const from = (await row(page, SHELF).boundingBox())!;
-  const onSelf = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
-  await page.mouse.move(onSelf.x, onSelf.y);
-  await page.mouse.down();
-  await page.mouse.move(onSelf.x + 4, onSelf.y + 4, { steps: 4 });
+  await pressAndDragOwnRow(page, SHELF);
   const strip = status(page);
   await expect(strip).toContainText("It cannot go there");
   const whole = await strip.evaluate((e) => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1);
