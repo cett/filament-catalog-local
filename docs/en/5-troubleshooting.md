@@ -58,7 +58,16 @@ It is on the spool rows of the filament data sheet and in the **Spools** view of
 Its location is a text that names no storage place. It stays as it is until you change it. To move many such spools into the tree at once, open the Locations page and click **Take over locations** (see [Storage places](2-features.md#taking-over-the-text-locations)).
 
 **The QR code of a label does not open on my phone.**
-The phone has to reach the app at the address in the code (you see it on the label page). `localhost` and `127.0.0.1` mean the phone itself, a `403` means the host name is not in `FILAMENT_CATALOG_ALLOWED_HOSTS`, and the Windows package cannot be reached from a phone at all. See [Scanning labels with a phone](3-operations.md#scanning-labels-with-a-phone). A label printed with an old address has to be printed again.
+The phone has to reach the app at the address in the code (you see it on the label page). `localhost` and `127.0.0.1` mean the phone itself, a `403` means the host name is not in `FILAMENT_CATALOG_ALLOWED_HOSTS`, and the Windows package listens on its own computer only by default: a phone reaches it in [local network mode](1-install.md#local-network-mode-reaching-the-app-from-a-phone) only. See [Scanning labels with a phone](3-operations.md#scanning-labels-with-a-phone). A label printed with an old address has to be printed again.
+
+**I switched on local network mode, but the phone cannot reach the app.**
+Check these in turn:
+
+- **Same network.** The phone has to be on the same Wi-Fi, without mobile data or a VPN. A guest Wi-Fi, or the "client isolation" of some routers, keeps devices from seeing each other.
+- **Public network profile.** The firewall rule works on private networks only; `start.bat` says so when it sees this. If it is your own, trusted network: Settings → Network & internet → the properties of the connection → **Private network**.
+- **Missing rule.** If you declined the administrator question, or an update went into a new folder, run `lan-on.bat` again.
+- **Blocking rule.** If Windows once asked by itself and you clicked "Cancel", a blocking rule was made, and it beats the allowing one. Windows Defender Firewall → Advanced settings → Inbound Rules: delete the blocking entries for the `runtime\node.exe` of the package.
+- **Changed address.** The router may have given the computer a new address. `start.bat` prints the current one; reserve it in the router (DHCP reservation) and print the labels again. If it prints a wrong address (several network cards, a VPN), give the right one in the `FILAMENT_CATALOG_LAN_IP` environment variable.
 
 **The printed label is shifted, cut or spread over two pages.**
 In the print window set the scale to 100%, the margins to none and switch off headers and footers. Set the paper size you chose on the label page (for a sheet: A4) in the printer driver too. Safari before 18.2 does not take the paper size from the page: choose it in the print window. **Test sheet** on the label page shows the shift before you use up stickers.

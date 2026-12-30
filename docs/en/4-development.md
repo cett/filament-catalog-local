@@ -130,11 +130,19 @@ To build the package, use `npm ci --ignore-scripts`, then `npm run package:win`.
 1. A clean production build in standalone mode (it does not see your `DATABASE_URL` or `UPLOAD_DIR`).
 2. Assembles the app: the standalone output, the static files, `drizzle/` and the launcher.
 3. Fetches the Node runtime for Windows x64 into `runtime/` (a cache, so the first run needs the network) and checks its SHA256 against the value pinned in the script and against the one nodejs.org publishes. The bundled Node version is the `NODE_VERSION` constant of the script; when you change it, change the checksum with it.
-4. Adds `start.bat`, `stop.bat`, `README.txt` and the licence files. It stops if a bundled dependency has a GPL or an unknown licence.
+4. Adds `start.bat`, `stop.bat`, `lan-on.bat`, `lan-off.bat`, `README.txt` and the licence files. It stops if a bundled dependency has a GPL or an unknown licence.
 5. Tries the database module with the bundled `node.exe`, checks the content and the length of the paths, and writes the ZIP.
 
 The output is `dist/FilamentCatalog-<version>-win-x64.zip` and `dist/FilamentCatalog-<version>-win-x64.zip.sha256` (the checksum, then the name of the ZIP), next to the unpacked folder. `<version>` is the `version` in `package.json`. `dist/` and `runtime/` are not in git.
 
 The `README.txt` of the package comes from `scripts/win/README.txt`, with three placeholders filled in: `{{VERSION}}` (the version of `package.json`), `{{NODE}}` (the bundled Node version) and `{{PORT}}` (the first port the launcher tries).
 
-To run the package, extract it and start `start.bat`: the steps for a user are in the `README.txt` of the package and in [1-install.md](1-install.md), the data folder, the update and the uninstall in [3-operations.md](3-operations.md). The launcher and the packaging script are outside the coverage and the formatting check, and the CI does not build the package, so try a change there on a Windows machine.
+To run the package, extract it and start `start.bat`: the steps for a user are in the `README.txt` of the package and in [1-install.md](1-install.md), the data folder, the update and the uninstall in [3-operations.md](3-operations.md). The launcher and the packaging script are outside the coverage. `.github/workflows/windows.yml` runs only when `scripts/win/`, `scripts/package-win.mjs` or the workflow itself changes (and can be started by hand): on a Windows runner it builds the package and runs the local network smoke test on the extracted package. Try a change there on a Windows machine as well.
+
+### The smoke test of local network mode
+
+```bash
+npm run build && node scripts/win/smoke-lan.mjs
+```
+
+It runs on any computer, with a temporary data folder: it starts the app, switches the mode on and off, and checks when the app can be reached on the network address of the computer. While it runs the app really listens on the local network (with an empty database). On Windows, with `--package <extracted folder>`, it also checks the package's own `node.exe` and `.bat` files and the firewall rule. It does not prove the administrator and firewall dialogs, the behaviour of the "Private" / "Public" profile, reaching the app from another device, or scanning a label with a phone. The pure logic of the launcher is in `scripts/win/lan.cjs` (`tests/lan-launcher.test.ts`); `tests/lan-off.test.ts` tries the switch-off with a stub server.

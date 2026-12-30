@@ -218,14 +218,16 @@ The app starts with no environment variable set: each one has a working default,
 | --- | --- | --- | --- |
 | `DATABASE_URL` | `file:./data/filament-catalog.db` | you (the Windows launcher sets its own value) | The SQLite database: `file:<path>`, a plain path, or `:memory:`. A relative path is relative to the working directory. |
 | `UPLOAD_DIR` | `./data/uploads` | you (the Windows launcher sets its own value) | Where uploaded documents are stored. A relative path is relative to the working directory. |
-| `FILAMENT_CATALOG_ALLOW_QUIT` | none | the Windows launcher | Only the value `1` enables `POST /api/quit`. The Windows launcher sets it; leave it unset everywhere else. |
+| `FILAMENT_CATALOG_ALLOW_QUIT` | none | the Windows launcher | Only the value `1` enables `POST /api/quit`. The Windows launcher sets it (not in local network mode, where it also removes it from the environment); leave it unset everywhere else. |
+| `FILAMENT_CATALOG_LAN_URL` | none | the Windows launcher | The address of the computer on the local network, in local network mode. The app then shows the warning bar and puts this address on the labels while no label address is saved. Leave it unset everywhere else. |
+| `FILAMENT_CATALOG_LAN_IP` | none | you (the launcher reads it) | Windows launcher, local network mode: the IPv4 address to put on the labels and in the messages (default: the address of this computer). |
 | `FILAMENT_CATALOG_ALLOWED_HOSTS` | none | you | Optional comma separated host names (no port, no scheme, no wildcard) the app answers to besides `127.0.0.1`, `localhost` and `[::1]`, for example `filament.home,192.168.1.20`. Needed behind a reverse proxy or on the address of the machine; it is not a sign-in. An invalid item is skipped with one warning at start-up. |
 | `NODE_ENV` | none | Next.js and the launcher | Set by Next.js and the launcher. `development` turns on the missing-translation warnings. |
 | `FILAMENT_CATALOG_DATA_DIR` | none | you (the launcher reads it) | Windows launcher: the folder of the data (default: `%LOCALAPPDATA%\FilamentCatalog`). |
-| `FILAMENT_CATALOG_PORT` | none | you (the launcher reads it) | Windows launcher: a fixed port, 1024 to 65535 (default: the first free port from 3210 up). |
+| `FILAMENT_CATALOG_PORT` | none | you (the launcher reads it) | Windows launcher: a fixed port, 1024 to 65535 (default: the first free port from 3210 up). In local network mode the port fixed at switch-on applies. |
 | `FILAMENT_CATALOG_NO_BROWSER` | none | you (the launcher reads it) | Windows launcher: `1` does not open a browser. |
 | `PORT` | none | the Windows launcher and the Docker image (from source you can give it too) | Set by the launcher and by the Docker image (3000) for the Next.js server it starts. |
-| `HOSTNAME` | none | the Windows launcher and the Docker image | Set by the launcher (the loopback address) and by the Docker image (`0.0.0.0`, every address of the container) for the Next.js server it starts. |
+| `HOSTNAME` | none | the Windows launcher and the Docker image | Set by the launcher (the loopback address, `0.0.0.0` in local network mode) and by the Docker image (`0.0.0.0`, every address of the container) for the Next.js server it starts. |
 | `NEXT_TELEMETRY_DISABLED` | none | the Windows launcher | Set by the launcher to `1`. |
 
 The variables of the build and test tooling (`E2E_*`, `CI` and the like) are not settings of the running app, so they are not in the table (`src/config/env.ts` says so too).
@@ -240,7 +242,7 @@ Every line of `.env.local` is commented out (a default or an empty value): remov
 
 The single source of the list of variables is `src/config/env.ts` (name, default, description); `.env.example` mirrors it, and the test `tests/config-env.test.ts` keeps the two in step (it also checks that the source code uses no variable, and the launcher no `FILAMENT_CATALOG_*` name, that is not on the list). A new variable has to be added in both places.
 
-The Windows package launcher does not read `.env` files, and the package contains none. It sets its own variables itself (`NODE_ENV`, `HOSTNAME`, `PORT`, `DATABASE_URL`, `UPLOAD_DIR`, `NEXT_TELEMETRY_DISABLED`), and these cannot be overridden from outside; it also sets `FILAMENT_CATALOG_ALLOW_QUIT` when it runs in the background. The data folder is given by `FILAMENT_CATALOG_DATA_DIR`. Of the app-specific variables the launcher reads only three from the environment: `FILAMENT_CATALOG_DATA_DIR` (the data folder), `FILAMENT_CATALOG_PORT` (a fixed port, 1024 to 65535) and `FILAMENT_CATALOG_NO_BROWSER` (`1` does not open a browser). Any other variable that exists in the environment when the launcher starts is passed on to the app as it is, except the ones the launcher sets itself (listed above). The catalogue search is not set by a variable any more: its address and switch are on the Settings page (see [The catalogue search and the internet](#the-catalogue-search-and-the-internet)). The variables of the operating system itself (`LOCALAPPDATA`, `SystemRoot`, `ComSpec`) it uses to find the default data folder and to open the browser.
+The Windows package launcher does not read `.env` files, and the package contains none. It sets its own variables itself (`NODE_ENV`, `HOSTNAME`, `PORT`, `DATABASE_URL`, `UPLOAD_DIR`, `NEXT_TELEMETRY_DISABLED`), and these cannot be overridden from outside; it also sets `FILAMENT_CATALOG_ALLOW_QUIT` when it runs in the background. In local network mode it sets `FILAMENT_CATALOG_LAN_URL`, appends the private addresses and the name of the computer to `FILAMENT_CATALOG_ALLOWED_HOSTS`, and removes `FILAMENT_CATALOG_ALLOW_QUIT`. The data folder is given by `FILAMENT_CATALOG_DATA_DIR`. Of the app-specific variables the launcher reads only four from the environment: `FILAMENT_CATALOG_DATA_DIR` (the data folder), `FILAMENT_CATALOG_PORT` (a fixed port, 1024 to 65535), `FILAMENT_CATALOG_NO_BROWSER` (`1` does not open a browser) and `FILAMENT_CATALOG_LAN_IP` (the advertised address in local network mode). Any other variable that exists in the environment when the launcher starts is passed on to the app as it is, except the ones the launcher sets itself (listed above). The catalogue search is not set by a variable any more: its address and switch are on the Settings page (see [The catalogue search and the internet](#the-catalogue-search-and-the-internet)). The variables of the operating system itself (`LOCALAPPDATA`, `SystemRoot`, `ComSpec`) it uses to find the default data folder and to open the browser.
 
 **Time zone.** "Today" (the default date of the forms, the date of a use or a drying, the date stamp of an export) is the server's local calendar day. Set `TZ`, for example `TZ=Europe/Budapest`, where the app runs; the Docker example sets it already. The browser's clock does not change it.
 
@@ -331,7 +333,7 @@ The QR code of a label (see [Labels](2-features.md#labels)) opens a page of the 
 - Set that address as the label address on the **Settings** page.
 - **There is no sign-in: whoever reaches the app over the network can read, change and delete your stock and download a backup.** Do this only on a network you trust (see [Security](#security)).
 
-The Windows package listens on the machine itself only, so a phone cannot reach it.
+In the Windows package [local network mode](1-install.md#local-network-mode-reaching-the-app-from-a-phone) (`lan-on.bat`) sets all this up; without it the app listens on the computer itself only, and a phone cannot reach it.
 
 ### Health check
 
@@ -398,3 +400,14 @@ Copying the `filament-catalog.db` file alone is not a backup: the latest changes
 The app has no sign-in: anyone who reaches its port can read, change and delete everything. That is why the compose example publishes the port on `127.0.0.1`, so only the machine itself reaches it. To reach it from the local network, write `"3210:3000"` (or `"<address of the machine>:3210:3000"`) in `ports:`, list the address or name you use in `FILAMENT_CATALOG_ALLOWED_HOSTS` (see [Reaching the app by address or name](#reaching-the-app-by-address-or-name)), and do that only on a network you trust, or behind a reverse proxy or a VPN that asks who is calling. Do not publish the app to the internet. Leave `FILAMENT_CATALOG_ALLOW_QUIT` unset.
 
 The app also answers only to the host names it knows (`127.0.0.1`, `localhost`, `[::1]`, and the ones you list in `FILAMENT_CATALOG_ALLOWED_HOSTS`), a protection against DNS rebinding. Adding a name there lets requests with that `Host` in; it is not a sign-in. See [Reaching the app by address or name](#reaching-the-app-by-address-or-name).
+
+In the [local network mode](1-install.md#local-network-mode-reaching-the-app-from-a-phone) of the Windows package the boundary is the listening address (`0.0.0.0`) and the firewall rule, not the list of host names: a client on the network can send any `Host` header. The traffic is **plain HTTP, not encrypted**. What anyone on the network can do:
+
+| Surface | What they can do |
+| --- | --- |
+| Web | read everything (purchases, prices and vendors too), open the uploaded documents |
+| Backup, export | download the whole database and the exports |
+| Writing, deleting | change or delete anything; upload files, import |
+| Settings | rewrite the catalogue address and the label address (a QR code printed later can point at a foreign page) |
+| REST, MCP | off by default; they can switch them on from the web, make tokens of their own and revoke yours |
+| Stopping | no: `POST /api/quit` is disabled in this mode |

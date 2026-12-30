@@ -43,7 +43,16 @@ Ha a `start.bat` fájlra kétszer kattintasz, a második ablak nem indít újat.
 ## Gyakori kérdések
 
 **A címke QR-kódja nem nyílik meg a telefonomon.**
-A telefonnak a kódban lévő címen kell elérnie az appot (a címkeoldalon látod). A `localhost` és a `127.0.0.1` magát a telefont jelenti, a `403` azt, hogy a gépnév nincs a `FILAMENT_CATALOG_ALLOWED_HOSTS` változóban, a Windows-csomag pedig telefonról egyáltalán nem érhető el. Lásd: [Címkék beolvasása telefonnal](3-operations.md#címkék-beolvasása-telefonnal). A régi címmel nyomtatott címkét újra kell nyomtatni.
+A telefonnak a kódban lévő címen kell elérnie az appot (a címkeoldalon látod). A `localhost` és a `127.0.0.1` magát a telefont jelenti, a `403` azt, hogy a gépnév nincs a `FILAMENT_CATALOG_ALLOWED_HOSTS` változóban, a Windows-csomag pedig alapból csak a saját gépen figyel: telefonról csak [helyi hálózati módban](1-install.md#helyi-hálózati-mód-elérés-telefonról) érhető el. Lásd: [Címkék beolvasása telefonnal](3-operations.md#címkék-beolvasása-telefonnal). A régi címmel nyomtatott címkét újra kell nyomtatni.
+
+**Bekapcsoltam a helyi hálózati módot, de a telefon nem éri el az appot.**
+Nézd meg sorban:
+
+- **Azonos hálózat.** A telefon ugyanazon a Wi-Fi-n legyen, mobilnet és VPN nélkül. A vendég-Wi-Fi és néhány router „kliensizolációja” nem engedi, hogy az eszközök lássák egymást.
+- **Nyilvános hálózati profil.** A tűzfal-szabály csak magánhálózaton hat; a `start.bat` ilyenkor kiírja. Ha a saját, megbízható hálózatodról van szó: Gépház → Hálózat és internet → a kapcsolat tulajdonságai → **Magánhálózat**.
+- **Hiányzó szabály.** Ha a rendszergazdai kérdést elutasítottad, vagy a frissítés új mappába került, futtasd újra a `lan-on.bat` fájlt.
+- **Tiltó szabály.** Ha a Windows egyszer magától kérdezett, és a „Mégse” gombra kattintottál, tiltó szabály jött létre, amely erősebb az engedélyezőnél. Windows Defender tűzfal → Speciális beállítások → Bejövő szabályok: töröld a csomag `runtime\node.exe` fájljára vonatkozó tiltó sorokat.
+- **Megváltozott cím.** A router új címet adhatott a gépnek. A `start.bat` kiírja a mostanit; foglald le a routerben (DHCP-foglalás), és nyomtasd újra a címkéket. Ha rossz címet ír ki (több hálózati kártya, VPN), add meg a helyeset a `FILAMENT_CATALOG_LAN_IP` környezeti változóban.
 
 **A nyomtatott címke elcsúszik, levágódik vagy két oldalra kerül.**
 A nyomtatási ablakban a méretarány legyen 100%, margó nélkül, fejléc és lábléc nélkül. A címkeoldalon választott papírméretet (ívnél: A4) a nyomtató meghajtójában is állítsd be. A 18.2 előtti Safari nem veszi át a papírméretet az oldalról: válaszd ki a nyomtatási ablakban. A címkeoldal **Teszt-lap** gombja megmutatja az elcsúszást, mielőtt matricát fogyasztasz.

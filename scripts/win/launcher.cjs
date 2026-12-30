@@ -30,6 +30,8 @@ const HOST = "127.0.0.1";
 const FIRST_PORT = 3210;
 const PORT_TRIES = 50;
 const HEALTH_TIMEOUT_MS = 90_000;
+// hosszabb, mint a leghosszabb indulás: ennél régebbi zár egy félbeszakadt indításé
+const LOCK_STALE_MS = 120_000;
 
 function say(hu, en) {
   console.log(`  ${hu}`);
@@ -165,13 +167,45 @@ async function runningInstance(dataDir) {
 }
 
 /**
- * Mint a runningInstance, de a hibásan (pl. 503) válaszoló példány is számít: a módváltásnak azt is le kell állítania,
- * különben tovább figyelne a hálózaton.
+ * Fogad-e még kapcsolatot a port? Csak az elutasítás jelent nemet: a lefagyott szerver is figyel (a kapcsolat felépül,
+ * vagy az idő fut le), ezért a kétes eset igennek számít.
  */
-async function answeringInstance(dataDir) {
+function accepts(port, host = HOST) {
+  return new Promise((resolve) => {
+    const socket = net.connect({ port, host });
+    const done = (result) => {
+      socket.destroy();
+      resolve(result);
+    };
+    socket.setTimeout(5000, () => done(true));
+    socket.once("connect", () => done(true));
+    socket.once("error", (e) => done(e.code !== "ECONNREFUSED"));
+  });
+}
+
+/**
+ * A módváltáshoz: nem csak az egészséges példány számít, hanem minden, amelyik még figyel (a lefagyott vagy hibásan
+ * válaszoló is), különben tovább figyelne a hálózaton.
+ */
+async function listeningInstance(dataDir) {
   const st = readState(dataDir);
   if (!st || !alive(st.pid)) return null;
-  return (await health(st.port)) !== 0 ? st : null;
+  return (await accepts(st.port)) ? st : null;
+}
+
+function startInProgress(dataDir) {
+  try {
+    return Date.now() - fs.statSync(path.join(dataDir, LOCK)).mtimeMs <= LOCK_STALE_MS;
+  } catch {
+    return false;
+  }
+}
+
+/** Egy éppen induló példány még nincs az állapotfájlban: megvárjuk, különben a módváltás mellett a régi módban jönne fel. */
+async function waitForStart(dataDir) {
+  if (!startInProgress(dataDir)) return;
+  say("Az alkalmazás éppen indul: megvárjuk.", "The app is starting right now: waiting for it.");
+  while (startInProgress(dataDir)) await sleep(500);
 }
 
 /** Leállítja a háttérben futó példányt; true, ha a folyamat tényleg megszűnt. */
@@ -199,10 +233,11 @@ async function stopInstance(dataDir, st) {
   return true;
 }
 
-function stopFailed() {
+function stopFailed(instance) {
+  const reachable = Boolean(instance.lan);
   fail(
-    "A futó alkalmazást nem sikerült leállítani. Indítsd újra a gépet.",
-    "The running app could not be stopped. Restart the computer.",
+    `A futó alkalmazást nem sikerült leállítani${reachable ? ", a hálózatról még elérhető lehet" : ""}. Indítsd újra a gépet.`,
+    `The running app could not be stopped${reachable ? " and may still be reachable from the network" : ""}. Restart the computer.`,
     4,
   );
 }
@@ -356,7 +391,10 @@ async function lanOn() {
   const dataDir = chooseDataDir();
   for (const line of [...lan.WARNING_HU, "", ...lan.WARNING_EN]) console.log(`  ${line}`);
   console.log("");
-  say("Előtte készíts biztonsági mentést az alkalmazásban.", "Make a backup in the app first.");
+  say(
+    "Előtte készíts mentést: az alkalmazás Adatkezelés oldalán „Biztonsági mentés letöltése”.",
+    "Make a backup first: \"Download backup\" on the Data page of the app.",
+  );
   const answer = await readAnswer("  Bekapcsolod? Írd be: IGEN / To switch it on type YES: ");
   console.log("");
   if (!lan.confirmed(answer)) {
@@ -372,8 +410,9 @@ async function lanOn() {
     );
   }
 
-  const running = await answeringInstance(dataDir);
-  if (running && !(await stopInstance(dataDir, running))) stopFailed();
+  await waitForStart(dataDir);
+  const running = await listeningInstance(dataDir);
+  if (running && !(await stopInstance(dataDir, running))) stopFailed(running);
   const stored = lan.readLanState(dataDir);
   // a már rögzített port marad (a kinyomtatott címkék miatt), különben lehetőleg az, amelyiken eddig futott
   let port = stored.on ? stored.port : null;
@@ -393,24 +432,30 @@ async function lanOn() {
   );
 }
 
-/** --lan-off: az állapot törlése ELŐSZÖR (egy félbeszakadt kikapcsolás is zárt módot hagy), majd leállítás és tűzfal. */
+/**
+ * --lan-off: az állapot törlése ELŐSZÖR (egy félbeszakadt kikapcsolás is zárt módot hagy), aztán a tűzfal-szabály, és
+ * csak utána a leállítás: ha az nem sikerül, a hálózat felől akkor is zárva van. "Ki van kapcsolva" csak akkor, ha a
+ * port már nem fogad kapcsolatot.
+ */
 async function lanOff() {
   banner();
   const dataDir = chooseDataDir();
   const stored = lan.readLanState(dataDir);
   lan.removeLanState(dataDir);
-  const running = await answeringInstance(dataDir);
-  if (running && !(await stopInstance(dataDir, running))) stopFailed();
   closeFirewall();
-  say("A helyi hálózati mód ki van kapcsolva.", "Local network mode is off.");
+  await waitForStart(dataDir);
+  const running = await listeningInstance(dataDir);
+  if (running && !(await stopInstance(dataDir, running))) stopFailed(running);
 
   const port = stored.on ? stored.port : running?.port;
-  const ip = await currentLanIp();
-  if (port && ip && (await health(port, ip)) !== 0) {
+  if (port && (await accepts(port, (await currentLanIp()) ?? HOST))) {
     say(
-      "Valami még mindig válaszol a hálózaton (például egy nyitva maradt --foreground ablak): zárd be.",
-      "Something still answers on the network (for example a --foreground window left open): close it.",
+      `FIGYELEM: a beállítás törölve, de a ${port}-es porton még figyel valami (például egy nyitva maradt --foreground ablak), az app a hálózatról elérhető lehet. Zárd be, vagy indítsd újra a gépet.`,
+      `WARNING: the setting is removed, but something still listens on port ${port} (for example a --foreground window left open), so the app may be reachable from the network. Close it, or restart the computer.`,
     );
+    process.exitCode = 4;
+  } else {
+    say("A helyi hálózati mód ki van kapcsolva.", "Local network mode is off.");
   }
   say(
     "Nézd meg a Beállításokban: vond vissza az ismeretlen tokeneket, kapcsold ki az MCP-t és a REST-et, ha nem te kapcsoltad be, és ellenőrizd a címke alapcímet és a katalógus címét.",
@@ -510,7 +555,7 @@ function tryLock(lockFile) {
       return true;
     } catch {
       try {
-        if (Date.now() - fs.statSync(lockFile).mtimeMs > 120_000) fs.unlinkSync(lockFile);
+        if (Date.now() - fs.statSync(lockFile).mtimeMs > LOCK_STALE_MS) fs.unlinkSync(lockFile);
         else return false;
       } catch {
         /* közben eltűnt: újra próbáljuk */
@@ -545,7 +590,7 @@ async function startInBackground({ hold = true } = {}) {
       "A hálózati mód vagy a gép címe megváltozott: az alkalmazás újraindul.",
       "The network mode or the computer's address changed: the app restarts.",
     );
-    if (!(await stopInstance(dataDir, existing))) stopFailed();
+    if (!(await stopInstance(dataDir, existing))) stopFailed(existing);
   }
 
   const lockFile = path.join(dataDir, LOCK);
@@ -611,6 +656,8 @@ async function startInBackground({ hold = true } = {}) {
       if (log) console.error(log.replace(/^/gm, "  "));
       else console.error("  Az alkalmazás nem indult el. / The app did not start.");
       console.error(`  Napló / log: ${logFile}`);
+      // a process.exit a finally ágat átugorja: a zár ne várakoztassa a következő indítást vagy módváltást
+      fs.rmSync(lockFile, { force: true });
       process.exit(exitCode || 4);
     }
   } finally {
@@ -677,7 +724,7 @@ async function stopRunning() {
     }
     return;
   }
-  if (!(await stopInstance(dataDir, st))) stopFailed();
+  if (!(await stopInstance(dataDir, st))) stopFailed(st);
   say("Az alkalmazás leállt.", "The app has stopped.");
   await sleep(1500);
 }

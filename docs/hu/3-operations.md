@@ -218,14 +218,16 @@ Az app egyetlen környezeti változó nélkül is elindul: mindegyiknek van műk
 | --- | --- | --- | --- |
 | `DATABASE_URL` | `file:./data/filament-catalog.db` | te (a Windows-indító saját értéket állít be) | Az SQLite adatbázis: `file:<útvonal>`, sima útvonal vagy `:memory:`. A relatív útvonal a munkakönyvtárhoz képest értendő. |
 | `UPLOAD_DIR` | `./data/uploads` | te (a Windows-indító saját értéket állít be) | Ide kerülnek a feltöltött dokumentumok. A relatív útvonal a munkakönyvtárhoz képest értendő. |
-| `FILAMENT_CATALOG_ALLOW_QUIT` | nincs | a Windows-indító | Csak az `1` érték engedélyezi a `POST /api/quit` végpontot. A Windows-indító állítja be, máshol hagyd beállítatlanul. |
+| `FILAMENT_CATALOG_ALLOW_QUIT` | nincs | a Windows-indító | Csak az `1` érték engedélyezi a `POST /api/quit` végpontot. A Windows-indító állítja be (helyi hálózati módban nem, és törli is a környezetből), máshol hagyd beállítatlanul. |
+| `FILAMENT_CATALOG_LAN_URL` | nincs | a Windows-indító | A gép címe a helyi hálózaton, helyi hálózati módban. Ekkor az app figyelmeztető sávot mutat, és mentett alapcím nélkül ez a cím kerül a címkékre. Máshol hagyd beállítatlanul. |
+| `FILAMENT_CATALOG_LAN_IP` | nincs | te (az indító olvassa) | Windows-indító, helyi hálózati mód: a címkékre és az üzenetekbe kerülő IPv4-cím (alapérték: a gép saját címe). |
 | `FILAMENT_CATALOG_ALLOWED_HOSTS` | nincs | te | Opcionális, vesszővel elválasztott gépnevek (port, séma és helyettesítő karakter nélkül), amelyekre az app a `127.0.0.1`, a `localhost` és a `[::1]` mellett válaszol, például `filament.home,192.168.1.20`. Fordított proxy mögött vagy a gép címén való eléréshez kell; nem bejelentkezés. Az érvénytelen elemet kihagyja, indításkor egy figyelmeztetéssel. |
 | `NODE_ENV` | nincs | a Next.js és az indító | A Next.js és az indító állítja be. A `development` bekapcsolja a hiányzó fordítások figyelmeztetéseit. |
 | `FILAMENT_CATALOG_DATA_DIR` | nincs | te (az indító olvassa) | Windows-indító: az adatok mappája (alapérték: `%LOCALAPPDATA%\FilamentCatalog`). |
-| `FILAMENT_CATALOG_PORT` | nincs | te (az indító olvassa) | Windows-indító: rögzített port, 1024 és 65535 között (alapérték: az első szabad port 3210-től felfelé). |
+| `FILAMENT_CATALOG_PORT` | nincs | te (az indító olvassa) | Windows-indító: rögzített port, 1024 és 65535 között (alapérték: az első szabad port 3210-től felfelé). Helyi hálózati módban a bekapcsoláskor rögzített port él. |
 | `FILAMENT_CATALOG_NO_BROWSER` | nincs | te (az indító olvassa) | Windows-indító: az `1` érték esetén nem nyit böngészőt. |
 | `PORT` | nincs | a Windows-indító és a Docker-kép (forrásból te is megadhatod) | Az indító és a Docker-kép (3000) állítja be az általa indított Next.js szervernek. |
-| `HOSTNAME` | nincs | a Windows-indító és a Docker-kép | Az indító (a loopback cím) és a Docker-kép (`0.0.0.0`, a konténer minden címe) állítja be az általa indított Next.js szervernek. |
+| `HOSTNAME` | nincs | a Windows-indító és a Docker-kép | Az indító (a loopback cím, helyi hálózati módban `0.0.0.0`) és a Docker-kép (`0.0.0.0`, a konténer minden címe) állítja be az általa indított Next.js szervernek. |
 | `NEXT_TELEMETRY_DISABLED` | nincs | a Windows-indító | Az indító állítja `1`-re. |
 
 A fejlesztői és tesztelő eszközök változói (`E2E_*`, `CI` és hasonlók) nem a futó app beállításai, ezért nincsenek a táblázatban (a `src/config/env.ts` is ezt írja).
@@ -240,7 +242,7 @@ Az `.env.local` minden sora ki van kommentezve (alapérték vagy üres érték):
 
 A változók listájának egyetlen forrása a `src/config/env.ts` (név, alapérték, leírás); az `.env.example` ennek tükre, és a `tests/config-env.test.ts` teszt tartja szinkronban a kettőt (a teszt azt is ellenőrzi, hogy a forráskód nem használ a listán kívüli változót, az indító pedig a listán kívüli `FILAMENT_CATALOG_*` nevet). Új változót mindkét helyen fel kell venni.
 
-A Windows-csomag indítója nem olvas `.env` fájlt, és a csomagba ilyen nem is kerül. A saját változóit maga állítja be (`NODE_ENV`, `HOSTNAME`, `PORT`, `DATABASE_URL`, `UPLOAD_DIR`, `NEXT_TELEMETRY_DISABLED`), ezeket kívülről nem lehet felülírni; háttérben futva a `FILAMENT_CATALOG_ALLOW_QUIT` értékét is beállítja. Az adatmappát a `FILAMENT_CATALOG_DATA_DIR` adja meg. Az app-specifikus változók közül az indító csak hármat olvas a környezetből: `FILAMENT_CATALOG_DATA_DIR` (az adatmappa), `FILAMENT_CATALOG_PORT` (fix port, 1024 és 65535 között) és `FILAMENT_CATALOG_NO_BROWSER` (`1` esetén nem nyit böngészőt). Minden más változót, amely az indító indulásakor létezik a környezetben, változatlanul továbbad az appnak, kivéve azokat, amelyeket az indító maga állít (fent felsorolva). A katalógus-keresést nem környezeti változóállítja: a címét és a kapcsolóját a Beállítások oldalon adod meg (lásd [A katalógus-keresés és az internet](#a-katalógus-keresés-és-az-internet)). Az operációs rendszer saját változóit (`LOCALAPPDATA`, `SystemRoot`, `ComSpec`) az alapértelmezett adatmappa meghatározásához és a böngésző megnyitásához használja.
+A Windows-csomag indítója nem olvas `.env` fájlt, és a csomagba ilyen nem is kerül. A saját változóit maga állítja be (`NODE_ENV`, `HOSTNAME`, `PORT`, `DATABASE_URL`, `UPLOAD_DIR`, `NEXT_TELEMETRY_DISABLED`), ezeket kívülről nem lehet felülírni; háttérben futva a `FILAMENT_CATALOG_ALLOW_QUIT` értékét is beállítja. Helyi hálózati módban beállítja a `FILAMENT_CATALOG_LAN_URL` értékét, a `FILAMENT_CATALOG_ALLOWED_HOSTS` listájához hozzáfűzi a gép privát címeit és nevét, a `FILAMENT_CATALOG_ALLOW_QUIT` változót pedig törli. Az adatmappát a `FILAMENT_CATALOG_DATA_DIR` adja meg. Az app-specifikus változók közül az indító csak négyet olvas a környezetből: `FILAMENT_CATALOG_DATA_DIR` (az adatmappa), `FILAMENT_CATALOG_PORT` (fix port, 1024 és 65535 között), `FILAMENT_CATALOG_NO_BROWSER` (`1` esetén nem nyit böngészőt) és `FILAMENT_CATALOG_LAN_IP` (a hirdetett cím helyi hálózati módban). Minden más változót, amely az indító indulásakor létezik a környezetben, változatlanul továbbad az appnak, kivéve azokat, amelyeket az indító maga állít (fent felsorolva). A katalógus-keresést nem környezeti változóállítja: a címét és a kapcsolóját a Beállítások oldalon adod meg (lásd [A katalógus-keresés és az internet](#a-katalógus-keresés-és-az-internet)). Az operációs rendszer saját változóit (`LOCALAPPDATA`, `SystemRoot`, `ComSpec`) az alapértelmezett adatmappa meghatározásához és a böngésző megnyitásához használja.
 
 **Időzóna.** A „ma” (az űrlapok alapértelmezett dátuma, a használat vagy a szárítás dátuma, az export fájlnevének dátuma) a szerver helyi naptári napja. Állítsd be a `TZ`-t, például `TZ=Europe/Budapest`, ott, ahol az app fut; a Docker-példa már beállítja. A böngésző órája nem változtatja.
 
@@ -331,7 +333,7 @@ A címke QR-kódja (lásd [Címkék](2-features.md#címkék)) az app egyik oldal
 - Ugyanezt a címet add meg a címkék alapcímeként a **Beállítások** oldalon.
 - **Nincs bejelentkezés: aki a hálózaton eléri az appot, olvashatja, módosíthatja és törölheti a készletedet, és letöltheti a mentést.** Csak megbízható hálózaton tedd ezt (lásd [Biztonság](#biztonság)).
 
-A Windows-csomag csak a saját gépen figyel, ezért telefonról nem érhető el.
+A Windows-csomagban mindezt a [helyi hálózati mód](1-install.md#helyi-hálózati-mód-elérés-telefonról) (`lan-on.bat`) állítja be; anélkül az app csak a saját gépen figyel, és telefonról nem érhető el.
 
 ### Állapotellenőrzés
 
@@ -398,3 +400,14 @@ A `filament-catalog.db` fájl önmagában nem mentés: a legutóbbi változások
 Az appnak nincs bejelentkezése: aki eléri a portját, mindent olvashat, módosíthat és törölhet. Ezért a compose-példa a portot a `127.0.0.1` címen teszi közzé, így csak maga a gép éri el. A helyi hálózatról való eléréshez írd a `ports:` részbe, hogy `"3210:3000"` (vagy `"<a gép címe>:3210:3000"`), vedd fel a használt címet vagy nevet a `FILAMENT_CATALOG_ALLOWED_HOSTS` változóba (lásd [Elérés címmel vagy névvel](#elérés-címmel-vagy-névvel)), és ezt csak megbízható hálózaton tedd, vagy olyan fordított proxy vagy VPN mögött, amely megkérdezi, ki hívja. Ne tedd ki az appot az internetre. A `FILAMENT_CATALOG_ALLOW_QUIT` maradjon beállítatlan.
 
 Az app csak az általa ismert gépnevekre válaszol (`127.0.0.1`, `localhost`, `[::1]`, és amelyeket a `FILAMENT_CATALOG_ALLOWED_HOSTS` változóban felsorolsz), ez a DNS rebinding elleni védelem. Egy név felvétele azt jelenti, hogy az ilyen `Host` fejlécű kérés bejön; nem bejelentkezés. Lásd [Elérés címmel vagy névvel](#elérés-címmel-vagy-névvel).
+
+A Windows-csomag [helyi hálózati módjában](1-install.md#helyi-hálózati-mód-elérés-telefonról) a határ a figyelő cím (`0.0.0.0`) és a tűzfal-szabály, nem a gépnevek listája: a hálózaton lévő kliens bármilyen `Host` fejlécet küldhet. A forgalom **titkosítatlan HTTP**. Amit a hálózaton bárki megtehet:
+
+| Felület | Mit tehet |
+| --- | --- |
+| Web | mindent olvas (vásárlások, árak, eladók is), megnyitja a feltöltött dokumentumokat |
+| Mentés, export | letölti a teljes adatbázist és az exportokat |
+| Írás, törlés | bármit módosít vagy töröl; fájlt tölt fel, importál |
+| Beállítások | átírja a katalógus címét és a címkék alapcímét (a később nyomtatott QR idegen oldalra mutathat) |
+| REST, MCP | alapból ki; a webről bekapcsolhatja, saját tokent készíthet, a tieidet visszavonhatja |
+| Leállítás | nem: ebben a módban a `POST /api/quit` le van tiltva |

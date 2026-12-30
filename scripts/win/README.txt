@@ -15,6 +15,26 @@ Indítás
      gombra. (Ha a böngészőt csak bezárod, az alkalmazás a háttérben tovább
      fut; ilyenkor a start.bat újra megnyitja, a stop.bat leállítja.)
 
+Elérés telefonról (helyi hálózati mód, alapból KI)
+  Előtte tölts le egy mentést (Adatkezelés oldal). Bekapcsolás: lan-on.bat.
+  Az indító ezt kiírja, és csak a beírt IGEN vagy YES után folytatja:
+
+    Helyi hálózati mód. NINCS jelszó: bárki, aki ugyanazon a hálózaton van
+    (vendég telefonja, okoseszköz is),
+    - látja az összes adatodat, a vásárlásokat, árakat és a feltöltött
+      számlákat,
+    - letöltheti a teljes mentést,
+    - módosíthat és törölhet bármit (visszaállítani csak mentésből lehet),
+    - bekapcsolhatja az ügynök-hozzáférést és saját tokent készíthet.
+    Csak saját, megbízható hálózaton használd, vendég- vagy nyilvános Wi-Fi-n
+    ne. Kikapcsolás: lan-off.bat.
+    A "Kilépés" gomb ebben a módban nem látszik; leállítás: stop.bat.
+
+  A Windows rendszergazdai engedélyt kér a tűzfal-szabályhoz. Az indító kiírja a
+  címet, ezt nyisd meg a telefonon. Kikapcsolás: lan-off.bat (a szabályt is
+  törli). Utána a Beállítások oldalon vond vissza az ismeretlen tokeneket, és
+  kapcsold ki az MCP-t / REST-et, ha nem te kapcsoltad be.
+
 A Windows figyelmeztet?
   Az első indításkor megjelenhet „A Windows megvédte a számítógépet”
   (SmartScreen), mert a csomag nincs digitálisan aláírva.
@@ -40,6 +60,8 @@ Frissítés
 Eltávolítás
   Előbb lépj ki az alkalmazásból (vagy futtasd a stop.bat-ot), majd töröld a programmappát. Ha az adataidra sincs szükség, töröld a
   %LOCALAPPDATA%\FilamentCatalog mappát is. Más nyomot nem hagy a gépen.
+  Ha bekapcsoltad a helyi hálózati módot, előbb futtasd a lan-off.bat fájlt,
+  különben a tűzfal-szabály a gépen marad.
 
 Ha nem indul
   Az indító ablak kiírja az okot (a napló: %LOCALAPPDATA%\FilamentCatalog\launcher.log). A port foglaltsága nem gond: az alkalmazás
@@ -60,6 +82,25 @@ Starting
   4. TO QUIT: click the "Quit" button at the bottom of the app's left menu.
      (If you only close the browser, the app keeps running in the background;
      start.bat then just reopens it, and stop.bat stops it.)
+
+Reaching it from a phone (local network mode, OFF by default)
+  Download a backup first (Data page). To switch it on: lan-on.bat.
+  The launcher prints this and goes on only after you type IGEN or YES:
+
+    Local network mode. There is NO password: anyone on the same network (a
+    guest's phone or a smart device too)
+    - sees all your data, the purchases, the prices and the uploaded invoices,
+    - can download the full backup,
+    - can change and delete anything (only a backup brings it back),
+    - can switch on the agent access and make a token of their own.
+    Use it only on your own, trusted network, never on a guest or public Wi-Fi.
+    To switch it off: lan-off.bat.
+    The "Quit" button is not shown in this mode; stop the app with stop.bat.
+
+  Windows asks for administrator permission for the firewall rule. The launcher
+  prints the address; open it on the phone. To switch it off: lan-off.bat (it
+  removes the rule too). Then, on the Settings page, revoke the tokens you do not
+  know, and switch off MCP / REST unless you turned them on.
 
 Windows shows a warning?
   On first start you may see "Windows protected your PC" (SmartScreen),
@@ -85,6 +126,8 @@ Updating
 Uninstalling
   First quit the app (or run stop.bat), then delete the program folder. If you do not need your data either, also delete
   %LOCALAPPDATA%\FilamentCatalog. Nothing else is left on the computer.
+  If you switched on local network mode, run lan-off.bat first, or the firewall
+  rule stays on the computer.
 
 If it does not start
   The launcher window tells you why (log: %LOCALAPPDATA%\FilamentCatalog\launcher.log). A busy port is not a problem: the app
@@ -98,5 +141,5 @@ Technikai / Technical
   catalogue search: THIRD_PARTY_NOTICES.txt.
   Beépített futtató / bundled runtime: Node.js {{NODE}} (runtime\node.exe,
   licenc / license: runtime\LICENSE-node.txt).
-  Haladó / advanced: FILAMENT_CATALOG_DATA_DIR, FILAMENT_CATALOG_PORT
-  környezeti változók / environment variables.
+  Haladó / advanced: FILAMENT_CATALOG_DATA_DIR, FILAMENT_CATALOG_PORT,
+  FILAMENT_CATALOG_LAN_IP környezeti változók / environment variables.

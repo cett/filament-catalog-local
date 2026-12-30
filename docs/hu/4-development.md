@@ -130,11 +130,19 @@ Az `npm run package:win` (`scripts/package-win.mjs`) ebben a sorrendben ezt tesz
 1. Tiszta éles buildet készít standalone módban (nem látja a `DATABASE_URL` és az `UPLOAD_DIR` változódat).
 2. Összeállítja az appot: a standalone kimenetet, a statikus fájlokat, a `drizzle/` mappát és az indítót.
 3. Letölti a Node futtatót Windows x64-re a `runtime/` mappába (ez gyorsítótár, ezért az első futáshoz hálózat kell), és ellenőrzi a SHA256 értékét a scriptben rögzített értékkel és a nodejs.org által közzétettel is. A csomagolt Node verzióját a script `NODE_VERSION` állandója rögzíti; ha módosítod, a hozzá tartozó ellenőrző összeget is cseréld.
-4. Hozzáadja a `start.bat`, a `stop.bat`, a `README.txt` és a licencfájlokat. Megáll, ha egy csomagolt függőség GPL vagy ismeretlen licencű.
+4. Hozzáadja a `start.bat`, a `stop.bat`, a `lan-on.bat`, a `lan-off.bat`, a `README.txt` és a licencfájlokat. Megáll, ha egy csomagolt függőség GPL vagy ismeretlen licencű.
 5. Kipróbálja az adatbázis-modult a csomagolt `node.exe`-vel, ellenőrzi a tartalmat és az útvonalak hosszát, és megírja a ZIP-et.
 
 A kimenet a `dist/FilamentCatalog-<verzió>-win-x64.zip` és a `dist/FilamentCatalog-<verzió>-win-x64.zip.sha256` (az ellenőrző összeg, majd a ZIP neve), a kicsomagolt mappa mellett. A `<verzió>` a `package.json` `version` mezője. A `dist/` és a `runtime/` nincs a gitben.
 
 A csomag `README.txt` fájlja a `scripts/win/README.txt` fájlból készül, három helykitöltő kitöltésével: `{{VERSION}}` (a `package.json` verziója), `{{NODE}}` (a csomagolt Node verziója) és `{{PORT}}` (az első port, amelyet az indító megpróbál).
 
-A csomag futtatásához csomagold ki, és indítsd a `start.bat` fájlt: a felhasználói lépések a csomag `README.txt` fájljában és az [1-install.md](1-install.md) fájlban vannak, az adatmappa, a frissítés és az eltávolítás a [3-operations.md](3-operations.md) fájlban. Az indító és a csomagoló script kívül esik a lefedettségen és a formázás-ellenőrzésen, és a CI sem építi a csomagot, ezért egy ottani változtatást próbálj ki Windows gépen.
+A csomag futtatásához csomagold ki, és indítsd a `start.bat` fájlt: a felhasználói lépések a csomag `README.txt` fájljában és az [1-install.md](1-install.md) fájlban vannak, az adatmappa, a frissítés és az eltávolítás a [3-operations.md](3-operations.md) fájlban. Az indító és a csomagoló script kívül esik a lefedettségen. A `.github/workflows/windows.yml` csak akkor fut, ha a `scripts/win/`, a `scripts/package-win.mjs` vagy maga a workflow változik (és kézzel is indítható): Windows futtatón megépíti a csomagot, és a kicsomagolt csomagon lefuttatja a helyi hálózati próbát. Egy ottani változtatást ezen felül próbálj ki Windows gépen.
+
+### A helyi hálózati mód próbája
+
+```bash
+npm run build && node scripts/win/smoke-lan.mjs
+```
+
+Bármely gépen fut, átmeneti adatmappával: elindítja az appot, be- és kikapcsolja a módot, és ellenőrzi, mikor érhető el a gép hálózati címén. A próba idejére az app tényleg figyel a helyi hálózaton (üres adatbázissal). Windowson a `--package <kicsomagolt mappa>` kapcsolóval a csomag saját `node.exe` és `.bat` fájljait, valamint a tűzfal-szabályt is ellenőrzi. Nem bizonyítja: a rendszergazdai és a tűzfal-ablakot, a „Magán” / „Nyilvános” profil viselkedését, az elérést másik eszközről és a címke beolvasását telefonnal. Az indító tiszta logikája a `scripts/win/lan.cjs` fájlban van (`tests/lan-launcher.test.ts`), a kikapcsolást a `tests/lan-off.test.ts` próbálja csonk szerverrel.
