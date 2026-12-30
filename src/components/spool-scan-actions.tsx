@@ -51,7 +51,7 @@ export function SpoolScanActions({
           <input type="hidden" name="codes" value={codes} />
           <input type="hidden" name="returnTo" value={returnTo} />
           <input type="hidden" name="locationId" value={String(home.id)} />
-          <button type="submit" className="btn w-full justify-center" disabled={pending}>
+          <button type="submit" className="btn btn-primary w-full justify-center" disabled={pending}>
             {t("scan.spool.returnHome", { path: home.path })}
           </button>
           <FormErrors errors={state.errors} />

@@ -81,6 +81,11 @@ describe("the scanned spool page follows the phone design", () => {
     expect(moveBtn.compareDocumentPosition(drying) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
     expect(putBack.className).toContain("w-full");
     expect(moveBtn.className).toContain("w-full");
+    // the main move of the page is the one highlighted: the way back to the place, and no other move
+    expect(putBack.className).toContain("btn-primary");
+    expect(moveBtn.className).not.toContain("btn-primary");
+    // the submit of the drying form is its own button, and the moves are the rest of the page
+    expect(screen.getAllByRole("button").filter((b) => !b.closest("details") && b.className.includes("btn-primary"))).toEqual([putBack]);
     const summary = drying.querySelector("summary")!;
     expect(summary.className).toContain("w-full");
     expect(summary.className).not.toContain("btn-primary");
