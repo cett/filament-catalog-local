@@ -62,6 +62,34 @@ test("a scanned spool goes into a bag, is dried, and is moved; the drying form f
   await expect(page.getByRole("status")).toContainText("went into a bag");
   await expect(page).toHaveURL(new RegExp(`${scan}\\?ok=`));
   expect(await sideways(page)).toBe(0);
+  // the spool goes out of its bag into a holder of a printer; its page offers the bag back, and the button puts it there
+  const printer = `Scan Printer ${run}`;
+  await page.goto("/locations");
+  await page.getByRole("button", { name: /^\+ (First place|New top-level place)$/ }).click();
+  await dialog(page).locator('input[name="name"]').fill(printer);
+  await dialog(page).locator('select[name="kind"]').selectOption("printer");
+  await dialog(page).getByRole("button", { name: "Create" }).click();
+  await expect(page.getByRole("status")).toHaveText(`Created: ${printer}`);
+  await page.goto("/locations?tab=slots");
+  const holders = page.getByRole("region", { name: `External holders: ${printer}` });
+  await holders.getByRole("button", { name: /a slot directly under the printer/ }).click();
+  const holder = holders.getByRole("article", { name: "External holder 1" });
+  await expect(holder).toBeVisible();
+  await holder.getByRole("button", { name: "Load", exact: true }).click();
+  await dialog(page).getByRole("textbox").fill(product);
+  await dialog(page).getByRole("radio").first().check();
+  await dialog(page).getByRole("button", { name: "Load", exact: true }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  expect(await sideways(page)).toBe(0);
+
+  await page.goto(scan);
+  await page.getByRole("button", { name: /^Put it back here: / }).click();
+  await expect(page).toHaveURL(new RegExp(`${scan}\\?ok=`));
+  await expect(page.getByRole("status")).toContainText("moved");
+  // back in the bag: the bag is no place to offer it to again
+  await expect(page.getByRole("button", { name: /^Put it back here: / })).toHaveCount(0);
+  expect(await sideways(page)).toBe(0);
+
   // a move answered this page: the drying is still open to send
   await openDrying(page);
   await expect(record(page)).toBeEnabled();
@@ -76,7 +104,9 @@ test("a scanned spool goes into a bag, is dried, and is moved; the drying form f
   await page.getByRole("button", { name: "Move it elsewhere" }).click();
   await expect(dialog(page)).toBeVisible();
   expect((await dialog(page).boundingBox())!.width).toBeLessThanOrEqual(375);
-  await dialog(page).getByRole("button", { name: /^Where do they go/ }).click();
+  await dialog(page)
+    .getByRole("button", { name: /^Where do they go/ })
+    .click();
   await dialog(page).getByRole("combobox", { name: "Search the places" }).fill(shelfB);
   await dialog(page).getByRole("combobox", { name: "Search the places" }).press("Enter");
   await dialog(page).getByRole("button", { name: "Move", exact: true }).click();
