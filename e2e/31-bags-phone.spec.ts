@@ -117,7 +117,9 @@ test.describe.serial("bags at phone width", () => {
 
     // the first one goes back into an empty bag: the one it came from is empty while it is in the slot
     await card("External holder 1").getByRole("button", { name: "Unload", exact: true }).click();
-    await dialog(page).getByRole("radio", { name: /^Into an empty bag/ }).check();
+    await dialog(page)
+      .getByRole("radio", { name: /^Into an empty bag/ })
+      .check();
     expect(await sideways(page)).toBe(0);
     await dialog(page).getByRole("button", { name: "Unload", exact: true }).click();
     await expect(dialog(page)).toHaveCount(0);

@@ -41,8 +41,7 @@ export function SpoolBagActions({
   const bagPlaces = places.filter((p) => p.kind === "vacbag");
   const codes = JSON.stringify([code]);
   const domainParent = bagDefaults?.parents.get(spoolId);
-  const start: PlaceChoice | null =
-    domainParent === undefined ? null : domainParent === null ? { text: "" } : { locationId: domainParent };
+  const start: PlaceChoice | null = domainParent === undefined ? null : domainParent === null ? { text: "" } : { locationId: domainParent };
   return (
     <div className="flex flex-wrap items-start gap-2">
       <button type="button" className="btn btn-sm" onClick={() => setOpen("move")}>

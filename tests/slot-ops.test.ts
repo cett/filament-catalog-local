@@ -659,13 +659,27 @@ describe("the unload message names the place the spool is in afterwards", () => 
     const empty = place("Bag Empty", shelf, "vacbag");
     const a = spool("Shelf");
     load(one, a.code);
-    const fresh = await run(slotMoveAction, { slotId: String(one), outCode: a.code, outTo: String(shelf), grams: "", outBag: "on", outBagMode: "new" });
+    const fresh = await run(slotMoveAction, {
+      slotId: String(one),
+      outCode: a.code,
+      outTo: String(shelf),
+      grams: "",
+      outBag: "on",
+      outBagMode: "new",
+    });
     expect(fresh.errors).toEqual([]);
     expect(fresh.done?.message).toBe(`${a.code} unloaded, now at: Shelf / Bag 0001.`);
 
     const b = spool("Shelf");
     load(one, b.code);
-    const emptied = await run(slotMoveAction, { slotId: String(one), outCode: b.code, grams: "", outBag: "on", outBagMode: "empty", outBagId: String(empty) });
+    const emptied = await run(slotMoveAction, {
+      slotId: String(one),
+      outCode: b.code,
+      grams: "",
+      outBag: "on",
+      outBagMode: "empty",
+      outBagId: String(empty),
+    });
     expect(emptied.errors).toEqual([]);
     expect(emptied.done?.message).toBe(`${b.code} unloaded, now at: Shelf / Bag Empty.`);
   });
