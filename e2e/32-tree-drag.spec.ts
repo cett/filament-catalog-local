@@ -105,6 +105,22 @@ test.describe.serial("dragging a place on a desktop", () => {
   });
 });
 
+test("at 1024 px the reason of a refusal is whole: the strip does not cut it off, sideways or after two lines", async ({ page }) => {
+  // the place is dragged over its own row: the refusal's reason is a long sentence, and the strip must show all of it
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.goto("/locations");
+  const from = (await row(page, SHELF).boundingBox())!;
+  const onSelf = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
+  await page.mouse.move(onSelf.x, onSelf.y);
+  await page.mouse.down();
+  await page.mouse.move(onSelf.x + 4, onSelf.y + 4, { steps: 4 });
+  const strip = status(page);
+  await expect(strip).toContainText("It cannot go there");
+  const whole = await strip.evaluate((e) => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1);
+  await page.mouse.up();
+  expect(whole).toBe(true);
+});
+
 test.describe("dragging a place on a touch screen", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 740 } });
 
