@@ -250,6 +250,8 @@ export function parseLabelSettings(stored: string | null): LabelSettings {
   try {
     v = JSON.parse(stored ?? "");
   } catch {
+    // nothing stored yet, or a text that is not JSON: these are print preferences of one browser, so the defaults are the right
+    // answer and nothing is lost; the next change on the page overwrites the broken value
     return d;
   }
   if (!isObject(v)) return d;

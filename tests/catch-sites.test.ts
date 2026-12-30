@@ -103,6 +103,8 @@ const EXPECTED: Record<string, number> = {
   "src/app/equipment-actions.ts|catch": 1,
   // the ticked codes of a bulk action: a field that is not JSON is refused as "no spool picked", said in a comment in the catch
   "src/app/spool-bulk-actions.ts|catch": 1,
+  // the browser storage of the label page can be switched off or full: one catch reads, one writes, both say why in a comment
+  "src/components/label-printer.tsx|catch": 2,
   "src/components/mcp-settings-forms.tsx|catch": 1,
   "src/components/quit-button.tsx|.catch(": 1,
   "src/components/quit-button.tsx|catch": 1,
@@ -113,6 +115,8 @@ const EXPECTED: Record<string, number> = {
   "src/lib/format.ts|catch": 1,
   // the address of the labels: a text the parser refuses after the shape check is not an address (said in a comment in the catch)
   "src/lib/label-base-url.ts|catch": 1,
+  // the stored print choices of the labels: a text that is not JSON gives the defaults (said in a comment in the catch)
+  "src/lib/label-layout.ts|catch": 1,
   "src/lib/normalize.ts|catch": 1,
   "src/server/catalogdb/cache.ts|catch": 3,
   "src/server/catalogdb/fetch.ts|catch": 3,
