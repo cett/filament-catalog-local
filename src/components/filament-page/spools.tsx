@@ -58,7 +58,7 @@ function BagLine({
   bagable: boolean;
   places: readonly PickerPlace[];
   returnTo: string;
-  bagDefaults: BagDefaults;
+  bagDefaults?: BagDefaults;
   t: T;
   fm: ReturnType<typeof makeFormat>;
 }) {
@@ -123,8 +123,8 @@ export function FilamentSpools({
   places: readonly PickerPlace[];
   /** the bag of each spool that is in one (the others are absent) */
   bags: ReadonlyMap<number, BagOf>;
-  /** what a new bag of a spool starts with: the place the domain picks, and the default names (the page reads them) */
-  bagDefaults: BagDefaults;
+  /** what a new bag of a spool starts with: the place the domain picks, and the default names (the page reads them); absent: none */
+  bagDefaults?: BagDefaults;
   hidden: ReactNode;
   t: T;
   fm: ReturnType<typeof makeFormat>;
