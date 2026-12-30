@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { addSpoolEventAction, deleteSpoolAction } from "@/app/actions";
 import { AuditSourceBadge } from "@/components/audit-source-badge";
 import { Gauge } from "@/components/charts";
+import type { BagDefaults } from "@/components/catalog-page/spool-bulk";
 import { SpoolBagActions } from "@/components/filament-page/spool-bag-actions";
 import { SpoolEventControls } from "@/components/filament-page/spool-event-controls";
 import { EMPTY_EVENT_FORM, SpoolEventFields } from "@/components/filament-page/spool-event-fields";
@@ -43,17 +44,21 @@ const MOVE_REASON_KEY = {
 function BagLine({
   bag,
   code,
+  spoolId,
   places,
   returnTo,
   bagable,
+  bagDefaults,
   t,
   fm,
 }: {
   bag: BagOf | null;
   code: string;
+  spoolId: number;
   bagable: boolean;
   places: readonly PickerPlace[];
   returnTo: string;
+  bagDefaults: BagDefaults;
   t: T;
   fm: ReturnType<typeof makeFormat>;
 }) {
@@ -67,7 +72,15 @@ function BagLine({
         </span>
       )}
       {bag && bag.mates.length > 0 && <span className="text-muted">{t("spool.bag.mates", { codes: bag.mates.join(", ") })}</span>}
-      <SpoolBagActions code={code} bag={bag} places={places} returnTo={returnTo} bagable={bagable} />
+      <SpoolBagActions
+        code={code}
+        spoolId={spoolId}
+        bag={bag}
+        places={places}
+        returnTo={returnTo}
+        bagable={bagable}
+        bagDefaults={bagDefaults}
+      />
     </div>
   );
 }
@@ -89,6 +102,7 @@ export function FilamentSpools({
   advice,
   places,
   bags,
+  bagDefaults,
   hidden,
   t,
   fm,
@@ -109,6 +123,8 @@ export function FilamentSpools({
   places: readonly PickerPlace[];
   /** the bag of each spool that is in one (the others are absent) */
   bags: ReadonlyMap<number, BagOf>;
+  /** what a new bag of a spool starts with: the place the domain picks, and the default names (the page reads them) */
+  bagDefaults: BagDefaults;
   hidden: ReactNode;
   t: T;
   fm: ReturnType<typeof makeFormat>;
@@ -263,9 +279,11 @@ export function FilamentSpools({
                 <BagLine
                   bag={bags.get(s.id) ?? null}
                   code={s.code}
+                  spoolId={s.id}
                   places={places}
                   returnTo={`/filaments/${profileId}`}
                   bagable={s.status === "sealed" || s.status === "open"}
+                  bagDefaults={bagDefaults}
                   t={t}
                   fm={fm}
                 />

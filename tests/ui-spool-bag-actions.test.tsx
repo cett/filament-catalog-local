@@ -16,7 +16,7 @@ afterEach(() => cleanup());
 const renderCard = (bagable: boolean) =>
   render(
     <I18nProvider locale="en">
-      <SpoolBagActions code="FC-0003" bag={null} places={[]} returnTo="/filaments/1" bagable={bagable} />
+      <SpoolBagActions code="FC-0003" spoolId={3} bag={null} places={[]} returnTo="/filaments/1" bagable={bagable} />
     </I18nProvider>,
   );
 
