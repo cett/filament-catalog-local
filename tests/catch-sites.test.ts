@@ -111,6 +111,8 @@ const EXPECTED: Record<string, number> = {
   "src/i18n/errors.ts|catch": 1,
   "src/lib/catalog-address.ts|catch": 2,
   "src/lib/format.ts|catch": 1,
+  // the address of the labels: a text the parser refuses after the shape check is not an address (said in a comment in the catch)
+  "src/lib/label-base-url.ts|catch": 1,
   "src/lib/normalize.ts|catch": 1,
   "src/server/catalogdb/cache.ts|catch": 3,
   "src/server/catalogdb/fetch.ts|catch": 3,

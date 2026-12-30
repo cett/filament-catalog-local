@@ -16,6 +16,7 @@ export function parseLabelBaseUrl(text: string): string | null {
     const url = new URL(t);
     return url.hostname ? url.origin : null;
   } catch {
+    // the shape check above lets only what the parser can read through; a text it still refuses is an address that is not valid
     return null;
   }
 }
