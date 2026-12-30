@@ -229,12 +229,19 @@ export function bagsOfSpools(spoolIds: readonly number[], db: DBX = getDb(), now
 /** What opening a bag would do, for the `confirm_required` answer. Only reads; never throws. */
 export function bagOpenText(locationId: number, db: DBX = getDb()): string {
   try {
-    const bag = db.select({ parentId: schema.locations.parentId }).from(schema.locations).where(eq(schema.locations.id, locationId)).get();
+    const bag = db
+      .select({ parentId: schema.locations.parentId, kind: schema.locations.kind })
+      .from(schema.locations)
+      .where(eq(schema.locations.id, locationId))
+      .get();
+    // the same check the opening itself makes: a place that is not a bag is refused, so the text promises no removal for it
+    if (bag?.kind !== "vacbag") return "This place is not a bag: opening it is refused and nothing is removed.";
     const count = db.select({ id: schema.spools.id }).from(schema.spools).where(eq(schema.spools.locationId, locationId)).all().length;
-    const target = bag?.parentId == null ? "no place" : `"${locationPath(bag.parentId, db)}"`;
+    const target = bag.parentId == null ? "no place" : `"${locationPath(bag.parentId, db)}"`;
     return `Bag "${locationPath(locationId, db)}" is removed with its place code. ${count} ${count === 1 ? "spool" : "spools"} go to ${target}.`;
   } catch {
-    // by design: a reader that fails must not break the confirmation gate; the general text still asks for confirm
-    return "This removes a bag and moves the spools in it out.";
+    // by design: a reader that fails must not break the confirmation gate; the general text still asks for confirm, and says the
+    // refusal too, so no text promises a removal that the opening would not make
+    return "Opening a bag removes it and moves its spools out. A place that is not a bag is refused, and nothing is removed.";
   }
 }

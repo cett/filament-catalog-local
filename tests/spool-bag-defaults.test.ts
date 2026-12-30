@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createProfile } from "@/server/profiles";
-import { bagNamesOf, bagParentsOf, createBag } from "@/server/stock/spool-bags";
+import { bagNamesOf, bagOpenText, bagParentsOf, createBag } from "@/server/stock/spool-bags";
 import { addSpool } from "@/server/stock";
 import { noSpool } from "./capabilities-helpers";
 import { profile } from "./helpers";
@@ -47,5 +47,27 @@ describe("the default name of a new bag under each place", () => {
     expect(names.get(other)).toBeTruthy();
     // the top level has no child named like the empty parent's default, so it gets the same first name
     expect(names.get(null)).toBe(names.get(other));
+  });
+});
+
+describe("the confirmation text of opening a bag", () => {
+  it("a place that is not a bag promises no removal: it says the opening is refused", () => {
+    const room = place("Room", null, "room");
+    const text = bagOpenText(room);
+    expect(text).toContain("not a bag");
+    expect(text).not.toMatch(/removed with its place code|go to /);
+  });
+
+  it("a missing place gets the same refusal, not a promise", () => {
+    expect(bagOpenText(987654)).not.toMatch(/removed with its place code|go to /);
+  });
+
+  it("a real bag names itself, and where its spools go", () => {
+    const room = place("Room", null, "room");
+    const b = addSpool(pid(), { ...noSpool, location: null });
+    const made = createBag({ spoolCodes: [b.code], name: "Bag A", parentId: room });
+    const text = bagOpenText(made.locationId);
+    expect(text).toContain("is removed");
+    expect(text).toContain('"Room"');
   });
 });
