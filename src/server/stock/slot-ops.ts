@@ -38,6 +38,8 @@ export interface SlotChangeResult {
   token: string;
   /** the spool that came in was sealed and is recorded as opened today */
   opened: boolean;
+  /** the place the spool that left is in after the change: its bag when it went into one, null for no place */
+  outAt: number | null;
 }
 
 // ---- the guards ---------------------------------------------------------------------------------------------------------
@@ -168,6 +170,7 @@ export function changeSlot(change: SlotChange, db: DBX = getDb()): SlotChangeRes
   const { slotId, out } = change;
   const coming = change.in;
   let opened = false;
+  let outAt: number | null = null;
   const madeBags: number[] = [];
   const codes = [out?.code, coming?.code].filter((c): c is string => c !== undefined);
   const token = recorded(
@@ -197,11 +200,12 @@ export function changeSlot(change: SlotChange, db: DBX = getDb()): SlotChangeRes
       moveSpools({ moves, markOpened: coming?.markOpened }, tx);
       if (leaving && out?.remainingG?.trim()) recordToday(leaving.id, { type: "measure", remainingG: out.remainingG }, tx);
       opened = wasSealed && spoolRow(comingId!, tx).status === "open";
+      if (out) outAt = spoolRow(spoolIdByCode(out.code, tx), tx).locationId;
     },
     db,
     madeBags,
   );
-  return { token, opened };
+  return { token, opened, outAt };
 }
 
 /** The spool in the slot ran out. It stays where it is; the slot can be loaded again. */

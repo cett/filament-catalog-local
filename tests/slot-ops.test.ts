@@ -652,3 +652,21 @@ describe("the Slots form puts an unloaded spool into a new bag when asked", () =
     expect(whereIs(a.id)).toEqual(inSlot);
   });
 });
+
+describe("the unload message names the place the spool is in afterwards", () => {
+  it("names the new bag and the empty bag the spool went into, not 'no place', when the place is locked by the bag", async () => {
+    const { shelf, one, spool } = rig();
+    const empty = place("Bag Empty", shelf, "vacbag");
+    const a = spool("Shelf");
+    load(one, a.code);
+    const fresh = await run(slotMoveAction, { slotId: String(one), outCode: a.code, outTo: String(shelf), grams: "", outBag: "on", outBagMode: "new" });
+    expect(fresh.errors).toEqual([]);
+    expect(fresh.done?.message).toBe(`${a.code} unloaded, now at: Shelf / Bag 0001.`);
+
+    const b = spool("Shelf");
+    load(one, b.code);
+    const emptied = await run(slotMoveAction, { slotId: String(one), outCode: b.code, grams: "", outBag: "on", outBagMode: "empty", outBagId: String(empty) });
+    expect(emptied.errors).toEqual([]);
+    expect(emptied.done?.message).toBe(`${b.code} unloaded, now at: Shelf / Bag Empty.`);
+  });
+});

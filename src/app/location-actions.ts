@@ -101,7 +101,7 @@ export async function slotMoveAction(_prev: SlotFormState, fd: FormData): Promis
           : bagChoice === "empty"
             ? ({ mode: "empty", bagId: formPositiveInt(fd, "outBagId") } as const)
             : undefined;
-    const { token, opened } = changeSlot({
+    const { token, opened, outAt } = changeSlot({
       slotId,
       out: outCode ? { code: outCode, toLocationId: outTo, remainingG: formString(fd, "grams"), bag: outBag } : undefined,
       in: inCode
@@ -114,7 +114,8 @@ export async function slotMoveAction(_prev: SlotFormState, fd: FormData): Promis
         : undefined,
     });
     const parts: string[] = [];
-    if (outCode) parts.push(t("slots.done.removed", { code: outCode, place: outTo === null ? t("picker.none") : locationPath(outTo) }));
+    // the place the spool is in after the change: its bag when it went into one (the place field may be locked then)
+    if (outCode) parts.push(t("slots.done.removed", { code: outCode, place: outAt === null ? t("picker.none") : locationPath(outAt) }));
     if (inCode) {
       const loaded = t("slots.done.loaded", { code: inCode, slot: listLocations().find((l) => l.id === slotId)!.name });
       parts.push(opened ? `${loaded}, ${t("slots.done.opened")}` : loaded);
