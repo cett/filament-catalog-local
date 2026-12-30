@@ -2,6 +2,7 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LABEL_SETTINGS_KEY, LabelPrinter } from "@/components/label-printer";
+import { I18nProvider } from "@/i18n/client";
 import { tFor } from "@/i18n/core";
 import type { LabelItem } from "@/server/labels";
 import { renderLocalized } from "./ui-helpers";
@@ -61,6 +62,22 @@ const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("butto
 const css = () => document.querySelector("style")!.textContent!;
 const box_ = (label: string) => screen.getByRole<HTMLInputElement>("checkbox", { name: label });
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+describe("the address on the label page", () => {
+  it("sits with the choices, and a new address of the codes keeps the copies that were set", () => {
+    const address = <p>address-slot</p>;
+    const { rerender } = renderLocalized(<LabelPrinter items={[shelf]} address={address} />, "en");
+    expect(screen.getByText("address-slot").parentElement!.tagName).toBe("SECTION");
+    click(t("labels.copies.more", { name: "Shelf A" }));
+    expect(pages()).toHaveLength(2);
+    rerender(
+      <I18nProvider locale="en">
+        <LabelPrinter items={[{ ...shelf, url: "http://other.lan/l/ABCD2345" }]} address={address} />
+      </I18nProvider>,
+    );
+    expect(pages()).toHaveLength(2);
+  });
+});
 
 describe("what is printed", () => {
   it("is the places at first: the bags and the spools are tabs of their own, with their counts", () => {

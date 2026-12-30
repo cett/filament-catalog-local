@@ -1492,6 +1492,8 @@
   "labels.start": "Az ív a(z) {n}. címkénél kezdődik. Félig használt ívnél kattints az első szabad helyre.",
   "labels.startAt": "Kezdés a(z) {n}. címkénél",
   "labels.sub": "A címkére csak az kerül, ami nem változik. Hogy mi van egy helyen, azt a QR beolvasása mutatja.",
+  "labels.baseUrl": "A QR-ba kerülő alapcím",
+  "labels.noLogin": "A helyi hálón nincs bejelentkezés: aki eléri az appot, olvashatja és módosíthatja a készletet. NFC tagre ugyanez a cím írható.",
   "labels.summary.roll_one": "{count} címke, {size} mm",
   "labels.summary.roll_other": "{count} címke, {size} mm",
   "labels.summary.sheet_one": "{count} címke · A4 lap: {pages} · {per} címke/lap",

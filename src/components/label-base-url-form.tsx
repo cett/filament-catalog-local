@@ -19,23 +19,30 @@ export function LabelBaseUrlForm({
   stored,
   viewed,
   warnings,
+  embedded = false,
 }: {
   stored: string | null;
   /** the address this page is looked at: what the labels carry while nothing is saved */
   viewed: string;
   warnings: readonly LabelUrlWarning[];
+  /** inside the choices of the label page: no card of its own, the note on who can read the app, never on paper */
+  embedded?: boolean;
 }) {
   const t = useT();
   const [state, action, pending] = useActionState(saveLabelBaseUrlAction, INITIAL);
   const id = "settings-label-url";
   return (
-    <form action={action} className="card space-y-4" aria-busy={pending}>
-      <CardTitle>{t("settings.labelBaseUrl.title")}</CardTitle>
-      <p className="text-sm leading-relaxed text-muted">{t("settings.labelBaseUrl.sub")}</p>
+    <form action={action} className={embedded ? "no-print space-y-2 border-t border-line pt-4" : "card space-y-4"} aria-busy={pending}>
+      {!embedded && (
+        <>
+          <CardTitle>{t("settings.labelBaseUrl.title")}</CardTitle>
+          <p className="text-sm leading-relaxed text-muted">{t("settings.labelBaseUrl.sub")}</p>
+        </>
+      )}
       <FormErrors errors={state.errors} title={t("settings.errors")} />
       {state.ok && <SavedNote>{t("settings.saved")}</SavedNote>}
       <Field
-        label={t("settings.labelBaseUrl.label")}
+        label={t(embedded ? "labels.baseUrl" : "settings.labelBaseUrl.label")}
         htmlFor={id}
         hint={t("settings.labelBaseUrl.hint", { url: viewed })}
         hintId={`${id}-hint`}
@@ -59,6 +66,7 @@ export function LabelBaseUrlForm({
           {t("settings.save")}
         </button>
       </div>
+      {embedded && <p className="text-xs text-faint">{t("labels.noLogin")}</p>}
     </form>
   );
 }

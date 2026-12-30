@@ -133,7 +133,10 @@ function Typed({ label, value, onType, hint }: { label: string; value: string; o
   );
 }
 
-export function LabelPrinter({ items }: { items: LabelItem[] }) {
+/** What a label stands for. Not its address: that one changes when the base address is saved, the choices must not. */
+const idOf = (item: LabelItem): string => `${item.kind}:${item.code}`;
+
+export function LabelPrinter({ items, address }: { items: LabelItem[]; address?: ReactNode }) {
   const t = useT();
   const locale = useLocale();
   const num = (v: number) => fmtNum(v, 2, locale);
@@ -174,7 +177,7 @@ export function LabelPrinter({ items }: { items: LabelItem[] }) {
   const result = resolveLayout(settings);
   const layout = result.ok ? result.layout : null;
   const chosen = items.filter((i) => i.kind === kind);
-  const printed = chosen.flatMap((i) => Array<LabelItem>(copies[i.url] ?? 1).fill(i));
+  const printed = chosen.flatMap((i) => Array<LabelItem>(copies[idOf(i)] ?? 1).fill(i));
 
   const tiny = layout !== null && labelGeometry(layout.width, layout.height, 0, "").tiny;
   const smallest = layout
@@ -234,8 +237,8 @@ export function LabelPrinter({ items }: { items: LabelItem[] }) {
           {kind !== "bag" && kinds.includes("bag") && <p className="text-sm text-muted">{t("labels.bagsApart")}</p>}
           <ul className="max-h-72 space-y-1.5 overflow-y-auto">
             {chosen.map((i) => {
-              const n = copies[i.url] ?? 1;
-              const set = (to: number) => setCopies({ ...copies, [i.url]: Math.min(COPIES_MAX, Math.max(1, to)) });
+              const n = copies[idOf(i)] ?? 1;
+              const set = (to: number) => setCopies({ ...copies, [idOf(i)]: Math.min(COPIES_MAX, Math.max(1, to)) });
               return (
                 <li key={i.url} className="flex items-center gap-2 rounded-lg border border-line px-2.5 py-1.5">
                   <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
@@ -346,6 +349,8 @@ export function LabelPrinter({ items }: { items: LabelItem[] }) {
             </label>
           ))}
         </fieldset>
+
+        {address}
       </section>
 
       <section className="min-w-0 space-y-3">

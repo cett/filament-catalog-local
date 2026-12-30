@@ -294,6 +294,25 @@ describe("the label page", () => {
     await expect(labelPage({})).rejects.toThrow("NOT_FOUND");
   });
 
+  it("leads back to the places, and has the field of the address with the note on who can read the app", async () => {
+    saveLabelBaseUrl("http://saved.lan");
+    const room = String(place("Room", null, "room"));
+    const page = await labelPage({ place: room });
+    expect(page).toContain(`href="/locations"`);
+    expect(page).toContain(t("labels.baseUrl"));
+    expect(page).toMatch(/name="label_base_url"[^>]*value="http:\/\/saved\.lan"/);
+    expect(page).toContain(t("labels.noLogin"));
+
+    // nothing saved: the field stays empty, so a save without typing does not fix the viewed address as the saved one
+    saveLabelBaseUrl("");
+    const unsaved = await labelPage({ place: room });
+    expect(unsaved).toMatch(/name="label_base_url"[^>]*value=""/);
+    expect(unsaved).toContain(`placeholder="http://localhost:3210"`);
+
+    // the way back is there even when there is nothing to print
+    expect(await labelPage({ spool: "FC-9999" })).toContain(`href="/locations"`);
+  });
+
   it("takes places and spools together, each parameter as often as wanted", async () => {
     const room = place("Room", null, "room");
     const shelf = place("Shelf", room, "shelf");
@@ -343,6 +362,9 @@ describe("the labels of a choice", () => {
       ["place", "Room"],
       ["spool", code],
     ]);
+    // the line under the name in the list of the page: a bag by its code (its name says nothing about where it is), a place
+    // by the path to it, a spool by what it holds
+    expect(made.items.map((i) => i.sub)).toEqual([codeOf(bag), "Room", expect.stringContaining("PLA")]);
     expect(made.items[2]).toMatchObject({
       url: `http://a.lan/s/${code}`,
       data: { temps: "200–220 °C · bed 60 °C · drying 50 °C" },

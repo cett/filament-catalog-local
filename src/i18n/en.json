@@ -1492,6 +1492,8 @@
   "labels.start": "The sheet starts at label {n}. To go on with a half used sheet, click its first free place.",
   "labels.startAt": "Start at label {n}",
   "labels.sub": "A label carries only what does not change. What is in a place is shown by scanning the QR code.",
+  "labels.baseUrl": "Base address in the QR code",
+  "labels.noLogin": "There is no sign-in on the local network: whoever reaches the app can read and change the stock. The same address can be written to an NFC tag.",
   "labels.summary.roll_one": "{count} label, {size} mm",
   "labels.summary.roll_other": "{count} labels, {size} mm",
   "labels.summary.sheet_one": "{count} label · A4 sheets: {pages} · {per} per sheet",

@@ -53,7 +53,25 @@ test("a place label is printed alone, and its page leads to a spool that is drie
   const url = (await page.locator("dd.mono").innerText()).trim();
   expect(url).toMatch(/\/l\/[2-9A-Z]{8}$/);
 
+  // the way back, and the base address saved here: the label follows it, and an emptied field gives the viewed one again
+  const back = page.getByRole("navigation", { name: "Labels" });
+  await expect(back.getByRole("link", { name: "Locations" })).toHaveAttribute("href", "/locations");
+  const address = page.getByLabel("Base address in the QR code");
+  const form = page.locator("form").filter({ has: address });
+  await address.fill("http://printer.lan:8080");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator("dd.mono")).toContainText("http://printer.lan:8080/l/");
+  expect(await sideways(page)).toBe(0);
+  await address.fill("");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator("dd.mono")).toHaveText(url);
+  const note = page.getByText("There is no sign-in on the local network", { exact: false });
+  await expect(note).toBeVisible();
+
   await page.emulateMedia({ media: "print" });
+  await expect(back).toBeHidden();
+  await expect(address).toBeHidden();
+  await expect(note).toBeHidden();
   await expect(page.locator(".label-print > .label-out")).toBeVisible();
   await expect(sheet).toBeHidden();
   await expect(page.getByRole("button", { name: /^Print/ })).toBeHidden();
