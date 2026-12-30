@@ -1455,6 +1455,7 @@
   "labels.title": "Label",
   "labels.warning.hostNotAllowed": "This host name is not on the allowed list: a phone gets a 403 error.",
   "labels.warning.loopback": "This address points back at the computer itself: a phone cannot reach it.",
+  "scan.labelNote": "The label carries only the name and the code. What you see here is the current content.",
   "scan.dryRecord": "Record a drying",
   "scan.filament": "The filament page",
   "scan.missing.place": "No such place",

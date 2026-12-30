@@ -5,6 +5,7 @@ import SpoolScanPage from "@/app/s/[code]/page";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import * as schema from "@/db/schema";
+import { listLocations } from "@/server/locations";
 import { createProfile } from "@/server/profiles";
 import { setSetting } from "@/server/settings";
 import { addSpool } from "@/server/stock";
@@ -56,6 +57,35 @@ async function open(code: string, ok?: string) {
 const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
 /** No button with this name. */
 const noButton = (name: RegExp | string) => expect(screen.queryByRole("button", { name })).toBeNull();
+
+describe("the scanned spool page follows the phone design", () => {
+  it("names the filament in the title, links back to the place it stands in, puts the move back first and the drying last, all full width", async () => {
+    place("Shelf", null, "shelf");
+    const printer = place("Printer", null, "printer");
+    const unit = place("Unit", printer, "ams");
+    const slot = place("1", unit, "slot");
+    place("Bag 0001", null, "vacbag");
+    const pid = createProfile(profile({ productName: "Test PLA" }));
+    const spool = addSpool(pid, { ...noSpool, status: "sealed", location: "Bag 0001" });
+    moveSpools({ moves: [{ spoolCode: spool.code, toLocationId: slot }] });
+
+    await open(spool.code);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Test PLA · Black");
+    const slotCode = listLocations().find((l) => l.id === slot)!.code;
+    expect(screen.getByRole("link", { name: "‹ 1" }).getAttribute("href")).toBe(`/l/${slotCode}`);
+
+    const putBack = button("Put it back here: Bag 0001");
+    const moveBtn = button("Move it elsewhere");
+    const drying = document.querySelector("details")!;
+    expect(putBack.compareDocumentPosition(moveBtn) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(moveBtn.compareDocumentPosition(drying) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(putBack.className).toContain("w-full");
+    expect(moveBtn.className).toContain("w-full");
+    const summary = drying.querySelector("summary")!;
+    expect(summary.className).toContain("w-full");
+    expect(summary.className).not.toContain("btn-primary");
+  });
+});
 
 describe("the drying form of a scanned spool is off only after its own drying", () => {
   it("stays on after another move answers the page, and is off after a recorded drying", async () => {

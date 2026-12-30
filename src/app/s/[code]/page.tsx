@@ -10,11 +10,11 @@ import { SpoolScanActions } from "@/components/spool-scan-actions";
 import { DemoBadge, Flash, StatusBadge, StockValue, Swatch } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { makeFormat, todayIso } from "@/lib/format";
-import { spoolScanPath } from "@/lib/label-content";
+import { placeScanPath, spoolScanPath } from "@/lib/label-content";
 import { lastDryingLine } from "@/lib/last-drying";
 import { pickerPlaces } from "@/server/location-view";
 import { spoolByCode } from "@/server/labels";
-import { locationPath } from "@/server/locations";
+import { locationPath, locationTree } from "@/server/locations";
 import { bagNamesOf, bagParentsOf, bagsOfSpools } from "@/server/stock/spool-bags";
 import { homeLocationsOf } from "@/server/stock/spool-move";
 
@@ -41,6 +41,7 @@ export default async function SpoolScanPage({
   const { spool, profile } = found;
   const fm = makeFormat(locale);
   const where = spool.locationId === null ? spool.location : locationPath(spool.locationId);
+  const here = spool.locationId === null ? null : (locationTree().find((n) => n.id === spool.locationId) ?? null);
   const lastDrying = lastDryingLine(spool, fm.date);
   // an empty or thrown out spool is not dried
   const usable = spool.status === "sealed" || spool.status === "open";
@@ -61,13 +62,21 @@ export default async function SpoolScanPage({
   return (
     <div className="mx-auto max-w-xl space-y-4 break-words">
       <Flash ok={ok} err={err} />
+      {/* the place the spool stands in (a bag or a slot too): the way back to it */}
+      {here && (
+        <Link href={placeScanPath(here.code)} className="link self-start text-sm">
+          {`‹ ${here.name}`}
+        </Link>
+      )}
       <header className="card space-y-3">
         <div className="flex items-center gap-3">
           <Swatch hex={profile.colorHex} size={44} />
           <div className="min-w-0">
-            <h1 className="mono text-xl font-semibold">{spool.code}</h1>
+            <h1 className="text-xl font-semibold">{[profile.productName, profile.colorName].filter(Boolean).join(" · ")}</h1>
             <p className="text-sm text-muted">
-              {[profile.manufacturer, profile.materialFamily, profile.colorName].filter(Boolean).join(" · ")}
+              <span className="mono">{spool.code}</span>
+              {" · "}
+              {[profile.manufacturer, profile.materialFamily].filter(Boolean).join(" · ")}
             </p>
           </div>
         </div>
@@ -84,9 +93,21 @@ export default async function SpoolScanPage({
         </dl>
       </header>
 
+      <SpoolScanActions
+        code={spool.code}
+        spoolId={spool.id}
+        home={usable && homeId !== null && homeText !== null ? { id: homeId, path: homeText } : null}
+        inBag={inBag}
+        bagable={usable}
+        places={places}
+        bagDefaults={bagDefaults}
+        returnTo={spoolScanPath(spool.code)}
+      />
+
+      {/* the drying comes last: the moves of the spool are what a phone is held for */}
       {usable && (
         <details className="card">
-          <summary className="btn btn-primary w-full justify-center">{t("scan.dryRecord")}</summary>
+          <summary className="btn w-full justify-center">{t("scan.dryRecord")}</summary>
           {/* a second tap would record a second drying */}
           <OnceForm
             action={addSpoolEventAction}
@@ -112,22 +133,11 @@ export default async function SpoolScanPage({
         </details>
       )}
 
-      <SpoolScanActions
-        code={spool.code}
-        spoolId={spool.id}
-        home={usable && homeId !== null && homeText !== null ? { id: homeId, path: homeText } : null}
-        inBag={inBag}
-        bagable={usable}
-        places={places}
-        bagDefaults={bagDefaults}
-        returnTo={spoolScanPath(spool.code)}
-      />
-
-      <div className="flex flex-wrap gap-2">
-        <Link href={`/filaments/${profile.id}#keszlet`} className="btn">
+      <div className="grid gap-2">
+        <Link href={`/filaments/${profile.id}#keszlet`} className="btn w-full justify-center">
           {t("scan.filament")}
         </Link>
-        <Link href={`/locations/labels?spool=${spool.code}`} className="btn">
+        <Link href={`/locations/labels?spool=${spool.code}`} className="btn w-full justify-center">
           {t("labels.button")}
         </Link>
       </div>

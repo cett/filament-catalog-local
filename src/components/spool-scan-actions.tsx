@@ -45,24 +45,24 @@ export function SpoolScanActions({
   const domainParent = bagDefaults.parents.get(spoolId);
   const start: PlaceChoice | null = domainParent === undefined ? null : domainParent === null ? { text: "" } : { locationId: domainParent };
   return (
-    <div className="flex flex-wrap items-start gap-2">
-      {bagable && !inBag && (
-        <button type="button" className="btn" onClick={() => setOpen("bag")}>
-          {t("scan.spool.intoBag")}
-        </button>
-      )}
+    <div className="flex flex-col gap-2">
       {home && (
         <form action={action} className="contents">
           <input type="hidden" name="codes" value={codes} />
           <input type="hidden" name="returnTo" value={returnTo} />
           <input type="hidden" name="locationId" value={String(home.id)} />
-          <button type="submit" className="btn" disabled={pending}>
+          <button type="submit" className="btn w-full justify-center" disabled={pending}>
             {t("scan.spool.returnHome", { path: home.path })}
           </button>
           <FormErrors errors={state.errors} />
         </form>
       )}
-      <button type="button" className="btn" onClick={() => setOpen("move")}>
+      {bagable && !inBag && (
+        <button type="button" className="btn w-full justify-center" onClick={() => setOpen("bag")}>
+          {t("scan.spool.intoBag")}
+        </button>
+      )}
+      <button type="button" className="btn w-full justify-center" onClick={() => setOpen("move")}>
         {t("scan.spool.moveElsewhere")}
       </button>
       {open === "move" && <MoveDialog codes={[code]} places={movePlaces} returnTo={returnTo} onClose={() => setOpen(null)} />}

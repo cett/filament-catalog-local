@@ -198,6 +198,12 @@ describe("the label content and its QR code", () => {
 });
 
 describe("the scan page of a place", () => {
+  it("says on the page what the label carries: the name and the code only", async () => {
+    const shelf = place("Shelf", null, "shelf");
+    const page = await placePage(codeOf(shelf));
+    expect(page).toContain(t("scan.labelNote"));
+  });
+
   it("takes the code in any case and lists the places and every spool below", async () => {
     const room = place("Hobby room", null, "room");
     const shelf = place("Shelf", room);

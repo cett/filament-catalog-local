@@ -115,6 +115,8 @@ export default async function PlaceScanPage({ params }: { params: Params }) {
           </ul>
         )}
       </section>
+
+      <p className="text-xs text-faint">{t("scan.labelNote")}</p>
     </div>
   );
 }

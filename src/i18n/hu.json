@@ -1455,6 +1455,7 @@
   "labels.title": "Címke",
   "labels.warning.hostNotAllowed": "Ez a gépnév nincs az engedélyezett listán: a telefon 403-as hibát kap.",
   "labels.warning.loopback": "Ez a cím magára a gépre mutat: a telefon nem éri el.",
+  "scan.labelNote": "A címkén csak a név és a kód áll. Amit itt látsz, az a mostani tartalom.",
   "scan.dryRecord": "Szárítás rögzítése",
   "scan.filament": "A filament oldala",
   "scan.missing.place": "Nincs ilyen hely",
