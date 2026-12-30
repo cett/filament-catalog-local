@@ -111,8 +111,9 @@ test.describe.serial("storage places", () => {
     expect(await sideways()).toBe(0);
     // the code and what is left stay on one line: the table scrolls in its own box instead
     const cells = page.locator("table.tbl tbody tr").first().locator("td");
-    await expect(cells.nth(3)).toContainText("/ 500 g");
-    for (const column of [0, 3]) expect(await linesOf(cells.nth(column))).toBe(1);
+    // the first cell is the tick box: the code is the second cell, the remaining the fifth
+    await expect(cells.nth(4)).toContainText("/ 500 g");
+    for (const column of [1, 4]) expect(await linesOf(cells.nth(column))).toBe(1);
     // the dialogs lie over the page, so their own width is what counts; open them on the place with the longest name
     await tree(page)
       .getByRole("link", { name: new RegExp(`^${LONG}`) })

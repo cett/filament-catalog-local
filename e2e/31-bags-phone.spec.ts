@@ -5,8 +5,10 @@ import { createProfile } from "./helpers";
 // a new bag, and the bag is opened again: the ticks, the dialogs and the messages are read on a 375 px screen, and nothing scrolls
 // sideways. The journey uses its own names.
 
-const SHELF = "Bag Shelf";
-const PRODUCT = "Journey Bag PLA";
+// the names are made again by each attempt of the first test (a retry would otherwise find its own leftovers, and the shelf name
+// would already exist): the rows the second test counts are only the ones of its own product
+let SHELF = "Bag Shelf";
+let PRODUCT = "Journey Bag PLA";
 
 const dialog = (page: Page) => page.getByRole("dialog");
 const bar = (page: Page) => page.getByRole("region", { name: "Selected spools" });
@@ -18,6 +20,9 @@ test.describe.serial("bags at phone width", () => {
   test.use({ viewport: { width: 375, height: 800 } });
 
   test("two spools of a new profile are put on a shelf", async ({ page }) => {
+    const run = Date.now();
+    SHELF = `Bag Shelf ${run}`;
+    PRODUCT = `Journey Bag PLA ${run}`;
     await page.goto("/locations");
     await page.getByRole("button", { name: /^\+ (First place|New top-level place)$/ }).click();
     await dialog(page).locator('input[name="name"]').fill(SHELF);
