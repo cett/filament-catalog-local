@@ -269,7 +269,8 @@ function SlotDialog({
   const [outTo, setOutTo] = useState(String((leaving?.homeInBag ? view.bagParents.get(leaving.homeId ?? -1) : leaving?.homeId) ?? ""));
   const outPlaces = view.places.filter((p) => p.kind !== "vacbag").map((p) => ({ value: String(p.id), label: p.path }));
   const newBagName = view.bagNames.get(outTo === "" ? null : Number(outTo)) ?? "";
-  const bagPath = bagMode === "same" ? view.places.find((p) => p.id === bagFrom)?.path : view.emptyBags.find((b) => String(b.id) === emptyBag)?.path;
+  const bagPath =
+    bagMode === "same" ? view.places.find((p) => p.id === bagFrom)?.path : view.emptyBags.find((b) => String(b.id) === emptyBag)?.path;
   const [grams, setGrams] = useState("");
   const picked = view.candidates.find((c) => c.code === code);
 
