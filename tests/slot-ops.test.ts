@@ -630,4 +630,25 @@ describe("the Slots form puts an unloaded spool into a new bag when asked", () =
     expect(refused.errors.length).toBeGreaterThan(0);
     expect(whereIs(c.id).location).not.toBe("Shelf / Bag Full");
   });
+
+  it("refuses a bag choice it does not know, and does not unload the spool without the bag", async () => {
+    const { shelf, one, spool } = rig();
+    const a = spool("Shelf");
+    load(one, a.code);
+    const before = everything();
+    const inSlot = whereIs(a.id);
+    for (const outBagMode of ["bogus", ""]) {
+      const res = await run(slotMoveAction, {
+        slotId: String(one),
+        outCode: a.code,
+        outTo: String(shelf),
+        grams: "",
+        outBag: "on",
+        outBagMode,
+      });
+      expect(res.errors.length).toBeGreaterThan(0);
+    }
+    expect(everything()).toEqual(before);
+    expect(whereIs(a.id)).toEqual(inSlot);
+  });
 });

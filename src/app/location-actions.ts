@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { AppError } from "@/i18n/errors";
 import { getT } from "@/i18n/server";
 import type { LocationKind } from "@/lib/location-path";
 import type { ConvertFormState } from "@/lib/location-convert-form";
@@ -88,7 +89,10 @@ export async function slotMoveAction(_prev: SlotFormState, fd: FormData): Promis
     const outTo = outCode && !(bagDecides && !fd.has("outTo")) ? placeOrNone(fd, "outTo") : null;
     // the box "into a bag" and its choice: the bag it came from ("same") or an empty bag ("empty") take outBagId, a new bag ("new")
     // is made under the place the spool goes back to
-    const bagChoice = outCode && formString(fd, "outBag") === "on" ? formString(fd, "outBagMode") : "";
+    const boxOn = outCode !== "" && formString(fd, "outBag") === "on";
+    const bagChoice = boxOn ? formString(fd, "outBagMode") : "";
+    // a box that is on with a choice this code does not know (or none) is refused: it must not unload the spool as if the box were off
+    if (boxOn && !["new", "same", "empty"].includes(bagChoice)) throw new AppError("error.invalidId");
     const outBag =
       bagChoice === "new"
         ? ({ mode: "new" } as const)
