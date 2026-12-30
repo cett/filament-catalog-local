@@ -126,7 +126,7 @@ export function TreeDnd({ places, items, children }: { places: PlaceRef[]; items
           }`}
         >
           {refusal ? (
-            <span role="status" className="min-w-0 truncate text-warn">
+            <span role="status" className="min-w-0 line-clamp-2 text-xs leading-4 text-warn">
               {t("locations.drag.refused", { reason: t(`locations.move.block.${refusal}`) })}
             </span>
           ) : (
