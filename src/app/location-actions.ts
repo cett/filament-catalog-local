@@ -82,7 +82,10 @@ export async function slotMoveAction(_prev: SlotFormState, fd: FormData): Promis
     const slotId = formPositiveInt(fd, "slotId");
     const outCode = formString(fd, "outCode");
     const inCode = formString(fd, "inCode");
-    const outTo = outCode ? placeOrNone(fd, "outTo") : null;
+    // the place list is disabled while a bag is the choice, and a disabled field is not sent: then the bag decides the place.
+    // Without a bag choice a missing destination is still refused (the field is read, so it fails loudly).
+    const bagDecides = formString(fd, "outBag") === "on" && ["same", "empty"].includes(formString(fd, "outBagMode"));
+    const outTo = outCode && !(bagDecides && !fd.has("outTo")) ? placeOrNone(fd, "outTo") : null;
     // the box "into a bag" and its choice: the bag it came from ("same") or an empty bag ("empty") take outBagId, a new bag ("new")
     // is made under the place the spool goes back to
     const bagChoice = outCode && formString(fd, "outBag") === "on" ? formString(fd, "outBagMode") : "";
