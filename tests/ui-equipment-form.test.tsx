@@ -193,8 +193,13 @@ describe("the equipment form: clearing", () => {
     const card = within(dryerForm(container));
     expect(card.getByRole("link", { name: "DEMO Room / Unit" }).getAttribute("href")).toBe("/locations?id=7");
     expect(card.getByRole("link", { name: t("equipment.dryer.dryFrom") }).getAttribute("href")).toBe("/equipment?place=7#dry-from");
-    // the card of a dryer no place is bound to offers no drying
-    const second = within(container.querySelectorAll("form")[2] as HTMLFormElement);
+    // the card of a dryer no place is bound to offers no drying, and says where it can be bound
+    const unbound = container.querySelectorAll("form")[2] as HTMLFormElement;
+    const second = within(unbound);
+    expect(unbound.textContent).toContain(t("equipment.dryer.boundNone"));
+    expect(unbound.textContent).toContain(t("equipment.dryer.boundAny").replace(/<\/?0>/g, ""));
+    expect(second.getByRole("link", { name: t("nav.locations") }).getAttribute("href")).toBe("/locations");
+    expect(card.queryByRole("link", { name: t("nav.locations") })).toBeNull();
     expect((second.getByRole("button", { name: t("equipment.dryer.dryFrom") }) as HTMLButtonElement).disabled).toBe(true);
 
     fireEvent.click(card.getByRole("button", { name: t("equipment.clear") }));
@@ -211,6 +216,19 @@ describe("the equipment form: clearing", () => {
     });
     expect(actions.clearDryerAction).toHaveBeenCalledTimes(1);
     expect(card.queryByRole("alert")).toBeNull();
+  });
+
+  it("the question of a removal says why the heir takes over, and what is missing when no dryer is left", () => {
+    const heir = t("equipment.dryer.confirm.heir", { name: "DEMO Dryer", heir: "DEMO Second" });
+    const last = t("equipment.dryer.confirm.last", { name: "DEMO Dryer" });
+    // the reason of the choice (the oldest of the others) and what stops working, not only the fact
+    expect(heir).toContain("added first");
+    expect(last).toContain("Tuttirial");
+    const only = [{ ...SAVED_DRYER, id: 1, isDefault: true }];
+    const { container } = renderLocalized(<EquipmentForms equipment={SAVED_BOTH} dryers={only} places={[]} />, "en");
+    const card = within(dryerForm(container));
+    fireEvent.click(card.getByRole("button", { name: t("equipment.clear") }));
+    expect(card.getByRole("alert").textContent).toContain(last);
   });
 
   it("after the saved printer is cleared the form starts empty again, even with text typed before", async () => {

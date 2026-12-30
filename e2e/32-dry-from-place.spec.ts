@@ -30,8 +30,20 @@ test.describe.serial("drying from a place", () => {
     }
     await form.getByLabel("Dryer model (name)").fill(DRYER);
     await form.getByLabel("Maximum temperature").fill("70");
+    await form.getByLabel("Capacity (spools)").fill("4");
     await form.getByRole("button", { name: "Save" }).click();
-    await expect(dryerCard(page)).toContainText("no place yet");
+    await expect(dryerCard(page)).toContainText("no place yet. It can be bound to any place on the Locations page.");
+    await expect(dryerCard(page).getByRole("link", { name: "Locations" })).toBeVisible();
+    expect(await sideways(page)).toBe(0);
+    // a spool that stands nowhere: the one the drying can take from elsewhere
+    await createProfile(page, { manufacturer: "Acme Testfil", product: "Journey Elsewhere PLA", netWeight: "1000" });
+    await page.getByText("Add spool without a purchase").click();
+    await page
+      .locator("form")
+      .filter({ has: page.getByRole("button", { name: "Add spool" }) })
+      .getByRole("button", { name: "Add spool" })
+      .click();
+    await expect(page.getByText("Spool added")).toBeVisible();
 
     await page.goto("/locations");
     await page.getByRole("button", { name: /^\+ (First place|New top-level place)$/ }).click();
@@ -55,15 +67,33 @@ test.describe.serial("drying from a place", () => {
     expect(await sideways(page)).toBe(0);
     await page.getByRole("link", { name: "Dry", exact: true }).click();
     await expect(page).toHaveURL(/\/equipment\?place=\d+/);
-    await expect(section(page)).toContainText("Ticked for you: the 1 spools of the place.");
+    await expect(section(page)).toContainText(`Ticked for you: the 1 spools in the place of ${DRYER}.`);
+    await expect(section(page).getByText("Place with a dryer", { exact: true })).toBeVisible();
+    await expect(section(page).getByText("1 / 4 spools", { exact: true })).toBeVisible();
     await expect(section(page).getByRole("checkbox")).toBeChecked();
-    await section(page)
-      .getByRole("textbox", { name: /^Temperature/ })
-      .fill("45");
+    // the spools of elsewhere say that a click adds them, inside their box: it scrolls on its own, so it is measured too
+    const elsewhere = section(page)
+      .getByRole("list")
+      .filter({ has: page.getByRole("button", { name: /^Add / }) });
+    await expect(elsewhere.getByText("+ Add", { exact: true }).first()).toBeVisible();
+    expect(await elsewhere.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    const first = elsewhere.getByRole("button", { name: /^Add / }).first();
+    const added = (await first.getAttribute("aria-label"))!.split(" ")[1];
+    await first.click();
+    await expect(section(page).getByText("2 / 4 spools", { exact: true })).toBeVisible();
+    await section(page).locator(`input[value="${added}"]`).uncheck();
+    await expect(section(page).getByText("1 / 4 spools", { exact: true })).toBeVisible();
+
+    const temperature = section(page).getByRole("textbox", { name: /^Temperature/ });
+    await temperature.fill("80");
+    await expect(section(page).getByRole("alert")).toContainText(`${DRYER} goes to 70 °C at most`);
+    expect(await sideways(page)).toBe(0);
+    await temperature.fill("45");
     await section(page).getByRole("textbox", { name: "Time (hours)" }).fill("4");
     expect(await sideways(page)).toBe(0);
     await section(page).getByRole("button", { name: "Record the drying (1 spools)" }).click();
-    await expect(section(page)).toContainText("Recorded: the drying of 1 spools.");
+    await expect(section(page)).toContainText(/Recorded, dated \d{4}-\d{2}-\d{2}: 1 spools, 45 °C, 4 hours, Journey Dry Box/);
+    expect(await sideways(page)).toBe(0);
     // another click would record the same drying again
     await expect(section(page).getByRole("button", { name: "Record the drying (1 spools)" })).toBeDisabled();
   });

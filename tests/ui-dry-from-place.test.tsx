@@ -2,6 +2,7 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DryFromPlace } from "@/components/dry-from-place";
+import { I18nProvider } from "@/i18n/client";
 import { tFor } from "@/i18n/core";
 import type { DryFormState } from "@/lib/form-state";
 import type { DryFromView, DrySpool } from "@/server/dryer-view";
@@ -61,7 +62,7 @@ describe("drying from a place", () => {
     expect(field("dryTempC").value).toBe("45");
     expect(field("dryHours").value).toBe("6");
     expect(field("at").value).toBe(TODAY);
-    expect(warnings()).toEqual([t("dryFrom.mixed")]);
+    expect(warnings()).toEqual([t("dryFrom.mixedMaterials", { materials: "PLA, PETG", temp: 45, material: "PLA" })]);
     expect(save().disabled).toBe(false);
     expect(save().textContent).toBe(t("dryFrom.save", { count: 2 }));
     // one chip per bound place, the chosen one marked, an unnamed dryer called so
@@ -70,6 +71,92 @@ describe("drying from a place", () => {
       ["/equipment?place=1", "page", "Unit (DEMO Dryer)"],
       ["/equipment?place=2", null, `Box (${t("equipment.dryer.unnamed")})`],
     ]);
+  });
+
+  it("shows the title of the place chips, and names them by it", () => {
+    show();
+    const title = screen.getByText(t("dryFrom.places"));
+    expect(title.className).not.toContain("sr-only");
+    expect(screen.getByRole("navigation", { name: t("dryFrom.places") }).getAttribute("aria-labelledby")).toBe(title.id);
+  });
+
+  it("counts the ticked spools against the places of the dryer in the header, and marks too many", () => {
+    show(view({ capacity: 2 }));
+    const badge = (count: number) => screen.getByText(t("dryFrom.slots", { count, capacity: 2 }));
+    expect(badge(2).className).not.toContain("text-warn");
+    tick("FC-0001");
+    expect(badge(1)).toBeTruthy();
+    tick("FC-0001");
+    add("FC-0003");
+    expect(badge(3).className).toContain("text-warn");
+    // beside the heading of the section, not down in the form
+    expect(badge(3).parentElement).toBe(screen.getByRole("heading", { level: 2 }).parentElement);
+  });
+
+  it("has no badge for a dryer that states no number of places", () => {
+    show(view({ capacity: null }));
+    expect(screen.queryByText(/2 \//)).toBeNull();
+    expect(screen.getByRole("heading", { level: 2 }).parentElement!.querySelector(".badge")).toBeNull();
+  });
+
+  it("starts afresh for another place, and keeps the chips in the page", () => {
+    const first = view();
+    const { rerender } = show(first);
+    add("FC-0003");
+    const nav = screen.getByRole("navigation", { name: t("dryFrom.places") });
+    rerender(
+      <I18nProvider locale="en">
+        <DryFromPlace view={view({ id: 2, inside: ["FC-0004"] })} today={TODAY} />
+      </I18nProvider>,
+    );
+    expect(ticked()).toEqual(["FC-0004"]);
+    expect(screen.getByText(t("dryFrom.slots", { count: 1, capacity: 4 }))).toBeTruthy();
+    // the same element: the focus of the chip that was clicked stays on it
+    expect(screen.getByRole("navigation", { name: t("dryFrom.places") })).toBe(nav);
+  });
+
+  it("writes on each spool of elsewhere that a click adds it", () => {
+    show();
+    for (const code of ["FC-0003", "FC-0004"])
+      expect(screen.getByRole("button", { name: t("dryFrom.addOne", { code }) }).textContent).toContain(t("dryFrom.addVisible"));
+  });
+
+  it("names the dryer in the sentences about its place, its maximum and what cannot be recorded", () => {
+    show();
+    const dryer = "DEMO Dryer";
+    const text = () => document.body.textContent;
+    expect(text()).toContain(t("dryFrom.preselected", { count: 2, dryer }));
+    expect(text()).toContain(t("dryFrom.max", { max: 70, dryer }));
+    set("dryTempC", "71");
+    expect(screen.getByRole("alert").textContent).toContain(t("dryFrom.tooHot", { max: 70, dryer }));
+    set("dryTempC", "60");
+    set("at", "2026-06-16");
+    expect(screen.getByRole("alert").textContent).toContain(t("dryFrom.badDate", { today: TODAY }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: " zzz " } });
+    expect(text()).toContain(t("dryFrom.noMatch", { query: "zzz" }));
+    for (const sentence of [t("dryFrom.preselected", { count: 2, dryer }), t("dryFrom.max", { max: 70, dryer })])
+      expect(sentence).toContain(dryer);
+  });
+
+  it("says so when nothing is in the place of the dryer", () => {
+    show(view({ inside: [] }));
+    expect(document.body.textContent).toContain(t("dryFrom.nothingThere", { dryer: "DEMO Dryer" }));
+  });
+
+  it("names the material that holds the suggested temperature down, only while the field shows the suggestion", () => {
+    show();
+    const long = t("dryFrom.mixedMaterials", { materials: "PLA, PETG", temp: 45, material: "PLA" });
+    expect(warnings()).toEqual([long]);
+    set("dryTempC", "60");
+    // a typed value is not "what was set": the short sentence, which stays true, takes its place
+    expect(warnings()).toEqual([t("dryFrom.mixed")]);
+    fireEvent.click(screen.getByRole("button", { name: t("dryFrom.reset") }));
+    expect(warnings()).toEqual([long]);
+  });
+
+  it("keeps the short sentence for one material with two temperatures", () => {
+    show(view({ inside: ["FC-0001", "FC-0002"] }, [spool(1, "PLA", 45, 4), spool(2, "PLA", 55, 4)]));
+    expect(warnings()).toEqual([t("dryFrom.mixed")]);
   });
 
   it("shows nothing while no place is bound to a dryer", () => {
@@ -82,7 +169,11 @@ describe("drying from a place", () => {
     add("FC-0003");
     add("FC-0004");
     expect(ticked()).toEqual(["FC-0001", "FC-0002", "FC-0003", "FC-0004"]);
-    expect(warnings()).toEqual([t("dryFrom.capacity", { count: 4, capacity: 1 }), t("dryFrom.mixed"), t("dryFrom.noTemp", { count: 1 })]);
+    expect(warnings()).toEqual([
+      t("dryFrom.capacity", { count: 4, capacity: 1 }),
+      t("dryFrom.mixedMaterials", { materials: "PLA, PETG, PA", temp: 45, material: "PLA" }),
+      t("dryFrom.noTemp", { count: 1 }),
+    ]);
     tick("FC-0001");
     tick("FC-0002");
     // only the PA and the one with no temperature are left: 80 is more than the dryer reaches
@@ -106,13 +197,13 @@ describe("drying from a place", () => {
   it("is off above the maximum of the dryer, for a day to come, with nothing ticked and with no value", () => {
     show();
     set("dryTempC", "70,5");
-    expect(screen.getByRole("alert").textContent).toContain(t("dryFrom.tooHot", { max: 70 }));
+    expect(screen.getByRole("alert").textContent).toContain(t("dryFrom.tooHot", { max: 70, dryer: "DEMO Dryer" }));
     expect(save().disabled).toBe(true);
     set("dryTempC", "70");
     expect(save().disabled).toBe(false);
 
     set("at", "2026-06-16");
-    expect(screen.getByRole("alert").textContent).toContain(t("location.error.dryFuture"));
+    expect(screen.getByRole("alert").textContent).toContain(t("dryFrom.badDate", { today: TODAY }));
     expect(save().disabled).toBe(true);
     set("at", "2026-06-10");
     expect(warnings()).toContain(t("dryFrom.past", { date: "2026-06-10" }));
@@ -144,7 +235,7 @@ describe("drying from a place", () => {
     // jsdom submits no form on Enter: what is checked is that the default is stopped
     expect(fireEvent.keyDown(search, { key: "Enter" })).toBe(false);
     fireEvent.change(search, { target: { value: "zzz" } });
-    expect(document.body.textContent).toContain(t("dryFrom.noMatch"));
+    expect(document.body.textContent).toContain(t("dryFrom.noMatch", { query: "zzz" }));
     fireEvent.change(search, { target: { value: "" } });
     add("FC-0003");
     add("FC-0004");

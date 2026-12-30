@@ -19,6 +19,7 @@ import { CardTitle } from "@/components/card-title";
 import { SavedNote } from "@/components/saved-note";
 import { Select } from "@/components/select";
 import { useT } from "@/i18n/client";
+import { rich } from "@/i18n/rich";
 import {
   DRYER_FIELDS,
   PRINTER_FIELDS,
@@ -240,7 +241,16 @@ function KindForm({
           ))}
           {bound.places.length === 0 ? (
             <>
-              <span>{t("equipment.dryer.boundNone")}</span>
+              <span>
+                {t("equipment.dryer.boundNone")}{" "}
+                {rich(t("equipment.dryer.boundAny"), [
+                  (c) => (
+                    <Link href="/locations" className="link">
+                      {c}
+                    </Link>
+                  ),
+                ])}
+              </span>
               <button type="button" className="btn btn-sm ml-auto" disabled>
                 {t("equipment.dryer.dryFrom")}
               </button>

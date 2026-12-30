@@ -44,9 +44,39 @@ function SpoolText({ spool }: { spool: DrySpool }) {
   );
 }
 
-function DryForm({ view, today }: { view: DryFromView & { selected: NonNullable<DryFromView["selected"]> }; today: string }) {
+/** The view of the section once a place is picked. */
+type PickedView = DryFromView & { selected: NonNullable<DryFromView["selected"]> };
+
+/** The spools ticked and those added from elsewhere, for one place: the header counts them, the form records them. */
+interface Picks {
+  place: number;
+  ticked: ReadonlySet<string>;
+  added: string[];
+}
+
+/** A place as it opens: its own spools ticked, nothing added. */
+const freshPicks = (selected: PickedView["selected"]): Picks => ({ place: selected.id, ticked: new Set(selected.inside), added: [] });
+
+function DryForm({
+  view,
+  today,
+  rows,
+  chosen,
+  picks,
+  setPicks,
+}: {
+  view: PickedView;
+  today: string;
+  /** the listed spools: those of the place and those added */
+  rows: DrySpool[];
+  /** the ticked ones of the list */
+  chosen: DrySpool[];
+  picks: Picks;
+  setPicks: (next: Picks) => void;
+}) {
   const t = useT();
   const { id, maxC, capacity, inside } = view.selected;
+  const dryer = view.places.find((p) => p.id === id)?.dryerName ?? t("equipment.dryer.unnamed");
   // the last drying that was recorded: the same one cannot be sent again by another click
   const [recorded, setRecorded] = useState<string | null>(null);
   const [state, submit, pending] = useActionState(async (prev: typeof INITIAL, fd: FormData) => {
@@ -54,8 +84,6 @@ function DryForm({ view, today }: { view: DryFromView & { selected: NonNullable<
     if (next.done) setRecorded(signatureOf(fd.getAll("code"), ...["dryTempC", "dryHours", "at", "note"].map((k) => fd.get(k))));
     return next;
   }, INITIAL);
-  const [ticked, setTicked] = useState(() => new Set(inside));
-  const [added, setAdded] = useState<string[]>([]);
   // null: the value offered for the ticked spools
   const [temp, setTemp] = useState<string | null>(null);
   const [hours, setHours] = useState<string | null>(null);
@@ -63,27 +91,33 @@ function DryForm({ view, today }: { view: DryFromView & { selected: NonNullable<
   const [note, setNote] = useState("");
   const [query, setQuery] = useState("");
 
-  const listed = new Set([...inside, ...added]);
-  const rows = view.spools.filter((s) => listed.has(s.code));
-  const chosen = rows.filter((s) => ticked.has(s.code));
+  const { ticked } = picks;
   const offered = suggestDrying(chosen, maxC);
   const tempText = temp ?? String(offered.tempC ?? "");
   const hoursText = hours ?? String(offered.hours ?? "");
-  const others = view.spools.filter((s) => !listed.has(s.code));
+  const others = view.spools.filter((s) => !rows.includes(s));
   const found = others.filter((s) => matchesPlaceSearch(`${s.code} ${s.name} ${s.material}`, query));
 
   const tooHot = maxC !== null && numberOf(tempText) > maxC;
   const badDate = date === "" || date > today;
   const tooMany = chosen.length > MAX_SPOOLS;
   const errors = [
-    ...(tooHot ? [t("dryFrom.tooHot", { max: maxC! })] : []),
-    ...(badDate ? [t("location.error.dryFuture")] : []),
+    ...(tooHot ? [t("dryFrom.tooHot", { max: maxC!, dryer })] : []),
+    ...(badDate ? [t("dryFrom.badDate", { today })] : []),
     ...(tooMany ? [t("location.error.dryCount", { count: chosen.length, max: MAX_SPOOLS })] : []),
   ];
+  // the long sentence about mixed materials says which one set the value, so the field has to show the offered value
+  const withTemp = chosen.filter((s) => s.tempC !== null);
+  const materials = [...new Set(withTemp.map((s) => s.material))];
+  const gentlest = temp === null && !offered.capped && materials.length > 1 ? withTemp.find((s) => s.tempC === offered.tempC) : undefined;
+  const mixedText = () =>
+    gentlest
+      ? t("dryFrom.mixedMaterials", { materials: materials.join(", "), temp: offered.tempC!, material: gentlest.material })
+      : t("dryFrom.mixed");
   const warnings = [
     ...(!badDate && date < today ? [t("dryFrom.past", { date })] : []),
     ...(capacity !== null && chosen.length > capacity ? [t("dryFrom.capacity", { count: chosen.length, capacity })] : []),
-    ...(offered.mixed ? [t("dryFrom.mixed")] : []),
+    ...(offered.mixed ? [mixedText()] : []),
     ...(offered.capped ? [t("dryFrom.capped", { max: maxC! })] : []),
     ...(offered.noTemp > 0 ? [t("dryFrom.noTemp", { count: offered.noTemp })] : []),
   ];
@@ -100,11 +134,10 @@ function DryForm({ view, today }: { view: DryFromView & { selected: NonNullable<
   const toggle = (code: string) => {
     const next = new Set(ticked);
     if (!next.delete(code)) next.add(code);
-    setTicked(next);
+    setPicks({ ...picks, ticked: next });
   };
   const add = (code: string) => {
-    setAdded([...added, code]);
-    setTicked(new Set(ticked).add(code));
+    setPicks({ ...picks, added: [...picks.added, code], ticked: new Set(ticked).add(code) });
     setQuery("");
   };
   // sent by hand: a form `action` would reset the fields, and a refused drying would have to be put together again
@@ -118,7 +151,7 @@ function DryForm({ view, today }: { view: DryFromView & { selected: NonNullable<
     <form onSubmit={onSubmit} className="space-y-4" aria-busy={pending}>
       <input type="hidden" name="placeId" value={id} />
       <p className="text-xs text-muted">
-        {inside.length > 0 ? t("dryFrom.preselected", { count: inside.length }) : t("dryFrom.nothingThere")}
+        {inside.length > 0 ? t("dryFrom.preselected", { count: inside.length, dryer }) : t("dryFrom.nothingThere", { dryer })}
       </p>
       <ul>
         {rows.map((s) => (
@@ -166,11 +199,14 @@ function DryForm({ view, today }: { view: DryFromView & { selected: NonNullable<
                 <Dot hex={s.colorHex} />
                 <SpoolText spool={s} />
                 <span className="badge shrink-0">{s.material}</span>
+                <span className="shrink-0 text-xs font-semibold text-accent-soft">{t("dryFrom.addVisible")}</span>
               </button>
             </li>
           ))}
           {found.length === 0 && (
-            <li className="px-2.5 py-2 text-sm text-muted">{others.length === 0 ? t("dryFrom.allListed") : t("dryFrom.noMatch")}</li>
+            <li className="px-2.5 py-2 text-sm text-muted">
+              {others.length === 0 ? t("dryFrom.allListed") : t("dryFrom.noMatch", { query: query.trim() })}
+            </li>
           )}
         </ul>
       </div>
@@ -200,7 +236,7 @@ function DryForm({ view, today }: { view: DryFromView & { selected: NonNullable<
       <Field label={t("dryFrom.note")}>
         <input name="note" className="input" value={note} onChange={(e) => setNote(e.target.value)} autoComplete="off" />
       </Field>
-      {maxC !== null && <p className="text-xs text-muted">{t("dryFrom.max", { max: maxC })}</p>}
+      {maxC !== null && <p className="text-xs text-muted [overflow-wrap:anywhere]">{t("dryFrom.max", { max: maxC, dryer })}</p>}
 
       <FormErrors errors={errors} />
       {warnings.map((w) => (
@@ -220,32 +256,59 @@ function DryForm({ view, today }: { view: DryFromView & { selected: NonNullable<
   );
 }
 
-export function DryFromPlace({ view, today }: { view: DryFromView; today: string }) {
+function DrySection({ view, today }: { view: PickedView; today: string }) {
   const t = useT();
   const { selected } = view;
-  if (!selected) return null;
+  const { capacity } = selected;
+  const [stored, setPicks] = useState(() => freshPicks(selected));
+  // another place starts afresh. The state is replaced here instead of by a `key` on the section, so the chips stay in the
+  // page and the one that was clicked keeps the focus
+  const picks = stored.place === selected.id ? stored : freshPicks(selected);
+  if (picks !== stored) setPicks(picks);
+  const listed = new Set([...selected.inside, ...picks.added]);
+  const rows = view.spools.filter((s) => listed.has(s.code));
+  const chosen = rows.filter((s) => picks.ticked.has(s.code));
   return (
     <section id="dry-from" className="card space-y-4 xl:col-span-2" aria-labelledby="dry-from-title">
-      <h2 id="dry-from-title" className="text-lg font-semibold">
-        {t("dryFrom.title")}
-      </h2>
-      <nav aria-label={t("dryFrom.places")} className="flex flex-wrap gap-1.5">
-        {view.places.map((p) => (
-          <Link
-            key={p.id}
-            href={`/equipment?place=${p.id}`}
-            scroll={false}
-            aria-current={p.id === selected.id ? "page" : undefined}
-            className={`rounded-full border px-3 py-1 text-xs font-medium [overflow-wrap:anywhere] ${
-              p.id === selected.id ? "border-accent bg-accent/15 text-accent-soft" : "border-line-strong bg-raised text-muted hover:text-fg"
-            }`}
-          >
-            {p.path} ({p.dryerName ?? t("equipment.dryer.unnamed")})
-          </Link>
-        ))}
-      </nav>
-      {/* another place starts afresh: its own spools ticked, nothing typed */}
-      <DryForm key={selected.id} view={{ ...view, selected }} today={today} />
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="dry-from-title" className="text-lg font-semibold">
+          {t("dryFrom.title")}
+        </h2>
+        {capacity !== null && (
+          <span className={`badge ${chosen.length > capacity ? "border-warn/50 text-warn" : ""}`}>
+            {t("dryFrom.slots", { count: chosen.length, capacity })}
+          </span>
+        )}
+      </div>
+      <div className="space-y-1.5">
+        <span id="dry-from-places" className="block text-xs font-medium text-muted">
+          {t("dryFrom.places")}
+        </span>
+        <nav aria-labelledby="dry-from-places" className="flex flex-wrap gap-1.5">
+          {view.places.map((p) => (
+            <Link
+              key={p.id}
+              href={`/equipment?place=${p.id}`}
+              scroll={false}
+              aria-current={p.id === selected.id ? "page" : undefined}
+              className={`rounded-full border px-3 py-1 text-xs font-medium [overflow-wrap:anywhere] ${
+                p.id === selected.id
+                  ? "border-accent bg-accent/15 text-accent-soft"
+                  : "border-line-strong bg-raised text-muted hover:text-fg"
+              }`}
+            >
+              {p.path} ({p.dryerName ?? t("equipment.dryer.unnamed")})
+            </Link>
+          ))}
+        </nav>
+      </div>
+      {/* the values typed for one place do not carry over to another */}
+      <DryForm key={selected.id} view={view} today={today} rows={rows} chosen={chosen} picks={picks} setPicks={setPicks} />
     </section>
   );
+}
+
+export function DryFromPlace({ view, today }: { view: DryFromView; today: string }) {
+  const { selected } = view;
+  return selected ? <DrySection view={{ ...view, selected }} today={today} /> : null;
 }

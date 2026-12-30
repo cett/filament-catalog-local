@@ -12,6 +12,8 @@ import { runForm, stringEntries } from "@/server/action";
 import { formPositiveInt, formString } from "@/server/form-data";
 import { addDryer, clearDryer, clearPrinter, deleteDryer, getEquipment, saveDryer, savePrinter, updateDryer } from "@/server/equipment";
 import { clearDryingThresholds, saveDryingThresholds } from "@/server/drying-settings";
+import { placeDryers } from "@/server/dryer-view";
+import { locationTree } from "@/server/locations";
 import { dryAtPlaceFromForm } from "@/server/stock/dry-at-place";
 
 // Felszerelés-profil Server Action-ök. Az űrlap mezőnevei = a PRINTER_FIELDS / DRYER_FIELDS kulcsai;
@@ -94,7 +96,16 @@ export async function dryAtPlaceAction(_prev: DryFormState, fd: FormData): Promi
   );
   if (r.failed) return r.failed;
   revalidatePath("/", "layout");
-  return { errors: [], done: t("dryFrom.done", { count: r.value.length }) };
+  // the answer spells out what was recorded, with the dryer of the place (its own or one above it)
+  const dryer = placeDryers(locationTree()).get(formPositiveInt(fd, "placeId"));
+  const done = t("dryFrom.done", {
+    date: formString(fd, "at"),
+    count: r.value.length,
+    temp: formString(fd, "dryTempC").trim(),
+    hours: formString(fd, "dryHours").trim(),
+    dryer: dryer?.name ?? t("equipment.dryer.unnamed"),
+  });
+  return { errors: [], done };
 }
 
 // The drying thresholds (the Drying thresholds card): four text fields, one per level. Each field is checked on the server;
