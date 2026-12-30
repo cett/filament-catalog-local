@@ -577,6 +577,26 @@ describe("the Slots form puts an unloaded spool into a new bag when asked", () =
     expect(whereIs(c.id).location).toBe("Shelf / Bag Empty");
   });
 
+  it("a swap whose outgoing spool goes back into its bag, sent as the form sends it (no outTo), goes through", async () => {
+    const { shelf, one, spool } = rig();
+    const a = spool("Shelf");
+    const b = spool("Shelf");
+    const c = spool("Shelf");
+    const bag = createBag({ spoolCodes: [b.code], name: "Bag A", parentId: shelf });
+    load(one, a.code);
+    const res = await run(slotMoveAction, {
+      slotId: String(one),
+      outCode: a.code,
+      inCode: c.code,
+      grams: "",
+      outBag: "on",
+      outBagMode: "same",
+      outBagId: String(bag.locationId),
+    });
+    expect(res.errors).toEqual([]);
+    expect(whereIs(a.id).location).toBe("Shelf / Bag A");
+  });
+
   it("'empty' puts the spool into an empty bag, and refuses a bag that holds a spool or a place", async () => {
     const { shelf, one, spool } = rig();
     const a = spool("Shelf");
