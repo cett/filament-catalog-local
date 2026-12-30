@@ -31,7 +31,7 @@ export default async function LabelPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="label-page space-y-4">
-      <nav aria-label={t("labels.title")} className="no-print -mb-2 text-sm text-muted">
+      <nav aria-label={t("labels.title")} className="no-print mb-1.5 text-sm text-muted">
         <Link href="/locations" className="link">
           {t("nav.locations")}
         </Link>{" "}

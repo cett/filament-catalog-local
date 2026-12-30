@@ -56,6 +56,20 @@ test("a place label is printed alone, and its page leads to a spool that is drie
   // the way back, and the base address saved here: the label follows it, and an emptied field gives the viewed one again
   const back = page.getByRole("navigation", { name: "Labels" });
   await expect(back.getByRole("link", { name: "Locations" })).toHaveAttribute("href", "/locations");
+  // the line of the way back stands 6 px above the title, at phone width and on a wide screen
+  const gap = async () => {
+    const line = (await back.boundingBox())!;
+    const title = (await page.getByRole("heading", { level: 1, name: "Labels" }).boundingBox())!;
+    return Math.round(title.y - line.y - line.height);
+  };
+  for (const [width, height] of [
+    [375, 800],
+    [1280, 800],
+    [360, 800],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(gap, { message: `gap at ${width} px` }).toBe(6);
+  }
   const address = page.getByLabel("Base address in the QR code");
   const form = page.locator("form").filter({ has: address });
   await address.fill("http://printer.lan:8080");
