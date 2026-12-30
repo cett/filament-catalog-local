@@ -168,6 +168,24 @@ describe("the label content and its QR code", () => {
     expect(spoolLabel(bare, "http://a.lan", "en").lines).toEqual(["M", "PLA"]);
   });
 
+  it("prints the weight of the spool itself, rounded to whole grams; the profile's default only without its own, and no weight line with neither", () => {
+    const pid = createProfile(profile({ netWeightG: 800 }));
+    const text = (code: string) => labelOf({ spoolCode: code }, "http://a.lan", "en").lines.join(" | ");
+    const own = addSpool(pid, { ...noSpool, status: "sealed", initialWeightG: 1234.4, location: null, locationId: null }).code;
+    expect(text(own)).toContain("1,234 g");
+    expect(text(own)).not.toContain("800 g");
+    const byProfile = addSpool(pid, { ...noSpool, status: "sealed", initialWeightG: null, location: null, locationId: null }).code;
+    expect(text(byProfile)).toContain("800 g");
+    const none = addSpool(createProfile(profile({ netWeightG: null })), {
+      ...noSpool,
+      status: "sealed",
+      initialWeightG: null,
+      location: null,
+      locationId: null,
+    }).code;
+    expect(text(none)).not.toContain(" g");
+  });
+
   // a golden of the encoder's output for one address: a change of the library or of the drawing shows here
   it("draws the same code for the same address, with its quiet zone", () => {
     const drawn = qrDrawing("http://printer.lan:3210/s/FC-0001");
