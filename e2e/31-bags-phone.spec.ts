@@ -38,7 +38,8 @@ test.describe.serial("bags at phone width", () => {
       await add.getByRole("combobox", { name: "Search the places" }).fill(SHELF);
       await add.getByRole("combobox", { name: "Search the places" }).press("Enter");
       await add.getByRole("button", { name: "Add spool" }).click();
-      await expect(page.getByText("Spool added")).toBeVisible();
+      // one more spool on the page: the answer of this save is in. "Spool added" would still show from the save before.
+      await expect(page.getByRole("link", { name: "Label", exact: true })).toHaveCount(i + 1);
     }
   });
 
