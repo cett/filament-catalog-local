@@ -6,13 +6,17 @@ import { notFound } from "next/navigation";
 import { addSpoolEventAction } from "@/app/actions";
 import { EMPTY_EVENT_FORM, SpoolEventFields } from "@/components/filament-page/spool-event-fields";
 import { OnceForm } from "@/components/once-form";
+import { SpoolScanActions } from "@/components/spool-scan-actions";
 import { DemoBadge, Flash, StatusBadge, StockValue, Swatch } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { makeFormat, todayIso } from "@/lib/format";
 import { spoolScanPath } from "@/lib/label-content";
 import { lastDryingLine } from "@/lib/last-drying";
+import { pickerPlaces } from "@/server/location-view";
 import { spoolByCode } from "@/server/labels";
 import { locationPath } from "@/server/locations";
+import { bagNamesOf, bagParentsOf, bagsOfSpools } from "@/server/stock/spool-bags";
+import { homeLocationsOf } from "@/server/stock/spool-move";
 
 type Params = Promise<{ code: string }>;
 
@@ -40,6 +44,19 @@ export default async function SpoolScanPage({
   const lastDrying = lastDryingLine(spool, fm.date);
   // an empty or thrown out spool is not dried
   const usable = spool.status === "sealed" || spool.status === "open";
+  // the form is off only when THIS page is the answer of a drying: the other moves on this page answer with a flash too
+  const dried = ok !== undefined && ok === t("spool.eventAdded");
+
+  // the moves of the spool card, for this spool: the bag rules, and the place it came from (a bag is not a place to go back to)
+  const places = pickerPlaces();
+  const inBag = bagsOfSpools([spool.id]).has(spool.id);
+  const homeId = homeLocationsOf([spool.id]).get(spool.id) ?? null;
+  const homeKind = places.find((p) => p.id === homeId)?.kind;
+  const homeText = homeId === null || homeId === spool.locationId || homeKind === "vacbag" ? null : locationPath(homeId);
+  const bagDefaults = {
+    parents: bagParentsOf([spool.id]),
+    names: bagNamesOf([null, ...places.filter((pl) => pl.kind !== "vacbag").map((pl) => pl.id)]),
+  };
 
   return (
     <div className="mx-auto max-w-xl space-y-4 break-words">
@@ -73,7 +90,7 @@ export default async function SpoolScanPage({
           {/* a second tap would record a second drying */}
           <OnceForm
             action={addSpoolEventAction}
-            done={ok !== undefined}
+            done={dried}
             error={err}
             submit={t("spool.event.submit")}
             className="mt-3 grid gap-2 sm:grid-cols-2"
@@ -94,6 +111,17 @@ export default async function SpoolScanPage({
           </OnceForm>
         </details>
       )}
+
+      <SpoolScanActions
+        code={spool.code}
+        spoolId={spool.id}
+        home={homeId === null || homeText === null ? null : { id: homeId, path: homeText }}
+        inBag={inBag}
+        bagable={usable}
+        places={places}
+        bagDefaults={bagDefaults}
+        returnTo={spoolScanPath(spool.code)}
+      />
 
       <div className="flex flex-wrap gap-2">
         <Link href={`/filaments/${profile.id}#keszlet`} className="btn">

@@ -15,8 +15,11 @@ import { moveSpools } from "@/server/stock/spool-move";
 // the domain's (the batch move, the bag writers); the checks here only read the form and refuse a bag that is not a bag. Success
 // goes back to the table with a message; a refusal comes back to the dialog as a translated error.
 
-/** Where the form goes back to: the catalog or the Locations page, with their query (the same kind of rule as the spool use form). */
-const SAFE_RETURN = /^\/(catalog|locations|filaments\/\d+)(\?[A-Za-z0-9_=&%.,+-]*)?$/;
+/**
+ * Where the form goes back to: the catalog, the Locations page, a filament page, or the page of one scanned spool (the moves on
+ * that page), with their query (the same kind of rule as the spool use form). Only paths of this app: no scheme, no host.
+ */
+const SAFE_RETURN = /^\/(catalog|locations|filaments\/\d+|s\/[A-Za-z0-9-]+)(\?[A-Za-z0-9_=&%.,+-]*)?$/;
 
 const CODES = z.array(z.string().min(1).max(64)).min(1).max(50);
 

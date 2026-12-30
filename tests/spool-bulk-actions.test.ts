@@ -62,6 +62,37 @@ async function baggedTo(fields: Record<string, string>, code: string): Promise<s
   return err.message;
 }
 
+describe("the moves of a scanned spool go back to its page, and only to a page of this app", () => {
+  it("a move from the spool page answers on that page, with the flash", async () => {
+    place("Shelf", null, "shelf");
+    const other = place("Drawer", null, "box");
+    const pid = createProfile(profile());
+    const spool = addSpool(pid, { ...noSpool, status: "open", location: "Shelf" });
+
+    const err = await moveSpoolsBulkAction(NO_STATE, form([spool.code], { locationId: String(other), returnTo: `/s/${spool.code}` })).then(
+      () => new Error("no redirect"),
+      (e: Error) => e,
+    );
+
+    expect(err.message).toMatch(new RegExp(`^REDIRECT:/s/${spool.code}\\?ok=`));
+    expect(whereIs(spool.id)).toEqual({ locationId: other, location: "Drawer" });
+  });
+
+  it("a return address that is not a page of this app is replaced by the catalog", async () => {
+    place("Shelf", null, "shelf");
+    const pid = createProfile(profile());
+    const spool = addSpool(pid, { ...noSpool, status: "open", location: "Shelf" });
+
+    for (const returnTo of ["https://example.invalid/s/FC-0001", "//example.invalid/s", "/s/FC-0001/../../admin", "/s/FC-0001?x=1#y"]) {
+      const err = await moveSpoolsBulkAction(NO_STATE, form([spool.code], { locationId: "", returnTo })).then(
+        () => new Error("no redirect"),
+        (e: Error) => e,
+      );
+      expect(err.message).toMatch(/^REDIRECT:\/catalog\?view=spools&ok=/);
+    }
+  });
+});
+
 describe("the table's bag dialog makes the bag where the form says, under the name typed", () => {
   it("puts the bag under the place the form names", async () => {
     place("Shelf A", null, "shelf");
